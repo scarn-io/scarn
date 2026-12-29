@@ -156,17 +156,30 @@ describe("pipelineRunWaitingOn", () => {
 });
 
 describe("status tabs", () => {
-  test("In progress and Finished split every status once", () => {
-    const open: readonly string[] = PROJECT_RUN_STATUS_TABS.open;
+  test("Needs you, In progress and Finished split every status once", () => {
+    const needsYou: readonly string[] = PROJECT_RUN_STATUS_TABS["needs-you"];
+    const inProgress: readonly string[] =
+      PROJECT_RUN_STATUS_TABS["in-progress"];
     const finished: readonly string[] = PROJECT_RUN_STATUS_TABS.finished;
-    expect([...open, ...finished].sort()).toEqual(
-      [...projectRunStatusValues].sort(),
-    );
-    expect(open.filter((status) => finished.includes(status))).toEqual([]);
+    const buckets = [...needsYou, ...inProgress, ...finished];
+    expect([...buckets].sort()).toEqual([...projectRunStatusValues].sort());
+    expect(new Set(buckets).size).toBe(buckets.length);
   });
 
-  test("isProjectRunInProgress follows the open tab", () => {
+  test("open is a deprecated alias of in-progress", () => {
+    expect(PROJECT_RUN_STATUS_TABS.open).toEqual(
+      PROJECT_RUN_STATUS_TABS["in-progress"],
+    );
+    expect(projectRunStatusesOf("open")).toEqual([
+      "waiting",
+      "running",
+      "queued",
+    ]);
+  });
+
+  test("isProjectRunInProgress follows the in-progress tab", () => {
     expect(isProjectRunInProgress("waiting")).toBe(true);
+    expect(isProjectRunInProgress("needs-you")).toBe(false);
     expect(isProjectRunInProgress("ended")).toBe(false);
   });
 
@@ -186,25 +199,29 @@ describe("listProjectRunsQuerySchema", () => {
   test("defaults to every run, 50 at a time", () => {
     expect(listProjectRunsQuerySchema.parse({})).toEqual({
       status: "all",
+      sort: "updated-desc",
       limit: 50,
     });
   });
 
   test("accepts a tab, a status, task and me", () => {
     const parsed = listProjectRunsQuerySchema.parse({
-      status: "open",
+      status: "in-progress",
       whatRan: "task",
       startedBy: "me",
       limit: "100",
     });
     expect(parsed).toMatchObject({
-      status: "open",
+      status: "in-progress",
       whatRan: "task",
       startedBy: "me",
       limit: 100,
     });
     expect(listProjectRunsQuerySchema.parse({ status: "ended" }).status).toBe(
       "ended",
+    );
+    expect(listProjectRunsQuerySchema.parse({ status: "open" }).status).toBe(
+      "open",
     );
   });
 

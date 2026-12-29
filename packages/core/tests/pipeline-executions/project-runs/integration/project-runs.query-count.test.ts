@@ -4,7 +4,8 @@
  * no visit JSON is read, and the pinned documents come from the version
  * cache once warm. Eight queries: the project and its memberships, the page
  * and the counts, the runs and their visits, the open questions and the
- * usernames.
+ * usernames. A `query` naming pipelines, people, items and automations adds
+ * one: every name resolves in a single statement.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import pg from "pg";
@@ -53,11 +54,16 @@ describe("project runs: pipeline page query count", () => {
     await pool.end();
   });
 
-  const pageQueries = async () => {
+  const pageQueries = async (query?: string) => {
     statements.length = 0;
     const page = await runWithSqlClient(
       pool,
-      async () => await listRuns(project.owner, project.projectId),
+      async () =>
+        await listRuns(
+          project.owner,
+          project.projectId,
+          query === undefined ? {} : { query },
+        ),
     );
     return {
       page,
@@ -80,5 +86,16 @@ describe("project runs: pipeline page query count", () => {
     expect(all).not.toContain('"tool_call_json"');
     expect(all).not.toContain('"definition_json"');
     expect(queries).toHaveLength(8);
+  });
+
+  test("a query's names resolve in one statement", async () => {
+    await pageQueries();
+    const { page, queries } = await pageQueries(
+      'pipeline:Review,"Ship it" -by:someone,nightly -item:#nope -step:Lint -schedule:daily',
+    );
+
+    expect(page.runs.filter((run) => run.type === "pipeline")).toHaveLength(8);
+    expect(page.problems).toHaveLength(6);
+    expect(queries).toHaveLength(9);
   });
 });

@@ -11,9 +11,10 @@ import { CopyableCommand } from "@/components/common/copyable-command";
 import {
   useHasProjectPermission,
   useIsProjectMember,
-  useProjectPath,
+  useProjectRoute,
 } from "@/components/project-route-context";
-import { runsNavHref } from "@/components/runs/runs-params";
+import { quoteValue } from "@scarn/core/pipeline-executions/project-runs/contracts/project-runs-query-edit";
+import { runsHref } from "@/components/runs/runs-params";
 import { AutomationSchedules } from "./automation-schedules";
 import { automationStarts } from "./automation-targets";
 import { matchesOwner, type OwnerFilter } from "./owner-filter";
@@ -88,7 +89,7 @@ function AutomationRow({
   isFirst: boolean;
   readiness: readonly IntegrationRuleStatus[];
 }) {
-  const buildPath = useProjectPath();
+  const { username, projectSlug } = useProjectRoute();
   const name = automation.title ?? automation.key;
   const isProject = automation.scope === "project";
   const dimmed = isProject && !automation.enabled;
@@ -160,10 +161,11 @@ function AutomationRow({
       </Box>
       <Link
         component={NextLink}
-        href={runsNavHref(buildPath("runs"), {
-          status: "open",
-          by: automation.id,
-        })}
+        href={runsHref(
+          username,
+          projectSlug,
+          `is:in-progress by:${quoteValue(name)}`,
+        )}
         variant="body2"
         underline="hover"
         sx={{ flexShrink: 0 }}

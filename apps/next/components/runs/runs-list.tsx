@@ -2,38 +2,40 @@
 
 /**
  * The Runs tab: one row per thing an agent did (a pipeline run, or a step,
- * prompt or no-work-item Task started on its own), with status tabs, "Started
- * by" and "What ran" filters, a search box and filter chips. All of it is
- * URL state (`?status&whatRan&by&item&at&q`); the client reads the URL and
- * navigates to change it.
+ * prompt or no-work-item Task started on its own), under a search box, the
+ * status buckets and the facet menus. All of it is one Runs query in the
+ * URL (`?q=`); the client reads the URL and navigates to change it. An old
+ * `?status&whatRan&…` URL is rewritten into `?q=`.
  */
 
-import { Alert, Box, Button, LinearProgress } from "@mui/material";
+import { Alert, Box, LinearProgress } from "@mui/material";
+import { colors } from "@scarn/design-tokens";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { runsQueryVocabularyOf } from "@scarn/core/pipeline-executions/project-runs/contracts/project-runs-query-vocabulary";
 import { fetchProjectAutomations } from "@/app/(protected)/projects/_lib/project-work-items";
 import { authClient } from "@/app/_lib/auth-client";
 import { CONTENT_MAX_WIDTH } from "@/components/theme-provider";
-import { ColumnHeader, RunRow, type RunColumns } from "./run-row";
+import { RunRow } from "./run-row";
 import { rememberRunsQuery } from "./runs-back-target";
 import { RunsEmpty } from "./runs-empty";
 import { RunsFilterMenus, type RunsAutomation } from "./runs-filter-menus";
 import { RunsHeader } from "./runs-header";
+import { RunsPager, RunsProTip } from "./runs-pager";
+import { useRunsPaging } from "./runs-paging";
 import {
+  hasLegacyRunsParams,
   parseRunsNav,
-  patchRunsNav,
   runsNavHref,
+  runsNavSearch,
   runsQueryOf,
-  type RunsNav,
 } from "./runs-params";
-import { runsTitle, scopedSchedule, scopedWorkItem } from "./runs-scope";
+import { runsScopeOf } from "./runs-scope";
 import { useRunsSelection } from "./runs-selection";
-import { RunsToolbar } from "./runs-toolbar";
+import { RunsListHeader, RunsToolbar } from "./runs-toolbar";
 import { useProjectRuns } from "./use-project-runs";
 
-type NavPatch = Partial<Record<keyof RunsNav, string | undefined>>;
-
-/** The project's automations for the filters' hints; empty if they fail to load. */
+/** The project's automations for the Started by menu; empty if they fail to load. */
 function useRunsAutomations(projectId: string): RunsAutomation[] {
   const [automations, setAutomations] = useState<RunsAutomation[]>([]);
   useEffect(() => {
@@ -71,19 +73,26 @@ export function RunsList({ projectId }: { projectId: string }) {
     [searchParamsString],
   );
   const query = useMemo(() => runsQueryOf(nav), [nav]);
+  const legacy = hasLegacyRunsParams(new URLSearchParams(searchParamsString));
+  const rewrittenRef = useRef<string | null>(null);
   useEffect(() => {
-    rememberRunsQuery(projectId, searchParamsString);
-  }, [projectId, searchParamsString]);
-  const {
-    runs,
-    counts,
-    hasMore,
-    loading,
-    loadingMore,
-    error,
-    loadMore,
-    refresh,
-  } = useProjectRuns(projectId, query);
+    if (!legacy) {
+      rememberRunsQuery(projectId, runsNavSearch(nav));
+      return;
+    }
+    if (rewrittenRef.current === searchParamsString) return;
+    rewrittenRef.current = searchParamsString;
+    router.replace(runsNavHref(pathname, nav), { scroll: false });
+  }, [legacy, router, pathname, projectId, nav, searchParamsString]);
+  const { runs, counts, problems, nextCursor, loading, error, refresh } =
+    useProjectRuns(projectId, query);
+  const paging = useRunsPaging({
+    projectId,
+    pathname,
+    nav,
+    nextCursor,
+    shown: runs.length,
+  });
   const selection = useRunsSelection({
     runs,
     queryKey: searchParamsString,
@@ -93,36 +102,43 @@ export function RunsList({ projectId }: { projectId: string }) {
   const viewerUserId = authClient.useSession().data?.user.id ?? null;
 
   const hrefFor = useCallback(
-    (patch: NavPatch) => runsNavHref(pathname, patchRunsNav(nav, patch)),
+    (edit: (q: string) => string) =>
+      runsNavHref(pathname, { q: edit(nav.q).trim() }),
     [pathname, nav],
   );
-  const facetHref = useCallback(
-    (facet: { whatRan?: string; by?: string }) =>
-      hrefFor(
-        "whatRan" in facet ? { whatRan: facet.whatRan } : { by: facet.by },
-      ),
+  const hrefOf = useCallback(
+    (query: string) => hrefFor(() => query),
     [hrefFor],
   );
   const onSearch = useCallback(
-    (q: string | undefined) => {
-      router.replace(hrefFor({ q }), { scroll: false });
+    (query: string) => {
+      router.push(hrefOf(query), { scroll: false });
     },
-    [router, hrefFor],
+    [router, hrefOf],
+  );
+  const vocabulary = useMemo(
+    () => (counts ? runsQueryVocabularyOf(counts) : undefined),
+    [counts],
   );
 
-  const item = scopedWorkItem(nav.item, runs);
-  const schedule = scopedSchedule(nav.schedule, runs);
-  const title = runsTitle(
-    nav,
-    counts,
-    item,
-    (id) => automations.find((automation) => automation.id === id)?.label,
-    schedule,
+  const scope = runsScopeOf(nav.q, runs);
+  const header = (
+    <RunsListHeader
+      query={nav.q}
+      counts={counts}
+      hrefOf={hrefOf}
+      leading={selection.headerLeading}
+      actions={selection.actions}
+      filters={
+        <RunsFilterMenus
+          query={nav.q}
+          counts={counts}
+          automations={automations}
+          hrefOf={hrefOf}
+        />
+      }
+    />
   );
-  const columns: RunColumns = {
-    whatRan: nav.whatRan === undefined,
-    leading: selection.selecting,
-  };
 
   return (
     <Box
@@ -137,23 +153,15 @@ export function RunsList({ projectId }: { projectId: string }) {
           py: 3,
         }}
       >
-        <RunsHeader title={title} />
+        {scope ? (
+          <RunsHeader title={scope.title} subtitle={scope.subtitle} />
+        ) : null}
         <RunsToolbar
-          nav={nav}
-          counts={counts}
-          itemKey={item?.platformKey ?? null}
-          scheduleLabel={schedule?.label ?? null}
-          hrefFor={hrefFor}
+          query={nav.q}
+          problems={problems}
+          vocabulary={vocabulary}
+          hrefOf={hrefOf}
           onSearch={onSearch}
-          filters={
-            <RunsFilterMenus
-              nav={nav}
-              counts={counts}
-              automations={automations}
-              facetHref={facetHref}
-            />
-          }
-          actions={selection.actions}
         />
         {selection.feedback}
         {error ? (
@@ -161,52 +169,41 @@ export function RunsList({ projectId }: { projectId: string }) {
             {error}
           </Alert>
         ) : null}
-        {loading ? (
-          <LinearProgress aria-label="Loading runs" />
-        ) : runs.length > 0 ? (
-          <>
-            <Box
-              data-testid="runs-list"
-              sx={{
-                border: 1,
-                borderColor: "divider",
-                borderRadius: 2,
-                overflow: "hidden",
-              }}
-            >
-              <ColumnHeader
-                columns={columns}
-                leading={selection.headerLeading}
+        <Box
+          data-testid="runs-list"
+          sx={{
+            border: `1px solid ${colors.border}`,
+            borderRadius: "6px",
+            overflow: "hidden",
+          }}
+        >
+          {header}
+          {loading ? (
+            <LinearProgress aria-label="Loading runs" />
+          ) : runs.length > 0 ? (
+            runs.map((run) => (
+              <RunRow
+                key={`${run.type}:${run.id}`}
+                run={run}
+                viewerUserId={viewerUserId}
+                query={nav.q}
+                hrefOf={hrefOf}
+                divider
+                leading={
+                  selection.selecting ? selection.leadingFor(run) : undefined
+                }
               />
-              {runs.map((run, index) => (
-                <RunRow
-                  key={`${run.type}:${run.id}`}
-                  run={run}
-                  columns={columns}
-                  viewerUserId={viewerUserId}
-                  divider={index > 0}
-                  leading={
-                    selection.selecting ? selection.leadingFor(run) : undefined
-                  }
-                />
-              ))}
+            ))
+          ) : error ? null : (
+            <Box sx={{ borderTop: `1px solid ${colors.border}` }}>
+              <RunsEmpty query={nav.q} counts={counts} />
             </Box>
-            {hasMore ? (
-              <Box sx={{ display: "flex", justifyContent: "center", mt: 2 }}>
-                <Button
-                  variant="outlined"
-                  size="small"
-                  disabled={loadingMore}
-                  onClick={loadMore}
-                >
-                  {loadingMore ? "Loading…" : "Load more"}
-                </Button>
-              </Box>
-            ) : null}
-          </>
-        ) : error ? null : (
-          <RunsEmpty nav={nav} />
-        )}
+          )}
+        </Box>
+        {!loading && counts && (runs.length > 0 || paging.hasPrevious) ? (
+          <RunsPager paging={paging} shown={runs.length} total={counts.total} />
+        ) : null}
+        <RunsProTip />
       </Box>
     </Box>
   );

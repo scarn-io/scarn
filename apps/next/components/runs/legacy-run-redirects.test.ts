@@ -73,7 +73,7 @@ describe("executions → runs", () => {
         sort: "oldest",
         page: "3",
       }),
-    ).toBe(`/alice/demo/runs?status=done&whatRan=${pipelineId}`);
+    ).toBe(`/alice/demo/runs?q=status:done+pipeline:${pipelineId}`);
   });
 
   test("drops junk filters and lands on the plain list", () => {
@@ -123,7 +123,7 @@ describe("tasks → runs", () => {
   test("maps needs_attention to Needs you", () => {
     expect(
       legacyTasksHref("alice", "demo", { preset: "needs_attention" }),
-    ).toBe("/alice/demo/runs?status=needs-you");
+    ).toBe("/alice/demo/runs?q=is:needs-you");
   });
 
   test("lands on the default list without a preset", () => {
@@ -160,7 +160,7 @@ describe("tasks/[id]", () => {
 describe("conversations", () => {
   test("the list → Tasks in Runs", () => {
     expect(legacyConversationsHref("alice", "demo")).toBe(
-      "/alice/demo/runs?whatRan=task",
+      "/alice/demo/runs?q=is:in-progress+kind:task",
     );
   });
 

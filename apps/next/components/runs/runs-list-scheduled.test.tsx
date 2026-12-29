@@ -1,6 +1,6 @@
 /**
  * The Runs list scoped to scheduled Tasks: the Scheduled facet, and one
- * schedule's history (`?schedule=`) with its title and removable chip.
+ * schedule's history (`schedule:`) titled by it.
  */
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { withProjectRoute } from "@/components/tasks/tasks-test-support";
@@ -84,6 +84,7 @@ describe("RunsList scoped to schedules", () => {
           label: "Scheduled",
           inProgress: 1,
           needsYou: false,
+          count: 1,
         },
       ],
     };
@@ -94,27 +95,35 @@ describe("RunsList scoped to schedules", () => {
   });
 
   test("the Scheduled facet narrows to scheduled Tasks", async () => {
-    await renderList("by=scheduled");
-    expect(state.requests[0]).toMatchObject({ startedBy: "scheduled" });
-    expect(page().getByRole("heading").textContent).toBe("Scheduled");
-    fireEvent.click(
-      page().getByRole("button", { name: "Started by: Scheduled" }),
-    );
+    await renderList("q=is:in-progress+by:scheduled");
+    expect(state.requests[0]).toMatchObject({
+      query: "is:in-progress by:scheduled",
+    });
+    fireEvent.click(page().getByRole("button", { name: /Started by/ }));
     const facet = within(
-      page().getByRole("list", { name: "Started by" }),
-    ).getByRole("link", { name: /^Scheduled/ });
-    expect(facet.getAttribute("href")).toBe("/alice/demo/runs?by=scheduled");
-    expect(facet.getAttribute("aria-current")).toBe("page");
+      page().getByRole("menu", { name: "Started by" }),
+    ).getByRole("menuitemcheckbox", { name: /^Scheduled/ });
+    expect(facet.getAttribute("aria-checked")).toBe("true");
+    expect(facet.textContent).toBe("Scheduled1");
+    expect(facet.getAttribute("href")).toBe("/alice/demo/runs");
   });
 
-  test("a schedule's history is titled by it, with a removable chip", async () => {
-    await renderList(`status=all&schedule=${scheduleId}`);
-    expect(state.requests[0]).toMatchObject({ status: "all", scheduleId });
+  test("a schedule's history is titled by it", async () => {
+    await renderList(`q=schedule:${scheduleId}`);
+    expect(state.requests[0]).toMatchObject({
+      query: `schedule:${scheduleId}`,
+    });
     expect(page().getByRole("heading").textContent).toBe("Poller · hourly");
-    const chip = page().getByTestId("runs-filter-chip");
-    expect(chip.textContent).toBe("Started by Poller · hourly");
+    const meta = page().getByTestId("run-row-meta");
     expect(
-      within(chip).getByLabelText("Clear filter").getAttribute("href"),
-    ).toBe("/alice/demo/runs?status=all");
+      within(meta)
+        .getByRole("link", { name: "Poller · hourly" })
+        .getAttribute("href"),
+    ).toBe(`/alice/demo/runs?q=schedule:${scheduleId}`);
+    expect(
+      within(meta)
+        .getByRole("link", { name: "its schedule" })
+        .getAttribute("href"),
+    ).toBe(`/alice/demo/runs?q=schedule:${scheduleId}+by:scheduled`);
   });
 });

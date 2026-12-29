@@ -1,15 +1,18 @@
 /**
- * A Runs row: columns at `lg` with a meta line below it, the What ran
- * column dropped when scoped, parent keys, and "you" against automations.
+ * A Runs row: the row link under its filter links (What ran, outcome, work
+ * item key, starter), each adding its qualifier to the query by name.
  */
 import { afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { parseUuidV7 } from "@scarn/api/frontend-contracts";
 import { withProjectRoute } from "@/components/tasks/tasks-test-support";
+import type { ProjectRunStatus } from "@scarn/core/pipeline-executions/project-runs/contracts/project-runs-contracts";
 import type { ProjectRun } from "./runs-api";
 
 const { cleanup, render, within } = await import("@testing-library/react");
-const { ColumnHeader, RunRow } = await import("./run-row");
-const { compactAge, runStatusText } = await import("./run-row-parts");
+const { RunRow } = await import("./run-row");
+const { runsNavHref } = await import("./runs-params");
+const { RUN_STATUS_LABEL } = await import("./run-status");
+const { agoText, compactAge, runStatusText } = await import("./run-row-parts");
 
 const id = (suffix: string) =>
   parseUuidV7(`019e9a92-b432-73e8-9341-3519156fa${suffix}`);
@@ -42,18 +45,28 @@ const buildRun = (overrides: Partial<ProjectRun> = {}): ProjectRun => ({
   ...overrides,
 });
 
+const hrefOf = (query: string) => runsNavHref("/alice/demo/runs", { q: query });
+
 const renderRow = async (
   run: ProjectRun,
-  whatRan = true,
+  query = "is:in-progress",
   viewerUserId: string | null = viewerId,
 ) =>
   render(
     await withProjectRoute(
-      <>
-        <ColumnHeader columns={{ whatRan }} />
-        <RunRow run={run} columns={{ whatRan }} viewerUserId={viewerUserId} />
-      </>,
+      <RunRow
+        run={run}
+        viewerUserId={viewerUserId}
+        query={query}
+        hrefOf={hrefOf}
+      />,
     ),
+  );
+
+/** The `q` a link's href carries. */
+const qOf = (link: Element): string | null =>
+  new URL(link.getAttribute("href") ?? "", "http://localhost").searchParams.get(
+    "q",
   );
 
 /** Every CSS rule emotion wrote for `element`'s generated class. */
@@ -81,69 +94,82 @@ describe("RunRow", () => {
     cleanup();
   });
 
-  test("the whole row links to the run, and the work item key to the item", async () => {
+  test("the whole row links to the run, under its filter links", async () => {
     const view = await renderRow(buildRun());
     const row = view.getByTestId("run-row");
-    expect(
-      within(row)
-        .getByRole("link", { name: "Fix the login bug" })
-        .getAttribute("href"),
-    ).toBe(`/alice/demo/runs/${runId}`);
-    const keys = within(row).getAllByRole("link", { name: "GH-12" });
-    expect(keys.length).toBe(2);
-    for (const key of keys) {
-      expect(key.getAttribute("href")).toBe(`/alice/demo/work-items/${itemId}`);
+    const title = within(row).getByRole("link", { name: "Fix the login bug" });
+    expect(title.getAttribute("href")).toBe(`/alice/demo/runs/${runId}`);
+    expect(cssFor(title)).toContain("position:absolute");
+    for (const link of row.querySelectorAll("a[data-filter]")) {
+      expect(cssFor(link)).toContain("z-index:1");
     }
+    expect(row.querySelectorAll("a[data-filter]").length).toBe(3);
   });
 
-  test("columns show at lg; the meta line shows below it", async () => {
-    const view = await renderRow(buildRun());
-    const row = view.getByTestId("run-row");
-    const cell = row.querySelector('[data-column="work-item"]');
-    const meta = view.getByTestId("run-row-meta");
-    const header = view.getByTestId("runs-column-header");
-    expect(cell).not.toBeNull();
-    expect(cssFor(cell as Element)).toMatch(
-      /display:none;[\s\S]*@media \(min-width:1200px\)[\s\S]*display:block/,
-    );
-    expect(cssFor(meta)).toMatch(
-      /display:block;[\s\S]*@media \(min-width:1200px\)[\s\S]*display:none/,
-    );
-    expect(cssFor(header)).toMatch(
-      /display:none;[\s\S]*@media \(min-width:1200px\)[\s\S]*display:grid/,
-    );
-    expect(cssFor(row)).toContain(
-      "grid-template-columns:20px minmax(0, 1fr) 48px",
-    );
-    expect(cssFor(row)).toContain(
-      "grid-template-columns:20px minmax(0, 1fr) 140px 104px 104px 48px",
-    );
-  });
-
-  test("drops the What ran column and meta prefix when scoped to one pipeline", async () => {
-    const scoped = await renderRow(buildRun(), false);
-    const row = scoped.getByTestId("run-row");
-    expect(row.querySelector('[data-column="what-ran"]')).toBeNull();
-    expect(
-      within(scoped.getByTestId("runs-column-header")).queryByText("What ran"),
-    ).toBeNull();
-    expect(scoped.getByTestId("run-row-meta").textContent).not.toContain(
-      "Ship it",
-    );
-    expect(cssFor(row)).toContain(
-      "grid-template-columns:20px minmax(0, 1fr) 104px 104px 48px",
+  test("the What ran pill adds its pipeline, step or kind to the query", async () => {
+    const pipeline = await renderRow(buildRun(), "is:finished");
+    expect(qOf(pipeline.getByRole("link", { name: "Ship it" }))).toBe(
+      'is:finished pipeline:"Ship it"',
     );
     cleanup();
 
-    const all = await renderRow(buildRun(), true);
-    expect(
-      all.getByTestId("run-row").querySelector('[data-column="what-ran"]')
-        ?.textContent,
-    ).toBe("Ship it");
-    expect(all.getByTestId("run-row-meta").textContent).toContain("Ship it · ");
+    const named = await renderRow(
+      buildRun({
+        whatRan: { kind: "pipeline", id: id("600"), name: "Ship it now" },
+      }),
+      'pipeline:"Other one"',
+    );
+    expect(qOf(named.getByRole("link", { name: "Ship it now" }))).toBe(
+      'pipeline:"Other one","Ship it now"',
+    );
+    cleanup();
+
+    const step = await renderRow(
+      buildRun({
+        type: "step",
+        whatRan: { kind: "step", id: id("601"), name: "Lint" },
+      }),
+      "",
+    );
+    expect(step.getByRole("link", { name: "Lint" }).getAttribute("href")).toBe(
+      "/alice/demo/runs?q=step:Lint",
+    );
+    cleanup();
+
+    const task = await renderRow(
+      buildRun({
+        type: "task",
+        href: `runs/tasks/${runId}`,
+        whatRan: { kind: "task", name: "Task" },
+        workItem: null,
+      }),
+      "",
+    );
+    expect(task.getByRole("link", { name: "Task" }).getAttribute("href")).toBe(
+      "/alice/demo/runs?q=kind:task",
+    );
   });
 
-  test("a child item shows its parent's key, linked", async () => {
+  test("a value already in the query leaves it as it is", async () => {
+    const view = await renderRow(buildRun(), 'pipeline:"ship it" by:@me');
+    expect(qOf(view.getByRole("link", { name: "Ship it" }))).toBe(
+      'pipeline:"ship it" by:@me',
+    );
+  });
+
+  test("the meta line reads key · started … by you, each a filter", async () => {
+    const view = await renderRow(buildRun(), "");
+    const meta = view.getByTestId("run-row-meta");
+    expect(meta.textContent).toBe("GH-12 · started now by you");
+    expect(
+      within(meta).getByRole("link", { name: "GH-12" }).getAttribute("href"),
+    ).toBe("/alice/demo/runs?q=item:GH-12");
+    expect(
+      within(meta).getByRole("link", { name: "you" }).getAttribute("href"),
+    ).toBe("/alice/demo/runs?q=by:@me");
+  });
+
+  test("a child item shows its parent's key, both filters", async () => {
     const view = await renderRow(
       buildRun({
         workItem: {
@@ -153,27 +179,16 @@ describe("RunRow", () => {
           parent: { id: parentId, platformKey: "GH-1", title: "Epic" },
         },
       }),
+      "",
     );
-    const cell = view
-      .getByTestId("run-row")
-      .querySelector('[data-column="work-item"]') as HTMLElement;
-    expect(cell.textContent).toBe("GH-13in GH-1");
-    expect(view.getByTestId("run-row-meta").textContent).toContain(
-      "GH-13 in GH-1",
-    );
+    const meta = view.getByTestId("run-row-meta");
+    expect(meta.textContent).toContain("GH-13 in GH-1");
     expect(
-      within(cell).getByRole("link", { name: "GH-1" }).getAttribute("href"),
-    ).toBe(`/alice/demo/work-items/${parentId}`);
+      within(meta).getByRole("link", { name: "GH-1" }).getAttribute("href"),
+    ).toBe("/alice/demo/runs?q=item:GH-1");
   });
 
-  test("the viewer's own runs read 'you'; automations and others by name", async () => {
-    const mine = await renderRow(buildRun());
-    expect(
-      mine.getByTestId("run-row").querySelector('[data-column="started-by"]')
-        ?.textContent,
-    ).toBe("you");
-    cleanup();
-
+  test("automations and other people filter by their names", async () => {
     const automated = await renderRow(
       buildRun({
         startedBy: {
@@ -183,25 +198,20 @@ describe("RunRow", () => {
           title: "Nightly triage",
         },
       }),
+      "",
     );
-    expect(
-      automated
-        .getByTestId("run-row")
-        .querySelector('[data-column="started-by"]')?.textContent,
-    ).toBe("Nightly triage");
-    expect(automated.getByTestId("run-row-meta").textContent).toContain(
-      "Nightly triage",
+    expect(qOf(automated.getByRole("link", { name: "Nightly triage" }))).toBe(
+      'by:"Nightly triage"',
     );
     cleanup();
 
-    const guest = await renderRow(buildRun(), true, null);
+    const guest = await renderRow(buildRun(), "", null);
     expect(
-      guest.getByTestId("run-row").querySelector('[data-column="started-by"]')
-        ?.textContent,
-    ).toBe("alice");
+      guest.getByRole("link", { name: "alice" }).getAttribute("href"),
+    ).toBe("/alice/demo/runs?q=by:alice");
   });
 
-  test("an integration-started run names its provider", async () => {
+  test("an integration-started run names its provider, unlinked", async () => {
     const view = await renderRow(
       buildRun({
         startedBy: {
@@ -211,13 +221,14 @@ describe("RunRow", () => {
         },
       }),
     );
-    expect(
-      view.getByTestId("run-row").querySelector('[data-column="started-by"]')
-        ?.textContent,
-    ).toBe("Slack");
+    const starter = view
+      .getByTestId("run-row-meta")
+      .querySelector('[data-started-by="integration"]');
+    expect(starter?.textContent).toBe("Slack");
+    expect(starter?.closest("a")).toBeNull();
   });
 
-  test("a Task without a work item leaves the column empty", async () => {
+  test("a Task without a work item opens its Task page", async () => {
     const view = await renderRow(
       buildRun({
         type: "task",
@@ -231,10 +242,9 @@ describe("RunRow", () => {
         .getByRole("link", { name: "Fix the login bug" })
         .getAttribute("href"),
     ).toBe(`/alice/demo/runs/tasks/${runId}`);
-    expect(
-      view.getByTestId("run-row").querySelector('[data-column="work-item"]')
-        ?.textContent,
-    ).toBe("—");
+    expect(view.getByTestId("run-row-meta").textContent).toBe(
+      "started now by you",
+    );
   });
 
   test("a scheduled Task shows its schedule, linked to its history", async () => {
@@ -255,32 +265,38 @@ describe("RunRow", () => {
         },
       });
 
-    const ticked = await renderRow(scheduled(null));
-    const cell = ticked
-      .getByTestId("run-row")
-      .querySelector('[data-column="work-item"]') as HTMLElement;
+    const ticked = await renderRow(scheduled(null), "");
+    const meta = ticked.getByTestId("run-row-meta");
     expect(
-      within(cell)
+      within(meta)
         .getByRole("link", { name: "Poller · hourly" })
         .getAttribute("href"),
-    ).toBe(`/alice/demo/runs?status=all&schedule=${scheduleId}`);
-    expect(within(cell).getByTestId("schedule-removed")).toBeTruthy();
+    ).toBe(`/alice/demo/runs?q=schedule:${scheduleId}`);
+    expect(within(meta).getByTestId("schedule-removed")).toBeTruthy();
     expect(
-      ticked.getByTestId("run-row").querySelector('[data-column="started-by"]')
-        ?.textContent,
-    ).toBe("Schedule");
+      within(meta)
+        .getByRole("link", { name: "its schedule" })
+        .getAttribute("href"),
+    ).toBe("/alice/demo/runs?q=by:scheduled");
     cleanup();
 
     const ranNow = await renderRow(
       scheduled({ userId: id("901"), username: "bob" }),
+      "",
     );
     expect(
-      ranNow.getByTestId("run-row").querySelector('[data-column="started-by"]')
-        ?.textContent,
-    ).toBe("Run now by bob");
-    expect(ranNow.getByTestId("run-row-meta").textContent).toContain(
-      "Poller · hourly",
+      ranNow.getByRole("link", { name: "bob (Run now)" }).getAttribute("href"),
+    ).toBe("/alice/demo/runs?q=by:bob");
+  });
+
+  test("the outcome pill adds outcome: to the query", async () => {
+    const view = await renderRow(
+      buildRun({ status: "failed", outcome: "E_TIMEOUT" }),
+      "is:finished",
     );
+    expect(
+      view.getByRole("link", { name: "E_TIMEOUT" }).getAttribute("href"),
+    ).toBe("/alice/demo/runs?q=is:finished+outcome:E_TIMEOUT");
   });
 
   test("status mark is filled for needs-you, failed and ended only; outcome shows", async () => {
@@ -301,6 +317,64 @@ describe("RunRow", () => {
       waiting.getByRole("img", { name: "Waiting" }).getAttribute("data-loud"),
     ).toBe("false");
   });
+
+  test("each status renders a 16px icon under its label", async () => {
+    for (const status of Object.keys(RUN_STATUS_LABEL) as ProjectRunStatus[]) {
+      const view = await renderRow(buildRun({ status }));
+      const mark = view.getByRole("img", { name: RUN_STATUS_LABEL[status] });
+      expect(mark.getAttribute("data-status")).toBe(status);
+      expect(mark.querySelector("svg")).not.toBeNull();
+      expect(cssFor(mark)).toContain("width:16px");
+      cleanup();
+    }
+  });
+
+  test("running spins an amber ring; queued and waiting use the hourglass and person", async () => {
+    const running = await renderRow(buildRun({ status: "running" }));
+    const ring = within(
+      running.getByRole("img", { name: "Running" }),
+    ).getByRole("progressbar");
+    expect(ring.classList.contains("MuiCircularProgress-indeterminate")).toBe(
+      true,
+    );
+    expect(ring.classList.contains("MuiCircularProgress-colorWarning")).toBe(
+      true,
+    );
+    cleanup();
+
+    const queued = await renderRow(buildRun({ status: "queued" }));
+    expect(queued.getByTestId("HourglassEmptyIcon")).toBeTruthy();
+    expect(queued.queryByRole("progressbar")).toBeNull();
+    cleanup();
+
+    const waiting = await renderRow(buildRun({ status: "waiting" }));
+    expect(waiting.getByTestId("PersonOutlineIcon")).toBeTruthy();
+  });
+
+  test("under reduced motion running is a still three-quarter ring", async () => {
+    const original = Object.getOwnPropertyDescriptor(window, "matchMedia");
+    window.matchMedia = (query: string) =>
+      ({
+        matches: query === "(prefers-reduced-motion: reduce)",
+        media: query,
+        onchange: null,
+        addEventListener() {},
+        addListener() {},
+        removeEventListener() {},
+        removeListener() {},
+        dispatchEvent: () => false,
+      }) as MediaQueryList;
+    try {
+      const view = await renderRow(buildRun({ status: "running" }));
+      const ring = view.getByRole("progressbar");
+      expect(ring.classList.contains("MuiCircularProgress-determinate")).toBe(
+        true,
+      );
+      expect(ring.getAttribute("aria-valuenow")).toBe("75");
+    } finally {
+      if (original) Object.defineProperty(window, "matchMedia", original);
+    }
+  });
 });
 
 describe("runStatusText", () => {
@@ -318,12 +392,15 @@ describe("runStatusText", () => {
 });
 
 describe("compactAge", () => {
-  test("fits the Updated column", () => {
+  test("is short, then a date", () => {
     const now = Date.parse("2026-11-12T12:00:00Z");
     expect(compactAge("2026-11-12T11:59:30Z", now)).toBe("now");
     expect(compactAge("2026-11-12T11:55:00Z", now)).toBe("5m");
     expect(compactAge("2026-11-12T09:00:00Z", now)).toBe("3h");
     expect(compactAge("2026-11-10T12:00:00Z", now)).toBe("2d");
     expect(compactAge("2026-10-01T12:00:00Z", now)).toBe("Oct 1");
+    expect(agoText("2026-11-12T09:00:00Z", now)).toBe("3h ago");
+    expect(agoText("2026-11-12T11:59:30Z", now)).toBe("now");
+    expect(agoText("2026-10-01T12:00:00Z", now)).toBe("Oct 1");
   });
 });

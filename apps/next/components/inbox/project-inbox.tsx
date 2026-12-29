@@ -22,7 +22,8 @@ import type { UserNotificationContract } from "@scarn/api/frontend-contracts";
 import { RecordList } from "@/components/common/record-list/record-list";
 import { RecordListEmpty } from "@/components/common/record-list/record-list-empty";
 import { ProjectNotificationsPanel } from "@/components/notifications/project-notifications-panel";
-import { useProjectPath } from "@/components/project-route-context";
+import { useProjectRoute } from "@/components/project-route-context";
+import { runsHref } from "@/components/runs/runs-params";
 import { INBOX_POLL_MS, notifyInboxChanged } from "./inbox-api";
 import {
   InboxFailedTaskRow,
@@ -52,7 +53,7 @@ export function ProjectInbox({
   initialNotifications: UserNotificationContract[];
   pollIntervalMs?: number;
 }) {
-  const projectPath = useProjectPath();
+  const { username, projectSlug } = useProjectRoute();
   const inbox = useProjectInbox(projectId, pollIntervalMs);
   const waitingRows = [
     ...inbox.waitingTasks.map((task) => ({
@@ -136,7 +137,7 @@ export function ProjectInbox({
         <Typography variant="body2" color="text.secondary">
           <MuiLink
             component={Link}
-            href={`${projectPath("runs")}?status=needs-you`}
+            href={runsHref(username, projectSlug, "is:needs-you")}
             underline="hover"
           >
             {waitingOnOthers === 1

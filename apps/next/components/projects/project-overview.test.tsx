@@ -189,9 +189,9 @@ describe("project Overview", () => {
 
       expect(hrefOf(view, "Work items")).toBe("/alice/project-1/work-items");
       expect(hrefOf(view, "Pipelines")).toBe("/alice/project-1/pipelines");
-      expect(hrefOf(view, "Runs")).toBe("/alice/project-1/runs?status=all");
+      expect(hrefOf(view, "Runs")).toBe("/alice/project-1/runs?q=");
       expect(hrefOf(view, "Running now")).toBe(
-        "/alice/project-1/runs?status=running",
+        "/alice/project-1/runs?q=status:running",
       );
       expect(view.getByText("11")).toBeTruthy();
       expect(view.getByText("3")).toBeTruthy();

@@ -19,6 +19,9 @@ const group = (
   whatRanName: "Review",
   startedByAutomation: null,
   startedByActor: false,
+  startedByUserId: null,
+  startedByUsername: null,
+  outcome: null,
   scheduled: false,
   atNode: true,
   count: 1,
@@ -39,22 +42,23 @@ const groups = [
 ];
 
 describe("projectRunsCounts", () => {
-  test("rolls groups up into tabs and facets", () => {
+  test("rolls groups up into buckets and facets", () => {
     const counts = projectRunsCounts(groups, {}, true);
-    expect(counts.tabs).toEqual({
+    expect(counts.buckets).toEqual({
       "needs-you": 2,
-      open: 6,
+      "in-progress": 4,
       finished: 3,
-      all: 9,
     });
-    expect(counts.overall).toEqual({ inProgress: 6, needsYou: true });
+    expect(counts.total).toBe(9);
+    expect(counts.overall).toEqual({ inProgress: 4, needsYou: true });
     expect(counts.startedBy).toEqual([
-      { filter: "me", label: "You", inProgress: 2, needsYou: true },
+      { filter: "me", label: "You", inProgress: 0, needsYou: true, count: 2 },
       {
         filter: automation.id,
         label: "nightly",
         inProgress: 0,
         needsYou: false,
+        count: 3,
       },
     ]);
     expect(counts.whatRan.map((entry) => entry.whatRan.kind)).toEqual([
@@ -63,33 +67,39 @@ describe("projectRunsCounts", () => {
     ]);
   });
 
-  test("atNode narrows the tabs and the startedBy facet", () => {
+  test("atNode narrows the buckets and the startedBy facet", () => {
     const counts = projectRunsCounts(
       groups,
-      { whatRan: pipelineId, atNode: "build" },
+      { whatRan: { in: [pipelineId] }, atNode: ["build"] },
       false,
     );
-    expect(counts.tabs.all).toBe(5);
+    expect(counts.total).toBe(5);
     expect(counts.startedBy).toEqual([
       {
         filter: automation.id,
         label: "nightly",
         inProgress: 0,
         needsYou: false,
+        count: 3,
       },
     ]);
     expect(counts.whatRan).toHaveLength(2);
   });
 
   test("startedBy narrows the whatRan facet, not its own", () => {
-    const counts = projectRunsCounts(groups, { startedBy: "me" }, true);
-    expect(counts.tabs.all).toBe(2);
+    const counts = projectRunsCounts(
+      groups,
+      { startedBy: { in: ["me"] } },
+      true,
+    );
+    expect(counts.total).toBe(2);
     expect(counts.whatRan).toEqual([
       {
         filter: pipelineId,
         whatRan: { kind: "pipeline", id: pipelineId, name: "Review" },
-        inProgress: 2,
+        inProgress: 0,
         needsYou: true,
+        count: 2,
       },
     ]);
     expect(counts.startedBy).toHaveLength(2);
@@ -114,36 +124,141 @@ describe("projectRunsCounts", () => {
         (entry) => [entry.filter, entry.inProgress] as const,
       ),
     ).toEqual([
-      ["me", 2],
+      ["me", 0],
       ["scheduled", 5],
       [automation.id, 5],
     ]);
     const filtered = projectRunsCounts(
       scheduledGroups,
-      { startedBy: "scheduled" },
+      { startedBy: { in: ["scheduled"] } },
       true,
     );
-    expect(filtered.tabs.all).toBe(5);
+    expect(filtered.total).toBe(5);
     expect(projectRunsCounts(groups, {}, true).startedBy).toHaveLength(2);
+  });
+
+  test("excluded values drop out of the other facets", () => {
+    const counts = projectRunsCounts(
+      groups,
+      { whatRan: { notIn: ["task"] } },
+      true,
+    );
+    expect(counts.total).toBe(5);
+    expect(counts.whatRan).toHaveLength(2);
+  });
+});
+
+describe("projectRunsCounts per facet value", () => {
+  const userId = createUuidV7();
+  const facetGroups = [
+    ...groups,
+    group({
+      status: "failed",
+      type: "step",
+      whatRanFilter: createUuidV7(),
+      whatRanName: "Triage",
+      startedByUserId: userId,
+      startedByUsername: "ada",
+      outcome: "TIMEOUT",
+      atNode: false,
+      count: 6,
+    }),
+  ];
+
+  test("lists kinds, outcomes and starters with their labels", () => {
+    const counts = projectRunsCounts(facetGroups, {}, true);
+    expect(counts.kinds).toEqual([
+      { label: "pipeline", count: 5, inProgress: 0, needsYou: true },
+      { label: "step", count: 6, inProgress: 0, needsYou: false },
+      { label: "task", count: 4, inProgress: 4, needsYou: false },
+    ]);
+    expect(counts.outcomes).toEqual([
+      { label: "TIMEOUT", count: 6, inProgress: 0, needsYou: false },
+    ]);
+    expect(counts.startedByUsers).toEqual([
+      { userId, label: "ada", count: 6, inProgress: 0, needsYou: false },
+    ]);
+    expect(counts.statuses.failed).toBe(6);
+  });
+
+  test("buckets ignore the status filter; the total doesn't", () => {
+    const counts = projectRunsCounts(
+      facetGroups,
+      { statuses: ["done"], kinds: { in: ["pipeline", "step"] } },
+      true,
+    );
+    expect(counts.buckets).toEqual({
+      "needs-you": 2,
+      "in-progress": 0,
+      finished: 9,
+    });
+    expect(counts.total).toBe(3);
+  });
+
+  test("a facet's counts ignore its own filter but not the others", () => {
+    const counts = projectRunsCounts(
+      facetGroups,
+      { statuses: ["done", "failed"], kinds: { in: ["step"] } },
+      true,
+    );
+    expect(counts.kinds.map((entry) => [entry.label, entry.count])).toEqual([
+      ["pipeline", 3],
+      ["step", 6],
+      ["task", 0],
+    ]);
+    expect(counts.whatRan.map((entry) => entry.count)).toEqual([6]);
+    expect(counts.outcomes.map((entry) => entry.count)).toEqual([6]);
+  });
+
+  test("an unresolved username falls back to the id", () => {
+    const counts = projectRunsCounts(
+      [group({ startedByUserId: userId, startedByUsername: null })],
+      {},
+      false,
+    );
+    expect(counts.startedByUsers[0]?.label).toBe(userId);
   });
 });
 
 describe("project runs cursor", () => {
   test("round-trips", () => {
     const cursor = {
-      updatedAt: "2026-05-01T10:00:00.123456Z",
+      sort: "created-asc" as const,
+      key: "2026-05-01T10:00:00.123456Z",
       id: createUuidV7(),
     };
-    expect(decodeProjectRunsCursor(encodeProjectRunsCursor(cursor))).toEqual(
-      cursor,
+    expect(
+      decodeProjectRunsCursor(encodeProjectRunsCursor(cursor), "created-asc"),
+    ).toEqual(cursor);
+  });
+
+  test("rejects a cursor from another sort", () => {
+    const cursor = encodeProjectRunsCursor({
+      sort: "updated-desc",
+      key: "2026-05-01T10:00:00.123456Z",
+      id: createUuidV7(),
+    });
+    expect(() => decodeProjectRunsCursor(cursor, "created-desc")).toThrow(
+      expect.objectContaining({ code: "INVALID_PROJECT_RUNS_CURSOR" }),
     );
   });
 
   test("rejects garbage", () => {
-    expect(() => decodeProjectRunsCursor("garbage")).toThrow();
+    expect(() => decodeProjectRunsCursor("garbage", "updated-desc")).toThrow();
     expect(() =>
       decodeProjectRunsCursor(
-        Buffer.from("2026-05-01T10:00:00Z|nope").toString("base64url"),
+        Buffer.from("updated-desc|2026-05-01T10:00:00Z|nope").toString(
+          "base64url",
+        ),
+        "updated-desc",
+      ),
+    ).toThrow();
+    expect(() =>
+      decodeProjectRunsCursor(
+        Buffer.from(`2026-05-01T10:00:00Z|${createUuidV7()}`).toString(
+          "base64url",
+        ),
+        "updated-desc",
       ),
     ).toThrow();
   });

@@ -68,7 +68,7 @@ describe("ProjectSidebarRecent", () => {
     renderRecent();
 
     await waitFor(() => {
-      expect(requests).toEqual([{ status: "all", limit: 5 }]);
+      expect(requests).toEqual([{ query: "", limit: 5 }]);
     });
   });
 

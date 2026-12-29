@@ -1,17 +1,12 @@
 "use client";
 
 /**
- * The Runs list's header: the scope's title, an optional subtitle, and for
- * members a **＋ New task** link to the project root, where the New task
- * composer lives.
+ * The Runs list's scope header, shown when an `item:` or `schedule:` scopes
+ * the list: its title and an optional subtitle.
  */
 
-import { Box, Button, Stack, Typography } from "@mui/material";
-import Link from "next/link";
-import {
-  useIsProjectMember,
-  useProjectPath,
-} from "@/components/project-route-context";
+import { Box, Typography } from "@mui/material";
+import { colors } from "@scarn/design-tokens";
 
 export function RunsHeader({
   title,
@@ -20,39 +15,16 @@ export function RunsHeader({
   title: string;
   subtitle?: string | undefined;
 }) {
-  const isMember = useIsProjectMember();
-  const projectPath = useProjectPath();
   return (
-    <Stack
-      direction="row"
-      alignItems="center"
-      spacing={2}
-      sx={{ mb: subtitle ? 2.5 : 2 }}
-    >
-      <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography
-          component="h1"
-          sx={{ fontSize: 22, fontWeight: 600 }}
-          noWrap
-        >
-          {title}
+    <Box sx={{ mb: 2, minWidth: 0 }}>
+      <Typography component="h1" sx={{ fontSize: 22, fontWeight: 600 }} noWrap>
+        {title}
+      </Typography>
+      {subtitle ? (
+        <Typography noWrap sx={{ fontSize: 14, color: colors.textMuted }}>
+          {subtitle}
         </Typography>
-        {subtitle ? (
-          <Typography variant="body2" sx={{ color: "text.secondary" }}>
-            {subtitle}
-          </Typography>
-        ) : null}
-      </Box>
-      {isMember ? (
-        <Button
-          component={Link}
-          href={projectPath()}
-          variant="contained"
-          size="small"
-        >
-          ＋ New task
-        </Button>
       ) : null}
-    </Stack>
+    </Box>
   );
 }

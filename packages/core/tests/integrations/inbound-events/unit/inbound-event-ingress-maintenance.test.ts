@@ -95,8 +95,8 @@ describe("shared inbound ingress", () => {
     }
   });
 
-  test("storage failures cannot produce a success acknowledgement", () => {
-    expect(receiveInboundEvent("delivery", {
+  test("storage failures cannot produce a success acknowledgement", async () => {
+    await expect(receiveInboundEvent("delivery", {
       adapter: adapter([]),
       inboundEventRepo: {
         insertIfNew: () => Promise.reject(new Error("database unavailable")),

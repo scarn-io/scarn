@@ -120,7 +120,7 @@ describe("legacy run redirect pages", () => {
     state.conversationReads = [];
   });
 
-  test("executions → runs?whatRan&status", async () => {
+  test("executions → runs?q=status:… pipeline:…", async () => {
     expect(
       await redirectOf(() =>
         pages.executions({
@@ -128,7 +128,7 @@ describe("legacy run redirect pages", () => {
           searchParams: Promise.resolve({ pipelineId, status: "failed" }),
         }),
       ),
-    ).toBe(`/alice/demo/runs?status=failed&whatRan=${pipelineId}`);
+    ).toBe(`/alice/demo/runs?q=status:failed+pipeline:${pipelineId}`);
   });
 
   test("executions/[id] → runs/[id], keeping the run page's params", async () => {
@@ -142,7 +142,7 @@ describe("legacy run redirect pages", () => {
     ).toBe(`/alice/demo/runs/${runId}?step=review&view=logs`);
   });
 
-  test("tasks?preset=needs_attention → runs?status=needs-you", async () => {
+  test("tasks?preset=needs_attention → runs?q=is:needs-you", async () => {
     expect(
       await redirectOf(() =>
         pages.tasks({
@@ -150,7 +150,7 @@ describe("legacy run redirect pages", () => {
           searchParams: Promise.resolve({ preset: "needs_attention" }),
         }),
       ),
-    ).toBe("/alice/demo/runs?status=needs-you");
+    ).toBe("/alice/demo/runs?q=is:needs-you");
   });
 
   test("tasks/[id] of a step → the owning pipeline run on that step", async () => {
@@ -191,12 +191,12 @@ describe("legacy run redirect pages", () => {
     expect(state.taskReads).toEqual([]);
   });
 
-  test("conversations → runs?whatRan=task", async () => {
+  test("conversations → runs?q=is:in-progress kind:task", async () => {
     expect(
       await redirectOf(() =>
         pages.conversations({ params: Promise.resolve(project) }),
       ),
-    ).toBe("/alice/demo/runs?whatRan=task");
+    ).toBe("/alice/demo/runs?q=is:in-progress+kind:task");
   });
 
   test("conversations/new → the project root", async () => {

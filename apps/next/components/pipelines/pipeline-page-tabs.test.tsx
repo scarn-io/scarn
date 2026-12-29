@@ -22,7 +22,6 @@ Object.assign(globalThis, {
 const {
   AUTOMATION_ID,
   HELD_TASK_ID,
-  IDLE_AUTOMATION_ID,
   PIPELINE_ID,
   PROJECT_ID,
   SCHEDULE_ID,
@@ -107,7 +106,7 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
                 runs: [],
                 nextCursor: null,
                 counts: {
-                  tabs: { "needs-you": 0, open: 3, finished: 0, all: 3 },
+                  tabs: { "in-progress": 3, all: 3, open: 3 },
                   overall: { inProgress: 3, needsYou: false },
                   startedBy: [
                     {
@@ -272,14 +271,15 @@ describe("PipelinePageTabs", () => {
         section
           .getByRole("link", { name: "2 in progress →" })
           .getAttribute("href"),
-      ).toBe(`/alice/demo/runs?by=${AUTOMATION_ID}`);
+      ).toBe("/alice/demo/runs?q=is:in-progress+by:%22Triage+new+issues%22");
     });
     expect(
       section
         .getByRole("link", { name: "0 in progress →" })
         .getAttribute("href"),
-    ).toBe(`/alice/demo/runs?by=${IDLE_AUTOMATION_ID}`);
-    expect(state.runsQueries[0]).toMatchObject({ status: "open", limit: 1 });
+    ).toBe("/alice/demo/runs?q=is:in-progress+by:Wayfinder");
+    const [query] = state.runsQueries;
+    expect(query).toMatchObject({ query: "is:in-progress", limit: 1 });
   });
 
   test("switches a project automation on; work-item automations have no switch", async () => {
@@ -314,7 +314,7 @@ describe("PipelinePageTabs", () => {
     expect(schedule.getByText(/2× since it fired/)).toBeTruthy();
     expect(
       schedule.getByRole("link", { name: "History" }).getAttribute("href"),
-    ).toBe(`/alice/demo/runs?status=all&schedule=${SCHEDULE_ID}`);
+    ).toBe(`/alice/demo/runs?q=schedule:${SCHEDULE_ID}`);
     expect(schedule.queryByRole("button", { name: "Run now" })).toBeNull();
   });
 
@@ -393,7 +393,7 @@ describe("PipelinePageTabs", () => {
       name: "4 in progress · 9 done this week →",
     });
     expect(runsLink.getAttribute("href")).toBe(
-      `/alice/demo/runs?status=all&whatRan=${PIPELINE_ID}`,
+      "/alice/demo/runs?q=pipeline:%22Ship+it%22",
     );
     expect(card(view).getByText("2 running · 1 waiting")).toBeTruthy();
     expect(state.liveCountCalls).toBe(1);
@@ -405,7 +405,7 @@ describe("PipelinePageTabs", () => {
     fireEvent.click(card(view).getByRole("button", { name: "review" }));
 
     expect(state.pushed).toEqual([
-      `/alice/demo/runs?status=all&whatRan=${PIPELINE_ID}&at=review`,
+      "/alice/demo/runs?q=pipeline:%22Ship+it%22+node:review",
     ]);
   });
 

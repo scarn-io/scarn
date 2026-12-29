@@ -4,6 +4,7 @@ import { Box, Stack, Typography } from "@mui/material";
 import Link from "next/link";
 import { projectSubPath } from "@/app/(protected)/projects/_lib/project-routing";
 import type { ProjectOverviewCounts } from "@/app/(protected)/projects/_lib/project-overview-server";
+import { runsHref } from "@/components/runs/runs-params";
 
 type SummaryTile = {
   key: string;
@@ -48,13 +49,13 @@ export function ProjectOverviewMemberSummary({
       key: "executions",
       label: counts.executions === 1 ? "Run" : "Runs",
       value: counts.executions,
-      href: `${projectSubPath(username, projectSlug, "runs")}?status=all`,
+      href: runsHref(username, projectSlug, ""),
     },
     {
       key: "running",
       label: "Running now",
       value: counts.runningExecutions,
-      href: `${projectSubPath(username, projectSlug, "runs")}?status=running`,
+      href: runsHref(username, projectSlug, "status:running"),
     },
   ];
 

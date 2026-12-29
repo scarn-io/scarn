@@ -1,329 +1,255 @@
 "use client";
 
 /**
- * Above the Runs list: the status tabs with their counts, the facet filters,
- * the search box, and removable chips for filters a deep link narrowed the
- * list with.
+ * Above the Runs list: the search row (Views, the query box and New task)
+ * and a link that clears the query back to the default. Below it, the list
+ * header: the status buckets with their counts on the left and the facet
+ * menus on the right. Every control just links to another query.
  */
 
-import { Box, ButtonBase, IconButton, InputBase, Stack } from "@mui/material";
-import { alpha, useTheme } from "@mui/material/styles";
+import { Box, Button } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
-import SearchIcon from "@mui/icons-material/Search";
+import { colors } from "@scarn/design-tokens";
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import {
-  projectRunStatusTabValues,
-  type ProjectRunStatusTab,
+  projectRunBucketValues,
+  type ProjectRunBucket,
+  type ProjectRunStatus,
 } from "@scarn/core/pipeline-executions/project-runs/contracts/project-runs-contracts";
-import { RUN_STATUS_LABEL, runStatusColor } from "./run-status";
+import {
+  DEFAULT_RUNS_QUERY,
+  RUNS_QUERY_BUCKET_LABEL,
+  type RunsQueryVocabulary,
+} from "@scarn/core/pipeline-executions/project-runs/contracts/project-runs-query";
+import {
+  valuesOf,
+  withValues,
+} from "@scarn/core/pipeline-executions/project-runs/contracts/project-runs-query-edit";
+import {
+  useIsProjectMember,
+  useProjectPath,
+} from "@/components/project-route-context";
+import { StatusMarkIcon } from "./run-status";
 import type { RunsCounts } from "./runs-api";
-import { RUNS_SEARCH_DEBOUNCE_MS, type RunsNav } from "./runs-params";
-import { narrowedRunsStatus, runsTabOf } from "./runs-scope";
+import { RunsSearchBar } from "./runs-search-bar";
+import { RunsViewsMenu } from "./runs-views-menu";
 
-const TAB_LABEL: Record<ProjectRunStatusTab, string> = {
-  "needs-you": "Needs you",
-  open: "In progress",
-  finished: "Finished",
-  all: "All",
+const BUCKET_ICON: Record<ProjectRunBucket, ProjectRunStatus> = {
+  "needs-you": "needs-you",
+  "in-progress": "running",
+  finished: "done",
 };
 
-type NavPatch = Partial<Record<keyof RunsNav, string | undefined>>;
-
 export type RunsToolbarProps = {
-  nav: RunsNav;
-  counts: RunsCounts | null;
-  /** The work item key for the `item` chip, when the rows name it. */
-  itemKey: string | null;
-  /** The schedule's label for the `schedule` chip, when the rows name it. */
-  scheduleLabel?: string | null;
-  /** The list URL with `patch` applied. */
-  hrefFor: (patch: NavPatch) => string;
-  /** Writes `q`; called once typing settles. */
-  onSearch: (q: string | undefined) => void;
-  /** Filter controls shown before the search box, e.g. "Started by". */
-  filters?: ReactNode;
-  /** Controls shown beside the search box, e.g. batch selection. */
-  actions?: ReactNode;
+  /** The whole query, as the URL's `q` holds it. */
+  query: string;
+  /** What the API ignored in `query`. */
+  problems?: readonly string[];
+  /** Real values the search box suggests. */
+  vocabulary?: RunsQueryVocabulary;
+  /** The list URL showing `query`. */
+  hrefOf: (query: string) => string;
+  /** Applies a query typed into the search box. */
+  onSearch: (query: string) => void;
 };
 
 export function RunsToolbar({
-  nav,
-  counts,
-  itemKey,
-  scheduleLabel = null,
-  hrefFor,
+  query,
+  problems,
+  vocabulary,
+  hrefOf,
   onSearch,
-  filters,
-  actions,
 }: RunsToolbarProps) {
-  const theme = useTheme();
-  const tab = runsTabOf(nav.status);
-  const narrowed = narrowedRunsStatus(nav.status);
-  const chips: {
-    key: string;
-    color?: string;
-    clear: string;
-    label: ReactNode;
-  }[] = [];
-  if (narrowed) {
-    chips.push({
-      key: "status",
-      color: runStatusColor(theme, narrowed),
-      clear: hrefFor({ status: tab }),
-      label: `${RUN_STATUS_LABEL[narrowed]} only`,
-    });
-  }
-  if (nav.at !== undefined) {
-    chips.push({
-      key: "at",
-      clear: hrefFor({ at: undefined }),
-      label: (
-        <>
-          At node <code>{nav.at}</code> now
-        </>
-      ),
-    });
-  }
-  if (nav.item !== undefined) {
-    chips.push({
-      key: "item",
-      clear: hrefFor({ item: undefined }),
-      label: `On ${itemKey ?? "this work item"} or its children`,
-    });
-  }
-  if (nav.schedule !== undefined) {
-    chips.push({
-      key: "schedule",
-      clear: hrefFor({ schedule: undefined }),
-      label: `Started by ${scheduleLabel ?? "this schedule"}`,
-    });
-  }
-
+  const isMember = useIsProjectMember();
+  const projectPath = useProjectPath();
   return (
     <>
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "flex-end",
-          flexWrap: "wrap",
-          gap: 2,
-          mb: 2,
-          borderBottom: 1,
-          borderColor: "divider",
-        }}
-      >
-        <Stack
-          direction="row"
-          spacing={0.5}
-          flexWrap="wrap"
-          useFlexGap
-          role="tablist"
-          aria-label="Run status"
-          sx={{ flex: 1, minWidth: 0 }}
-        >
-          {projectRunStatusTabValues.map((key) => (
-            <StatusTab
-              key={key}
-              label={TAB_LABEL[key]}
-              count={counts?.tabs[key]}
-              color={
-                key === "needs-you"
-                  ? runStatusColor(theme, "needs-you")
-                  : undefined
-              }
-              active={key === tab}
-              href={hrefFor({ status: key })}
-            />
-          ))}
-        </Stack>
-        <Stack
-          direction="row"
-          alignItems="center"
-          spacing={1}
-          flexWrap="wrap"
-          useFlexGap
-          sx={{ pb: 0.75 }}
-        >
-          {actions}
-          {filters}
-          <SearchBox value={nav.q ?? ""} onSearch={onSearch} />
-        </Stack>
+      <Box sx={{ display: "flex", gap: 1, alignItems: "flex-start", mb: 2 }}>
+        <RunsSearchBar
+          value={query}
+          onSubmit={onSearch}
+          problems={problems}
+          vocabulary={vocabulary}
+          leading={<RunsViewsMenu query={query} hrefOf={hrefOf} />}
+        />
+        {isMember ? (
+          <Button
+            component={Link}
+            href={projectPath()}
+            variant="contained"
+            disableElevation
+            sx={{
+              height: 32,
+              px: 1.5,
+              borderRadius: "6px",
+              fontSize: 14,
+              fontWeight: 500,
+              textTransform: "none",
+              whiteSpace: "nowrap",
+              flexShrink: 0,
+            }}
+          >
+            New task
+          </Button>
+        ) : null}
       </Box>
-      {chips.length > 0 ? (
-        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mb: 1.5 }}>
-          {chips.map((chip) => (
-            <FilterChip
-              key={chip.key}
-              color={chip.color}
-              clearHref={chip.clear}
-            >
-              {chip.label}
-            </FilterChip>
-          ))}
-        </Box>
+      {query.trim() !== DEFAULT_RUNS_QUERY ? (
+        <ClearQueryLink href={hrefOf(DEFAULT_RUNS_QUERY)} />
       ) : null}
     </>
   );
 }
 
-function StatusTab({
-  label,
-  count,
-  color,
-  active,
-  href,
-}: {
-  label: string;
-  count: number | undefined;
-  color: string | undefined;
-  active: boolean;
-  href: string;
-}) {
-  return (
-    <ButtonBase
-      LinkComponent={Link}
-      href={href}
-      role="tab"
-      aria-selected={active}
-      sx={{
-        px: 1.25,
-        py: 0.75,
-        gap: 0.75,
-        fontSize: 13.5,
-        fontWeight: active ? 600 : 400,
-        color: active ? "text.primary" : "text.secondary",
-        borderBottom: 2,
-        mb: "-1px",
-        borderColor: active ? "primary.main" : "transparent",
-      }}
-    >
-      {color ? (
-        <Box
-          sx={{
-            width: 7,
-            height: 7,
-            borderRadius: "50%",
-            backgroundColor: color,
-          }}
-        />
-      ) : null}
-      {label}
-      <Box
-        component="span"
-        data-testid="runs-tab-count"
-        sx={{
-          px: 0.75,
-          minWidth: 18,
-          borderRadius: 99,
-          fontSize: 11.5,
-          color: "text.secondary",
-          backgroundColor: (theme) => alpha(theme.palette.text.primary, 0.08),
-        }}
-      >
-        {count ?? "–"}
-      </Box>
-    </ButtonBase>
-  );
-}
-
-/**
- * Holds what is typed and writes it to the URL once typing settles. A `q`
- * that changes from outside (Back, a cleared chip) replaces the text.
- */
-function SearchBox({
-  value,
-  onSearch,
-}: {
-  value: string;
-  onSearch: (q: string | undefined) => void;
-}) {
-  const [text, setText] = useState(value);
-  const [seen, setSeen] = useState(value);
-  const onSearchRef = useRef(onSearch);
-  onSearchRef.current = onSearch;
-
-  if (value !== seen) {
-    setSeen(value);
-    setText(value);
-  }
-
-  useEffect(() => {
-    if (text.trim() === value) return;
-    const timer = setTimeout(() => {
-      onSearchRef.current(text.trim() || undefined);
-    }, RUNS_SEARCH_DEBOUNCE_MS);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [text, value]);
-
-  return (
-    <Stack
-      direction="row"
-      alignItems="center"
-      spacing={0.75}
-      sx={{
-        px: 1.25,
-        height: 32,
-        width: 240,
-        borderRadius: 1.5,
-        border: 1,
-        borderColor: "divider",
-        color: "text.secondary",
-        "&:focus-within": { borderColor: "primary.main" },
-      }}
-    >
-      <SearchIcon sx={{ fontSize: 16 }} />
-      <InputBase
-        fullWidth
-        value={text}
-        placeholder="Search runs…"
-        inputProps={{ "aria-label": "Search runs" }}
-        onChange={(event) => {
-          setText(event.target.value);
-        }}
-        sx={{ fontSize: 13 }}
-      />
-    </Stack>
-  );
-}
-
-function FilterChip({
-  children,
-  color,
-  clearHref,
-}: {
-  children: ReactNode;
-  color?: string | undefined;
-  clearHref: string;
-}) {
+function ClearQueryLink({ href }: { href: string }) {
   return (
     <Box
-      data-testid="runs-filter-chip"
+      component={Link}
+      href={href}
+      scroll={false}
       sx={{
         display: "inline-flex",
         alignItems: "center",
-        gap: 0.5,
-        pl: 1.25,
-        pr: 0.25,
-        py: 0.25,
-        borderRadius: 99,
-        fontSize: 12.5,
-        border: 1,
-        borderColor: color ?? "divider",
-        color: color ?? "text.primary",
+        gap: 1,
+        mb: 2,
+        color: colors.textMuted,
+        fontSize: 14,
+        fontWeight: 600,
+        textDecoration: "none",
+        "&:hover": { color: colors.accentFg },
+        "&:hover > span": { bgcolor: colors.accentEmphasis },
       }}
     >
-      {children}
-      <IconButton
-        size="small"
-        aria-label="Clear filter"
-        LinkComponent={Link}
-        href={clearHref}
+      <Box
+        component="span"
+        sx={{
+          width: 18,
+          height: 18,
+          borderRadius: "6px",
+          display: "grid",
+          placeItems: "center",
+          bgcolor: colors.textDim,
+          color: colors.bg,
+        }}
       >
         <CloseIcon sx={{ fontSize: 14 }} />
-      </IconButton>
+      </Box>
+      Clear current search query, filters, and sorts
+    </Box>
+  );
+}
+
+export type RunsListHeaderProps = {
+  query: string;
+  counts: RunsCounts | null;
+  /** The list URL showing `query`. */
+  hrefOf: (query: string) => string;
+  /** The facet menus, on the right. */
+  filters: ReactNode;
+  /** Shown before the buckets, e.g. a select-all checkbox. */
+  leading?: ReactNode;
+  /** Shown before the facet menus, e.g. batch selection. */
+  actions?: ReactNode;
+};
+
+/**
+ * The list's header row. A bucket is on when it is the query's only `is:`;
+ * clicking it again drops `is:`, which lists every run.
+ */
+export function RunsListHeader({
+  query,
+  counts,
+  hrefOf,
+  filters,
+  leading,
+  actions,
+}: RunsListHeaderProps) {
+  const buckets = valuesOf(query, "is");
+  return (
+    <Box
+      data-testid="runs-list-header"
+      sx={{
+        display: "flex",
+        flexWrap: "wrap",
+        alignItems: "center",
+        columnGap: 2,
+        rowGap: 0.5,
+        minHeight: 52,
+        px: 2,
+        py: 1,
+        bgcolor: colors.bgElev,
+      }}
+    >
+      {leading}
+      <Box
+        role="tablist"
+        aria-label="Run status"
+        sx={{ display: "flex", gap: 2, flexWrap: "wrap", flex: 1, minWidth: 0 }}
+      >
+        {projectRunBucketValues.map((bucket) => {
+          const on = buckets.length === 1 && buckets[0] === bucket;
+          return (
+            <BucketTab
+              key={bucket}
+              bucket={bucket}
+              on={on}
+              count={counts?.buckets[bucket]}
+              href={hrefOf(withValues(query, "is", on ? [] : [bucket]))}
+            />
+          );
+        })}
+      </Box>
+      <Box
+        sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}
+      >
+        {actions}
+        {filters}
+      </Box>
+    </Box>
+  );
+}
+
+function BucketTab({
+  bucket,
+  on,
+  count,
+  href,
+}: {
+  bucket: ProjectRunBucket;
+  on: boolean;
+  count: number | undefined;
+  href: string;
+}) {
+  return (
+    <Box
+      component={Link}
+      href={href}
+      scroll={false}
+      role="tab"
+      aria-selected={on}
+      sx={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 0.75,
+        fontSize: 14,
+        fontWeight: on ? 600 : 400,
+        color: on ? colors.text : colors.textMuted,
+        textDecoration: "none",
+        "&:hover": { color: colors.text },
+        "& svg": { display: "block" },
+      }}
+    >
+      <Box component="span" aria-hidden sx={{ display: "grid", lineHeight: 0 }}>
+        <StatusMarkIcon status={BUCKET_ICON[bucket]} />
+      </Box>
+      {RUNS_QUERY_BUCKET_LABEL[bucket]}
+      <Box
+        component="span"
+        data-testid="runs-tab-count"
+        sx={{ color: on ? colors.text : colors.textMuted }}
+      >
+        {count === undefined ? "–" : count.toLocaleString("en-US")}
+      </Box>
     </Box>
   );
 }

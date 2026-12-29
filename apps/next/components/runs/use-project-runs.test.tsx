@@ -1,6 +1,6 @@
 /**
  * The Runs list polls while the tab is visible, pauses while it is hidden,
- * refreshes on inbox changes, and pages with the cursor.
+ * refreshes on inbox changes, and reads the page its cursor names.
  */
 import {
   afterAll,
@@ -20,10 +20,14 @@ type RunsGetQuery = Record<string, unknown>;
 let requests: RunsGetQuery[] = [];
 
 const counts = {
-  tabs: { "needs-you": 0, open: 0, finished: 0, all: 0 },
+  buckets: { "needs-you": 0, "in-progress": 0, finished: 0 },
+  total: 0,
   overall: { inProgress: 0, needsYou: false },
   startedBy: [],
+  startedByUsers: [],
   whatRan: [],
+  kinds: [],
+  outcomes: [],
 };
 
 const fakeRun = (n: number) => ({ id: `run-${String(n)}` });
@@ -84,7 +88,7 @@ async function idle(ms: number) {
   });
 }
 
-const openQuery = { status: "open" } as const;
+const inProgressQuery = { query: "is:in-progress" };
 
 describe("useProjectRuns", () => {
   beforeEach(() => {
@@ -103,25 +107,25 @@ describe("useProjectRuns", () => {
 
   test("loads the first page with the query", async () => {
     const { result } = renderHook(() =>
-      useProjectRuns(projectId, { status: "all", q: "login" }, 60_000),
+      useProjectRuns(projectId, { query: "login" }, 60_000),
     );
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
     });
     expect(result.current.runs).toHaveLength(1);
-    expect(result.current.hasMore).toBe(true);
-    expect(requests[0]).toEqual({ status: "all", limit: 50, q: "login" });
+    expect(result.current.nextCursor).toBe("cursor-1");
+    expect(requests[0]).toEqual({ query: "login", limit: 25 });
   });
 
   test("polls while visible", async () => {
-    renderHook(() => useProjectRuns(projectId, openQuery, POLL_MS));
+    renderHook(() => useProjectRuns(projectId, inProgressQuery, POLL_MS));
     await waitFor(() => {
       expect(requests.length).toBeGreaterThanOrEqual(3);
     });
   });
 
   test("a hidden tab skips due polls, then refreshes once on becoming visible", async () => {
-    renderHook(() => useProjectRuns(projectId, openQuery, POLL_MS));
+    renderHook(() => useProjectRuns(projectId, inProgressQuery, POLL_MS));
     await waitFor(() => {
       expect(requests).toHaveLength(1);
     });
@@ -141,7 +145,7 @@ describe("useProjectRuns", () => {
 
   test("mounting in a hidden tab waits until it becomes visible", async () => {
     hidden = true;
-    renderHook(() => useProjectRuns(projectId, openQuery, POLL_MS));
+    renderHook(() => useProjectRuns(projectId, inProgressQuery, POLL_MS));
     await idle(POLL_MS * 3);
     expect(requests).toHaveLength(0);
 
@@ -152,7 +156,7 @@ describe("useProjectRuns", () => {
   });
 
   test("notifyInboxChanged refreshes the list", async () => {
-    renderHook(() => useProjectRuns(projectId, openQuery, 60_000));
+    renderHook(() => useProjectRuns(projectId, inProgressQuery, 60_000));
     await waitFor(() => {
       expect(requests).toHaveLength(1);
     });
@@ -165,39 +169,39 @@ describe("useProjectRuns", () => {
     });
   });
 
-  test("load more appends the next page, and a refresh keeps it on screen", async () => {
+  test("reads the page `before` names, and a refresh re-reads that page", async () => {
     const { result } = renderHook(() =>
-      useProjectRuns(projectId, openQuery, 60_000),
+      useProjectRuns(
+        projectId,
+        { query: "is:in-progress", before: "cursor-1" },
+        60_000,
+      ),
     );
     await waitFor(() => {
-      expect(result.current.hasMore).toBe(true);
-    });
-
-    act(() => {
-      result.current.loadMore();
-    });
-    await waitFor(() => {
       expect(result.current.runs.map((run) => String(run.id))).toEqual([
-        "run-1",
         "run-2",
       ]);
     });
-    expect(requests[1]).toMatchObject({ before: "cursor-1" });
-    expect(result.current.hasMore).toBe(false);
+    expect(result.current.nextCursor).toBeNull();
+    expect(requests[0]).toEqual({
+      query: "is:in-progress",
+      before: "cursor-1",
+      limit: 25,
+    });
 
     act(() => {
       result.current.refresh();
     });
     await waitFor(() => {
-      expect(requests).toHaveLength(3);
+      expect(requests).toHaveLength(2);
     });
-    expect(requests[2]).toEqual({ status: "open", limit: 50 });
+    expect(requests[1]).toEqual(requests[0]);
   });
 
   test("a new query reloads at once and shows loading until it arrives", async () => {
     const { result, rerender } = renderHook(
       ({ q }: { q: string }) =>
-        useProjectRuns(projectId, { status: "open", q }, 60_000),
+        useProjectRuns(projectId, { query: `is:in-progress ${q}` }, 60_000),
       { initialProps: { q: "a" } },
     );
     await waitFor(() => {
@@ -207,7 +211,7 @@ describe("useProjectRuns", () => {
     rerender({ q: "b" });
     expect(result.current.loading).toBe(true);
     await waitFor(() => {
-      expect(requests.at(-1)).toMatchObject({ q: "b" });
+      expect(requests.at(-1)).toMatchObject({ query: "is:in-progress b" });
       expect(result.current.loading).toBe(false);
     });
   });

@@ -5,7 +5,6 @@ import type { ConversationStatus } from "@scarn/core/conversations/conversation/
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import {
-  automations,
   conversationMessages,
   conversations,
   nodeVisitQuestions,
@@ -17,12 +16,14 @@ import type { TaskRunStatus } from "@scarn/core/tasks/task-run/domain/task-run-e
 import type {
   ProjectRunCountGroup,
   ProjectRunKeyRecord,
+  ProjectRunsCountFilter,
   PipelineNodeLiveCountRecord,
   PipelineRunTotalsRecord,
   ProjectRunLatestTaskRun,
-  ProjectRunsFacetFilter,
   ProjectRunsPageFilter,
+  ProjectRunsQueryNames,
   ProjectRunsReader,
+  ProjectRunsResolvedNames,
   ProjectRunsScope,
   ProjectRunTaskConversation,
 } from "../application/project-runs-reader";
@@ -37,7 +38,19 @@ import {
   type RawNodeLiveCountRow,
   type RawPipelineTotalsRow,
 } from "./pipeline-live-counts-sql";
+import {
+  projectRunCountGroupsSql,
+  toCountGroup,
+  type RawCountRow,
+} from "./project-runs-counts-sql";
+import {
+  queryNamePairs,
+  resolveQueryNamesSql,
+  toResolvedNames,
+  type RawResolvedNameRow,
+} from "./project-runs-names-sql";
 import { projectRunRowsSql } from "./project-runs-sql";
+import { projectRunsPageTail } from "./project-runs-where-sql";
 
 const isoUtc = (column: string, fraction: "MS" | "US") =>
   sql.raw(
@@ -56,30 +69,13 @@ const uuidList = (ids: readonly string[]): SQL =>
     sql`, `,
   );
 
-const facetConditions = (
-  scope: ProjectRunsScope,
-  filter: ProjectRunsFacetFilter,
-): SQL[] => [
-  ...(filter.whatRan === undefined
-    ? []
-    : [sql`x.what_ran_key = ${filter.whatRan}`]),
-  ...(filter.startedBy === undefined
-    ? []
-    : [
-        filter.startedBy === "me"
-          ? sql`x.started_by_user_id = ${scope.actorUserId}::uuid`
-          : filter.startedBy === "scheduled"
-            ? sql`x.started_by_schedule_id is not null`
-            : sql`x.started_by_user_id is null and x.started_by_automation_id = ${filter.startedBy}::uuid`,
-      ]),
-  ...(filter.atNode === undefined ? [] : [sql`x.at_node`]),
-];
-
 type RawKeyRow = {
   type: ProjectRunType;
   id: string;
   status: ProjectRunStatus;
+  outcome: string | null;
   updated_at_key: string;
+  created_at_key: string;
   what_ran_name: string;
   run_waiter_user_ids: string[];
   work_item_id: string | null;
@@ -94,7 +90,9 @@ const toKeyRecord = (row: RawKeyRow): ProjectRunKeyRecord => ({
   type: row.type,
   id: parseUuidV7(row.id),
   status: row.status,
+  outcome: row.outcome,
   updatedAt: row.updated_at_key,
+  createdAt: row.created_at_key,
   whatRanName: row.what_ran_name,
   workItem:
     row.work_item_id === null ||
@@ -119,48 +117,15 @@ const toKeyRecord = (row: RawKeyRow): ProjectRunKeyRecord => ({
   runWaiterUserIds: [...new Set(row.run_waiter_user_ids.map(parseUuidV7))],
 });
 
-type RawCountRow = {
-  status: ProjectRunStatus;
-  type: ProjectRunType;
-  what_ran_key: string;
-  what_ran_name: string;
-  automation_id: string | null;
-  automation_key: string | null;
-  automation_title: string | null;
-  by_actor: boolean;
-  scheduled: boolean;
-  at_node: boolean;
-  count: number;
-};
-
-const toCountGroup = (row: RawCountRow): ProjectRunCountGroup => ({
-  status: row.status,
-  type: row.type,
-  whatRanFilter: row.type === "task" ? row.type : parseUuidV7(row.what_ran_key),
-  whatRanName: row.what_ran_name,
-  startedByAutomation:
-    row.automation_id === null || row.automation_key === null
-      ? null
-      : {
-          id: parseUuidV7(row.automation_id),
-          key: row.automation_key,
-          title: row.automation_title,
-        },
-  startedByActor: row.by_actor,
-  scheduled: row.scheduled,
-  atNode: row.at_node,
-  count: row.count,
-});
-
 const selectKeys = async (
   scope: ProjectRunsScope,
-  atNode: string | undefined,
+  atNode: readonly string[] | undefined,
   tail: SQL,
   dbExecutor?: DbExecutor,
 ): Promise<ProjectRunKeyRecord[]> => {
   const rows = await (dbExecutor ?? getDb()).execute<RawKeyRow>(sql`
-    select x.type, x.id, x.status, ${isoUtc("x.updated_at", "US")} as updated_at_key,
-      x.what_ran_name, x.run_waiter_user_ids,
+    select x.type, x.id, x.status, x.outcome, ${isoUtc("x.updated_at", "US")} as updated_at_key,
+      ${isoUtc("x.created_at", "US")} as created_at_key, x.what_ran_name, x.run_waiter_user_ids,
       w.id as work_item_id, w.platform_key as work_item_platform_key,
       w.title as work_item_title, p.id as parent_id,
       p.platform_key as parent_platform_key, p.title as parent_title
@@ -178,29 +143,10 @@ export class DrizzleProjectRunsReader implements ProjectRunsReader {
     filter: ProjectRunsPageFilter,
     dbExecutor?: DbExecutor,
   ): Promise<ProjectRunKeyRecord[]> {
-    if (filter.statuses.length === 0) {
-      return [];
-    }
-    const conditions = [
-      sql`x.status in (${sql.join(
-        filter.statuses.map((status) => sql`${status}`),
-        sql`, `,
-      )})`,
-      ...facetConditions(scope, filter),
-      ...(filter.before === undefined
-        ? []
-        : [
-            sql`(x.updated_at, x.id) < (${filter.before.updatedAt}::timestamptz, ${filter.before.id}::uuid)`,
-          ]),
-    ];
-    return selectKeys(
-      scope,
-      filter.atNode,
-      sql`where ${sql.join(conditions, sql` and `)}
-        order by x.updated_at desc, x.id desc
-        limit ${filter.limit}`,
-      dbExecutor,
-    );
+    const tail = projectRunsPageTail(scope, filter);
+    return tail === null
+      ? []
+      : selectKeys(scope, filter.atNode, tail, dbExecutor);
   }
 
   async findKey(
@@ -222,22 +168,28 @@ export class DrizzleProjectRunsReader implements ProjectRunsReader {
 
   async countGroups(
     scope: ProjectRunsScope,
-    atNode: string | undefined,
+    filter: ProjectRunsCountFilter,
     dbExecutor?: DbExecutor,
   ): Promise<ProjectRunCountGroup[]> {
-    const rows = await (dbExecutor ?? getDb()).execute<RawCountRow>(sql`
-      select x.status, x.type, x.what_ran_key, x.what_ran_name,
-        a.id as automation_id, a.key as automation_key, a.title as automation_title,
-        coalesce(x.started_by_user_id = ${scope.actorUserId}::uuid, false) as by_actor,
-        x.started_by_schedule_id is not null as scheduled,
-        x.at_node, count(*)::int as count
-      from (${projectRunRowsSql(scope, atNode)}) x
-      left join ${automations} a
-        on a.id = x.started_by_automation_id and x.started_by_user_id is null
-      group by x.status, x.type, x.what_ran_key, x.what_ran_name, a.id, a.key,
-        a.title, by_actor, scheduled, x.at_node
-    `);
+    const rows = await (dbExecutor ?? getDb()).execute<RawCountRow>(
+      projectRunCountGroupsSql(scope, filter),
+    );
     return rows.rows.map(toCountGroup);
+  }
+
+  async resolveQueryNames(
+    projectId: UuidV7,
+    names: ProjectRunsQueryNames,
+    dbExecutor?: DbExecutor,
+  ): Promise<ProjectRunsResolvedNames> {
+    const pairs = queryNamePairs(names);
+    if (pairs.names.length === 0) {
+      return toResolvedNames([]);
+    }
+    const rows = await (dbExecutor ?? getDb()).execute<RawResolvedNameRow>(
+      resolveQueryNamesSql(projectId, pairs),
+    );
+    return toResolvedNames(rows.rows);
   }
 
   async loadOpenQuestionBodies(
@@ -339,6 +291,7 @@ export class DrizzleProjectRunsReader implements ProjectRunsReader {
   async pipelineLiveCounts(
     projectId: UuidV7,
     since: Date,
+    viewerUserId: UuidV7 | null,
     dbExecutor?: DbExecutor,
   ): Promise<{
     pipelines: PipelineRunTotalsRecord[];
@@ -346,7 +299,9 @@ export class DrizzleProjectRunsReader implements ProjectRunsReader {
   }> {
     const db = dbExecutor ?? getDb();
     const [totals, nodes] = await Promise.all([
-      db.execute<RawPipelineTotalsRow>(pipelineTotalsSql(projectId, since)),
+      db.execute<RawPipelineTotalsRow>(
+        pipelineTotalsSql(projectId, since, viewerUserId),
+      ),
       db.execute<RawNodeLiveCountRow>(
         pipelineNodeLiveCountsSql(projectId, since),
       ),

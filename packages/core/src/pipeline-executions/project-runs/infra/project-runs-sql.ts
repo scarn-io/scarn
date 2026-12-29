@@ -22,6 +22,7 @@ import {
   tasks,
   workItems,
 } from "@scarn/core/lib/db/schema";
+import { TASK_ERROR_NAMES } from "@scarn/core/tasks/task/domain/run-error";
 import { effectiveTaskStatusSql } from "@scarn/core/tasks/task/infra/task-effective-status-sql";
 import {
   taskWaitsOnUserSql,
@@ -30,13 +31,21 @@ import {
 import { workItemWaitingOnPeopleSql } from "@scarn/core/work-items/work-item/infra/work-item-waiting-on-sql";
 import { toContainsPattern } from "@scarn/core/work-items/work-item/infra/work-item-listing-query";
 import type { ProjectRunsScope } from "../application/project-runs-reader";
+import {
+  arrayOf,
+  predicateFilterConditions,
+  valueFilterConditions,
+} from "./project-runs-where-sql";
 
 /** The columns every row of `projectRunRowsSql` has. */
 export type ProjectRunRowColumns = {
   type: "pipeline" | "step" | "task";
   id: string;
+  created_at: string;
   updated_at: string;
   status: string;
+  /** As `pipelineRunOutcome` / `standaloneTaskOutcome` derive it. */
+  outcome: string | null;
   what_ran_key: string;
   what_ran_name: string;
   started_by_automation_id: string | null;
@@ -52,8 +61,19 @@ const viewerIs = (viewerUserId: UuidV7 | null, userIds: SQL): SQL =>
     ? sql`false`
     : sql`${viewerUserId}::uuid = any(${userIds})`;
 
-const searchMatch = (q: string | undefined, text: SQL): SQL =>
-  q === undefined ? sql`true` : sql`(${text}) ilike ${toContainsPattern(q)}`;
+/** Every term of `scope.q` and none of `scope.notQ` in `text`. */
+const searchMatch = (scope: ProjectRunsScope, text: SQL): SQL => {
+  const terms = [
+    ...(scope.q ?? []).map(
+      (term) => sql`(${text}) ilike ${toContainsPattern(term)}`,
+    ),
+    ...(scope.notQ ?? []).map(
+      (term) =>
+        sql`not coalesce((${text}) ilike ${toContainsPattern(term)}, false)`,
+    ),
+  ];
+  return terms.length === 0 ? sql`true` : sql.join(terms, sql` and `);
+};
 
 const definitionNode = sql`gv.definition_json -> 'nodes' -> wv.node_id`;
 
@@ -90,10 +110,45 @@ const runWaiterUserIds = sql`array_remove(${workItemWaitingOnPeopleSql({
   parentWorkItemId: sql`w.parent_work_item_id`,
 })} || array[r.triggered_by_user_id]::uuid[], null)`;
 
-const pipelineRows = (scope: ProjectRunsScope, atNode: string | undefined) => {
-  const waiters = sql`(case when r.status = 'waiting' and ${runWaitsOnPerson} then ${runWaiterUserIds} else '{}'::uuid[] end)`;
+const pipelineRunWaiters = sql`(case when r.status = 'waiting' and ${runWaitsOnPerson} then ${runWaiterUserIds} else '{}'::uuid[] end)`;
+
+/**
+ * Whether pipeline run `r` derives to `needs-you` for the viewer. Reads `r`,
+ * its graph version as `gv` and its work item as `w`.
+ */
+export const pipelineRunNeedsViewerSql = (viewerUserId: UuidV7 | null): SQL =>
+  sql`(r.status = 'waiting' and ${viewerIs(viewerUserId, pipelineRunWaiters)})`;
+
+/** A stored error's string `name`, else ''; null when there is no error object. */
+const errorName = (column: SQL): SQL => sql`(case
+  when coalesce(jsonb_typeof(${column}) <> 'object', true) then null
+  when jsonb_typeof(${column} -> 'name') = 'string' then ${column} ->> 'name'
+  else '' end)`;
+
+/** The run's latest failed visit that is not a fail end and holds an error. */
+const crashedVisitErrorName = sql`(select ${errorName(sql`cv.error_json`)}
+  from ${nodeVisits} cv
+  where cv.pipeline_run_id = r.id and cv.status = 'failed' and cv.node_kind <> 'fail'
+    and jsonb_typeof(cv.error_json) = 'object'
+  order by cv.created_at desc, cv.id desc limit 1)`;
+
+const endNode = sql`gv.definition_json -> 'nodes' -> r.end_node_id`;
+
+/** `pipelineRunOutcome` in SQL. */
+const pipelineRunOutcome = sql`(case
+  when r.status = 'failed' and r.end_node_id is not null then coalesce(
+    (case when ${endNode} ->> 'kind' = 'fail' then ${endNode} ->> 'error' end),
+    ${errorName(sql`r.error_json`)})
+  when r.status = 'failed' then coalesce(${errorName(sql`r.error_json`)}, ${crashedVisitErrorName})
+  end)`;
+
+type AtNodes = readonly string[] | undefined;
+
+const pipelineRows = (scope: ProjectRunsScope, atNode: AtNodes) => {
+  const waiters = pipelineRunWaiters;
   return sql`
-  select 'pipeline'::text as type, r.id, r.updated_at,
+  select 'pipeline'::text as type, r.id, r.created_at, r.updated_at,
+    ${pipelineRunOutcome} as outcome,
     (case r.status
       when 'active' then (case when ${runHasRunningStep} then 'running' else 'queued' end)
       when 'waiting' then (case when ${viewerIs(scope.viewerUserId, waiters)} then 'needs-you' else 'waiting' end)
@@ -109,7 +164,7 @@ const pipelineRows = (scope: ProjectRunsScope, atNode: string | undefined) => {
         ? sql`true`
         : sql`exists (
           select 1 from ${nodeVisits} av where av.pipeline_run_id = r.id
-            and av.node_id = ${atNode} and av.status in ('active', 'waiting')
+            and av.node_id = any(${arrayOf(atNode, "text")}) and av.status in ('active', 'waiting')
         )`
     } as at_node
   from ${pipelineRuns} r
@@ -118,7 +173,7 @@ const pipelineRows = (scope: ProjectRunsScope, atNode: string | undefined) => {
   left join ${workItems} w on w.id = r.work_item_id
   where r.project_id = ${scope.projectId}
     and ${searchMatch(
-      scope.q,
+      scope,
       sql`concat_ws(' ', w.title, w.platform_key, g.name,
         gv.definition_json -> 'nodes' -> r.end_node_id ->> 'error',
         r.error_json ->> 'message',
@@ -130,7 +185,7 @@ const pipelineRows = (scope: ProjectRunsScope, atNode: string | undefined) => {
 };
 
 /** Only a pipeline run can be at a node; with no node asked, every row is. */
-const noAtNode = (atNode: string | undefined): SQL =>
+const noAtNode = (atNode: AtNodes): SQL =>
   atNode === undefined ? sql`true` : sql`false`;
 
 const taskStatusColumns = { id: sql`t.id`, status: sql`t.status` };
@@ -153,6 +208,19 @@ const conversationMessage = (
     where m.conversation_id = c.id and m.author_kind = ${authorKind}
     order by m.created_at ${sql.raw(order)}, m.id ${sql.raw(order)} limit 1)`;
 
+/** `standaloneTaskOutcome` in SQL: the named error of a failed Task's latest run. */
+const taskOutcome = sql`(case when ${effectiveStatus} = 'failed' then coalesce(
+  (select (case
+      when lr.status = 'running' and lr.execution_deadline_at <= now() then ${TASK_ERROR_NAMES.timeout}
+      when lr.status = 'running' and lr.lease_expires_at <= now() then ${TASK_ERROR_NAMES.heartbeatTimeout}
+      when lr.status = 'timeout' then ${TASK_ERROR_NAMES.timeout}
+      when lr.status = 'abandoned' then ${TASK_ERROR_NAMES.heartbeatTimeout}
+      when jsonb_typeof(lr.error_json -> 'name') = 'string' then lr.error_json ->> 'name'
+      else ${TASK_ERROR_NAMES.stepFailed} end)
+    from ${taskRuns} lr where lr.task_id = t.id
+    order by lr.turn desc, lr.attempt desc limit 1),
+  ${TASK_ERROR_NAMES.stepFailed}) end)`;
+
 /** The Task is its conversation's latest: no later Task follows it there. */
 const latestInConversation = sql`not exists (
   select 1 from ${tasks} n
@@ -164,15 +232,13 @@ const latestInConversation = sql`not exists (
  * a chat's follow-up has its own row. Only the conversation's latest Task
  * moves with the conversation, so a follow-up doesn't lift the Tasks before it.
  */
-const standaloneTaskRows = (
-  scope: ProjectRunsScope,
-  atNode: string | undefined,
-) => sql`
+const standaloneTaskRows = (scope: ProjectRunsScope, atNode: AtNodes) => sql`
   select (case when t.step_definition_id is null then 'task' else 'step' end)::text as type,
-    t.id,
+    t.id, t.created_at,
     (case when t.work_item_id is null and ${latestInConversation}
       then greatest(t.updated_at, c.updated_at)
       else t.updated_at end) as updated_at,
+    ${taskOutcome} as outcome,
     (case ${effectiveStatus}
       when 'waiting_for_person' then (case when ${
         scope.viewerUserId === null
@@ -200,7 +266,7 @@ const standaloneTaskRows = (
       or t.started_by_schedule_id is not null)
     and not exists (select 1 from ${nodeVisits} nv where nv.task_id = t.id)
     and ${searchMatch(
-      scope.q,
+      scope,
       sql`(case when t.work_item_id is null
         then concat_ws(' ', ${conversationMessage("person", "asc")},
           ${conversationMessage("agent", "desc")}, sd.name, a.key, a.title, s.key,
@@ -212,26 +278,30 @@ const standaloneTaskRows = (
 /**
  * Every row of the project's Runs list in `scope` (search and work item
  * applied), as `ProjectRunRowColumns`. `at_node` is whether a pipeline run
- * has an open visit at `atNode`; true for every row when none is asked.
+ * has an open visit at any `atNode`; true for every row when none is asked.
  */
 export const projectRunRowsSql = (
   scope: ProjectRunsScope,
-  atNode: string | undefined,
+  atNode: AtNodes,
 ): SQL => {
   const rows = sql`
     ${pipelineRows(scope, atNode)}
     union all
     ${standaloneTaskRows(scope, atNode)}`;
-  const inWorkItem =
-    scope.workItemId === undefined
-      ? sql`true`
-      : sql`(x.work_item_id = ${scope.workItemId}::uuid or exists (
-          select 1 from ${workItems} cw
-          where cw.id = x.work_item_id and cw.parent_work_item_id = ${scope.workItemId}::uuid
-        ))`;
-  const ofSchedule =
-    scope.scheduleId === undefined
-      ? sql`true`
-      : sql`x.started_by_schedule_id = ${scope.scheduleId}::uuid`;
-  return sql`select x.* from (${rows}) x where ${inWorkItem} and ${ofSchedule}`;
+  const inWorkItem = predicateFilterConditions(
+    scope.workItemId,
+    (workItemId) => sql`(x.work_item_id = ${workItemId}::uuid or exists (
+      select 1 from ${workItems} cw
+      where cw.id = x.work_item_id and cw.parent_work_item_id = ${workItemId}::uuid
+    ))`,
+  );
+  const ofSchedule = valueFilterConditions(
+    sql`x.started_by_schedule_id`,
+    scope.scheduleId,
+    "uuid",
+  );
+  return sql`select x.* from (${rows}) x where ${sql.join(
+    [sql`true`, ...inWorkItem, ...ofSchedule],
+    sql` and `,
+  )}`;
 };

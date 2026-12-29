@@ -13,9 +13,7 @@ export type ProjectRun = RunsPage["runs"][number];
 export type RunsCounts = RunsPage["counts"];
 
 export const RUNS_POLL_MS = 15_000;
-export const RUNS_PAGE_SIZE = 50;
-
-const isUuidFilter = (value: string) => value !== "task";
+export const RUNS_PAGE_SIZE = 25;
 
 export async function fetchProjectRuns(
   projectId: string,
@@ -23,36 +21,13 @@ export async function fetchProjectRuns(
   options: { before?: string; limit?: number } = {},
 ): Promise<RunsPage> {
   const apiClient = getBrowserScarnApiClient();
-  const { whatRan, startedBy, workItemId, scheduleId, atNode, q } = query;
+  const before = options.before ?? query.before;
   return await unwrapTreatyResponse(
     apiClient.api.projects({ projectId: parseUuidV7(projectId) }).runs.get({
       query: {
-        status: query.status,
+        query: query.query,
         limit: options.limit ?? RUNS_PAGE_SIZE,
-        ...(whatRan !== undefined
-          ? {
-              whatRan: isUuidFilter(whatRan)
-                ? parseUuidV7(whatRan)
-                : (whatRan as "task"),
-            }
-          : {}),
-        ...(startedBy !== undefined
-          ? {
-              startedBy:
-                startedBy === "me" || startedBy === "scheduled"
-                  ? startedBy
-                  : parseUuidV7(startedBy),
-            }
-          : {}),
-        ...(workItemId !== undefined
-          ? { workItemId: parseUuidV7(workItemId) }
-          : {}),
-        ...(scheduleId !== undefined
-          ? { scheduleId: parseUuidV7(scheduleId) }
-          : {}),
-        ...(atNode !== undefined ? { atNode } : {}),
-        ...(q !== undefined ? { q } : {}),
-        ...(options.before !== undefined ? { before: options.before } : {}),
+        ...(before !== undefined ? { before } : {}),
       },
     }),
   );

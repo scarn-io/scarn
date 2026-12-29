@@ -1151,7 +1151,7 @@ export class PipelineExecutions extends HeyApiClient {
     }
     
     /**
-     * Lists a project's runs (pipeline runs, standalone Tasks and chats), most recently updated first, with tab and facet counts. Responds 422 `INVALID_PROJECT_RUNS_CURSOR` for a malformed `before` and 422 `PROJECT_RUNS_AT_NODE_NEEDS_PIPELINE` when `atNode` is given without a pipeline `whatRan`.
+     * Lists a project's runs (pipeline runs, standalone Tasks and chats), most recently updated first (or in `sort` order). `counts` has the status buckets (`needs-you`, `in-progress`, `finished`), which apply every filter but the status one, and every facet value (started by, person, what ran, kind, outcome) with a `count` that applies every filter but that facet's own, GitHub style; each label is also its query value. `query` takes the Runs query language (`is:in-progress by:@me pipeline:"Ship it"`), ANDed with the other parameters; parts it can't use come back in `problems` rather than as an error. Responds 422 `INVALID_PROJECT_RUNS_CURSOR` for a malformed `before` and 422 `PROJECT_RUNS_AT_NODE_NEEDS_PIPELINE` when `atNode` is given without a pipeline `whatRan`.
      */
     public listProjectRuns<ThrowOnError extends boolean = false>(options: Options<GetApiProjectsByProjectIdRunsData, ThrowOnError>) {
         return (options.client ?? this.client).get<GetApiProjectsByProjectIdRunsResponses, GetApiProjectsByProjectIdRunsErrors, ThrowOnError>({ url: '/api/projects/{projectId}/runs', ...options });

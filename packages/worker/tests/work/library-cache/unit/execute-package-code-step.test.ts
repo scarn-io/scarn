@@ -179,7 +179,7 @@ describe("package code step", () => {
       fetcher: fakeFetcher([tarball]),
     });
 
-    expect(
+    await expect(
       run({ tarball, libraryCache, stepKey: "the-real-key" }),
     ).rejects.toThrow('returned the step "fixture-step", not "the-real-key"');
   });
@@ -191,7 +191,7 @@ describe("package code step", () => {
       fetcher: fakeFetcher([tarball]),
     });
 
-    expect(
+    await expect(
       run({ tarball, libraryCache, overrides: { factory: "notAFactory" } }),
     ).rejects.toThrow('does not export a function named "notAFactory"');
   });

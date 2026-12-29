@@ -1,7 +1,10 @@
 import { beforeAll, describe, expect } from "bun:test";
 import { parseUuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { deriveProjectRunStatus } from "@scarn/core/pipeline-executions/project-runs/application/project-run-status";
-import { projectRunStatusValues } from "@scarn/core/pipeline-executions/project-runs/contracts/project-runs-contracts";
+import {
+  isProjectRunInProgress,
+  projectRunStatusValues,
+} from "@scarn/core/pipeline-executions/project-runs/contracts/project-runs-contracts";
 import { concurrentTest, unwrapAsync } from "tests/utils";
 import {
   apiClient,
@@ -36,7 +39,7 @@ describe("project runs: SQL and hydrated statuses agree", () => {
         viewerUserId: viewerUserId === null ? null : parseUuidV7(viewerUserId),
         actorUserId: project.owner.userId as never,
       },
-      { statuses: projectRunStatusValues, limit: 100 },
+      { statuses: projectRunStatusValues, sort: "updated-desc", limit: 100 },
     );
     return new Map(keys.map((key) => [key.id, key.status]));
   };
@@ -54,6 +57,51 @@ describe("project runs: SQL and hydrated statuses agree", () => {
       ).toEqual(page.runs.map((run) => [run.id, run.type, run.status]));
     });
   }
+
+  for (const viewer of ["owner", "member"] as const) {
+    concurrentTest(
+      `the in-progress tab holds what isProjectRunInProgress does, never needs-you, as the ${viewer}`,
+      async () => {
+        const [all, inProgress] = await Promise.all([
+          listRuns(project[viewer], project.projectId),
+          listRuns(project[viewer], project.projectId, {
+            status: "in-progress",
+          }),
+        ]);
+        expect(inProgress.runs.map((run) => run.id)).toEqual(
+          all.runs
+            .filter((run) => isProjectRunInProgress(run.status))
+            .map((run) => run.id),
+        );
+        expect(all.runs.some((run) => run.status === "needs-you")).toBe(true);
+        expect(inProgress.runs.some((run) => run.status === "needs-you")).toBe(
+          false,
+        );
+        expect(inProgress.counts.overall.inProgress).toBe(
+          inProgress.runs.length,
+        );
+      },
+    );
+  }
+
+  concurrentTest("SQL outcomes agree with the hydrated ones", async () => {
+    const [page, keys] = await Promise.all([
+      listRuns(project.owner, project.projectId),
+      appContext.projectRunsReader.listPage(
+        {
+          projectId: project.projectId,
+          viewerUserId: parseUuidV7(project.owner.userId),
+          actorUserId: parseUuidV7(project.owner.userId),
+        },
+        { statuses: projectRunStatusValues, sort: "updated-desc", limit: 100 },
+      ),
+    ]);
+    const outcomes = new Map(keys.map((key) => [key.id, key.outcome]));
+    expect(page.runs.some((run) => run.outcome !== null)).toBe(true);
+    expect(page.runs.map((run) => [run.id, outcomes.get(run.id)])).toEqual(
+      page.runs.map((run) => [run.id, run.outcome]),
+    );
+  });
 
   concurrentTest("as a guest, whom nothing waits on", async () => {
     const statuses = await sqlStatuses(null);

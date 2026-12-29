@@ -245,7 +245,7 @@ describe("scarnSubmitStepFindings", () => {
         },
       });
 
-      expect(
+      await expect(
         submitStepFindings({ findingsJson: {} }, workspacePath),
       ).rejects.toThrow(
         'Artifact field `clip`: unknown key "maxBytes"; this step needs a newer Scarn worker.',
@@ -262,7 +262,7 @@ describe("scarnSubmitStepFindings", () => {
       resultSchemaJson: ARTIFACT_RESULT_SCHEMA,
     });
 
-    expect(
+    await expect(
       submitStepFindings(
         { findingsJson: { summary: 1, reproVideo: "/tmp/video.webm" } },
         workspacePath,
@@ -289,7 +289,7 @@ describe("scarnSubmitStepFindings", () => {
         path.join(workspacePath, ".scarn/step-artifacts/screenshot.png"),
       );
 
-      expect(
+      await expect(
         submitStepFindings(
           { findingsJson: { summary: "done" } },
           workspacePath,

@@ -22338,13 +22338,15 @@ export type GetApiProjectsByProjectIdRunsData = {
         projectId: string;
     };
     query?: {
-        status?: 'needs-you' | 'open' | 'finished' | 'all' | 'needs-you' | 'waiting' | 'running' | 'queued' | 'done' | 'ended' | 'failed' | 'cancelled';
+        status?: 'needs-you' | 'in-progress' | 'finished' | 'all' | 'open' | 'needs-you' | 'waiting' | 'running' | 'queued' | 'done' | 'ended' | 'failed' | 'cancelled';
         whatRan?: string | 'task';
         startedBy?: string | 'me' | 'scheduled';
         workItemId?: string;
         scheduleId?: string;
         atNode?: string;
         q?: string;
+        query?: string;
+        sort?: 'updated-desc' | 'updated-asc' | 'created-desc' | 'created-asc';
         before?: string;
         limit?: number;
     };
@@ -22547,9 +22549,13 @@ export type GetApiProjectsByProjectIdRunsResponses = {
         }>;
         nextCursor: string | null;
         counts: {
-            tabs: {
+            buckets: {
                 [key: string]: number;
             };
+            statuses: {
+                [key: string]: number;
+            };
+            total: number;
             overall: {
                 inProgress: number;
                 needsYou: boolean;
@@ -22557,12 +22563,21 @@ export type GetApiProjectsByProjectIdRunsResponses = {
             startedBy: Array<{
                 inProgress: number;
                 needsYou: boolean;
+                count: number;
                 filter: string | 'me' | 'scheduled';
+                label: string;
+            }>;
+            startedByUsers: Array<{
+                inProgress: number;
+                needsYou: boolean;
+                count: number;
+                userId: string;
                 label: string;
             }>;
             whatRan: Array<{
                 inProgress: number;
                 needsYou: boolean;
+                count: number;
                 filter: string | 'task';
                 whatRan: {
                     kind: 'pipeline';
@@ -22577,7 +22592,20 @@ export type GetApiProjectsByProjectIdRunsResponses = {
                     name: string;
                 };
             }>;
+            kinds: Array<{
+                inProgress: number;
+                needsYou: boolean;
+                count: number;
+                label: 'pipeline' | 'step' | 'task';
+            }>;
+            outcomes: Array<{
+                inProgress: number;
+                needsYou: boolean;
+                count: number;
+                label: string;
+            }>;
         };
+        problems: Array<string>;
     };
 };
 

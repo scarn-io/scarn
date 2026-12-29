@@ -9,7 +9,7 @@ import {
 } from "@/app/(protected)/projects/_lib/project-routing";
 import type { ProjectRunStatusFilter } from "@scarn/core/pipeline-executions/project-runs/contracts/project-runs-contracts";
 import { parseUuidV7 } from "@scarn/api/frontend-contracts";
-import { parseRunsNav, runsNavHref } from "./runs-params";
+import { legacyRunsQuery, runsHref } from "./runs-params";
 
 export type LegacySearchParams = Record<string, string | string[] | undefined>;
 
@@ -98,10 +98,7 @@ const runsListHref = (
   const params = new URLSearchParams();
   if (nav.status !== undefined) params.set("status", nav.status);
   if (nav.whatRan !== undefined) params.set("whatRan", nav.whatRan);
-  return runsNavHref(
-    runPath(username, projectSlug, { type: "list" }),
-    parseRunsNav(params),
-  );
+  return runsHref(username, projectSlug, legacyRunsQuery(params));
 };
 
 /** `executions?pipelineId&status` → `runs?whatRan&status`. */

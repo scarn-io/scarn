@@ -5,6 +5,7 @@ import { parseUuidV7 } from "@scarn/api/frontend-contracts";
 import type { PipelineLiveCountsContract } from "@scarn/core/pipeline-executions/project-runs/contracts/project-runs-contracts";
 import { getBrowserScarnApiClient } from "@/app/_lib/scarn-browser-api-client";
 import { unwrapTreatyResponse } from "@/app/_lib/scarn-treaty";
+import { DEFAULT_RUNS_QUERY } from "@scarn/core/pipeline-executions/project-runs/contracts/project-runs-query";
 import { fetchProjectRuns } from "@/components/runs/runs-api";
 import { usePolledLoad } from "@/components/use-polled-load";
 
@@ -52,7 +53,11 @@ export function useProjectLiveCounts(
     async (isCancelled: () => boolean) => {
       const [pipelines, runs] = await Promise.allSettled([
         fetchPipelineLiveCounts(projectId),
-        fetchProjectRuns(projectId, { status: "open" }, { limit: 1 }),
+        fetchProjectRuns(
+          projectId,
+          { query: DEFAULT_RUNS_QUERY },
+          { limit: 1 },
+        ),
       ]);
       if (isCancelled()) return;
       setCounts((previous) => ({

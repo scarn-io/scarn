@@ -204,8 +204,10 @@ describe("host git with project tokens", () => {
       auth,
     });
 
-    expect(attempt).rejects.toBeInstanceOf(SubmoduleWriteUnsupportedError);
-    expect(attempt).rejects.toThrow(
+    await expect(attempt).rejects.toBeInstanceOf(
+      SubmoduleWriteUnsupportedError,
+    );
+    await expect(attempt).rejects.toThrow(
       /Submodule "libs\/lib".*isn't supported with the project's GitHub App yet.*issues\//,
     );
     await attempt.catch(() => undefined);

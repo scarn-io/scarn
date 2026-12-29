@@ -92,5 +92,10 @@ describe("RunsList: a conversation's Tasks", () => {
     ]);
     expect(rows[0]?.textContent).toContain("Docker is too slow there.");
     expect(rows[1]?.textContent).toContain("In CI.");
+    expect(
+      within(rows[0] as HTMLElement)
+        .getByRole("link", { name: "Task" })
+        .getAttribute("href"),
+    ).toBe("/alice/demo/runs?q=kind:task");
   });
 });

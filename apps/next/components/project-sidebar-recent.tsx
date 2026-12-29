@@ -17,7 +17,7 @@ import { useProjectRuns } from "./runs/use-project-runs";
 export const RECENT_RUNS_LIMIT = 5;
 export const RECENT_RUNS_POLL_MS = 60_000;
 
-const ALL_RUNS = { status: "all" } as const;
+const ALL_RUNS = { query: "" };
 
 function RecentRunRow({ run, href }: { run: ProjectRun; href: string }) {
   return (

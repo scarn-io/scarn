@@ -280,6 +280,40 @@ describe("project runs: pipeline live counts", () => {
     },
   );
 
+  concurrentTest(
+    "a run that needs the viewer is not in progress for them",
+    async () => {
+      const own = await createRunsProject();
+      await markProjectPublic(own.projectId);
+      const pipeline = await seedPipeline(own.projectId, "Needs you");
+      const workItemId = (
+        await seedWorkItem({
+          projectId: own.projectId,
+          assigneeUserId: own.member.userId,
+        })
+      ).id;
+      const runId = await seedRun({
+        projectId: own.projectId,
+        pipeline,
+        workItemId,
+        status: "waiting",
+        minute: 0,
+      });
+      await seedVisit({
+        runId,
+        nodeId: "ask",
+        nodeKind: "wait",
+        status: "waiting",
+      });
+      const inProgressFor = async (viewer: Viewer) =>
+        pipelineOf(await liveCounts(viewer, own.projectId), pipeline.id)
+          .inProgress;
+      expect(await inProgressFor(own.member)).toBe(0);
+      expect(await inProgressFor(own.owner)).toBe(1);
+      expect(await inProgressFor(null)).toBe(1);
+    },
+  );
+
   concurrentTest("excludes another project's pipelines", async () => {
     const counts = await liveCounts(project.member, project.projectId);
     const otherCounts = await liveCounts(other.owner, other.projectId);

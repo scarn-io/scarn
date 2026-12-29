@@ -203,7 +203,7 @@ describe("ProjectInbox", () => {
     const link = await view.findByRole("link", {
       name: "2 agents are waiting on other people",
     });
-    expect(link.getAttribute("href")).toBe("/alice/demo/runs?status=needs-you");
+    expect(link.getAttribute("href")).toBe("/alice/demo/runs?q=is:needs-you");
   });
 
   test("a repo conversation notification links to its Task", async () => {

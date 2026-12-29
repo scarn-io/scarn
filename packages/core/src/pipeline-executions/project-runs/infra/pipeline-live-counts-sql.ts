@@ -6,9 +6,12 @@ import { sql, type SQL } from "drizzle-orm";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import {
   nodeVisits,
+  pipelineGraphVersions,
   pipelineGraphs,
   pipelineRuns,
+  workItems,
 } from "@scarn/core/lib/db/schema";
+import { pipelineRunNeedsViewerSql } from "./project-runs-sql";
 
 export type RawPipelineTotalsRow = {
   pipeline_definition_id: string;
@@ -30,15 +33,26 @@ const inProgressRun = sql`r.status in ('active', 'waiting')`;
 const finishedSince = (since: Date): SQL =>
   sql`coalesce(r.completed_at, r.updated_at) >= ${since.toISOString()}::timestamptz`;
 
-/** Every pipeline definition of the project, with its run totals. */
-export const pipelineTotalsSql = (projectId: UuidV7, since: Date): SQL => sql`
+/**
+ * Every pipeline definition of the project, with its run totals. A run that
+ * needs the viewer is not in progress.
+ */
+export const pipelineTotalsSql = (
+  projectId: UuidV7,
+  since: Date,
+  viewerUserId: UuidV7 | null,
+): SQL => sql`
   select g.id as pipeline_definition_id,
-    (count(r.id) filter (where ${inProgressRun}))::int as in_progress,
+    (count(r.id) filter (
+      where ${inProgressRun} and not ${pipelineRunNeedsViewerSql(viewerUserId)}
+    ))::int as in_progress,
     (count(r.id) filter (
       where r.status = 'succeeded' and ${finishedSince(since)}
     ))::int as done_this_week
   from ${pipelineGraphs} g
   left join ${pipelineRuns} r on r.pipeline_graph_id = g.id
+  left join ${pipelineGraphVersions} gv on gv.id = r.pipeline_graph_version_id
+  left join ${workItems} w on w.id = r.work_item_id
   where g.project_id = ${projectId}
   group by g.id`;
 

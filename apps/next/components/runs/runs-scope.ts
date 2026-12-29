@@ -1,51 +1,27 @@
 /**
- * What the Runs list is scoped to, in words: the header's title, the tab a
- * narrowed status belongs to, and the work item an `item` filter or the
- * schedule a `schedule` filter names.
+ * What the Runs list is scoped to, in words: the work item an `item:` or
+ * the schedule a `schedule:` qualifier names, and the title that scope
+ * gives the page.
  */
-import {
-  PROJECT_RUN_STATUS_TABS,
-  type ProjectRunStatus,
-  type ProjectRunStatusFilter,
-  type ProjectRunStatusTab,
-} from "@scarn/core/pipeline-executions/project-runs/contracts/project-runs-contracts";
-import type { ProjectRun, RunsCounts } from "./runs-api";
-import type { RunsNav } from "./runs-params";
-
-export const isRunsStatusTab = (
-  status: ProjectRunStatusFilter,
-): status is ProjectRunStatusTab => status in PROJECT_RUN_STATUS_TABS;
-
-/**
- * The tab a status filter shows under: a tab is itself; a single status
- * (a narrowed deep link such as `status=ended`) is In progress or Finished.
- */
-export function runsTabOf(status: ProjectRunStatusFilter): ProjectRunStatusTab {
-  if (isRunsStatusTab(status)) return status;
-  return (PROJECT_RUN_STATUS_TABS.open as readonly ProjectRunStatus[]).includes(
-    status,
-  )
-    ? "open"
-    : "finished";
-}
-
-/** The single status a deep link narrowed the list to, if any. */
-export const narrowedRunsStatus = (
-  status: ProjectRunStatusFilter,
-): ProjectRunStatus | null => (isRunsStatusTab(status) ? null : status);
+import { valuesOf } from "@scarn/core/pipeline-executions/project-runs/contracts/project-runs-query-edit";
+import type { ProjectRun } from "./runs-api";
 
 export type ScopedWorkItem = { platformKey: string; title: string };
 
-/** The work item `nav.item` names, found on the loaded rows. */
+/** The work item an `item:` value (its id or key) names, found on the loaded rows. */
 export function scopedWorkItem(
   itemId: string | undefined,
   runs: readonly ProjectRun[],
 ): ScopedWorkItem | null {
   if (itemId === undefined) return null;
+  const named = (candidate: { id: string; platformKey: string } | undefined) =>
+    candidate !== undefined &&
+    (candidate.id === itemId ||
+      candidate.platformKey.toLowerCase() === itemId.toLowerCase());
   for (const run of runs) {
     const { workItem } = run;
-    if (workItem?.id === itemId) return workItem;
-    if (workItem?.parent?.id === itemId) return workItem.parent;
+    if (named(workItem ?? undefined)) return workItem;
+    if (named(workItem?.parent ?? undefined)) return workItem?.parent ?? null;
   }
   return null;
 }
@@ -53,7 +29,7 @@ export function scopedWorkItem(
 /** `<automation title or key> · <rule key>`, e.g. `Poll Linear · hourly`. */
 export type ScopedSchedule = { label: string; removed: boolean };
 
-/** The schedule `nav.schedule` names, found on the loaded rows. */
+/** The schedule a `schedule:` value names, found on the loaded rows. */
 export function scopedSchedule(
   scheduleId: string | undefined,
   runs: readonly ProjectRun[],
@@ -70,31 +46,43 @@ export function scopedSchedule(
   return null;
 }
 
-/** The header title for the list's scope. */
-export function runsTitle(
-  nav: RunsNav,
-  counts: RunsCounts | null,
-  item: ScopedWorkItem | null,
-  automationLabel: (id: string) => string | undefined,
-  schedule: ScopedSchedule | null = null,
-): string {
-  if (nav.item !== undefined) {
-    return item ? `${item.platformKey} · ${item.title}` : "Runs";
+export type RunsScope = {
+  title: string;
+  subtitle?: string | undefined;
+  /** The work item key, when an `item:` names one the rows know. */
+  itemKey: string | null;
+};
+
+/**
+ * The page title an `item:` or `schedule:` scope gives the list, e.g.
+ * "Runs for GH-286" or a schedule's history; `null` for any other query.
+ */
+export function runsScopeOf(
+  query: string,
+  runs: readonly ProjectRun[],
+): RunsScope | null {
+  const itemValue = valuesOf(query, "item")[0];
+  if (itemValue !== undefined) {
+    const item = scopedWorkItem(itemValue, runs);
+    return item
+      ? {
+          title: `Runs for ${item.platformKey}`,
+          subtitle: item.title,
+          itemKey: item.platformKey,
+        }
+      : { title: "Runs for this work item", itemKey: null };
   }
-  if (nav.schedule !== undefined) return schedule?.label ?? "Scheduled";
-  if (nav.by === "me") return "Started by you";
-  if (nav.by === "scheduled") return "Scheduled";
-  if (nav.whatRan === "task") return "Tasks";
-  if (nav.by !== undefined) {
-    const label =
-      counts?.startedBy.find((entry) => entry.filter === nav.by)?.label ??
-      automationLabel(nav.by);
-    if (label !== undefined) return label;
+  const scheduleValue = valuesOf(query, "schedule")[0];
+  if (scheduleValue !== undefined) {
+    const schedule = scopedSchedule(scheduleValue, runs);
+    return {
+      title: schedule?.label ?? "Scheduled",
+      subtitle:
+        schedule?.removed === true
+          ? "This schedule has been removed."
+          : undefined,
+      itemKey: null,
+    };
   }
-  if (nav.whatRan !== undefined) {
-    const name = counts?.whatRan.find((entry) => entry.filter === nav.whatRan)
-      ?.whatRan.name;
-    if (name !== undefined) return name;
-  }
-  return "Runs";
+  return null;
 }

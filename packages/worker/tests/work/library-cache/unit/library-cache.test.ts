@@ -90,7 +90,7 @@ describe("library cache", () => {
     const cache = createLibraryCache({ root, fetcher: fakeFetcher([tarball]) });
     await cache.install(packageEntrypoint(tarball));
 
-    expect(
+    await expect(
       cache.install(packageEntrypoint(tarball, { integrity: other.integrity })),
     ).rejects.toBeInstanceOf(PackageIntegrityError);
   });
@@ -154,7 +154,7 @@ describe("library cache", () => {
       const fetcher = fakeFetcher([tarball]);
       const cache = createLibraryCache({ root, fetcher });
 
-      expect(
+      await expect(
         cache.install(
           packageEntrypoint(tarball, {
             versionSpec: spec,

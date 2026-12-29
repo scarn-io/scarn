@@ -147,7 +147,7 @@ describe("RunHeader", () => {
       page()
         .getByRole("link", { name: "poller · hourly" })
         .getAttribute("href"),
-    ).toBe(`/alice/demo/runs?status=all&schedule=${scheduleId}`);
+    ).toBe(`/alice/demo/runs?q=schedule:${scheduleId}`);
     cleanup();
 
     await renderHeader(
@@ -192,17 +192,17 @@ describe("RunHeader", () => {
     await renderHeader(buildRun());
     expect(backLink().getAttribute("href")).toBe("/alice/demo/runs");
     cleanup();
-    rememberRunsQuery(projectId, "status=finished&q=login");
+    rememberRunsQuery(projectId, "q=is:finished+login");
     await renderHeader(buildRun());
     await waitFor(() => {
       expect(backLink().getAttribute("href")).toBe(
-        "/alice/demo/runs?status=finished&q=login",
+        "/alice/demo/runs?q=is:finished+login",
       );
     });
   });
 
   test("an explicit from wins over the last query", async () => {
-    rememberRunsQuery(projectId, "status=finished");
+    rememberRunsQuery(projectId, "q=is:finished");
     state.search = `from=work-item:${itemId}`;
     await renderHeader(buildRun());
     expect(backLink().getAttribute("href")).toBe(

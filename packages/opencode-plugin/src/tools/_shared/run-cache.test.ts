@@ -144,7 +144,7 @@ describe("createRunCache", () => {
     async () => {
       const cache = createRunCache({ root: await tempRoot() });
 
-      expect(
+      await expect(
         cache.read(key, () => Promise.reject(new Error("connection lost"))),
       ).rejects.toThrow("connection lost");
     },
@@ -161,7 +161,7 @@ describe("createRunCache", () => {
       }),
     );
 
-    expect(
+    await expect(
       cache.read(key, () =>
         Promise.reject(new RunCacheRefusal("lease expired")),
       ),

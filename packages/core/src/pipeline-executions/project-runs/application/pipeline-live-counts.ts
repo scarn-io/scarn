@@ -20,7 +20,8 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
  * Live counts for a project's pipeline cards: per pipeline definition, its
- * in-progress runs and the runs that succeeded in the last 7 days, and per
+ * in-progress runs (a run waiting on the viewer is not one) and the runs
+ * that succeeded in the last 7 days, and per
  * node the open visits (running, waiting, fan-out lanes) and the uncaught
  * failures. Same access as the Runs list. 404 for an unknown project.
  */
@@ -33,11 +34,16 @@ export const pipelineLiveCounts = async (
   if (!project) {
     return Result.err(new ResourceNotFoundError("Project", projectId));
   }
-  deps.userAuthz.requirePermissionOnProject(project, "executions:read");
+  const grant = deps.userAuthz.requirePermissionOnProject(
+    project,
+    "executions:read",
+  );
+  const viewerUserId = grant.membership ? deps.userAuthz.actorId : null;
   const since = new Date((deps.now?.() ?? new Date()).getTime() - WEEK_MS);
   const { pipelines, nodes } = await deps.projectRunsReader.pipelineLiveCounts(
     projectId,
     since,
+    viewerUserId,
     deps.dbExecutor,
   );
   const nodesByPipeline = new Map<

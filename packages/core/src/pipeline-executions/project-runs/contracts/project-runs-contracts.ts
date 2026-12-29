@@ -20,12 +20,19 @@ export const projectRunStatusValues = [
 
 export type ProjectRunStatus = (typeof projectRunStatusValues)[number];
 
-/** The Runs tab's status tabs and the statuses each one shows. */
+/**
+ * The Runs tab's status tabs and the statuses each one shows. `needs-you` is
+ * its own bucket, never counted as in progress.
+ *
+ * `open` is deprecated: an alias of `in-progress` kept so old links and
+ * clients still work.
+ */
 export const PROJECT_RUN_STATUS_TABS = {
   "needs-you": ["needs-you"],
-  open: ["needs-you", "waiting", "running", "queued"],
+  "in-progress": ["waiting", "running", "queued"],
   finished: ["done", "ended", "failed", "cancelled"],
   all: projectRunStatusValues,
+  open: ["waiting", "running", "queued"],
 } as const satisfies Record<string, readonly ProjectRunStatus[]>;
 
 export type ProjectRunStatusTab = keyof typeof PROJECT_RUN_STATUS_TABS;
@@ -35,9 +42,12 @@ export const projectRunStatusTabValues = Object.keys(
 ) as [ProjectRunStatusTab, ...ProjectRunStatusTab[]];
 
 const inProgressStatuses: readonly ProjectRunStatus[] =
-  PROJECT_RUN_STATUS_TABS.open;
+  PROJECT_RUN_STATUS_TABS["in-progress"];
 
-/** Whether a run with `status` shows under In progress. */
+/**
+ * Whether a run with `status` shows under In progress (waiting, running,
+ * queued). A run that needs the viewer is not in progress.
+ */
 export const isProjectRunInProgress = (status: ProjectRunStatus): boolean =>
   inProgressStatuses.includes(status);
 
@@ -131,6 +141,7 @@ export type GetProjectRunParams = z.infer<typeof getProjectRunParamsSchema>;
 export const DEFAULT_PROJECT_RUNS_LIMIT = 50;
 export const MAX_PROJECT_RUNS_LIMIT = 100;
 export const MAX_PROJECT_RUNS_SEARCH_LENGTH = 200;
+export const MAX_PROJECT_RUNS_QUERY_LENGTH = 1000;
 
 /** A tab, or one status. */
 export const projectRunStatusFilterSchema = z.union([
@@ -159,6 +170,18 @@ export const projectRunStartedByFilterSchema = z.union([
   z.literal("scheduled"),
 ]);
 
+/** The Runs list's orders: by last update or by creation, either way. */
+export const projectRunsSortValues = [
+  "updated-desc",
+  "updated-asc",
+  "created-desc",
+  "created-asc",
+] as const;
+
+export type ProjectRunsSort = (typeof projectRunsSortValues)[number];
+
+export const DEFAULT_PROJECT_RUNS_SORT: ProjectRunsSort = "updated-desc";
+
 export const listProjectRunsQuerySchema = z.object({
   status: projectRunStatusFilterSchema.default("all"),
   whatRan: projectRunWhatRanFilterSchema.optional(),
@@ -171,6 +194,13 @@ export const listProjectRunsQuerySchema = z.object({
   atNode: z.string().min(1).optional(),
   /** Matches the title, key, pipeline name, status line and node ids. */
   q: z.string().trim().min(1).max(MAX_PROJECT_RUNS_SEARCH_LENGTH).optional(),
+  /**
+   * A Runs query (`is:in-progress by:@me pipeline:"Ship it"`), ANDed with the
+   * parameters above; its `sort:` wins over `sort`.
+   */
+  query: z.string().max(MAX_PROJECT_RUNS_QUERY_LENGTH).optional(),
+  /** The order of the list; a cursor only pages the order it came from. */
+  sort: z.enum(projectRunsSortValues).default(DEFAULT_PROJECT_RUNS_SORT),
   /** The previous page's `nextCursor`. */
   before: z.string().min(1).optional(),
   limit: z.coerce
@@ -181,36 +211,76 @@ export const listProjectRunsQuerySchema = z.object({
     .default(DEFAULT_PROJECT_RUNS_LIMIT),
 });
 
+/** The Runs query's status buckets (`is:`), without the `all` and `open` tabs. */
+export const projectRunBucketValues = [
+  "needs-you",
+  "in-progress",
+  "finished",
+] as const;
+
+export type ProjectRunBucket = (typeof projectRunBucketValues)[number];
+
+const countSchema = z.number().int().nonnegative();
+
 const facetCountSchema = z.object({
-  /** Runs in progress (needs-you, waiting, running, queued). */
-  inProgress: z.number().int().nonnegative(),
-  /** Whether any run needs the viewer. */
+  /** Runs in progress (waiting, running, queued), whatever the status filter. */
+  inProgress: countSchema,
+  /** Whether any run needs the viewer, whatever the status filter. */
   needsYou: z.boolean(),
 });
 
 /**
- * Totals for the current scope (every filter but `status` and `before`):
- * one per tab, and the sidebar's in-progress counts per facet value.
+ * A facet value's counts. `count` is the runs matching every filter except
+ * this facet's own (what GitHub shows next to each option).
+ */
+const facetValueCountSchema = facetCountSchema.extend({ count: countSchema });
+
+/**
+ * Totals for the current scope (`before` never applies). Buckets and
+ * `statuses` apply every filter except `status` (`is:` / `status:`); each
+ * facet's values apply every filter except that facet's own; `overall`
+ * applies only the scope (search, work item, schedule, dates, `no:item`).
  */
 export const projectRunsCountsSchema = z.object({
-  tabs: z.record(
-    z.enum(projectRunStatusTabValues),
-    z.number().int().nonnegative(),
-  ),
+  buckets: z.record(z.enum(projectRunBucketValues), countSchema),
+  /** Per status. */
+  statuses: z.record(z.enum(projectRunStatusValues), countSchema),
+  /** Runs matching every filter: the length of the whole list. */
+  total: countSchema,
   overall: facetCountSchema,
   startedBy: z.array(
-    facetCountSchema.extend({
+    facetValueCountSchema.extend({
       /** The `startedBy` filter value. */
       filter: projectRunStartedByFilterSchema,
       /** The automation's title or key, `You`, or `Scheduled`. */
       label: z.string(),
     }),
   ),
+  /** The people who started runs (`by:<username>`). */
+  startedByUsers: z.array(
+    facetValueCountSchema.extend({
+      userId: uuidV7Schema,
+      /** The username, which is the `by:` value; the id when unresolved. */
+      label: z.string(),
+    }),
+  ),
   whatRan: z.array(
-    facetCountSchema.extend({
+    facetValueCountSchema.extend({
       /** The `whatRan` filter value. */
       filter: projectRunWhatRanFilterSchema,
       whatRan: projectRunWhatRanSchema,
+    }),
+  ),
+  kinds: z.array(
+    facetValueCountSchema.extend({
+      /** The `kind:` value. */
+      label: z.enum(projectRunTypeValues),
+    }),
+  ),
+  outcomes: z.array(
+    facetValueCountSchema.extend({
+      /** The outcome, which is the `outcome:` value. */
+      label: z.string(),
     }),
   ),
 });
@@ -221,6 +291,8 @@ export const projectRunsPageSchema = z.object({
   /** Pass as `before` for the next page; `null` on the last page. */
   nextCursor: z.string().nullable(),
   counts: projectRunsCountsSchema,
+  /** Parts of `query` that were ignored or named nothing, and why. */
+  problems: z.array(z.string()),
 });
 
 const nodeLiveCountSchema = z.object({
@@ -242,7 +314,7 @@ export const pipelineLiveCountsSchema = z.object({
   pipelines: z.array(
     z.object({
       pipelineDefinitionId: uuidV7Schema,
-      /** Runs in progress (needs-you, waiting, running, queued). */
+      /** Runs in progress (waiting, running, queued). */
       inProgress: z.number().int().nonnegative(),
       /** Runs that succeeded in the last 7 days. */
       doneThisWeek: z.number().int().nonnegative(),

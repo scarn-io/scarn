@@ -12,15 +12,27 @@ export const itemId = id("700");
 export const buildCounts = (
   overrides: Partial<RunsCounts> = {},
 ): RunsCounts => ({
-  tabs: { "needs-you": 1, open: 3, finished: 7, all: 10 },
-  overall: { inProgress: 3, needsYou: true },
+  buckets: { "needs-you": 1, "in-progress": 2, finished: 7 },
+  statuses: {
+    "needs-you": 1,
+    waiting: 0,
+    running: 2,
+    queued: 0,
+    done: 7,
+    ended: 0,
+    failed: 0,
+    cancelled: 0,
+  },
+  total: 10,
+  overall: { inProgress: 2, needsYou: true },
   startedBy: [
-    { filter: "me", label: "You", inProgress: 1, needsYou: false },
+    { filter: "me", label: "You", inProgress: 1, needsYou: false, count: 1 },
     {
       filter: automationId,
       label: "Triage new issues",
       inProgress: 2,
       needsYou: true,
+      count: 1,
     },
   ],
   whatRan: [
@@ -29,20 +41,26 @@ export const buildCounts = (
       whatRan: { kind: "pipeline", id: pipelineId, name: "Ship it" },
       inProgress: 2,
       needsYou: true,
+      count: 1,
     },
     {
       filter: id("610"),
       whatRan: { kind: "step", id: id("610"), name: "Busy step" },
       inProgress: 1,
       needsYou: false,
+      count: 1,
     },
     {
       filter: id("611"),
       whatRan: { kind: "step", id: id("611"), name: "Idle step" },
       inProgress: 0,
       needsYou: false,
+      count: 1,
     },
   ],
+  startedByUsers: [],
+  kinds: [],
+  outcomes: [],
   ...overrides,
 });
 

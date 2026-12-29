@@ -157,7 +157,7 @@ describe("resolveGitRepository", () => {
   test("throws a ConfigurationError outside any git repository", async () => {
     const outside = path.join(root, "not-a-repo");
     await mkdir(outside, { recursive: true });
-    expect(resolveGitRepository(outside)).rejects.toBeInstanceOf(
+    await expect(resolveGitRepository(outside)).rejects.toBeInstanceOf(
       ConfigurationError,
     );
   });
@@ -166,7 +166,7 @@ describe("resolveGitRepository", () => {
     const noOrigin = path.join(root, "no-origin");
     await mkdir(noOrigin, { recursive: true });
     await git(noOrigin, ["init", "-b", "main"]);
-    expect(resolveGitRepository(noOrigin)).rejects.toBeInstanceOf(
+    await expect(resolveGitRepository(noOrigin)).rejects.toBeInstanceOf(
       ConfigurationError,
     );
   });

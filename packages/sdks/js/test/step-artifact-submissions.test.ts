@@ -165,7 +165,7 @@ describe("artifacts.json on disk", () => {
       join(workspace, ".scarn/current-execution/artifacts.json"),
       JSON.stringify({ fields: { bad: { stored: 1 } }, extra: [] }),
     );
-    expect(readStepArtifactSubmissions(workspace)).rejects.toThrow(
+    await expect(readStepArtifactSubmissions(workspace)).rejects.toThrow(
       ".scarn/current-execution/artifacts.json is malformed",
     );
     await writeStepArtifactSubmissions(workspace, submissions);

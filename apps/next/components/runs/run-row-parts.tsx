@@ -1,9 +1,8 @@
 "use client";
 
 /**
- * Small pieces of a Runs row: the kind icon, the work item key link, the
- * schedule a scheduled Task belongs to, who started it, when it was
- * updated, and the text helpers behind them.
+ * Small pieces of a Runs row: the kind icon, the schedule a scheduled Task
+ * belongs to, when it was updated, and the text helpers behind them.
  */
 
 import { Box, Typography } from "@mui/material";
@@ -11,13 +10,14 @@ import AccountTreeOutlinedIcon from "@mui/icons-material/AccountTreeOutlined";
 import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
 import BoltOutlinedIcon from "@mui/icons-material/BoltOutlined";
 import ScheduleOutlinedIcon from "@mui/icons-material/ScheduleOutlined";
+import { colors } from "@scarn/design-tokens";
 import Link from "next/link";
-import type { ElementType, ReactNode } from "react";
+import type { ElementType } from "react";
 import type { ProjectRunType } from "@scarn/core/pipeline-executions/project-runs/contracts/project-runs-contracts";
 import { formatDateTime } from "@/components/executions/format-datetime";
-import { useProjectPath } from "@/components/project-route-context";
+import { useProjectRoute } from "@/components/project-route-context";
 import type { ProjectRun } from "./runs-api";
-import { runsNavHref } from "./runs-params";
+import { runsHref } from "./runs-params";
 
 const KIND_ICON: Record<ProjectRunType, ElementType> = {
   pipeline: AccountTreeOutlinedIcon,
@@ -50,32 +50,6 @@ export function KindIcon({ kind }: { kind: ProjectRunType }) {
   );
 }
 
-/**
- * A work item key linking to the work item. It sits above the row's
- * stretched link, so clicking it opens the item rather than the run.
- */
-export function ItemKey({ itemKey, href }: { itemKey: string; href: string }) {
-  return (
-    <Box
-      component={Link}
-      href={href}
-      title={`Open ${itemKey}`}
-      onClick={(event: React.MouseEvent) => {
-        event.stopPropagation();
-      }}
-      sx={{
-        position: "relative",
-        zIndex: 1,
-        color: "primary.main",
-        textDecoration: "none",
-        "&:hover": { textDecoration: "underline" },
-      }}
-    >
-      {itemKey}
-    </Box>
-  );
-}
-
 type ScheduleStarter = Extract<ProjectRun["startedBy"], { kind: "schedule" }>;
 
 /** `<automation title or key> · <rule key>`. */
@@ -84,9 +58,9 @@ export const scheduleLabel = (startedBy: ScheduleStarter): string =>
 
 /** The Runs list scoped to one schedule's Tasks: its history. */
 export function useScheduleHistoryHref(): (scheduleId: string) => string {
-  const buildPath = useProjectPath();
+  const { username, projectSlug } = useProjectRoute();
   return (scheduleId) =>
-    runsNavHref(buildPath("runs"), { status: "all", schedule: scheduleId });
+    runsHref(username, projectSlug, `schedule:${scheduleId}`);
 }
 
 export function ScheduleIcon({ title }: { title?: string }) {
@@ -131,8 +105,8 @@ export function RemovedBadge() {
 }
 
 /**
- * The schedule a scheduled Task belongs to, linking to its history. Like
- * {@link ItemKey} it sits above the row's stretched link.
+ * The schedule a scheduled Task belongs to, linking to its history. It
+ * sits above the row's stretched link.
  */
 export function ScheduleRef({ startedBy }: { startedBy: ScheduleStarter }) {
   const historyHref = useScheduleHistoryHref();
@@ -158,17 +132,6 @@ export function ScheduleRef({ startedBy }: { startedBy: ScheduleStarter }) {
         {label}
       </Box>
       {startedBy.schedule.removed ? <RemovedBadge /> : null}
-    </Box>
-  );
-}
-
-export function Mono({ children }: { children: ReactNode }) {
-  return (
-    <Box
-      component="span"
-      sx={{ fontFamily: "var(--font-mono)", fontSize: 12.5 }}
-    >
-      {children}
     </Box>
   );
 }
@@ -212,37 +175,6 @@ export function startedByText(
   }
 }
 
-/** Automations and other people by name; the viewer's own runs as a quieter "you". */
-export function StartedBy({
-  startedBy,
-  viewerUserId,
-}: {
-  startedBy: ProjectRun["startedBy"];
-  viewerUserId: string | null;
-}) {
-  if (startedBy.kind === "schedule") {
-    return (
-      <Box component="span" data-started-by="schedule">
-        <ScheduleIcon title="Started on a schedule" />
-        {startedBy.user === null
-          ? "Schedule"
-          : `Run now by ${runNowByText(startedBy.user, viewerUserId)}`}
-      </Box>
-    );
-  }
-  const text = startedByText(startedBy, viewerUserId);
-  const quiet = text === "you" || startedBy.kind === "system";
-  return (
-    <Box
-      component="span"
-      data-started-by={startedBy.kind}
-      sx={quiet ? { color: "text.disabled" } : undefined}
-    >
-      {text}
-    </Box>
-  );
-}
-
 const namesOf = (people: ProjectRun["waitingOn"]): string => {
   const names = people.map((person) => person.username ?? "someone");
   if (names.length <= 2) return names.join(" and ");
@@ -271,7 +203,7 @@ const SHORT_DATE = new Intl.DateTimeFormat("en-US", {
   day: "numeric",
 });
 
-/** "now", "5m", "3h", "2d", then "Jun 24": fits the narrow Updated column. */
+/** "now", "5m", "3h", "2d", then "Jun 24". */
 export function compactAge(value: string, now: number = Date.now()): string {
   const date = new Date(value);
   const ageMs = now - date.getTime();
@@ -285,6 +217,12 @@ export function compactAge(value: string, now: number = Date.now()): string {
   return SHORT_DATE.format(date);
 }
 
+/** {@link compactAge} as "5m ago"; "now" and dates stay as they are. */
+export function agoText(value: string, now: number = Date.now()): string {
+  const age = compactAge(value, now);
+  return /^\d/.test(age) ? `${age} ago` : age;
+}
+
 export function Updated({ value }: { value: string }) {
   return (
     <Typography
@@ -292,9 +230,15 @@ export function Updated({ value }: { value: string }) {
       component="time"
       dateTime={value}
       title={`Updated ${formatDateTime(value)}`}
-      sx={{ color: "text.disabled", textAlign: "right", pt: 0.25 }}
+      sx={{
+        fontSize: 12,
+        color: colors.textMuted,
+        textAlign: "right",
+        whiteSpace: "nowrap",
+        pt: "4px",
+      }}
     >
-      {compactAge(value)}
+      {agoText(value)}
     </Typography>
   );
 }

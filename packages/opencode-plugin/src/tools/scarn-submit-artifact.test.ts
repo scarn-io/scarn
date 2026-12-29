@@ -67,12 +67,12 @@ async function readSubmissions(workspacePath: string): Promise<unknown> {
   );
 }
 
-function expectRejection(
+async function expectRejection(
   promise: Promise<object>,
   ...fragments: string[]
-): void {
+): Promise<void> {
   for (const fragment of fragments) {
-    expect(promise).rejects.toThrow(fragment);
+    await expect(promise).rejects.toThrow(fragment);
   }
 }
 
@@ -247,7 +247,7 @@ describe("submitArtifact", () => {
         "/etc/banner.png",
         "a/../../b.png",
       ]) {
-        expectRejection(
+        await expectRejection(
           submitArtifact({ path: "banner.png", name }, workspacePath),
           "`name` must be a file path inside .scarn/step-artifacts",
         );
@@ -261,7 +261,7 @@ describe("submitArtifact", () => {
       const workspacePath = await createWorkspace();
       await writeSource(workspacePath, "clip.mp4");
 
-      expectRejection(
+      await expectRejection(
         submitArtifact({ path: "clip.mp4", field: "video" }, workspacePath),
         "`video` is not a declared artifact field.",
         "reproVideo (.mp4, .webm, .mov, .gif; optional): Screen recording of the failure",
@@ -274,11 +274,11 @@ describe("submitArtifact", () => {
     const workspacePath = await createWorkspace();
     await writeSource(workspacePath, "empty.png", "");
 
-    expectRejection(
+    await expectRejection(
       submitArtifact({ path: "nope.png", field: "screenshot" }, workspacePath),
       "File not found",
     );
-    expectRejection(
+    await expectRejection(
       submitArtifact({ path: "empty.png", field: "screenshot" }, workspacePath),
       "File is empty",
     );
@@ -288,7 +288,7 @@ describe("submitArtifact", () => {
     const workspacePath = await createWorkspace();
     await writeSource(workspacePath, "clip.mkv");
 
-    expectRejection(
+    await expectRejection(
       submitArtifact({ path: "clip.mkv", field: "reproVideo" }, workspacePath),
       "`reproVideo` accepts .mp4, .webm, .mov, .gif, but clip.mkv has .mkv.",
       "Screen recording of the failure",
@@ -320,7 +320,7 @@ describe("submitArtifact", () => {
       );
       await writeSource(workspacePath, "clip.mp4");
 
-      expectRejection(
+      await expectRejection(
         submitArtifact(
           { path: "clip.mp4", field: "reproVideo" },
           workspacePath,
@@ -345,11 +345,11 @@ describe("submitArtifact", () => {
       const workspacePath = await createWorkspace(schema);
       await writeSource(workspacePath, "clip.mp4");
 
-      expectRejection(
+      await expectRejection(
         submitArtifact({ path: "clip.mp4", field: "clip" }, workspacePath),
         "this step needs a newer Scarn worker",
       );
-      expectRejection(
+      await expectRejection(
         submitArtifact({ path: "clip.mp4" }, workspacePath),
         "this step needs a newer Scarn worker",
       );

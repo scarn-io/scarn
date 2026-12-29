@@ -7,9 +7,11 @@
  */
 
 import { Box, Typography } from "@mui/material";
-import { alpha, type Theme } from "@mui/material/styles";
+import { alpha, useTheme, type Theme } from "@mui/material/styles";
 import type { ReactNode } from "react";
 import type { ProjectRunStatus } from "@scarn/core/pipeline-executions/project-runs/contracts/project-runs-contracts";
+import { StatusGlyph } from "@/components/common/status-glyph";
+import { RunStatusIcon } from "./run-status-icons";
 
 export const RUN_STATUS_LABEL: Record<ProjectRunStatus, string> = {
   "needs-you": "Needs you",
@@ -22,17 +24,6 @@ export const RUN_STATUS_LABEL: Record<ProjectRunStatus, string> = {
   cancelled: "Cancelled",
 };
 
-const RUN_STATUS_GLYPH: Record<ProjectRunStatus, string> = {
-  "needs-you": "●",
-  waiting: "◔",
-  running: "◐",
-  queued: "○",
-  done: "✓",
-  ended: "■",
-  failed: "✕",
-  cancelled: "–",
-};
-
 /** The theme colour for `status`. */
 export function runStatusColor(theme: Theme, status: ProjectRunStatus): string {
   const { palette } = theme;
@@ -40,7 +31,7 @@ export function runStatusColor(theme: Theme, status: ProjectRunStatus): string {
     case "needs-you":
       return palette.info.main;
     case "running":
-      return palette.text.primary;
+      return palette.warning.main;
     case "done":
       return palette.success.main;
     case "ended":
@@ -58,36 +49,51 @@ export function runStatusColor(theme: Theme, status: ProjectRunStatus): string {
 export const isLoudRunStatus = (status: ProjectRunStatus): boolean =>
   status === "needs-you" || status === "failed" || status === "ended";
 
-/** The row's leading marker: filled when it wants attention, outlined otherwise. */
+const STATUS_MARK_SIZE = 16;
+
+/** The bare 16px icon for `status`, without the mark's label. */
+export function StatusMarkIcon({ status }: { status: ProjectRunStatus }) {
+  const theme = useTheme();
+  switch (status) {
+    case "running":
+      return <StatusGlyph kind="inProgress" size={STATUS_MARK_SIZE} />;
+    case "queued":
+      return <StatusGlyph kind="queued" size={STATUS_MARK_SIZE} />;
+    case "waiting":
+      return <StatusGlyph kind="waitingOnPerson" size={STATUS_MARK_SIZE} />;
+    default:
+      return (
+        <RunStatusIcon
+          status={status}
+          color={runStatusColor(theme, status)}
+          inkColor={theme.palette.background.paper}
+          size={STATUS_MARK_SIZE}
+        />
+      );
+  }
+}
+
+/** The row's leading marker: an icon per status, filled when it wants attention. */
 export function StatusMark({ status }: { status: ProjectRunStatus }) {
-  const loud = isLoudRunStatus(status);
   return (
     <Box
       role="img"
       aria-label={RUN_STATUS_LABEL[status]}
       title={RUN_STATUS_LABEL[status]}
       data-status={status}
-      data-loud={loud ? "true" : "false"}
-      sx={(theme) => {
-        const color = runStatusColor(theme, status);
-        return {
-          mt: 0.25,
-          width: 18,
-          height: 18,
-          flexShrink: 0,
-          borderRadius: "50%",
-          display: "grid",
-          placeItems: "center",
-          fontSize: 10,
-          lineHeight: 1,
-          color: loud ? theme.palette.background.paper : color,
-          backgroundColor: loud ? color : "transparent",
-          border: 1,
-          borderColor: loud ? color : alpha(color, 0.45),
-        };
+      data-loud={isLoudRunStatus(status) ? "true" : "false"}
+      sx={{
+        mt: 0.25,
+        width: STATUS_MARK_SIZE,
+        height: STATUS_MARK_SIZE,
+        flexShrink: 0,
+        display: "grid",
+        placeItems: "center",
+        lineHeight: 0,
+        "& > svg, & > span": { display: "block" },
       }}
     >
-      <span aria-hidden>{RUN_STATUS_GLYPH[status]}</span>
+      <StatusMarkIcon status={status} />
     </Box>
   );
 }

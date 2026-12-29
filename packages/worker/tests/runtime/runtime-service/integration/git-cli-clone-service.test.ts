@@ -66,7 +66,7 @@ describe("GitCliCloneService", () => {
       );
       const workspacePath = path.join(root, "workspace");
       try {
-        expect(
+        await expect(
           service.cloneRepository({
             gitUrl: path.join(root, "does-not-exist.git"),
             workspacePath,

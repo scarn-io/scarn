@@ -1,20 +1,11 @@
 /**
- * The Runs page body: the URL becomes the API query, tabs show the counts,
- * narrowed deep links show removable chips, the toolbar's filter menus list
- * the facets, and empty lists say why.
+ * The Runs page body: the URL becomes the API query, the bucket tabs show
+ * their counts, an item: scope titles the page, empty lists say why, and
+ * batch cancel works. The facet menus are in `runs-list-facets.test.tsx`.
  */
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  jest,
-  mock,
-  test,
-} from "bun:test";
+import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { withProjectRoute } from "@/components/tasks/tasks-test-support";
 import type { ProjectRun, RunsCounts } from "./runs-api";
-import { RUNS_SEARCH_DEBOUNCE_MS } from "./runs-params";
 import {
   automationId,
   buildCounts,
@@ -117,7 +108,7 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
   }),
 }));
 
-const { act, cleanup, fireEvent, render, waitFor, within } =
+const { cleanup, fireEvent, render, waitFor, within } =
   await import("@testing-library/react");
 const { RunsList } = await import("./runs-list");
 
@@ -142,11 +133,6 @@ const renderList = async (
 
 /** Queries `document.body` as it is now; other runs tests swap the DOM. */
 const page = () => within(document.body);
-const openFacetMenu = (name: string) => {
-  fireEvent.click(page().getByRole("button", { name: new RegExp(name) }));
-  return within(page().getByRole("list", { name }));
-};
-const columnHeader = () => within(page().getByTestId("runs-column-header"));
 
 describe("RunsList", () => {
   beforeEach(() => {
@@ -160,142 +146,113 @@ describe("RunsList", () => {
   });
 
   afterEach(() => {
-    jest.useRealTimers();
     cleanup();
   });
 
   test("turns the URL into the API query", async () => {
+    await renderList("q=is:finished+by:@me+login");
+    expect(state.requests[0]).toMatchObject({
+      query: "is:finished by:@me login",
+    });
+    expect(state.replaced).toEqual([]);
+  });
+
+  test("rewrites an old URL into `?q=` and queries what it meant", async () => {
     await renderList(
       `status=ended&whatRan=${pipelineId}&by=me&item=${itemId}&at=review&q=login`,
     );
-    expect(state.requests[0]).toMatchObject({
-      status: "ended",
-      whatRan: pipelineId,
-      startedBy: "me",
-      workItemId: itemId,
-      atNode: "review",
-      q: "login",
-    });
+    const query = `status:ended pipeline:${pipelineId} node:review by:@me item:${itemId} login`;
+    expect(state.requests[0]).toMatchObject({ query });
+    expect(state.replaced).toEqual([
+      `/alice/demo/runs?q=${query.replace(/ /g, "+")}`,
+    ]);
   });
 
-  test("defaults to In progress and shows each tab's count", async () => {
+  test("defaults to In progress and links each bucket with its count", async () => {
     await renderList("");
-    expect(state.requests[0]).toMatchObject({ status: "open" });
-    const tabs = page().getAllByRole("tab");
+    expect(state.requests[0]).toMatchObject({ query: "is:in-progress" });
+    const tablist = page().getByRole("tablist", { name: "Run status" });
+    const tabs = within(tablist).getAllByRole("tab");
     expect(tabs.map((tab) => tab.textContent)).toEqual([
       "Needs you1",
-      "In progress3",
+      "In progress2",
       "Finished7",
-      "All10",
     ]);
     expect(page().getByRole("tab", { selected: true }).textContent).toContain(
       "In progress",
     );
+    expect(tabs.map((tab) => tab.getAttribute("href"))).toEqual([
+      "/alice/demo/runs?q=is:needs-you",
+      "/alice/demo/runs?q=",
+      "/alice/demo/runs?q=is:finished",
+    ]);
+  });
+
+  test("a bucket replaces `is:` and keeps the rest of the query", async () => {
+    await renderList("q=is:needs-you,finished+by:@me");
+    expect(page().queryByRole("tab", { selected: true })).toBeNull();
     expect(
       page()
         .getByRole("tab", { name: /Finished/ })
         .getAttribute("href"),
-    ).toBe("/alice/demo/runs?status=finished");
+    ).toBe("/alice/demo/runs?q=is:finished+by:@me");
   });
 
-  test("shows removable chips for a narrowed deep link", async () => {
-    await renderList(
-      `status=ended&whatRan=${pipelineId}&item=${itemId}&at=review`,
-    );
-    const chips = page().getAllByTestId("runs-filter-chip");
-    expect(chips.map((chip) => chip.textContent)).toEqual([
-      "Ended only",
-      "At node review now",
-      "On GH-12 or its children",
-    ]);
-    expect(page().getByRole("tab", { selected: true }).textContent).toContain(
-      "Finished",
-    );
-    const clear = (index: number) =>
-      within(chips[index] as HTMLElement)
-        .getByLabelText("Clear filter")
-        .getAttribute("href");
-    expect(clear(0)).toBe(
-      `/alice/demo/runs?status=finished&whatRan=${pipelineId}&item=${itemId}&at=review`,
-    );
-    expect(clear(1)).toBe(
-      `/alice/demo/runs?status=ended&whatRan=${pipelineId}&item=${itemId}`,
-    );
-    expect(clear(2)).toBe(
-      `/alice/demo/runs?status=ended&whatRan=${pipelineId}&at=review`,
-    );
-  });
-
-  test("titles the page from its scope and drops What ran for a pipeline", async () => {
-    await renderList(`whatRan=${pipelineId}`);
-    expect(page().getByRole("heading").textContent).toBe("Ship it");
-    expect(columnHeader().queryByText("What ran")).toBeNull();
+  test("offers to clear the query only when it isn't the default", async () => {
+    const clearLink = () =>
+      page().queryByRole("link", {
+        name: "Clear current search query, filters, and sorts",
+      });
+    await renderList("");
+    expect(clearLink()).toBeNull();
     cleanup();
 
-    await renderList(`item=${itemId}`);
-    expect(page().getByRole("heading").textContent).toBe(
-      "GH-12 · Fix the login bug",
-    );
-    expect(columnHeader().getByText("What ran")).toBeTruthy();
+    await renderList("q=is:in-progress");
+    expect(clearLink()).toBeNull();
     cleanup();
 
-    await renderList("by=me");
-    expect(page().getByRole("heading").textContent).toBe("Started by you");
+    await renderList("q=");
+    expect(clearLink()?.getAttribute("href")).toBe("/alice/demo/runs");
+  });
+
+  test("titles the page only for an item: or schedule: scope", async () => {
+    await renderList("");
+    expect(page().queryByRole("heading")).toBeNull();
     cleanup();
 
-    await renderList(`by=${automationId}`);
-    expect(page().getByRole("heading").textContent).toBe("Triage new issues");
-  });
+    await renderList(`q=pipeline:${pipelineId}`);
+    expect(page().queryByRole("heading")).toBeNull();
+    cleanup();
 
-  test("lists who started runs with counts, hints and needs-you dots", async () => {
-    await renderList("status=all");
-    const menu = openFacetMenu("Started by");
-    const options = menu.getAllByTestId("runs-facet-option");
-    expect(options.map((option) => option.textContent)).toEqual([
-      "Anyone",
-      "Triage new issuesproject●2",
-      "You1",
-    ]);
-    expect(menu.getByRole("link", { name: /You/ }).getAttribute("href")).toBe(
-      "/alice/demo/runs?status=all&by=me",
-    );
+    await renderList(`q=item:${itemId}`);
+    expect(page().getByRole("heading").textContent).toBe("Runs for GH-12");
     expect(
-      page()
-        .getByRole("link", { name: /Pipelines & Automations/ })
-        .getAttribute("href"),
-    ).toBe("/alice/demo/pipelines");
-  });
-
-  test("lists what ran, keeping the other filters when one is picked", async () => {
-    await renderList(`by=me&item=${itemId}`);
-    const menu = openFacetMenu("What ran");
-    const options = menu.getAllByTestId("runs-facet-option");
-    expect(options.map((option) => option.textContent)).toEqual([
-      "Anything",
-      "Ship it●2",
-      "Busy step1",
-      "Idle step",
-      "Tasks",
-    ]);
-    expect(
-      menu.getByRole("link", { name: /Ship it/ }).getAttribute("href"),
-    ).toBe(`/alice/demo/runs?whatRan=${pipelineId}&by=me&item=${itemId}`);
-  });
-
-  test("names the active facet on its button and offers to clear it", async () => {
-    await renderList(`whatRan=${pipelineId}`);
-    expect(
-      page().getByRole("button", { name: /What ran: Ship it/ }),
+      page().getByText("Fix the login bug", { selector: "p" }),
     ).toBeTruthy();
-    const menu = openFacetMenu("What ran");
-    expect(
-      menu.getByRole("link", { name: "Anything" }).getAttribute("href"),
-    ).toBe("/alice/demo/runs");
   });
 
-  test("says nothing waits on you on an empty Needs you tab", async () => {
+  test("a row's pills and meta links add their qualifier to `q`", async () => {
+    state.runs = [buildRun({ status: "failed", outcome: "E_TIMEOUT" })];
+    await renderList("q=is:finished");
+    const row = page().getByTestId("run-row");
+    const hrefOf = (name: string) =>
+      within(row).getByRole("link", { name }).getAttribute("href");
+    expect(hrefOf("Ship it")).toBe(
+      "/alice/demo/runs?q=is:finished+pipeline:%22Ship+it%22",
+    );
+    expect(hrefOf("E_TIMEOUT")).toBe(
+      "/alice/demo/runs?q=is:finished+outcome:E_TIMEOUT",
+    );
+    expect(hrefOf("GH-12")).toBe("/alice/demo/runs?q=is:finished+item:GH-12");
+    expect(hrefOf("you")).toBe("/alice/demo/runs?q=is:finished+by:@me");
+    expect(page().queryByTestId("runs-column-header")).toBeNull();
+  });
+
+  test("says nothing waits on you on an empty Needs you bucket", async () => {
     state.runs = [];
-    await renderList("status=needs-you");
+    await renderList("q=is:needs-you");
+    const selected = page().getByRole("tab", { selected: true });
+    expect(selected.textContent).toContain("Needs you");
     expect(page().getByTestId("runs-empty").textContent).toContain(
       "Nothing here is waiting on you.",
     );
@@ -303,38 +260,22 @@ describe("RunsList", () => {
 
   test("says what search looks at when nothing matches", async () => {
     state.runs = [];
-    await renderList("q=zebra");
+    await renderList("q=is:finished+zebra");
     const empty = page().getByTestId("runs-empty").textContent;
     expect(empty).toContain("No runs match “zebra”.");
     expect(empty).toContain("Search looks at titles, work item keys");
   });
 
-  test("writes search to the URL once typing settles", async () => {
-    await renderList("status=all");
-    jest.useFakeTimers();
-    fireEvent.change(page().getByLabelText("Search runs"), {
-      target: { value: "  login " },
-    });
-    act(() => {
-      jest.advanceTimersByTime(RUNS_SEARCH_DEBOUNCE_MS - 1);
-    });
-    expect(state.replaced).toEqual([]);
-    act(() => {
-      jest.advanceTimersByTime(1);
-    });
-    expect(state.replaced).toEqual(["/alice/demo/runs?status=all&q=login"]);
-  });
-
-  test("＋ New task links to the project root's New task page, members only", async () => {
+  test("New task links to the project root's New task page, members only", async () => {
     await renderList("");
     expect(
-      page().getByRole("link", { name: "＋ New task" }).getAttribute("href"),
+      page().getByRole("link", { name: "New task" }).getAttribute("href"),
     ).toBe("/alice/demo");
     expect(page().queryByLabelText("Your question")).toBeNull();
     cleanup();
 
     await renderList("", false);
-    expect(page().queryByRole("link", { name: "＋ New task" })).toBeNull();
+    expect(page().queryByRole("link", { name: "New task" })).toBeNull();
   });
 
   describe("batch cancel", () => {
@@ -373,7 +314,7 @@ describe("RunsList", () => {
 
     test("gives checkboxes only to in-progress pipeline runs and Tasks", async () => {
       state.runs = mixedRuns();
-      await renderList("status=all", true, canCancel);
+      await renderList("q=", true, canCancel);
       expect(page().queryAllByRole("checkbox")).toHaveLength(0);
       fireEvent.click(page().getByRole("button", { name: "Select" }));
       const labels = page()
@@ -389,12 +330,12 @@ describe("RunsList", () => {
 
     test("clears the selection when the query changes", async () => {
       state.runs = mixedRuns();
-      const view = await renderList("status=all", true, canCancel);
+      const view = await renderList("q=", true, canCancel);
       fireEvent.click(page().getByRole("button", { name: "Select" }));
       fireEvent.click(page().getByLabelText("Select Running pipeline"));
       expect(page().getByRole("button", { name: "Cancel 1 run" })).toBeTruthy();
 
-      state.search = "status=all&q=login";
+      state.search = "q=login";
       view.rerender(
         await withProjectRoute(
           <RunsList projectId={id("100")} />,
@@ -411,7 +352,7 @@ describe("RunsList", () => {
 
     test("cancels the selection, reports it and re-reads the list", async () => {
       state.runs = mixedRuns();
-      await renderList("status=all", true, canCancel);
+      await renderList("q=", true, canCancel);
       fireEvent.click(page().getByRole("button", { name: "Select" }));
       fireEvent.click(page().getByLabelText("Select all cancellable runs"));
       fireEvent.click(page().getByRole("button", { name: "Cancel 3 runs" }));

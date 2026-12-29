@@ -43,7 +43,7 @@ describe("project runs: access and validation", () => {
       expect(page.runs).toHaveLength(19);
       expect(page.runs.some((run) => run.waitingOnYou)).toBe(false);
       expect(page.runs.some((run) => run.status === "needs-you")).toBe(false);
-      expect(page.counts.tabs["needs-you"]).toBe(0);
+      expect(page.counts.buckets["needs-you"]).toBe(0);
       expect(page.counts.overall.needsYou).toBe(false);
       expect(page.counts.startedBy.map((entry) => entry.filter)).not.toContain(
         "me",
@@ -67,7 +67,7 @@ describe("project runs: access and validation", () => {
     });
     expect(page.runs).toHaveLength(1);
     expect(page.nextCursor).not.toBeNull();
-    expect(page.counts.tabs.finished).toBeGreaterThan(1);
+    expect(page.counts.buckets.finished).toBeGreaterThan(1);
   });
 
   concurrentTest("an unknown status is rejected", async () => {

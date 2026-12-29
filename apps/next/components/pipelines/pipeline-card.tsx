@@ -22,8 +22,9 @@ import { useCopyToClipboard } from "@/components/common/copyable-command";
 import { liveCountDecorator } from "@/components/pipeline-graph/pipeline-graph-live-decoration";
 import { PipelineGraphView } from "@/components/pipeline-graph/pipeline-graph-view";
 import { usePipelineGraphSpec } from "@/components/pipeline-graph/use-pipeline-graph-spec";
-import { useProjectPath } from "@/components/project-route-context";
-import { runsNavHref } from "@/components/runs/runs-params";
+import { useProjectRoute } from "@/components/project-route-context";
+import { quoteValue } from "@scarn/core/pipeline-executions/project-runs/contracts/project-runs-query-edit";
+import { runsHref } from "@/components/runs/runs-params";
 import { PipelineDefinitionArchiveMenu } from "./pipeline-definition-archive-menu";
 import { SetupOwnerBadges } from "./setup-owner";
 import type { PipelineLiveCounts } from "./use-pipeline-live-counts";
@@ -75,7 +76,7 @@ export function PipelineCard({
   onChanged: (definition: PipelineDefinitionContract) => void;
 }) {
   const router = useRouter();
-  const buildPath = useProjectPath();
+  const { username, projectSlug } = useProjectRoute();
   const version = definition.currentVersion;
   const { nodes, edges, error } = usePipelineGraphSpec(version);
   const nodeCounts = counts?.nodes ?? NO_NODE_COUNTS;
@@ -84,7 +85,7 @@ export function PipelineCard({
     [nodeCounts],
   );
   const apiClient = useMemo(() => getBrowserScarnApiClient(), []);
-  const runsPath = buildPath("runs");
+  const pipelineQuery = `pipeline:${quoteValue(definition.name)}`;
 
   return (
     <Box
@@ -137,10 +138,7 @@ export function PipelineCard({
         </Typography>
         <Link
           component={NextLink}
-          href={runsNavHref(runsPath, {
-            status: "all",
-            whatRan: definition.id,
-          })}
+          href={runsHref(username, projectSlug, pipelineQuery)}
           variant="body2"
           underline="hover"
           sx={{ display: "inline-block", mt: 0.5 }}
@@ -172,11 +170,11 @@ export function PipelineCard({
             decorateNode={decorateNode}
             onSelectNode={(nodeId) => {
               router.push(
-                runsNavHref(runsPath, {
-                  status: "all",
-                  whatRan: definition.id,
-                  at: nodeId,
-                }),
+                runsHref(
+                  username,
+                  projectSlug,
+                  `${pipelineQuery} node:${quoteValue(nodeId)}`,
+                ),
               );
             }}
           />

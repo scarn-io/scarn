@@ -111544,7 +111544,7 @@
     "/api/projects/{projectId}/runs": {
       "get": {
         "operationId": "listProjectRuns",
-        "description": "Lists a project's runs (pipeline runs, standalone Tasks and chats), most recently updated first, with tab and facet counts. Responds 422 `INVALID_PROJECT_RUNS_CURSOR` for a malformed `before` and 422 `PROJECT_RUNS_AT_NODE_NEEDS_PIPELINE` when `atNode` is given without a pipeline `whatRan`.",
+        "description": "Lists a project's runs (pipeline runs, standalone Tasks and chats), most recently updated first (or in `sort` order). `counts` has the status buckets (`needs-you`, `in-progress`, `finished`), which apply every filter but the status one, and every facet value (started by, person, what ran, kind, outcome) with a `count` that applies every filter but that facet's own, GitHub style; each label is also its query value. `query` takes the Runs query language (`is:in-progress by:@me pipeline:\"Ship it\"`), ANDed with the other parameters; parts it can't use come back in `problems` rather than as an error. Responds 422 `INVALID_PROJECT_RUNS_CURSOR` for a malformed `before` and 422 `PROJECT_RUNS_AT_NODE_NEEDS_PIPELINE` when `atNode` is given without a pipeline `whatRan`.",
         "tags": [
           "PipelineExecutions"
         ],
@@ -111568,9 +111568,10 @@
                   "type": "string",
                   "enum": [
                     "needs-you",
-                    "open",
+                    "in-progress",
                     "finished",
-                    "all"
+                    "all",
+                    "open"
                   ]
                 },
                 {
@@ -111658,6 +111659,30 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 200
+            }
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 1000
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "updated-desc",
+              "type": "string",
+              "enum": [
+                "updated-desc",
+                "updated-asc",
+                "created-desc",
+                "created-asc"
+              ]
             }
           },
           {
@@ -112077,15 +112102,14 @@
                     "counts": {
                       "type": "object",
                       "properties": {
-                        "tabs": {
+                        "buckets": {
                           "type": "object",
                           "propertyNames": {
                             "type": "string",
                             "enum": [
                               "needs-you",
-                              "open",
-                              "finished",
-                              "all"
+                              "in-progress",
+                              "finished"
                             ]
                           },
                           "additionalProperties": {
@@ -112095,10 +112119,45 @@
                           },
                           "required": [
                             "needs-you",
-                            "open",
-                            "finished",
-                            "all"
+                            "in-progress",
+                            "finished"
                           ]
+                        },
+                        "statuses": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string",
+                            "enum": [
+                              "needs-you",
+                              "waiting",
+                              "running",
+                              "queued",
+                              "done",
+                              "ended",
+                              "failed",
+                              "cancelled"
+                            ]
+                          },
+                          "additionalProperties": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "required": [
+                            "needs-you",
+                            "waiting",
+                            "running",
+                            "queued",
+                            "done",
+                            "ended",
+                            "failed",
+                            "cancelled"
+                          ]
+                        },
+                        "total": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
                         },
                         "overall": {
                           "type": "object",
@@ -112131,6 +112190,11 @@
                               "needsYou": {
                                 "type": "boolean"
                               },
+                              "count": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
                               "filter": {
                                 "anyOf": [
                                   {
@@ -112153,7 +112217,43 @@
                             "required": [
                               "inProgress",
                               "needsYou",
+                              "count",
                               "filter",
+                              "label"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "startedByUsers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "inProgress": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "needsYou": {
+                                "type": "boolean"
+                              },
+                              "count": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "userId": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "inProgress",
+                              "needsYou",
+                              "count",
+                              "userId",
                               "label"
                             ],
                             "additionalProperties": false
@@ -112171,6 +112271,11 @@
                               },
                               "needsYou": {
                                 "type": "boolean"
+                              },
+                              "count": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
                               },
                               "filter": {
                                 "anyOf": [
@@ -112250,26 +112355,106 @@
                             "required": [
                               "inProgress",
                               "needsYou",
+                              "count",
                               "filter",
                               "whatRan"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "kinds": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "inProgress": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "needsYou": {
+                                "type": "boolean"
+                              },
+                              "count": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "label": {
+                                "type": "string",
+                                "enum": [
+                                  "pipeline",
+                                  "step",
+                                  "task"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "inProgress",
+                              "needsYou",
+                              "count",
+                              "label"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "outcomes": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "inProgress": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "needsYou": {
+                                "type": "boolean"
+                              },
+                              "count": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "label": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "inProgress",
+                              "needsYou",
+                              "count",
+                              "label"
                             ],
                             "additionalProperties": false
                           }
                         }
                       },
                       "required": [
-                        "tabs",
+                        "buckets",
+                        "statuses",
+                        "total",
                         "overall",
                         "startedBy",
-                        "whatRan"
+                        "startedByUsers",
+                        "whatRan",
+                        "kinds",
+                        "outcomes"
                       ],
                       "additionalProperties": false
+                    },
+                    "problems": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
                     }
                   },
                   "required": [
                     "runs",
                     "nextCursor",
-                    "counts"
+                    "counts",
+                    "problems"
                   ],
                   "additionalProperties": false
                 }
