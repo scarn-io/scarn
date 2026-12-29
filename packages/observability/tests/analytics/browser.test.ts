@@ -1,6 +1,8 @@
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
-import { posthogTestMock } from "../../src/analytics/test-mocks/posthog-browser";
+import { installPosthogTestMock } from "../../src/analytics/test-mocks/posthog-browser";
 import * as analytics from "../../src/analytics/browser";
+
+const posthogTestMock = installPosthogTestMock();
 
 describe("browser analytics wrapper", () => {
   beforeAll(() => {

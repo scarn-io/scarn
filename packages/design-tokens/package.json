@@ -18,6 +18,6 @@
     "typecheck": "tsgo -p tsconfig.json --noEmit --incremental"
   },
   "devDependencies": {
-    "bun-types": "^1.4.4"
+    "bun-types": "catalog:"
   }
 }

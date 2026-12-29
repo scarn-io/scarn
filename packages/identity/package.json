@@ -52,7 +52,7 @@
     "@scarn/local-dev": "workspace:*",
     "@testcontainers/postgresql": "^11.14.0",
     "@types/pg": "catalog:",
-    "bun-types": "^1.4.4",
+    "bun-types": "catalog:",
     "drizzle-kit": "catalog:",
     "testcontainers": "^11.14.0"
   }

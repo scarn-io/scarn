@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { posthogTestMock } from "../../src/analytics/test-mocks/posthog-browser";
+import { installPosthogTestMock } from "../../src/analytics/test-mocks/posthog-browser";
 
 import type * as BrowserModuleNamespace from "../../src/analytics/browser";
 
 type BrowserModule = typeof BrowserModuleNamespace;
+
+const posthogTestMock = installPosthogTestMock();
 
 const ID = "0190f3a2-7c1e-7a4b-9d2e-3f5a6b7c8d9e";
 const KEY = "phc_handoff";

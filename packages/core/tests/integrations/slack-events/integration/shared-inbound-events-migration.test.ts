@@ -198,7 +198,7 @@ describe("shared inbound inbox migration", () => {
        VALUES ($1, 'github', $2, 'issues', 1, '{}', now())`,
       [githubId, eventId],
     );
-    expect(
+    await expect(
       db.query(
         `INSERT INTO app.inbound_events
        (id, source, external_id, type, schema_version, payload_json, received_at)

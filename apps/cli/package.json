@@ -53,6 +53,6 @@
   },
   "devDependencies": {
     "@types/yargs": "^17.0.33",
-    "bun-types": "^1.4.4"
+    "bun-types": "catalog:"
   }
 }

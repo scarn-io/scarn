@@ -59,7 +59,7 @@
     "@testcontainers/postgresql": "^11.14.0",
     "@types/mdast": "^4.0.4",
     "@types/pg": "catalog:",
-    "bun-types": "^1.4.4",
+    "bun-types": "catalog:",
     "dotenv": "^17.4.2",
     "drizzle-kit": "catalog:",
     "elysia": "2.0.0-rc.3",

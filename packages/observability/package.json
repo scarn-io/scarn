@@ -62,6 +62,6 @@
     "posthog-node": "^4.18.0"
   },
   "devDependencies": {
-    "bun-types": "^1.4.4"
+    "bun-types": "catalog:"
   }
 }

@@ -36,6 +36,6 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "bun-types": "^1.4.4"
+    "bun-types": "catalog:"
   }
 }

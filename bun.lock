@@ -38,7 +38,7 @@
       "devDependencies": {
         "@scarn/local-dev": "workspace:*",
         "@types/pg": "catalog:",
-        "bun-types": "^1.4.4",
+        "bun-types": "catalog:",
         "drizzle-orm": "catalog:",
         "pg": "catalog:",
       },
@@ -69,7 +69,7 @@
       },
       "devDependencies": {
         "@types/yargs": "^17.0.33",
-        "bun-types": "^1.4.4",
+        "bun-types": "catalog:",
       },
     },
     "apps/docs": {
@@ -134,7 +134,7 @@
         "@testing-library/dom": "^10.4.1",
         "@testing-library/react": "^16.3.2",
         "@types/jsdom": "^28.0.1",
-        "bun-types": "^1.4.4",
+        "bun-types": "catalog:",
         "jsdom": "^29.0.2",
       },
     },
@@ -179,7 +179,7 @@
         "@testcontainers/postgresql": "^11.14.0",
         "@types/mdast": "^4.0.4",
         "@types/pg": "catalog:",
-        "bun-types": "^1.4.4",
+        "bun-types": "catalog:",
         "dotenv": "^17.4.2",
         "drizzle-kit": "catalog:",
         "elysia": "2.0.0-rc.3",
@@ -189,7 +189,7 @@
     "packages/design-tokens": {
       "name": "@scarn/design-tokens",
       "devDependencies": {
-        "bun-types": "^1.4.4",
+        "bun-types": "catalog:",
       },
     },
     "packages/identity": {
@@ -207,7 +207,7 @@
         "@scarn/local-dev": "workspace:*",
         "@testcontainers/postgresql": "^11.14.0",
         "@types/pg": "catalog:",
-        "bun-types": "^1.4.4",
+        "bun-types": "catalog:",
         "drizzle-kit": "catalog:",
         "testcontainers": "^11.14.0",
       },
@@ -224,7 +224,7 @@
       },
       "devDependencies": {
         "@types/pg": "catalog:",
-        "bun-types": "^1.4.4",
+        "bun-types": "catalog:",
         "zod": "catalog:",
       },
     },
@@ -236,7 +236,7 @@
         "posthog-node": "^4.18.0",
       },
       "devDependencies": {
-        "bun-types": "^1.4.4",
+        "bun-types": "catalog:",
       },
     },
     "packages/opencode-plugin": {
@@ -250,7 +250,7 @@
         "@opencode/client": "2.1.4",
         "@opencode/plugin": "2.1.4",
         "@scarn/shared-core": "workspace:*",
-        "bun-types": "^1.4.4",
+        "bun-types": "catalog:",
       },
       "peerDependencies": {
         "@opencode/plugin": "2.1.4",
@@ -269,7 +269,7 @@
       },
       "devDependencies": {
         "@types/dagre": "^0.7.54",
-        "bun-types": "^1.4.4",
+        "bun-types": "catalog:",
       },
     },
     "packages/sdks/js": {
@@ -283,7 +283,7 @@
       "devDependencies": {
         "@hey-api/openapi-ts": "^0.90.10",
         "@opencode/client": "2.1.4",
-        "bun-types": "^1.4.4",
+        "bun-types": "catalog:",
         "zod": "catalog:",
       },
       "peerDependencies": {
@@ -301,7 +301,7 @@
         "zod": "catalog:",
       },
       "devDependencies": {
-        "bun-types": "^1.4.4",
+        "bun-types": "catalog:",
       },
     },
     "packages/worker": {
@@ -327,7 +327,7 @@
         "zod": "catalog:",
       },
       "devDependencies": {
-        "bun-types": "^1.4.4",
+        "bun-types": "catalog:",
         "testcontainers": "^12.0.1",
       },
     },
@@ -345,6 +345,7 @@
     "@types/pg": "^8.23.1",
     "better-auth": "^1.7.25",
     "better-call": "1.4.5",
+    "bun-types": "1.5.0",
     "drizzle-kit": "1.0.0-rc.5",
     "drizzle-orm": "1.0.0-rc.5",
     "pg": "^8.23.1",
@@ -1543,7 +1544,7 @@
 
     "buildcheck": ["buildcheck@0.0.7", "", {}, "sha512-lHblz4ahamxpTmnsk+MNTRWsjYKv965MwOrSJyeD588rR3Jcu7swE+0wN5F+PbL5cjgu/9ObkhfzEPuofEMwLA=="],
 
-    "bun-types": ["bun-types@1.4.4", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-yjrJh5oGX7mMPKGd19YXyIjmEuj4G4zNC30bs7PM9Az7NQ3ndF3j6hbeRdvJTRQEhJ/FYQwW0a2moweEi2hMxQ=="],
+    "bun-types": ["bun-types@1.5.0", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-HRxf3tNMrtEtkN0nxmBQYyMGxXufB67mFDxuDqxjvBsPsl7w1sdegPZbB7m8I57YhK+wMCNQt3yaKI4NFATr6w=="],
 
     "bundle-name": ["bundle-name@4.1.0", "", { "dependencies": { "run-applescript": "^7.0.0" } }, "sha512-tjwM5exMg6BGRI+kNmTntNsvdZS1X8BFYS6tnJ2hdH0kVxM6/eVZ2xy+FqStSWvYmtfFMDLIxurorHwDKfDz5Q=="],
 

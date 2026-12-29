@@ -33,7 +33,7 @@
   "devDependencies": {
     "@scarn/local-dev": "workspace:*",
     "@types/pg": "catalog:",
-    "bun-types": "^1.4.4",
+    "bun-types": "catalog:",
     "drizzle-orm": "catalog:",
     "pg": "catalog:"
   }

@@ -28,7 +28,7 @@
   },
   "devDependencies": {
     "@types/pg": "catalog:",
-    "bun-types": "^1.4.4",
+    "bun-types": "catalog:",
     "zod": "catalog:"
   }
 }

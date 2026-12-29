@@ -11,7 +11,7 @@
 # the whole apps/ and packages/ trees rather than naming workspaces, so
 # whichever workspaces exist (and match bun.lock) are installed.
 
-ARG BUN_VERSION=1.4.4
+ARG BUN_VERSION=1.5.0
 
 # Collect only the package.json files, so the dependency layer below is cached
 # until a manifest or the lockfile changes.

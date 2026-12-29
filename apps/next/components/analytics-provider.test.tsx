@@ -10,8 +10,10 @@ import {
 } from "bun:test";
 import { cleanup, render, waitFor } from "@testing-library/react";
 import type { JSDOM } from "jsdom";
-import { posthogTestMock } from "@scarn/observability/analytics/test-mocks/posthog-browser";
+import { installPosthogTestMock } from "@scarn/observability/analytics/test-mocks/posthog-browser";
 import { installDom } from "@/tests/support/install-dom";
+
+const posthogTestMock = installPosthogTestMock();
 
 let mockPathname: string | null = "/";
 let mockSearch = "";

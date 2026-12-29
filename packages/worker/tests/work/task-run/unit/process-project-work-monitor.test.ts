@@ -93,7 +93,7 @@ describe("monitorStartedClaimedTaskRun", () => {
         },
       };
 
-      expect(
+      await expect(
         monitorStartedClaimedTaskRun(
           input,
           deps,
@@ -176,7 +176,7 @@ describe("monitorStartedClaimedTaskRun", () => {
         },
       };
 
-      expect(
+      await expect(
         monitorStartedClaimedTaskRun(
           input,
           deps,

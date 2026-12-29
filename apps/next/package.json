@@ -44,7 +44,7 @@
     "@testing-library/dom": "^10.4.1",
     "@testing-library/react": "^16.3.2",
     "@types/jsdom": "^28.0.1",
-    "bun-types": "^1.4.4",
+    "bun-types": "catalog:",
     "jsdom": "^29.0.2"
   }
 }

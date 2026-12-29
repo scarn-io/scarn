@@ -86,7 +86,7 @@
   "devDependencies": {
     "@hey-api/openapi-ts": "^0.90.10",
     "@opencode/client": "2.1.4",
-    "bun-types": "^1.4.4",
+    "bun-types": "catalog:",
     "zod": "catalog:"
   }
 }

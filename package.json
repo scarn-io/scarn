@@ -7,7 +7,7 @@
     "packages/*",
     "packages/sdks/*"
   ],
-  "packageManager": "bun@1.4.4",
+  "packageManager": "bun@1.5.0",
   "catalog": {
     "@scarn/sdk": "workspace:*",
     "@devcontainers/cli": "0.86.0",
@@ -17,7 +17,8 @@
     "drizzle-orm": "1.0.0-rc.5",
     "drizzle-kit": "1.0.0-rc.5",
     "better-auth": "^1.7.25",
-    "better-call": "1.4.5"
+    "better-call": "1.4.5",
+    "bun-types": "1.5.0"
   },
   "overrides": {
     "@opencode/client": "2.1.4",

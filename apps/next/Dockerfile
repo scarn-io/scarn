@@ -11,7 +11,7 @@
 # Like apps/api/Dockerfile it copies the whole apps/ and packages/ trees, so it
 # builds in both the private monorepo and the public mirror.
 
-ARG BUN_VERSION=1.4.4
+ARG BUN_VERSION=1.5.0
 ARG NODE_VERSION=22
 
 FROM oven/bun:${BUN_VERSION}-slim AS manifests
