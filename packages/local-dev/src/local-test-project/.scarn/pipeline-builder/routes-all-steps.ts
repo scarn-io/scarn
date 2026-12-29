@@ -3,7 +3,7 @@
  * `category` and `affectedPages` fields steer `classifyIssue`, so they pick
  * which lanes run.
  */
-import { defineStep, Repo, Runtime } from "@scarn/sdk/definitions/steps";
+import { defineStep, Repo, Runtime } from "@scarn/sdk/steps";
 import { z } from "zod";
 import { description, readOnly, SHOP_CONTEXT } from "./shop";
 

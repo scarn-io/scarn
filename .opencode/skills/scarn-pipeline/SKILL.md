@@ -27,8 +27,8 @@ Invoke me when a user says something like "create a pipeline that first investig
 
 ```typescript
 import { z } from "zod";
-import { defineStep, Features } from "@scarn/sdk/definitions/steps";
-import { pipeline } from "@scarn/sdk/definitions/pipelines";
+import { defineStep, Features } from "@scarn/sdk/steps";
+import { pipeline } from "@scarn/sdk/pipelines-client";
 ```
 
 ---
@@ -348,8 +348,8 @@ Pass a third `configFn` argument to `.step()` to cap how long a worker can spend
 
 ```typescript
 import { z } from "zod";
-import { defineStep } from "@scarn/sdk/definitions/steps";
-import { pipeline } from "@scarn/sdk/definitions/pipelines";
+import { defineStep } from "@scarn/sdk/steps";
+import { pipeline } from "@scarn/sdk/pipelines-client";
 
 export const investigate = defineStep({
   key: "investigate",
@@ -408,7 +408,7 @@ A project can have a single routing policy that automatically starts a pipeline 
 ### Authoring
 
 ```typescript
-import { defaultPipelineAssignment } from "@scarn/sdk/definitions/pipelines";
+import { defaultPipelineAssignment } from "@scarn/sdk/pipelines-client";
 import bugTriage from "./bug-triage";
 import regressionReview from "./regression-review";
 

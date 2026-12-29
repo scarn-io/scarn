@@ -3,6 +3,7 @@
  * lane's nodes are wired in the pipeline's `flow` like any other; a lane ends
  * at a merge with `handle.partial(args)`, or at a terminal.
  */
+import { TAG } from "../brands";
 import { AuthoringError } from "./errors";
 import { registerEach } from "./registry";
 import { refData } from "./refs";
@@ -27,16 +28,20 @@ export function each(
 ): EachTarget {
   const data = refData(over);
   if (data === undefined) {
-    throw new AuthoringError("each needs an array reference to iterate over");
+    throw new AuthoringError(
+      "PIPELINE_EACH_OVER_INVALID",
+      "each needs an array reference to iterate over",
+    );
   }
   const options = third === undefined ? {} : (second as EachOptions);
   const start = third ?? second;
   if (typeof start !== "function") {
     throw new AuthoringError(
+      "PIPELINE_EACH_START_MISSING",
       "each needs a start callback: (item) => step({ ... })",
     );
   }
-  return registerEach(Object.freeze({ _tag: "pipeline_each" }), {
+  return registerEach(Object.freeze({ [TAG]: "pipeline_each" }), {
     over: data,
     maxConcurrency: options.maxConcurrency,
     toleratedFailures: options.toleratedFailures,

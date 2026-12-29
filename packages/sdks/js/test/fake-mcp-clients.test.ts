@@ -1,14 +1,16 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
 import {
-  createFakeConnectorClients,
   McpArgsError,
   McpOutputInvalidError,
   McpTimeoutError,
   McpToolError,
   McpUnavailableError,
-  type FakeConnectorClients,
   type ConnectorClients,
-} from "../src/definitions/steps";
+} from "../src/steps";
+import {
+  createFakeConnectorClients,
+  type FakeConnectorClients,
+} from "../src/testing";
 import type { McpToolContentResult } from "../src/pipelines";
 import { defineConnector, Mcp } from "../src/connectors";
 import { notion } from "./mcp-tool-step-fixtures";

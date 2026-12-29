@@ -21,7 +21,7 @@ import {
   parseLibraryOptions,
   runLibraryBuild,
 } from "@scarn/core/pipeline-definitions/library/domain/library-build";
-import { stepSpecToUpsertBody } from "@scarn/sdk/definitions/steps";
+import { stepSpecToUpsertBody } from "@scarn/sdk/steps";
 import type { LibraryBuild } from "@scarn/sdk/library";
 import {
   reconfigureSetupInputSchema,

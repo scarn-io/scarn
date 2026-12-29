@@ -16,7 +16,7 @@ import {
 import {
   createCodeStepStoreClient,
   StoreError,
-} from "@scarn/sdk/definitions/steps";
+} from "@scarn/sdk/steps";
 import { McpBridge } from "../../../../src/runtime/mcp-bridge/application/mcp-bridge";
 import { StoreBridge } from "../../../../src/runtime/mcp-bridge/application/store-bridge";
 import { McpBridgeServer } from "../../../../src/runtime/mcp-bridge/infra";

@@ -8,7 +8,7 @@
  * renderer's round-trip check turns into a `RenderError`.
  */
 import { isCatalogConnectorIdName } from "../connectors/catalog-ids";
-import { isSecretLookingEnvName } from "../definitions/steps/env";
+import { isSecretLookingEnvName } from "../steps/env";
 import { managedConnectionNameSchema } from "../managed-connections";
 import { call, json, member, object, ref, type Expr } from "./code-ir";
 import {

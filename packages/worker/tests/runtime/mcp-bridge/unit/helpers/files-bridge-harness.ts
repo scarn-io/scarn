@@ -8,7 +8,7 @@ import {
   STEP_BRIDGE_TOKEN_ENV,
   STEP_BRIDGE_URL_ENV,
 } from "@scarn/sdk/contracts/step-bridge";
-import { createCodeStepFilesClient } from "@scarn/sdk/definitions/steps";
+import { createCodeStepFilesClient } from "@scarn/sdk/steps";
 import { FilesBridge } from "../../../../../src/runtime/mcp-bridge/application/files-bridge";
 import { McpBridge } from "../../../../../src/runtime/mcp-bridge/application/mcp-bridge";
 import { McpBridgeServer } from "../../../../../src/runtime/mcp-bridge/infra";

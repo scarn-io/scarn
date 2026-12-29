@@ -7,7 +7,7 @@ import {
   type GrantAction,
   type GrantScope,
 } from "./current-execution";
-import type { WorkItemGrant } from "@scarn/sdk";
+import type { WorkItemGrant } from "@scarn/sdk/steps";
 
 /** Test support: the labels `create` and `label` grants allow by default. */
 export const TEST_GRANT_LABELS = ["bug", "triage", "ui"];

@@ -113,9 +113,9 @@ describe("scarn CLI", () => {
     });
 
     expect(result.exitCode).toBe(1);
-    expect(result.stderr).toBe("");
+    expect(result.stdout).toBe("");
     expect(
-      hasLogLine(parseLogLines(result.stdout), { msg: "CLI wrapper failed" }),
+      hasLogLine(parseLogLines(result.stderr), { msg: "CLI wrapper failed" }),
     ).toBe(true);
   });
 
@@ -126,9 +126,9 @@ describe("scarn CLI", () => {
     });
 
     expect(result.exitCode).toBe(1);
-    expect(result.stderr).toBe("");
+    expect(result.stdout).toBe("");
     expect(
-      hasLogLine(parseLogLines(result.stdout), { msg: "CLI wrapper failed" }),
+      hasLogLine(parseLogLines(result.stderr), { msg: "CLI wrapper failed" }),
     ).toBe(true);
   });
 
@@ -151,8 +151,8 @@ describe("scarn CLI", () => {
       });
 
       expect(result.exitCode).toBe(1);
-      expect(result.stderr).toBe("");
-      const logs = parseLogLines(result.stdout);
+      expect(result.stdout).toBe("");
+      const logs = parseLogLines(result.stderr);
       expect(hasLogLine(logs, { msg: "CLI wrapper failed" })).toBe(true);
       const failure = logs.find((log) => log["msg"] === "CLI wrapper failed");
       expect(String(failure?.["message"])).toContain(
@@ -204,7 +204,7 @@ describe("scarn CLI", () => {
         SCARN_ARCH: "arm64",
       });
 
-      const logs = parseLogLines(result.stdout);
+      const logs = parseLogLines(result.stderr);
       expect(hasLogLine(logs, { msg: "CLI wrapper failed" })).toBe(false);
     } finally {
       rmSync(fakeDist, { recursive: true, force: true });

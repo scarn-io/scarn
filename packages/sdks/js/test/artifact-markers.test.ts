@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { z } from "zod";
-import { Artifact, artifact } from "../src/definitions/artifacts";
+import { Artifact, artifact } from "../src/steps/artifacts";
 import { findArtifactMarkers } from "../src/contracts/artifact-markers";
-import { defineStep, Features } from "../src/definitions/steps";
-import type { StepDefinitionSpec } from "../src/definitions/steps";
-import { validateDefinitionSpecs } from "../src/definitions/validation";
+import { defineStep, Features } from "../src/steps";
+import type { StepDefinitionSpec } from "../src/steps";
+import { validateDefinitionSpecs } from "../src/validation";
 import { stepSpec } from "./definition-spec-fixtures";
 
 const reproVideo = { step: { key: "record" }, path: "reproVideo" } as const;

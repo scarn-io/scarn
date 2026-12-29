@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { z } from "zod";
-import { Env, Repo, Runtime, codeStep, defineStep } from "../src";
-import { compileEnvironment } from "../src/definitions/steps/runtime";
+import { Env, Repo, Runtime, defineCodeStep, defineStep } from "../src";
+import { compileEnvironment } from "../src/steps/runtime";
 
 describe("inline environment contract", () => {
   test("distinguishes no environment from an explicit default environment", () => {
@@ -79,7 +79,7 @@ describe("inline environment contract", () => {
   });
 
   test("vars-only code environments retain managed bun1", () => {
-    const step = codeStep({
+    const step = defineCodeStep({
       key: "code",
       name: "Code",
       fn: () => ({}),

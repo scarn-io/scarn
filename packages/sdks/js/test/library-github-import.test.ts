@@ -1,14 +1,15 @@
+import { GRANT } from "../src/brands";
 import { describe, expect, test } from "bun:test";
 import {
-  createFakeWorkItems,
   Env,
   McpToolError,
   toStepSpec,
   WorkItemsRefusedError,
-} from "../src/definitions/steps";
+} from "../src/steps";
+import { createFakeWorkItems } from "../src/testing";
 import { githubIssueImport, type GitHubIssue } from "../src/library/github";
 import { stepPackageFactory } from "../src/library";
-import { stepSpecToUpsertBody } from "../src/definitions/steps/step-spec-body";
+import { stepSpecToUpsertBody } from "../src/steps/step-spec-body";
 import {
   GITHUB_CURSOR_OVERLAP_MS,
   runGitHubIssueImport,
@@ -37,7 +38,7 @@ const importGitHub = githubIssueImport({
   repos: ["acme/web", "acme/api"],
   auth,
 });
-const features = importGitHub.grants?.map((grant) => ({ _grant: grant })) ?? [];
+const features = importGitHub.grants?.map((grant) => ({ [GRANT]: grant })) ?? [];
 
 function issue(
   number: number,

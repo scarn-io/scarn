@@ -12,7 +12,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { PIPELINE_BUILDER_DIR } from "@scarn/sdk/push";
 import {
-  EnvironmentInvalid,
+  EnvironmentInvalidError,
   type ResolvedEnvironmentRef,
 } from "@scarn/sdk/environment";
 import { DefaultLocalProjectRuntimeEnvironmentOrchestrator } from "../../../../src/work/task-run/infra/local-project-runtime-environment";
@@ -206,7 +206,7 @@ describe("launch with a managed runtime", () => {
       caught = error;
     }
 
-    expect(caught).toBeInstanceOf(EnvironmentInvalid);
+    expect(caught).toBeInstanceOf(EnvironmentInvalidError);
     expect((caught as Error).message).toContain("bun1");
     expect((caught as Error).message).toContain("node24");
     expect(log).toEqual(["createWorkspace", "clone"]);

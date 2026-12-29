@@ -1,11 +1,11 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
 import {
-  createFakeWorkItems,
   Features,
   WorkItemsInvalidError,
   WorkItemsRefusedError,
   type WorkItemUpsertItem,
-} from "../src/definitions/steps";
+} from "../src/steps";
+import { createFakeWorkItems } from "../src/testing";
 
 async function failure(promise: Promise<unknown>): Promise<Error> {
   try {

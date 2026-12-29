@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { codeStep } from "@scarn/sdk/definitions/steps";
+import { defineCodeStep } from "@scarn/sdk/steps";
 import {
   decision,
   definePipeline,
@@ -14,7 +14,7 @@ const notRun = (): never => {
 
 const plan = z.object({ summary: z.string() });
 
-export const proposeFix = codeStep({
+export const proposeFix = defineCodeStep({
   key: "propose-fix",
   name: "Propose fix",
   inputSchema: z.object({
@@ -25,7 +25,7 @@ export const proposeFix = codeStep({
   fn: notRun,
 });
 
-export const applyFix = codeStep({
+export const applyFix = defineCodeStep({
   key: "apply-fix",
   name: "Apply fix",
   inputSchema: z.object({ plan }),

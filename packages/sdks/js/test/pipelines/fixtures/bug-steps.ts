@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { codeStep } from "@scarn/sdk/definitions/steps";
+import { defineCodeStep } from "@scarn/sdk/steps";
 
 const notRun = (): never => {
   throw new Error("fixture steps never run");
@@ -38,7 +38,7 @@ const reproduceInput = z.object({
   evaluation: evaluateResult,
 });
 
-export const evaluate = codeStep({
+export const evaluate = defineCodeStep({
   key: "evaluate",
   name: "Evaluate",
   inputSchema: z.object({
@@ -49,7 +49,7 @@ export const evaluate = codeStep({
   fn: notRun,
 });
 
-export const reproduceFromSession = codeStep({
+export const reproduceFromSession = defineCodeStep({
   key: "reproduce-from-session",
   name: "Reproduce from session",
   inputSchema: reproduceInput,
@@ -57,7 +57,7 @@ export const reproduceFromSession = codeStep({
   fn: notRun,
 });
 
-export const reproduceFromLogs = codeStep({
+export const reproduceFromLogs = defineCodeStep({
   key: "reproduce-from-logs",
   name: "Reproduce from logs",
   inputSchema: reproduceInput,
@@ -66,7 +66,7 @@ export const reproduceFromLogs = codeStep({
   fn: notRun,
 });
 
-export const failingTest = codeStep({
+export const failingTest = defineCodeStep({
   key: "failing-test",
   name: "Failing test",
   inputSchema: z.object({
@@ -77,7 +77,7 @@ export const failingTest = codeStep({
   fn: notRun,
 });
 
-export const proposeFix = codeStep({
+export const proposeFix = defineCodeStep({
   key: "propose-fix",
   name: "Propose fix",
   inputSchema: z.object({
@@ -89,7 +89,7 @@ export const proposeFix = codeStep({
   fn: notRun,
 });
 
-export const fix = codeStep({
+export const fix = defineCodeStep({
   key: "fix",
   name: "Fix",
   inputSchema: z.object({

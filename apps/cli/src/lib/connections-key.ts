@@ -2,7 +2,7 @@ import type {
   GetApiProjectsByProjectIdConnectorsResponse,
   PutApiProjectsByProjectIdConnectorsByConnectorIdKeyConnectionCliResponse,
   PutApiProjectsByProjectIdCustomKeyConnectionsByNameCliResponse,
-} from "@scarn/sdk";
+} from "@scarn/sdk/client";
 import { CliError } from "./cli-error";
 import {
   assertNotOrphaned,

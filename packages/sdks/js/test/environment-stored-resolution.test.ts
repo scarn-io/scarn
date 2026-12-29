@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
-  EnvironmentInvalid,
+  EnvironmentInvalidError,
   environmentRefReadSchema,
   environmentRefSchema,
   type ResolvedEnvironmentRefInput,
@@ -81,6 +81,6 @@ describe("persisted environment resolution", () => {
         deps,
         ref as unknown as ResolvedEnvironmentRefInput,
       ),
-    ).toBeInstanceOf(EnvironmentInvalid);
+    ).toBeInstanceOf(EnvironmentInvalidError);
   });
 });

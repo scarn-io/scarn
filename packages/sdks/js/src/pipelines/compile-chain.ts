@@ -65,9 +65,13 @@ function resolve(spec: TargetSpec, context: object | null): Resolved {
     return { each };
   }
   if (isForeignPipelineValue(value)) {
-    throw new AuthoringError(`this target isn't usable: ${FOREIGN_SDK_HINT}`);
+    throw new AuthoringError(
+      "PIPELINE_TARGET_FOREIGN",
+      `this target isn't usable: ${FOREIGN_SDK_HINT}`,
+    );
   }
   throw new AuthoringError(
+    "PIPELINE_TARGET_INVALID",
     chainOf(value) !== undefined
       ? "a chain isn't a target; put chains in flow and target the step (step(args) or a bare step)"
       : "this isn't a target: call a step with its args, or use a bare step, decision, succeed or fail",
@@ -122,6 +126,7 @@ function compileEach(
     const target = targetOf(value);
     if (target === undefined || target.partial === true) {
       throw new AuthoringError(
+        "PIPELINE_EACH_START_INVALID",
         eachOf(value) !== undefined
           ? "an each's start can't be another each; start the lane at a step, and put the nested each in that step's chain"
           : target?.partial === true
@@ -207,6 +212,7 @@ export function compileTransition(
         const value = typeof spec === "function" ? spec(context ?? {}) : spec;
         if (!isArgsObject(value)) {
           throw new AuthoringError(
+            "PIPELINE_SUCCEED_ARGS_INVALID",
             `succeed "${target.node.id}"'s args must be an object of output fields`,
           );
         }
@@ -296,6 +302,7 @@ function compileConversation(
           : spec;
       if (refData(value) === undefined && typeof value !== "string") {
         throw new AuthoringError(
+          "PIPELINE_CONVERSATION_KEY_INVALID",
           `"${chain.node.id}"'s conversation key must be a string or a ref to one, such as r.run.input.threadKey`,
         );
       }

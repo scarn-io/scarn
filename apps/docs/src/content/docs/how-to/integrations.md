@@ -271,7 +271,7 @@ auth: {
 },
 ```
 
-Import `Env` from `@scarn/sdk/definitions/steps`. Create the token with
+Import `Env` from `@scarn/sdk/steps`. Create the token with
 **Create API token with scopes** and Jira read and search scopes. Your
 Atlassian org admin must allow API-token access (or, for the connection, your
 domain) for Atlassian's MCP server.
@@ -299,7 +299,7 @@ fine-grained token with **Issues: read** on the repos, or a classic `repo`
 token) and use `githubIssueImport`:
 
 ```typescript
-import { Env } from "@scarn/sdk/definitions/steps";
+import { Env } from "@scarn/sdk/steps";
 import { githubIssueImport } from "@scarn/sdk/library/github";
 
 export const importGitHub = githubIssueImport({

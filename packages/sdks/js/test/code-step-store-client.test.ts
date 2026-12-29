@@ -1,3 +1,4 @@
+import { GRANT } from "../src/brands";
 import { describe, expect, test } from "bun:test";
 import {
   STEP_BRIDGE_STORE_APPLY_PATH,
@@ -13,7 +14,7 @@ import {
   isStepError,
   StoreError,
   type StoreBridgeFetch,
-} from "../src/definitions/steps";
+} from "../src/steps";
 
 async function failure(promise: Promise<unknown>): Promise<StoreError> {
   try {
@@ -72,7 +73,7 @@ const entry = {
 };
 
 const writeGrants = [
-  Features.store.write({ namespace: "digest" })._grant,
+  Features.store.write({ namespace: "digest" })[GRANT],
 ] as const;
 
 describe("createCodeStepStoreClient", () => {
@@ -257,8 +258,8 @@ describe("createCodeStepStoreClient", () => {
     const { fetch, calls } = fakeFetch(() => json({ entry: null }));
     const store = createCodeStepStoreClient(
       [
-        Features.store.write({ namespace: "digest" })._grant,
-        Features.store.read({ namespace: "github.sync" })._grant,
+        Features.store.write({ namespace: "digest" })[GRANT],
+        Features.store.read({ namespace: "github.sync" })[GRANT],
       ],
       { env: ENV, fetch },
     );

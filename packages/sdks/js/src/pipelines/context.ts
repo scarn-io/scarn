@@ -12,6 +12,7 @@ import {
 import type { NodeDef } from "./model";
 import { requireNode } from "./registry";
 import { rootPlaceholder } from "./refs";
+import { AuthoringError } from "./errors";
 
 function schemaOf(
   node: NodeDef,
@@ -36,7 +37,8 @@ function schemaOf(
 function reach(target: object): object {
   const node = requireNode(target, "r.node(...)");
   if (node.kind !== "step" && node.kind !== "wait") {
-    throw new Error(
+    throw new AuthoringError(
+      "PIPELINE_REF_NODE_INVALID",
       `r.node("${node.id}"): ${node.kind} nodes have no result or input`,
     );
   }

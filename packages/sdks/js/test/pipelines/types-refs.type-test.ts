@@ -22,7 +22,7 @@ import {
   type Placeholder,
   type Ref,
 } from "@scarn/sdk/pipelines";
-import { defineStep } from "@scarn/sdk/definitions/steps";
+import { defineStep } from "@scarn/sdk/steps";
 import { fix } from "./fixtures/bug-steps";
 import { reviewFix } from "./fixtures/decision-pipeline";
 import {

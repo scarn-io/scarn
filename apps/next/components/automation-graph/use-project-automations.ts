@@ -6,7 +6,7 @@ import type {
   StepDefinitionContract,
 } from "@scarn/api/frontend-contracts";
 import type { StepSummaryBody } from "@scarn/sdk/contracts/pipeline-document";
-import type { Grant } from "@scarn/sdk/definitions/steps";
+import type { Grant } from "@scarn/sdk/steps";
 import { stepGrantsByKey, stepSummariesByKey } from "./step-grants";
 import {
   fetchProjectAutomations,

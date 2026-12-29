@@ -84,6 +84,7 @@ const COERCION_HINT =
 
 function coercionError(path: string): never {
   throw new AuthoringError(
+    "PIPELINE_REF_COERCED",
     `"${path === "" ? "element" : path}" was coerced to a primitive: ${COERCION_HINT}`,
   );
 }
@@ -113,6 +114,7 @@ function spreadKeys(data: RefData): string[] {
     (schema.type !== undefined && schema.type !== "object")
   ) {
     throw new AuthoringError(
+      "PIPELINE_REF_SPREAD_UNKNOWN",
       `can't spread "${data.path}": its JSON Schema doesn't declare its properties, so the args it expands to aren't known. Pass each arg explicitly`,
     );
   }
@@ -213,7 +215,10 @@ export function makePlaceholder(data: RefData): object {
       };
     },
     set() {
-      throw new AuthoringError(`can't assign to "${data.path}"`);
+      throw new AuthoringError(
+        "PIPELINE_REF_ASSIGNED",
+        `can't assign to "${data.path}"`,
+      );
     },
   });
 }
@@ -293,6 +298,7 @@ export function useRef(data: RefData): string {
   }
   if (data.owner !== null && !currentOwners.includes(data.owner)) {
     throw new AuthoringError(
+      "PIPELINE_REF_FOREIGN",
       `"${data.path}" comes from another callback's r: "result", "input" and "error" mean this node's own values in each callback. Use r.node(handle) to reach back to another node`,
       data.record?.site ?? null,
     );

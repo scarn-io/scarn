@@ -4,9 +4,10 @@
  * given without the file exporting them.
  */
 import { isDeepStrictEqual } from "node:util";
-import type { AnyEnvironmentHandle } from "../definitions/environments/define-environment";
-import { stepEnvironmentHandle } from "../definitions/steps/step-handle";
-import { isEnvironmentHandle, stepsInModule } from "./code-step-lookup";
+import type { AnyEnvironmentHandle } from "../environments/define-environment";
+import { stepEnvironmentHandle } from "../steps/step-handle";
+import { isEnvironmentHandle } from "../environments/is-environment-handle";
+import { stepsInModule } from "./code-step-lookup";
 
 export type CollectedEnvironmentEntry = {
   readonly handle: AnyEnvironmentHandle;

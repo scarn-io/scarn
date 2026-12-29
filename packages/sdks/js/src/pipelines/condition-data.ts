@@ -79,6 +79,7 @@ export function conditionData(value: unknown): ConditionData {
     return value;
   }
   throw new AuthoringError(
+    "PIPELINE_CONDITION_INVALID",
     `${typeof value === "boolean" ? "a JS boolean" : "this value"} is not a condition: build conditions with the helpers (equal, greaterThan, all, ...), not JS operators`,
   );
 }
@@ -88,6 +89,7 @@ export function requireRef(value: unknown, what: string): RefData {
   const data = refData(value);
   if (data === undefined) {
     throw new AuthoringError(
+      "PIPELINE_CONDITION_NOT_REF",
       `${what} must be a reference (r.result..., r.input..., ...)`,
     );
   }
@@ -97,12 +99,14 @@ export function requireRef(value: unknown, what: string): RefData {
 function refPath(ref: RefData, scope: Scope, side: "left" | "right"): string {
   if (side === "right" && ref.scope === "element") {
     throw new AuthoringError(
+      "PIPELINE_CONDITION_SCOPE_INVALID",
       `"${ref.path}" is relative to a list element and can only be the left side of a condition inside some / every / none / count`,
       ref.record?.site ?? null,
     );
   }
   if (side === "left" && ref.scope !== scope) {
     throw new AuthoringError(
+      "PIPELINE_CONDITION_SCOPE_INVALID",
       scope === "element"
         ? `"${ref.path}" is a full reference, but inside some / every / none / count the left side must come from the element parameter`
         : `"${ref.path}" is relative to a list element and can only be used inside that list's callback`,
@@ -116,6 +120,7 @@ function leftPath(ref: RefData, scope: Scope): string {
   const path = refPath(ref, scope, "left");
   if (path === "") {
     throw new AuthoringError(
+      "PIPELINE_CONDITION_ELEMENT_UNSUPPORTED",
       "a condition on the whole element isn't supported; compare one of its fields",
       ref.record?.site ?? null,
     );

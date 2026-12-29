@@ -83,7 +83,7 @@ Without named or inline variable declarations, `env` falls back to the worker's 
 
 ## Environment
 
-`environment` accepts a named environment (its handle or its name) or inline settings for **where** a step runs (`runtime`), its preferred `branch`, and its environment variables (`vars`). It is accepted by `defineStep()` and [`codeStep()`](#code-steps). Repository write policy is the separate top-level `repo` option. See [Environments](/scarn/guides/environments/) for named environments, defaults, and branch precedence.
+`environment` accepts a named environment (its handle or its name) or inline settings for **where** a step runs (`runtime`), its preferred `branch`, and its environment variables (`vars`). It is accepted by `defineStep()` and [`defineCodeStep()`](#code-steps). Repository write policy is the separate top-level `repo` option. See [Environments](/scarn/guides/environments/) for named environments, defaults, and branch precedence.
 
 ```typescript
 import { defineStep, Runtime, Env } from "@scarn/sdk";
@@ -182,21 +182,21 @@ The worker patches the config it launches (to add mounts, ports, and `containerE
 
 #### Runtime for code steps
 
-[`codeStep()`](#code-steps) takes the same named or inline `environment`, with one restriction: **host is not supported**. Code steps require a container runtime. Inline `Runtime.host()` is a type error, a handle whose runtime is host throws when the step is defined, and a name resolving to host fails at launch.
+[`defineCodeStep()`](#code-steps) takes the same named or inline `environment`, with one restriction: **host is not supported**. Code steps require a container runtime. Inline `Runtime.host()` is a type error, a handle whose runtime is host throws when the step is defined, and a name resolving to host fails at launch.
 
 A code step runs in a **managed runtime** by default: a small container the worker supplies, so the step does not boot your project's devcontainer to run a plain function. The worker owns the image, the generated config and the dependency install; your repository holds nothing for it. Pick one with `Runtime.managed.<id>()`, or opt out with `Runtime.devcontainer()` to run in your project's devcontainer (or the config it selects) instead.
 
 ```typescript
-import { codeStep, Runtime } from "@scarn/sdk/definitions/steps";
+import { defineCodeStep, Runtime } from "@scarn/sdk/steps";
 
-export const lookupCriteria = codeStep({
+export const lookupCriteria = defineCodeStep({
   key: "lookup-criteria",
   name: "Lookup Criteria",
   environment: { runtime: Runtime.managed.node24() },
   fn: lookupCriteriaFn,
 });
 
-export const needsProjectToolchain = codeStep({
+export const needsProjectToolchain = defineCodeStep({
   key: "needs-project-toolchain",
   name: "Needs Project Toolchain",
   environment: { runtime: Runtime.devcontainer() },
@@ -264,7 +264,7 @@ Top-level `repo` controls what the worker does with the repository clone: whethe
 | `Repo.readWrite()` | Creates a work branch, then commits the agent's changes and pushes the branch when the step succeeds. This is the default for every runtime. | Steps that change code.                              |
 | `Repo.readOnly()`  | Clones and checks out the base branch, but creates no work branch, commits nothing, pushes nothing, and reports no `workBranch`.             | Steps that only read code: triage, analysis, review. |
 
-Both modes are supported on every runtime, including host. [`codeStep()`](#code-steps) accepts the same top-level option.
+Both modes are supported on every runtime, including host. [`defineCodeStep()`](#code-steps) accepts the same top-level option.
 
 A `readWrite` step's Task holds the [repo grant](/scarn/guides/repo-access/#the-repo-grant), so starting one needs the project permission `code:write` (the **Write** and **Admin** roles have it); without it the start is refused with `CODE_WRITE_REQUIRED`. Only a worker whose owner has `code:write` claims its runs. A `readOnly` step needs neither.
 
@@ -427,7 +427,7 @@ A read-only step checks out the same base branch a `readWrite` step would be cre
 
 #### Git credentials
 
-By default (`gitCredentials: "auto"`), git inside a `readOnly` or `readWrite` step's container can fetch private repositories through the worker: private submodules (`git submodule update --init` in `postCreateCommand`), private git dependencies in a package install, or a `git fetch` from another private repo. This works when the worker has git credentials enabled, which is the default (see [`SCARN_GIT_CREDENTIALS`](/scarn/guides/workers/#git-credentials)), and it works the same way in a [`codeStep()`](#code-steps).
+By default (`gitCredentials: "auto"`), git inside a `readOnly` or `readWrite` step's container can fetch private repositories through the worker: private submodules (`git submodule update --init` in `postCreateCommand`), private git dependencies in a package install, or a `git fetch` from another private repo. This works when the worker has git credentials enabled, which is the default (see [`SCARN_GIT_CREDENTIALS`](/scarn/guides/workers/#git-credentials)), and it works the same way in a [`defineCodeStep()`](#code-steps).
 
 The worker answers git's credential requests with the worker machine's own git credentials, for your repo's host and any hosts listed in [`SCARN_GIT_CREDENTIAL_HOSTS`](/scarn/guides/workers/#git-credentials). Credential helpers already set up in your image or gitconfig are tried first; the worker is the fallback. Unless your dev container's `containerEnv` sets `SSH_AUTH_SOCK`, SSH URLs on those hosts are fetched over HTTPS. Pushing from inside the container is blocked; the worker pushes the work branch itself.
 
@@ -649,7 +649,7 @@ A per-work-item group counts the step's Tasks on one work item. In a [pipeline r
 
 ```typescript
 // At most two preview deploys in the whole project
-export const deployPreview = codeStep({
+export const deployPreview = defineCodeStep({
   key: "deploy-preview",
   concurrency: { per: "project", max: 2, waiting: 10 },
   // ...
@@ -660,10 +660,10 @@ You can change `per` only while no live Task is in the group; publishing otherwi
 
 ### Sharing a limit between steps
 
-`defineConcurrencyGroup`, from `@scarn/sdk/definitions/concurrency-groups`, defines a group once by key. Steps that take the handle share it: two steps that commit onto the same branch take turns, and two steps that call one rate-limited API never call it at once.
+`defineConcurrencyGroup`, from `@scarn/sdk/concurrency-groups`, defines a group once by key. Steps that take the handle share it: two steps that commit onto the same branch take turns, and two steps that call one rate-limited API never call it at once.
 
 ```typescript
-import { defineConcurrencyGroup } from "@scarn/sdk/definitions/concurrency-groups";
+import { defineConcurrencyGroup } from "@scarn/sdk/concurrency-groups";
 import { jiraMcp } from "./connectors";
 
 export const branchWriter = defineConcurrencyGroup({
@@ -768,7 +768,7 @@ export const postgres = defineConnector({
 ```
 
 ```typescript
-import { defineStep } from "@scarn/sdk/definitions/steps";
+import { defineStep } from "@scarn/sdk/steps";
 import { postgres } from "./connectors";
 
 export const triage = defineStep({
@@ -823,7 +823,7 @@ A server your repository doesn't define is written with `Mcp.local` or `Mcp.remo
 
 ```typescript
 import { defineConnector, Mcp } from "@scarn/sdk/connectors";
-import { Env } from "@scarn/sdk/definitions/steps";
+import { Env } from "@scarn/sdk/steps";
 
 export const warehouse = defineConnector({
   id: "warehouse",
@@ -933,7 +933,7 @@ The worker checks a connector's variables before it launches the step. A require
 A step's own agent variable entry with the same name wins over the connector's, whether declared in inline [`environment.vars`](#environment-variables) or a [named environment](/scarn/guides/environments/). Connector declarations are merged at launch even for named environments. Two connectors that need the same variable share one entry; required and secret declarations win when they disagree.
 
 :::note[Code steps in the same file]
-A step file that also exports a [`codeStep`](#code-steps) must keep its connectors in that file. The code-step container can't resolve an extensionless relative import such as `./connectors`, so share definitions across files only between files with no code steps.
+A step file that also exports a [`defineCodeStep`](#code-steps) must keep its connectors in that file. The code-step container can't resolve an extensionless relative import such as `./connectors`, so share definitions across files only between files with no code steps.
 :::
 
 ### Servers a step doesn't list are turned off
@@ -1057,7 +1057,7 @@ Steps don't declare OpenCode plugins. Add plugins to `.opencode/opencode.json` i
 `features` adds built-in **feature plugins** to a step. Each feature extends the step's `result` schema and injects supporting text into the prompt — so you get a consistent, typed convention without hand-writing the schema and instructions yourself.
 
 ```typescript
-import { defineStep, Features } from "@scarn/sdk/definitions/steps";
+import { defineStep, Features } from "@scarn/sdk/steps";
 
 export const reproStep = defineStep({
   key: "browser-reproduction",
@@ -1150,9 +1150,9 @@ Returns `{ $scarn_notifications_v1: [item] }` — return it directly if the noti
 `Notify.feedbackRequest(question, category, urgency)` is the value-builder counterpart to `Features.feedbackRequests()`. `Notify.merge(...)` combines fragments from more than one `Notify.*` call into a single result.
 
 ```typescript
-import { codeStep, Features, Notify } from "@scarn/sdk/definitions/steps";
+import { defineCodeStep, Features, Notify } from "@scarn/sdk/steps";
 
-export const notifyBlocked = codeStep({
+export const notifyBlocked = defineCodeStep({
   key: "notify-blocked",
   name: "Notify Blocked",
   features: [Features.notifications()],
@@ -1177,7 +1177,7 @@ A step can produce files, such as a screen recording or a screenshot, and a work
 Import `z` from the SDK rather than from `zod`. It is the whole of Zod plus `z.artifact`:
 
 ```typescript
-import { ArtifactTypes, defineStep, z } from "@scarn/sdk/definitions/steps";
+import { ArtifactTypes, defineStep, z } from "@scarn/sdk/steps";
 
 export const reproduce = defineStep({
   key: "reproduce",
@@ -1255,13 +1255,13 @@ A code step's `fn` gets a second argument, `{ artifactsDir }`, the absolute path
 import {
   Artifact,
   ArtifactTypes,
-  codeStep,
+  defineCodeStep,
   z,
-} from "@scarn/sdk/definitions/steps";
+} from "@scarn/sdk/steps";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-export const renderChart = codeStep({
+export const renderChart = defineCodeStep({
   key: "render-chart",
   name: "Render Chart",
   resultSchema: z.object({
@@ -1414,17 +1414,17 @@ Links go to the file's page in Scarn, `/projects/<projectId>/artifacts/<artifact
 
 The server numbers step versions. Each push that changes a step's content stores a new version; pushing the same content again stores nothing. Old executions keep the version they started with; new executions pick up the latest.
 
-The `version` option of `defineStep`, `codeStep` and MCP tool steps is deprecated and ignored. Push warns about each step that still sets it; remove it from your definitions.
+The `version` option of `defineStep`, `defineCodeStep` and MCP tool steps is deprecated and ignored. Push warns about each step that still sets it; remove it from your definitions.
 
 ## Code steps
 
-`codeStep()` defines a step whose implementation is a plain function instead of an LLM prompt. A pipeline uses it exactly like `defineStep()`'s output — use it for deterministic work (aggregation, formatting, calling an internal API) that doesn't need an agent.
+`defineCodeStep()` defines a step whose implementation is a plain function instead of an LLM prompt. A pipeline uses it exactly like `defineStep()`'s output — use it for deterministic work (aggregation, formatting, calling an internal API) that doesn't need an agent.
 
 ```typescript
-import { codeStep } from "@scarn/sdk/definitions/steps";
+import { defineCodeStep } from "@scarn/sdk/steps";
 import { z } from "zod";
 
-export const sumScores = codeStep({
+export const sumScores = defineCodeStep({
   key: "sum-scores",
   name: "Sum Scores",
   inputSchema: z.object({ scores: z.array(z.number()) }),
@@ -1444,11 +1444,11 @@ During a run the worker writes a temporary `.code-step-runner-<uuid>.mjs` next t
 
 `fn(input, { artifactsDir, fail })` also gets the absolute path of the step's artifacts folder. Write files there and return `Artifact.path("<relative path>")` in a `z.artifact` field to declare them (see [Returning a file from a code step](#returning-a-file-from-a-code-step)). `fail` fails the step with a named error (see [Failing with a named error](#failing-with-a-named-error)). A step that declares `connectors` also gets `connectors` (see [Calling connector tools from a code step](#calling-connector-tools-from-a-code-step)), and one with work item features on `project` gets `workItems` (see [Writing work items from a code step](#writing-work-items-from-a-code-step)). Store features add `store` (see [Keep data between runs](#keep-data-between-runs)) and files features add `files` (see [Keep files between runs](#keep-files-between-runs)).
 
-See [`codeStep(options)`](/scarn/reference/sdk/#codestepoptions) for the full option table, including `errors`.
+See [`defineCodeStep(options)`](/scarn/reference/sdk/#definecodestepoptions) for the full option table, including `errors`.
 
-`codeStep()` also accepts [`features`](#features) — only each feature's result-schema extension applies (there's no prompt to append to on a code step). Of the work item features, a code step may hold only `read`, `create` and `update` on `project`; any other throws when the step is defined. See [Building notifications at runtime — `Notify`](#building-notifications-at-runtime--notify) for the `Features.notifications()` + `Notify` + code-step pairing.
+`defineCodeStep()` also accepts [`features`](#features) — only each feature's result-schema extension applies (there's no prompt to append to on a code step). Of the work item features, a code step may hold only `read`, `create` and `update` on `project`; any other throws when the step is defined. See [Building notifications at runtime — `Notify`](#building-notifications-at-runtime--notify) for the `Features.notifications()` + `Notify` + code-step pairing.
 
-`codeStep()` also accepts [`environment`](#environment), with the same `vars` forms and rules as `defineStep()` and a `runtime` of `Runtime.managed.<id>()` (the default, `bun1`) or `Runtime.devcontainer()` (see [Runtime for code steps](#runtime-for-code-steps)). It takes `repo` with the same rules too (see [Repo access](#repo-access)): a code step that edits files is committed and pushed like an agent step, unless it uses `Repo.readOnly()`. There is no typed env argument to `fn`: the function reads the resolved variables from `process.env`.
+`defineCodeStep()` also accepts [`environment`](#environment), with the same `vars` forms and rules as `defineStep()` and a `runtime` of `Runtime.managed.<id>()` (the default, `bun1`) or `Runtime.devcontainer()` (see [Runtime for code steps](#runtime-for-code-steps)). It takes `repo` with the same rules too (see [Repo access](#repo-access)): a code step that edits files is committed and pushed like an agent step, unless it uses `Repo.readOnly()`. There is no typed env argument to `fn`: the function reads the resolved variables from `process.env`.
 
 A code step never starts OpenCode. The worker launches the step's container (a managed runtime, or your devcontainer), runs the entrypoint, and reads the findings file the runner wrote, so a code step needs no AI provider credentials, and Scarn neither exports nor injects any for it. Scarn does not inject the OpenCode runtime mount, published port or host-gateway run args into its devcontainer, and writes no `.opencode/` files into the workspace. Those injections are what reject `docker-compose`-based devcontainer configs for AI steps, so a code step is not subject to that restriction, unless it declares `connectors` (see [Where the servers run](#where-the-servers-run)). If the runner finishes without writing its findings file, the step fails immediately.
 
@@ -1457,10 +1457,10 @@ A code step never starts OpenCode. The worker launches the step's container (a m
 A code step can call a connector's tools from inside `fn`, as often as it needs, with no agent: search, then create if missing; page through results; call one tool per item in a loop. Declare them under `connectors`, the same connectors an agent step mounts, and call them through `context.connectors`:
 
 ```typescript
-import { codeStep, z } from "@scarn/sdk/definitions/steps";
+import { defineCodeStep, z } from "@scarn/sdk/steps";
 import { notion } from "./connectors"; // defineConnector({ ..., tools: notionTools })
 
-export const fileReport = codeStep({
+export const fileReport = defineCodeStep({
   key: "file-report",
   name: "File report",
   connectors: { notion },
@@ -1495,7 +1495,7 @@ mcp: notion.create-page called in 1.2s (ok)
 
 #### Errors from MCP calls
 
-A failed call throws one of these classes, exported from `@scarn/sdk/definitions/steps` and `@scarn/sdk/pipelines`. Catch one to handle it in `fn`. Left uncaught, it fails the step with its built-in name, the same name an [MCP tool step](/scarn/guides/mcp-tool-steps/#errors-retry-and-catch) fails with, so a pipeline can `.retry` or `.catch` both kinds the same way:
+A failed call throws one of these classes, exported from `@scarn/sdk/steps` and `@scarn/sdk/pipelines`. Catch one to handle it in `fn`. Left uncaught, it fails the step with its built-in name, the same name an [MCP tool step](/scarn/guides/mcp-tool-steps/#errors-retry-and-catch) fails with, so a pipeline can `.retry` or `.catch` both kinds the same way:
 
 | Class                   | Error name               | `code`                     | When                                                                                                                        |
 | ----------------------- | ------------------------ | -------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
@@ -1525,7 +1525,7 @@ fn: async (input, { connectors }) => {
 
 #### Health checks before `fn`
 
-The [health checks](#health-checks) of every connector in `connectors` run before `fn` starts, as plain tool calls from the worker; no agent is involved. The rules are an agent step's: `required` checks run before `warn` checks, `serialGroup` is respected, a failed `required` check fails the step with `Scarn.HealthCheckFailed` without running `fn`, and a failed `warn` check is only logged. The checks open the connections `fn` then reuses. Only connector checks apply: `codeStep` has no `healthChecks` option, and a code step has no MCP startup gate.
+The [health checks](#health-checks) of every connector in `connectors` run before `fn` starts, as plain tool calls from the worker; no agent is involved. The rules are an agent step's: `required` checks run before `warn` checks, `serialGroup` is respected, a failed `required` check fails the step with `Scarn.HealthCheckFailed` without running `fn`, and a failed `warn` check is only logged. The checks open the connections `fn` then reuses. Only connector checks apply: `defineCodeStep` has no `healthChecks` option, and a code step has no MCP startup gate.
 
 A dry run (`scarn work --dry-run`, and the post-push dry run of `scarn pipelines design`) launches a code step's runtime without OpenCode and runs the same checks the same way.
 
@@ -1539,14 +1539,11 @@ The bridge URL and token reach only the runner process, in `SCARN_MCP_BRIDGE_URL
 
 #### Testing with fake clients
 
-Outside a run there is no bridge, so every `context.connectors` call throws `McpUnavailableError` (`no_bridge`). To unit test `fn`, pass `createFakeConnectorClients` as `connectors`. It is typed from the same catalogs, and arguments and results go through the same validation as the real client:
+Outside a run there is no bridge, so every `context.connectors` call throws `McpUnavailableError` (`no_bridge`). To unit test `fn`, pass `createFakeConnectorClients` from `@scarn/sdk/testing` as `connectors`. It is typed from the same catalogs, and arguments and results go through the same validation as the real client:
 
 ```typescript
-import {
-  createFakeConnectorClients,
-  failStep,
-  McpToolError,
-} from "@scarn/sdk/definitions/steps";
+import { failStep, McpToolError } from "@scarn/sdk/steps";
+import { createFakeConnectorClients } from "@scarn/sdk/testing";
 import { notion } from "./connectors";
 import { fileReportFn } from "./file-report";
 
@@ -1584,9 +1581,9 @@ With `Features.workItems.read`, `create` or `update` on `project`, `fn` gets `co
 | `latestSourceUpdate({ platform, keyPrefix })` | `read`               | The newest `sourceUpdatedAt` among the project's items under the prefix, as an ISO string, or `null`                                                                                                                            |
 
 ```typescript
-import { codeStep, Features } from "@scarn/sdk/definitions/steps";
+import { defineCodeStep, Features } from "@scarn/sdk/steps";
 
-export const importOne = codeStep({
+export const importOne = defineCodeStep({
   key: "import-one",
   name: "Import one ticket",
   features: [
@@ -1623,7 +1620,7 @@ Calls go through the same per-run bridge as `context.connectors`, and the task l
 work-items: upsert 37 (12 created, 20 updated, 5 unchanged) in 0.4s
 ```
 
-A failed call throws one of these `StepError`s, exported from `@scarn/sdk/definitions/steps`:
+A failed call throws one of these `StepError`s, exported from `@scarn/sdk/steps`:
 
 | Class                       | Error name         | When                                                                                                                                                                                       |
 | --------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -1631,10 +1628,11 @@ A failed call throws one of these `StepError`s, exported from `@scarn/sdk/defini
 | `WorkItemsInvalidError`     | `Scarn.ArgsError`  | The arguments are invalid or too large, such as more than 100 items or a key twice in one call; nothing was written                                                                        |
 | `WorkItemsUnavailableError` | `Scarn.StepFailed` | The bridge couldn't serve the call. `reason` is `no_bridge` (not inside a Scarn run) or `bridge`                                                                                           |
 
-To unit test `fn`, pass `createFakeWorkItems(features, { items? })` as `workItems`. It has the same methods as the step's context, follows the same grant, `keyPrefix`, label and newer-only rules, and starts with `items` already in the project. `.items()` returns what the project holds:
+To unit test `fn`, pass `createFakeWorkItems(features, { items? })` from `@scarn/sdk/testing` as `workItems`. It has the same methods as the step's context, follows the same grant, `keyPrefix`, label and newer-only rules, and starts with `items` already in the project. `.items()` returns what the project holds:
 
 ```typescript
-import { createFakeWorkItems, failStep } from "@scarn/sdk/definitions/steps";
+import { failStep } from "@scarn/sdk/steps";
+import { createFakeWorkItems } from "@scarn/sdk/testing";
 
 const workItems = createFakeWorkItems(features);
 await importFn(
@@ -1651,11 +1649,11 @@ Each project has a small key–value store, grouped into namespaces. A code step
 Declare each namespace the step uses with `Features.store.read({ namespace })` or `Features.store.write({ namespace })`. `write` implies `read`. Only code steps take store features; `defineStep` rejects them on agent steps. As with work items, every call is also checked against the project role of the user whose worker runs the step: reading needs `store:read` (the `read` role has it) and writing needs `store:write` (the `write` and `admin` roles have it).
 
 ```typescript
-import { codeStep, Features, z } from "@scarn/sdk/definitions/steps";
+import { defineCodeStep, Features, z } from "@scarn/sdk/steps";
 import { formatDigest } from "./format-digest";
 import { github, slack } from "./connectors";
 
-export const closedDigest = codeStep({
+export const closedDigest = defineCodeStep({
   key: "closed-digest",
   name: "Post issues closed since the last digest",
   connectors: { github, slack },
@@ -1712,7 +1710,7 @@ Every write bumps the entry's `version`. `ifVersion` makes a write conditional:
 A mismatch writes nothing and throws a `StoreError` with code `STORE_VERSION_CONFLICT`. Catch it to skip or retry, or let the run fail:
 
 ```typescript
-import { StoreError } from "@scarn/sdk/definitions/steps";
+import { StoreError } from "@scarn/sdk/steps";
 
 try {
   await ctx.store.set(`claim:${issue.id}`, { at: now }, { ifVersion: 0 });
@@ -1774,10 +1772,11 @@ A write is refused with `STORE_VALUE_LOOKS_LIKE_SECRET` when a string in the val
 
 #### Testing with a fake store
 
-Outside a run, every `ctx.store` call throws `StoreError` with code `STORE_UNAVAILABLE`. To unit test `fn`, pass `createFakeStore(features, { entries?, now? })` as `store`. It takes the step's own features, so it has the same namespaces and methods, and it follows the real store's rules: versions, `ifVersion` conflicts, all-or-nothing `apply`, TTLs, value size and the secret check. `entries` seeds what the project already holds, `now` sets its clock, and `.entries()` returns the live entries:
+Outside a run, every `ctx.store` call throws `StoreError` with code `STORE_UNAVAILABLE`. To unit test `fn`, pass `createFakeStore(features, { entries?, now? })` from `@scarn/sdk/testing` as `store`. It takes the step's own features, so it has the same namespaces and methods, and it follows the real store's rules: versions, `ifVersion` conflicts, all-or-nothing `apply`, TTLs, value size and the secret check. `entries` seeds what the project already holds, `now` sets its clock, and `.entries()` returns the live entries:
 
 ```typescript
-import { createFakeStore, failStep } from "@scarn/sdk/definitions/steps";
+import { failStep } from "@scarn/sdk/steps";
+import { createFakeStore } from "@scarn/sdk/testing";
 
 const store = createFakeStore(features, {
   entries: [
@@ -1817,11 +1816,11 @@ Declare each folder the step uses with a files feature. A grant covers the folde
 An agent step takes the same features and uses the folders through Scarn tools instead of `context.files`: see [Files in agent steps](#files-in-agent-steps). Every call is also checked against the project role of the user whose worker runs the step: reading needs `files:read` and writing, moving or deleting `files:write`.
 
 ```typescript
-import { codeStep, Features } from "@scarn/sdk/definitions/steps";
+import { defineCodeStep, Features } from "@scarn/sdk/steps";
 import { renderReport } from "./render-report";
 import { github } from "./connectors";
 
-export const weeklyReport = codeStep({
+export const weeklyReport = defineCodeStep({
   key: "weekly-report",
   name: "Write the weekly report",
   connectors: { github },
@@ -1875,7 +1874,7 @@ Every write bumps the file's `revision`. `ifRevision` makes a write conditional,
 A mismatch writes nothing and throws a `FilesError` with code `FILES_REVISION_CONFLICT`. `delete` takes `ifRevision` too, with a single path.
 
 ```typescript
-import { FilesError } from "@scarn/sdk/definitions/steps";
+import { FilesError } from "@scarn/sdk/steps";
 
 const current = await ctx.files.stat("/reports/latest.html");
 try {
@@ -1939,10 +1938,11 @@ The API checks every call against the step's grants, as for a code step, and an 
 
 #### Testing with fake files
 
-Outside a run, every `ctx.files` call throws `FilesError` with code `FILES_UNAVAILABLE`. To unit test `fn`, pass `createFakeFiles(features, { files?, now? })` as `files`. It takes the step's own features, so it has the same methods, and it checks the same grants, create-only writes, revisions, paths and size limit as the real Files. `files` seeds what the project already holds, `.files()` returns every stored file and `.text(path)` one file's text:
+Outside a run, every `ctx.files` call throws `FilesError` with code `FILES_UNAVAILABLE`. To unit test `fn`, pass `createFakeFiles(features, { files?, now? })` from `@scarn/sdk/testing` as `files`. It takes the step's own features, so it has the same methods, and it checks the same grants, create-only writes, revisions, paths and size limit as the real Files. `files` seeds what the project already holds, `.files()` returns every stored file and `.text(path)` one file's text:
 
 ```typescript
-import { createFakeFiles, failStep } from "@scarn/sdk/definitions/steps";
+import { failStep } from "@scarn/sdk/steps";
+import { createFakeFiles } from "@scarn/sdk/testing";
 
 const files = createFakeFiles(features, {
   files: [
@@ -1963,9 +1963,9 @@ expect(files.files().map((file) => file.path)).toContain(
 A code step fails with `Scarn.StepFailed` when `fn` throws. To fail with a name a pipeline can [`retry` or `catch`](/scarn/guides/pipelines/#errors-retries-and-timeouts), declare it in `errors` and throw a `StepError`, or call `context.fail`:
 
 ```typescript
-import { codeStep, StepError, z } from "@scarn/sdk/definitions/steps";
+import { defineCodeStep, StepError, z } from "@scarn/sdk/steps";
 
-export const rejectReport = codeStep({
+export const rejectReport = defineCodeStep({
   key: "reject-report",
   name: "Reject report",
   errors: ["Report.Rejected"],

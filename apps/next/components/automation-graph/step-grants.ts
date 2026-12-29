@@ -3,7 +3,7 @@ import {
   summarizeStep,
   type StepSummaryBody,
 } from "@scarn/sdk/contracts/pipeline-document";
-import type { Grant } from "@scarn/sdk/definitions/steps";
+import type { Grant } from "@scarn/sdk/steps";
 
 /** Each step key's highest active version. */
 function latestActiveByKey(

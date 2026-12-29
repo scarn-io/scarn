@@ -1,7 +1,7 @@
 import {
   grantSentence,
   workItemPrompt,
-} from "@scarn/sdk/definitions/steps/work-item-features";
+} from "@scarn/sdk/steps/work-item-features";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { UsernameReader } from "@scarn/core/organizations/organization/application/username-reader";
 import type { GrantRequestRepo } from "@scarn/core/tasks/grant-request/application/grant-request-repo";

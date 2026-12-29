@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   createPromptTemplateContext,
   renderPromptTemplate,
-} from "../src/definitions/steps/prompt-template";
+} from "../src/steps/prompt-template";
 
 describe("prompt-template", () => {
   test("creates scoped prompt tokens for function prompts", () => {

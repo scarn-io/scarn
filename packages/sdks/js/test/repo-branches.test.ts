@@ -1,8 +1,8 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
 import { z } from "zod";
-import { Env, Repo, WorkBranch, codeStep, defineStep } from "../src";
-import { defineEnvironment } from "../src/definitions/environments";
-import { compileRepo } from "../src/definitions/steps/repo";
+import { Env, Repo, WorkBranch, defineCodeStep, defineStep } from "../src";
+import { defineEnvironment } from "../src/environments";
+import { compileRepo } from "../src/steps/repo";
 import {
   MAX_REPO_BASE_BRANCH_LENGTH,
   findDisallowedBaseBranchTokens,
@@ -272,8 +272,8 @@ describe("repo env typing", () => {
     });
   });
 
-  test("codeStep types env the same way", () => {
-    const spec = codeStep({
+  test("defineCodeStep types env the same way", () => {
+    const spec = defineCodeStep({
       key: "code",
       name: "Code",
       fn: () => ({}),
@@ -288,7 +288,7 @@ describe("repo env typing", () => {
       mode: "readWrite",
       baseBranch: "{{env.TICKET_NUMBER}}",
     });
-    codeStep({
+    defineCodeStep({
       key: "code-named",
       name: "Code named",
       fn: () => ({}),
@@ -298,7 +298,7 @@ describe("repo env typing", () => {
         return Repo.readOnly();
       },
     });
-    codeStep({
+    defineCodeStep({
       key: "code-inline",
       name: "Code inline",
       fn: () => ({}),

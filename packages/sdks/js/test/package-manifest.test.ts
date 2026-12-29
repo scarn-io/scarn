@@ -2,7 +2,11 @@ import { expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { withDistExportsPackage } from "../script/package-with-dist-exports";
+import {
+  type PackageJson,
+  publishedExports,
+  withDistExportsPackage,
+} from "../script/package-with-dist-exports";
 
 type Manifest = {
   exports: Record<string, { types: string }>;
@@ -51,6 +55,8 @@ test("packed SDK installs the external types referenced by public declarations",
     expect(manifest.exports["./automations"]?.types).toBe(
       "./dist/automations/index.d.ts",
     );
+    expect(manifest.exports).not.toHaveProperty("./defaults");
+    expect(manifest).not.toHaveProperty("scarn");
     expect(manifest.dependencies["@octokit/webhooks-types"]).toBe(
       (JSON.parse(sourceManifest) as Manifest).dependencies[
         "@octokit/webhooks-types"
@@ -64,4 +70,37 @@ test("packed SDK installs the external types referenced by public declarations",
   } finally {
     await rm(workspace, { recursive: true, force: true });
   }
+});
+
+test("published exports drop the workspace-only routes and keep the rest", async () => {
+  const pkg = (await Bun.file(
+    new URL("../package.json", import.meta.url),
+  ).json()) as PackageJson;
+  const workspaceOnly = pkg.scarn?.workspaceOnlyExports ?? [];
+  const exported = Object.keys(pkg.exports);
+
+  expect(workspaceOnly.filter((key) => !exported.includes(key))).toEqual([]);
+  expect(new Set(workspaceOnly).size).toBe(workspaceOnly.length);
+
+  const published = Object.keys(publishedExports(pkg)).sort();
+  expect(published).toEqual(
+    exported.filter((key) => !workspaceOnly.includes(key)).sort(),
+  );
+  expect(published).toEqual([
+    ".",
+    "./automations",
+    "./client",
+    "./code-step-lookup",
+    "./concurrency-groups",
+    "./connectors",
+    "./environments",
+    "./eslint",
+    "./library",
+    "./library/github",
+    "./library/jira",
+    "./pipelines",
+    "./push",
+    "./steps",
+    "./testing",
+  ]);
 });

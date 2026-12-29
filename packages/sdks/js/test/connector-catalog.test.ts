@@ -29,8 +29,8 @@ import {
   type DefineConnectorConfig,
 } from "../src/connectors";
 import { connectorUrlTemplate } from "../src/connectors/connector-urls";
-import { mcpTool, mcpToolCatalog, z } from "../src/definitions/steps";
-import { compileConnector } from "../src/definitions/steps/compile-connectors";
+import { mcpTool, mcpToolCatalog, z } from "../src/steps";
+import { compileConnector } from "../src/steps/compile-connectors";
 import {
   mcpToolCatalogFileName,
   parseMcpToolLock,

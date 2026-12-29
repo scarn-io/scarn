@@ -1,7 +1,8 @@
 import { resolve } from "node:path";
 
-type PackageJson = {
+export type PackageJson = {
   exports: Record<string, unknown>;
+  scarn?: { workspaceOnlyExports?: string[] };
 };
 
 function transformExports(exports: Record<string, unknown>): Record<string, unknown> {
@@ -21,6 +22,19 @@ function transformExports(exports: Record<string, unknown>): Record<string, unkn
   );
 }
 
+/**
+ * The `exports` map the published package carries: every route except the
+ * `scarn.workspaceOnlyExports` ones, pointing at `dist/` instead of `src/`.
+ */
+export function publishedExports(pkg: PackageJson): Record<string, unknown> {
+  const workspaceOnly = new Set(pkg.scarn?.workspaceOnlyExports ?? []);
+  return transformExports(
+    Object.fromEntries(
+      Object.entries(pkg.exports).filter(([key]) => !workspaceOnly.has(key)),
+    ),
+  );
+}
+
 export async function withDistExportsPackage<T>(
   projectRoot: string,
   run: () => Promise<T>,
@@ -29,7 +43,8 @@ export async function withDistExportsPackage<T>(
   const originalText = await Bun.file(packageJsonPath).text();
   const pkg = JSON.parse(originalText) as PackageJson;
 
-  pkg.exports = transformExports(pkg.exports);
+  pkg.exports = publishedExports(pkg);
+  delete pkg.scarn;
   await Bun.write(packageJsonPath, `${JSON.stringify(pkg, null, 2)}\n`);
 
   try {

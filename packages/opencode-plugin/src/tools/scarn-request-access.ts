@@ -10,8 +10,8 @@ import {
   type GrantRequest,
   type RequestedGrant,
 } from "@scarn/sdk/contracts/grant-request";
-import { filesGrantsCover } from "@scarn/sdk/definitions/steps/files-limits";
-import { grantSentence } from "@scarn/sdk/definitions/steps/work-item-features";
+import { filesGrantsCover } from "@scarn/sdk/steps/files-limits";
+import { grantSentence } from "@scarn/sdk/steps/work-item-features";
 import {
   loadCurrentExecutionInfo,
   type CurrentExecutionInfo,

@@ -5,6 +5,7 @@
  * handles, so step handles and `definePipeline` can attach `.on` without an
  * import cycle.
  */
+import { TAG } from "../brands";
 import type { AutomationSubject } from "../contracts/automation-document";
 import { AuthoringError } from "../pipelines/errors";
 import type { RawArgs, TargetData } from "../pipelines/model";
@@ -33,7 +34,7 @@ export type AutomationTargetData =
 const targets = new WeakMap<object, AutomationTargetData>();
 
 export function registerAutomationTarget(data: AutomationTargetData): object {
-  const value = Object.freeze({ _tag: "automation_target", kind: data.kind });
+  const value = Object.freeze({ [TAG]: "automation_target", kind: data.kind });
   targets.set(value, data);
   return value;
 }
@@ -65,6 +66,7 @@ function subjectOf(value: unknown): AutomationSubject {
       : undefined;
   if (subject === undefined) {
     throw new AuthoringError(
+      "AUTOMATION_WORK_ITEM_INVALID",
       ".on(...) takes the work item to start for: r.workItem, or r.child on child.* events",
     );
   }
@@ -106,10 +108,11 @@ export function pipelineCall(pipeline: string): (args?: RawArgs) => object {
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- JS callers
     if (args !== undefined && (typeof args !== "object" || args === null)) {
       throw new AuthoringError(
+        "AUTOMATION_ARGS_NOT_OBJECT",
         `args for pipeline "${pipeline}" must be an object`,
       );
     }
-    const target = { _tag: "automation_target", kind: "pipeline" };
+    const target = { [TAG]: "automation_target", kind: "pipeline" };
     Object.defineProperty(target, "on", {
       value: pipelineOn(pipeline, args),
       enumerable: false,

@@ -21,7 +21,7 @@ page at a time.
 ```typescript
 // .scarn/pipeline-builder/acme-import.ts
 import { defineAutomation, onEvent } from "@scarn/sdk/automations";
-import { codeStep, Features, z } from "@scarn/sdk/definitions/steps";
+import { defineCodeStep, Features, z } from "@scarn/sdk/steps";
 import { listAcmeTickets } from "./acme";
 
 const ACME = { platform: "custom", keyPrefix: "acme:" } as const;
@@ -31,7 +31,7 @@ const grant = {
   labels: ["acme"],
 } as const;
 
-export const importAcme = codeStep({
+export const importAcme = defineCodeStep({
   key: "import-acme",
   name: "Import Acme tickets",
   status: "active",
@@ -99,8 +99,8 @@ step.
 ## 3. Test it
 
 Unit test `fn` with
-[`createFakeWorkItems`](/scarn/guides/steps/#writing-work-items-from-a-code-step),
-which follows the same grant rules. Then push, run it once, and enable it:
+[`createFakeWorkItems`](/scarn/guides/steps/#writing-work-items-from-a-code-step)
+from `@scarn/sdk/testing`, which follows the same grant rules. Then push, run it once, and enable it:
 
 ```bash
 scarn pipelines push

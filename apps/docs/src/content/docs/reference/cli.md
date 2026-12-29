@@ -1770,6 +1770,7 @@ unless noted above.
 | `run_queue_failed`               | The run offer could not queue the run                                                                                                                                  |
 | `push_failed`                    | `pipelines push` failed: no builder directory, missing dependencies, or the push script exited non-zero                                                                |
 | `push_connection_url_mismatch`   | `pipelines push` published, but an MCP server's URL isn't the URL of the connection its `auth` names                                                                   |
+| `sdk_version_unsupported`        | Your installed `@scarn/sdk` is outside the range this `scarn` supports: upgrade the SDK in the builder directory, or upgrade `scarn`                                   |
 | `pipeline_list_failed`           | The server rejected `pipelines list`                                                                                                                                   |
 | `automation_request_failed`      | The server rejected an `automations` command, e.g. enabling a work-item automation                                                                                     |
 | `automation_schedule_busy`       | `automations run` found a run of the schedule still open, so no Task started                                                                                           |
@@ -1819,3 +1820,5 @@ with `SCARN_REPO_BRANCH_INVALID` — see [Base branch](/scarn/guides/workers/#ba
 project secret Scarn won't send to the worker fails before launch with `SCARN_SECRET_WITHHELD` — see
 [Sending values to workers](/scarn/guides/secrets/#sending-values-to-workers). A run whose connector has no machine key and no ready project connection, including one that [needs approval](/scarn/reference/connectors/#approval-on-change), fails before launch with `MANAGED_CONNECTION_NOT_READY`. The environment codes
 are in [Failure codes](/scarn/guides/environments/#failure-codes).
+
+`pipelines push`, `build`, `studio`, `mcp pull` and the worker's code steps check the `@scarn/sdk` installed next to your pipeline files before running them. An SDK too old for this `scarn` fails with `Upgrade @scarn/sdk to >= X`: run `npm install @scarn/sdk@latest` (or your package manager's equivalent) in `.scarn/pipeline-builder/`. An SDK newer than this `scarn` knows fails with `Upgrade scarn`: run `npm i -g @scarn/cli@latest`. A worker running a code step fails its Task with the same message.

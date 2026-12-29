@@ -99,8 +99,7 @@ export function createWorkerConfigCommand(
     describe:
       "Show this machine's background worker settings, or change them with a flag",
     builder: (argv: Argv<object>) =>
-      argv.option("maxConcurrency", {
-        alias: "max-concurrency",
+      argv.option("max-concurrency", {
         describe:
           "Machine-wide limit on concurrent runs (saved for the instance)",
         type: "number",

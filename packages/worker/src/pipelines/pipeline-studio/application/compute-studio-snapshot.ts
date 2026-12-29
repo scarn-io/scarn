@@ -32,11 +32,9 @@ import {
 } from "@scarn/sdk/contracts/pipeline-document";
 import { collectDefinitionsFromDirectoryTolerant } from "@scarn/sdk/push";
 import type { TolerantCollectedDefinitions } from "@scarn/sdk/push";
-import {
-  toStepSpec,
-  type StepDefinitionSpec,
-} from "@scarn/sdk/definitions/steps";
-import { validateDefinitionSpecs } from "@scarn/sdk/definitions/validation";
+import { toStepSpec, type StepDefinitionSpec } from "@scarn/sdk/steps";
+import { validateDefinitionSpecs } from "@scarn/sdk/validation";
+import { checkInstalledSdkVersion } from "../../pipeline-definitions/infra/check-installed-sdk-version";
 import { collectDefinitionsViaSubprocess } from "../infra/collect-definitions-via-subprocess";
 
 const logger = createLazyLogger({
@@ -63,10 +61,14 @@ const NON_PIPELINE_JSON = new Set([
  *   subprocess found on the user's PATH to do the import — see
  *   `collect-definitions-via-subprocess.ts`.
  * - Source checkout / `bun run` (dev, tests): import directly, in-process.
+ *
+ * Either way the user's files load the user's installed `@scarn/sdk`, so its
+ * version is checked first.
  */
-function collectDefinitions(
+async function collectDefinitions(
   builderDir: string,
 ): Promise<TolerantCollectedDefinitions> {
+  checkInstalledSdkVersion({ fromDir: builderDir });
   return Bun.isStandaloneExecutable
     ? collectDefinitionsViaSubprocess(builderDir)
     : collectDefinitionsFromDirectoryTolerant(builderDir);

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import * as sdk from "@scarn/sdk/definitions/steps/files-limits";
+import * as sdk from "@scarn/sdk/steps/files-limits";
 import {
   filesGrantsCover,
   type FilesAction,

@@ -9,7 +9,7 @@
  * health checks or concurrency, or a work-item automation, can't be opened
  * in the builder: `libraryBuildToBundle` says why.
  */
-import { stepSpecToUpsertBody } from "@scarn/sdk/definitions/steps";
+import { stepSpecToUpsertBody } from "@scarn/sdk/steps";
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import type { AutomationDocument } from "@scarn/sdk/contracts/automation-document";
 import {

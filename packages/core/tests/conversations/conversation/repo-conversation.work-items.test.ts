@@ -6,7 +6,7 @@
  * `project` lets the run create a top-level work item.
  */
 import { afterEach, describe, expect } from "bun:test";
-import { workItemPrompt } from "@scarn/sdk/definitions/steps/work-item-features";
+import { workItemPrompt } from "@scarn/sdk/steps/work-item-features";
 import { createUuidV7, parseUuidV7 } from "@/common/contracts/uuid-v7";
 import { saveProjectChatDefaults } from "@/conversations/chat-config/application/save-project-chat-defaults";
 import type { ChatConfigLayer } from "@/conversations/chat-config/domain/chat-config";

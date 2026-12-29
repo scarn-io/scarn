@@ -1,8 +1,9 @@
 /**
  * Handles at run time: callable functions that record a target when called,
  * with the chain-starting methods attached. Step handles from `defineStep` /
- * `codeStep` and `stepRef` are built here, and so are wait handles.
+ * `defineCodeStep` and `stepRef` are built here, and so are wait handles.
  */
+import { TAG } from "../brands";
 import { assertNever } from "../assert-never";
 import { stepOn } from "../automations/targets";
 import {
@@ -40,7 +41,10 @@ export interface StepSource {
 function checkArgs(node: NodeDef, args: RawArgs | undefined): void {
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- JS callers
   if (args !== undefined && (typeof args !== "object" || args === null)) {
-    throw new AuthoringError(`args for "${node.id}" must be an object`);
+    throw new AuthoringError(
+      "PIPELINE_ARGS_NOT_OBJECT",
+      `args for "${node.id}" must be an object`,
+    );
   }
 }
 
@@ -48,7 +52,7 @@ function targetFn(node: NodeDef): (args?: RawArgs) => object {
   return (args?: RawArgs) => {
     checkArgs(node, args);
     const data = { node, args, site: captureSite() };
-    const value = { _tag: "pipeline_target", to: node.id };
+    const value = { [TAG]: "pipeline_target", to: node.id };
     if (node.kind === "step") {
       Object.defineProperty(value, "on", {
         value: stepOn(data),
@@ -63,7 +67,7 @@ function partialFn(node: NodeDef): (args: RawArgs) => object {
   return (args: RawArgs) => {
     checkArgs(node, args);
     return registerTarget(
-      Object.freeze({ _tag: "pipeline_partial", to: node.id }),
+      Object.freeze({ [TAG]: "pipeline_partial", to: node.id }),
       { node, args, site: captureSite(), partial: true },
     );
   };
@@ -122,7 +126,7 @@ function kindCanConverse(kind: StepSource["kind"]): boolean {
 
 /**
  * The call behind a step handle: records a target for `source`'s node. Used
- * by `toStepHandle` so `defineStep` / `codeStep` handles are pipeline steps.
+ * by `toStepHandle` so `defineStep` / `defineCodeStep` handles are pipeline steps.
  */
 export function stepNode(source: StepSource, local = true): NodeDef {
   return {

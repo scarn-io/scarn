@@ -6,8 +6,8 @@ import {
   ArtifactTypes,
   artifact,
   normalizeArtifactAccept,
-} from "../src/definitions/artifacts";
-import { checkArtifactFields } from "../src/definitions/validation/validate-artifacts";
+} from "../src/steps/artifacts";
+import { checkArtifactFields } from "../src/validation/validate-artifacts";
 
 describe("normalizeArtifactAccept", () => {
   test.concurrent("treats an omitted list as accepting any file", () => {

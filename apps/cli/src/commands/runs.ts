@@ -121,8 +121,7 @@ const runListCommand = (
   describe: "List the project's pipeline runs, newest first",
   builder: (argv: Argv<object>) =>
     withOutputOptions(withProjectOptions(argv))
-      .option("workItem", {
-        alias: "work-item",
+      .option("work-item", {
         type: "string",
         describe: "Only this work item's runs: its id, tracker URL, or key",
       })

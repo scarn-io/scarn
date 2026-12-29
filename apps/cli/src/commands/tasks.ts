@@ -92,8 +92,7 @@ const taskListCommand = (
   describe: "List the project's Tasks, newest first",
   builder: (argv: Argv<object>) =>
     withOutputOptions(withProjectOptions(argv))
-      .option("workItem", {
-        alias: "work-item",
+      .option("work-item", {
         type: "string",
         describe: "Only this work item's Tasks: its id, tracker URL, or key",
       })

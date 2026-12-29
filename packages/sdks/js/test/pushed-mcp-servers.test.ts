@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { StepDefinitionSpec } from "../src/definitions/steps";
+import type { StepDefinitionSpec } from "../src/steps";
 import type { OpenCodeMcpServers } from "../src/opencode-mcp";
 import { pushedMcpServers } from "../src/push/pushed-mcp-servers";
 

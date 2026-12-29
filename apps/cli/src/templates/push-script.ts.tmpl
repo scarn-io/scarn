@@ -15,8 +15,7 @@
 // the project's connectors, for it to print.
 
 import { writeFileSync } from "node:fs";
-import { loadPushDefaults } from "@scarn/sdk/defaults";
-import { pushFromDirectory } from "@scarn/sdk/push";
+import { loadPushDefaults, pushFromDirectory } from "@scarn/sdk/push";
 
 const dir = import.meta.dirname;
 const defaults = await loadPushDefaults({ dir });

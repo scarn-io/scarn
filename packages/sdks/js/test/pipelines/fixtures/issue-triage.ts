@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { codeStep } from "@scarn/sdk/definitions/steps";
+import { defineCodeStep } from "@scarn/sdk/steps";
 import {
   decision,
   definePipeline,
@@ -15,7 +15,7 @@ const notRun = (): never => {
   throw new Error("fixture steps never run");
 };
 
-export const classifyIssue = codeStep({
+export const classifyIssue = defineCodeStep({
   key: "classify-issue",
   name: "Classify issue",
   inputSchema: z.object({ title: z.string() }),
@@ -30,7 +30,7 @@ export const classifyIssue = codeStep({
   fn: notRun,
 });
 
-export const reproduceInBrowser = codeStep({
+export const reproduceInBrowser = defineCodeStep({
   key: "reproduce-in-browser",
   name: "Reproduce in browser",
   inputSchema: z.object({ appUrl: z.string() }),
@@ -41,7 +41,7 @@ export const reproduceInBrowser = codeStep({
   fn: notRun,
 });
 
-export const writeFailingTest = codeStep({
+export const writeFailingTest = defineCodeStep({
   key: "write-failing-test",
   name: "Write failing test",
   inputSchema: z.object({
@@ -52,7 +52,7 @@ export const writeFailingTest = codeStep({
   fn: notRun,
 });
 
-export const notifySecurity = codeStep({
+export const notifySecurity = defineCodeStep({
   key: "notify-security",
   name: "Notify security",
   inputSchema: z.object({ summary: z.string() }),
@@ -60,7 +60,7 @@ export const notifySecurity = codeStep({
   fn: notRun,
 });
 
-export const captureScreenshot = codeStep({
+export const captureScreenshot = defineCodeStep({
   key: "capture-screenshot",
   name: "Capture screenshot",
   inputSchema: z.object({ url: z.string() }),
@@ -68,7 +68,7 @@ export const captureScreenshot = codeStep({
   fn: notRun,
 });
 
-export const linkDuplicates = codeStep({
+export const linkDuplicates = defineCodeStep({
   key: "link-duplicates",
   name: "Link duplicates",
   inputSchema: z.object({ ids: z.array(z.string()) }),
@@ -76,7 +76,7 @@ export const linkDuplicates = codeStep({
   fn: notRun,
 });
 
-export const addToBacklog = codeStep({
+export const addToBacklog = defineCodeStep({
   key: "add-to-backlog",
   name: "Add to backlog",
   inputSchema: z.object({ summary: z.string() }),
@@ -84,7 +84,7 @@ export const addToBacklog = codeStep({
   fn: notRun,
 });
 
-export const summarise = codeStep({
+export const summarise = defineCodeStep({
   key: "summarise",
   name: "Summarise",
   inputSchema: z.object({
@@ -98,7 +98,7 @@ export const summarise = codeStep({
 const noInput = z.object({});
 const done = z.object({ ok: z.boolean() });
 
-export const openPr = codeStep({
+export const openPr = defineCodeStep({
   key: "open-pr",
   name: "Open PR",
   inputSchema: noInput,
@@ -106,7 +106,7 @@ export const openPr = codeStep({
   fn: notRun,
 });
 
-export const postToSlack = codeStep({
+export const postToSlack = defineCodeStep({
   key: "post-to-slack",
   name: "Post to Slack",
   inputSchema: noInput,
@@ -114,7 +114,7 @@ export const postToSlack = codeStep({
   fn: notRun,
 });
 
-export const updateTracker = codeStep({
+export const updateTracker = defineCodeStep({
   key: "update-tracker",
   name: "Update tracker",
   inputSchema: noInput,

@@ -24,8 +24,9 @@ import {
   type EnvPart,
   type EnvRecord,
   type EnvTemplate,
-} from "../definitions/steps/env";
+} from "../steps/env";
 import type { BackendEnvironmentValue, BackendHeaderValue } from "./backend";
+import { AuthoringError } from "../pipelines/errors";
 
 const AUTH_SCHEME_TEXT = /^(?:bearer|basic|token)\s+$/iu;
 
@@ -45,7 +46,8 @@ class VarCollector {
       this.origins.set(name, { at, identity });
       this.vars[name] = entry;
     } else if (seen.identity !== identity) {
-      throw new Error(
+      throw new AuthoringError(
+        "CONNECTOR_VAR_CONFLICT",
         `${this.label}: ${seen.at} and ${at} both compile to the variable ${name} with different values; read different names or the same value`,
       );
     }

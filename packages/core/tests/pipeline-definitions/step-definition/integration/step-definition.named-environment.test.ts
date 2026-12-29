@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import { defineConnector, Mcp } from "@scarn/sdk/connectors";
-import { codeStep, defineStep } from "@scarn/sdk/definitions/steps";
+import { defineCodeStep, defineStep } from "@scarn/sdk/steps";
 import { healthChecksSchema } from "@scarn/sdk/health-checks";
 import { z } from "zod";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
@@ -131,7 +131,7 @@ describe("named environment step definitions", () => {
         await publishEnvironment(release);
         const spec =
           kind === "code"
-            ? codeStep({
+            ? defineCodeStep({
                 key,
                 name: "Named code",
                 environment,

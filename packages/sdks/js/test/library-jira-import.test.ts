@@ -1,14 +1,15 @@
+import { GRANT } from "../src/brands";
 import { describe, expect, test } from "bun:test";
 import {
-  createFakeWorkItems,
   Env,
   McpToolError,
   toStepSpec,
   WorkItemsRefusedError,
-} from "../src/definitions/steps";
+} from "../src/steps";
+import { createFakeWorkItems } from "../src/testing";
 import { jiraIssueImport, type JiraIssue } from "../src/library/jira";
 import { stepPackageFactory } from "../src/library";
-import { stepSpecToUpsertBody } from "../src/definitions/steps/step-spec-body";
+import { stepSpecToUpsertBody } from "../src/steps/step-spec-body";
 import {
   JIRA_CURSOR_OVERLAP_MS,
   runJiraIssueImport,
@@ -38,7 +39,7 @@ const importJira = jiraIssueImport({
   site,
   projectKeys: ["ABC", "XYZ"],
 });
-const features = importJira.grants?.map((grant) => ({ _grant: grant })) ?? [];
+const features = importJira.grants?.map((grant) => ({ [GRANT]: grant })) ?? [];
 
 function issue(key: string, updated: string, labels: string[] = []): JiraIssue {
   return {

@@ -12,6 +12,7 @@ import process from "node:process";
 import { pathToFileURL } from "node:url";
 
 const MARKER = "__SCARN_BUILD__";
+const TAG = Symbol.for("scarn.tag");
 
 type Result =
   | {
@@ -29,7 +30,7 @@ function hasTag(
   return (
     (typeof value === "object" || typeof value === "function") &&
     value !== null &&
-    (value as { _tag?: unknown })._tag === tag
+    (value as { [TAG]?: unknown })[TAG] === tag
   );
 }
 

@@ -3,7 +3,7 @@
  * tested: the preview graph with its detached steps, the Use dialog's
  * options, and the text shown after a successful Use.
  */
-import type { Grant } from "@scarn/sdk/definitions/steps";
+import type { Grant } from "@scarn/sdk/steps";
 import { graphBounds } from "../graph/edge-route";
 import type { StudioEdge, StudioNode } from "../graph/studio-graph-types";
 import {

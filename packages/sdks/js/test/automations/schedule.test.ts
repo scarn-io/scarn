@@ -6,7 +6,7 @@
  */
 import { describe, expect, test } from "bun:test";
 import { z } from "zod";
-import { codeStep } from "@scarn/sdk/definitions/steps";
+import { defineCodeStep } from "@scarn/sdk/steps";
 import {
   definePipeline,
   PipelineBuildError,
@@ -29,7 +29,7 @@ import {
 } from "@scarn/sdk/contracts/automation-document";
 import { plan, research, triage, wayfinder } from "./fixtures/wayfinder";
 
-const poll = codeStep({
+const poll = defineCodeStep({
   key: "poll-acme-api",
   name: "Poll Acme",
   inputSchema: z.object({

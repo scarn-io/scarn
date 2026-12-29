@@ -13,9 +13,9 @@ import {
   summarizeStep,
   type SummarizableStep,
 } from "../src/contracts/pipeline-document";
-import { compileConnectors } from "../src/definitions/steps/compile-connectors";
+import { compileConnectors } from "../src/steps/compile-connectors";
 import type { OpenCodeMcpServers } from "../src/opencode-mcp";
-import type { StepDefinitionSpec } from "../src/definitions/steps/define-step";
+import type { StepDefinitionSpec } from "../src/steps/define-step";
 
 const mcpJson = (connectors: Parameters<typeof compileConnectors>[0]) =>
   compileConnectors(connectors, "s").opencodeMcpJson;

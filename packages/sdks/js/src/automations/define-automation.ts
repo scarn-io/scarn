@@ -6,6 +6,7 @@
  * `schedule` rule's cron and timezone, checked as at publish); whether its
  * targets exist is checked when the automation is published.
  */
+import { TAG } from "../brands";
 import {
   eventHasChild,
   eventHasWorkItem,
@@ -16,19 +17,14 @@ import {
   type AutomationEvent,
   type AutomationScope,
 } from "../contracts/automation-document";
-import {
-  issue,
-  mapSource,
-  newState,
-  attempt,
-} from "../pipelines/compile-state";
+import { issue, mapSource, newState, attempt } from "../pipelines/compile-state";
 import type { CompileState, Segment } from "../pipelines/compile-state";
 import { compileCondition, conditionData } from "../pipelines/condition-data";
 import { AuthoringError, PipelineBuildError } from "../pipelines/errors";
 import { nodeOf, targetOf } from "../pipelines/registry";
 import { withOwners, withTracker } from "../pipelines/refs";
 import { captureSite, type SourceSite } from "../pipelines/source";
-import { attachConcurrencyGroupHandles } from "../definitions/concurrency-groups/define-concurrency-group";
+import { attachConcurrencyGroupHandles } from "../concurrency-groups/define-concurrency-group";
 import {
   compileSchedule,
   scheduleConcurrencyHandles,
@@ -86,8 +82,9 @@ export function attach(
   automation: AutomationDefinition<"workItem">,
 ): AutomationTarget<"project"> {
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- JS callers
-  if (automation?._tag !== "automation_document") {
+  if (automation?.[TAG] !== "automation_document") {
     throw new AuthoringError(
+      "AUTOMATION_ATTACH_INVALID",
       "attach(...) takes an automation: the value defineAutomation returns",
     );
   }
@@ -135,7 +132,7 @@ export function onEvent<const E extends AutomationEvent>(
           site,
         };
   const value = Object.freeze({
-    _tag: "automation_rule",
+    [TAG]: "automation_rule",
     key: options.key,
     event: options.event,
   });
@@ -145,8 +142,8 @@ export function onEvent<const E extends AutomationEvent>(
 
 function pipelineKeyOf(value: object | undefined): string | undefined {
   if (value === undefined) return undefined;
-  const tagged = value as { _tag?: unknown; key?: unknown };
-  return tagged._tag === "pipeline_document" && typeof tagged.key === "string"
+  const tagged = value as { [TAG]?: unknown; key?: unknown };
+  return tagged[TAG] === "pipeline_document" && typeof tagged.key === "string"
     ? tagged.key
     : undefined;
 }
@@ -194,6 +191,7 @@ function resolveTarget(spec: object, context: object): AutomationTargetData {
     };
   }
   throw new AuthoringError(
+    "AUTOMATION_TARGET_INVALID",
     "this isn't an automation target: use a step call (step({ ... })), a pipeline (pipeline({ ... })), attach(automation) or skip",
   );
 }
@@ -411,7 +409,7 @@ export function defineAutomation<const S extends AutomationScope>(
   } as AutomationDocument;
   return attachConcurrencyGroupHandles(
     {
-      _tag: "automation_document",
+      [TAG]: "automation_document",
       key: config.key,
       scope: config.scope,
       document,

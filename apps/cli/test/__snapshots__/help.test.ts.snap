@@ -41,11 +41,10 @@ Commands:
   scarn worker <command>       Control this machine's background worker
 
 Options:
-      --help                 Show help                                 [boolean]
-      --version              Show version number                       [boolean]
-      --envFile, --env-file  Path to an env file to load (defaults to .env)
-                                                                        [string]
-  -v, --verbose              Show full diagnostic logs alongside the UI
+      --help      Show help                                            [boolean]
+      --version   Show version number                                  [boolean]
+      --env-file  Path to an env file to load (defaults to .env)        [string]
+  -v, --verbose   Show full diagnostic logs alongside the UI
                                                       [boolean] [default: false]
 "
 `;
@@ -63,11 +62,10 @@ Commands:
                                             default
 
 Options:
-      --help                 Show help                                 [boolean]
-      --version              Show version number                       [boolean]
-      --envFile, --env-file  Path to an env file to load (defaults to .env)
-                                                                        [string]
-  -v, --verbose              Show full diagnostic logs alongside the UI
+      --help      Show help                                            [boolean]
+      --version   Show version number                                  [boolean]
+      --env-file  Path to an env file to load (defaults to .env)        [string]
+  -v, --verbose   Show full diagnostic logs alongside the UI
                                                       [boolean] [default: false]
 "
 `;
@@ -84,11 +82,10 @@ Commands:
   scarn auth logout  Remove stored CLI credentials
 
 Options:
-      --help                 Show help                                 [boolean]
-      --version              Show version number                       [boolean]
-      --envFile, --env-file  Path to an env file to load (defaults to .env)
-                                                                        [string]
-  -v, --verbose              Show full diagnostic logs alongside the UI
+      --help      Show help                                            [boolean]
+      --version   Show version number                                  [boolean]
+      --env-file  Path to an env file to load (defaults to .env)        [string]
+  -v, --verbose   Show full diagnostic logs alongside the UI
                                                       [boolean] [default: false]
 "
 `;
@@ -113,11 +110,10 @@ Commands:
                                             disabled; its next run doesn't move
 
 Options:
-      --help                 Show help                                 [boolean]
-      --version              Show version number                       [boolean]
-      --envFile, --env-file  Path to an env file to load (defaults to .env)
-                                                                        [string]
-  -v, --verbose              Show full diagnostic logs alongside the UI
+      --help      Show help                                            [boolean]
+      --version   Show version number                                  [boolean]
+      --env-file  Path to an env file to load (defaults to .env)        [string]
+  -v, --verbose   Show full diagnostic logs alongside the UI
                                                       [boolean] [default: false]
 "
 `;
@@ -172,11 +168,10 @@ Commands:
                                          plain APIs served as MCP
 
 Options:
-      --help                 Show help                                 [boolean]
-      --version              Show version number                       [boolean]
-      --envFile, --env-file  Path to an env file to load (defaults to .env)
-                                                                        [string]
-  -v, --verbose              Show full diagnostic logs alongside the UI
+      --help      Show help                                            [boolean]
+      --version   Show version number                                  [boolean]
+      --env-file  Path to an env file to load (defaults to .env)        [string]
+  -v, --verbose   Show full diagnostic logs alongside the UI
                                                       [boolean] [default: false]
 "
 `;
@@ -206,11 +201,10 @@ Commands:
                                   plan's limits
 
 Options:
-      --help                 Show help                                 [boolean]
-      --version              Show version number                       [boolean]
-      --envFile, --env-file  Path to an env file to load (defaults to .env)
-                                                                        [string]
-  -v, --verbose              Show full diagnostic logs alongside the UI
+      --help      Show help                                            [boolean]
+      --version   Show version number                                  [boolean]
+      --env-file  Path to an env file to load (defaults to .env)        [string]
+  -v, --verbose   Show full diagnostic logs alongside the UI
                                                       [boolean] [default: false]
 "
 `;
@@ -224,11 +218,10 @@ Positionals:
   name  The name to greet                            [string] [default: "world"]
 
 Options:
-      --help                 Show help                                 [boolean]
-      --version              Show version number                       [boolean]
-      --envFile, --env-file  Path to an env file to load (defaults to .env)
-                                                                        [string]
-  -v, --verbose              Show full diagnostic logs alongside the UI
+      --help      Show help                                            [boolean]
+      --version   Show version number                                  [boolean]
+      --env-file  Path to an env file to load (defaults to .env)        [string]
+  -v, --verbose   Show full diagnostic logs alongside the UI
                                                       [boolean] [default: false]
 "
 `;
@@ -240,18 +233,17 @@ Show what waits on you: questions, decisions, Tasks, comment drafts and
 notifications
 
 Options:
-      --help                 Show help                                 [boolean]
-      --version              Show version number                       [boolean]
-      --envFile, --env-file  Path to an env file to load (defaults to .env)
-                                                                        [string]
-  -v, --verbose              Show full diagnostic logs alongside the UI
+      --help      Show help                                            [boolean]
+      --version   Show version number                                  [boolean]
+      --env-file  Path to an env file to load (defaults to .env)        [string]
+  -v, --verbose   Show full diagnostic logs alongside the UI
                                                       [boolean] [default: false]
-      --project              The project, as owner/slug (defaults to "project"
-                             in .scarn/scarn.jsonc)                     [string]
-      --baseUrl, --base-url  Scarn API URL                              [string]
-      --json                 Print the result as a single JSON document
+      --project   The project, as owner/slug (defaults to "project" in
+                  .scarn/scarn.jsonc)                                   [string]
+      --base-url  Scarn API URL                                         [string]
+      --json      Print the result as a single JSON document
                                                       [boolean] [default: false]
-      --limit                Maximum number of entries to show          [number]
+      --limit     Maximum number of entries to show                     [number]
 "
 `;
 
@@ -261,19 +253,18 @@ exports[`scarn --help scarn init --help 1`] = `
 Initialize scarn globally and for the current project
 
 Options:
-      --help                 Show help                                 [boolean]
-      --version              Show version number                       [boolean]
-      --envFile, --env-file  Path to an env file to load (defaults to .env)
-                                                                        [string]
-  -v, --verbose              Show full diagnostic logs alongside the UI
+      --help      Show help                                            [boolean]
+      --version   Show version number                                  [boolean]
+      --env-file  Path to an env file to load (defaults to .env)        [string]
+  -v, --verbose   Show full diagnostic logs alongside the UI
                                                       [boolean] [default: false]
-      --base-url             Scarn API URL                              [string]
-      --app-url              Scarn web app URL for browser links (defaults to
-                             SCARN_APP_URL, then --base-url)            [string]
-      --ai                   Connect an AI provider for your pipelines (--no-ai
-                             to skip)                  [boolean] [default: true]
-      --worker               Start the background worker for this project
-                             (--no-worker to skip)     [boolean] [default: true]
+      --base-url  Scarn API URL                                         [string]
+      --app-url   Scarn web app URL for browser links (defaults to
+                  SCARN_APP_URL, then --base-url)                       [string]
+      --ai        Connect an AI provider for your pipelines (--no-ai to skip)
+                                                       [boolean] [default: true]
+      --worker    Start the background worker for this project (--no-worker to
+                  skip)                                [boolean] [default: true]
 "
 `;
 
@@ -287,26 +278,24 @@ Positionals:
   id  A Task run ID, or a Task ID for its latest run         [string] [required]
 
 Options:
-      --help                 Show help                                 [boolean]
-      --version              Show version number                       [boolean]
-      --envFile, --env-file  Path to an env file to load (defaults to .env)
-                                                                        [string]
-  -v, --verbose              Show full diagnostic logs alongside the UI
+      --help        Show help                                          [boolean]
+      --version     Show version number                                [boolean]
+      --env-file    Path to an env file to load (defaults to .env)      [string]
+  -v, --verbose     Show full diagnostic logs alongside the UI
                                                       [boolean] [default: false]
-      --baseUrl, --base-url  Scarn API URL                              [string]
-      --turn                 With a Task ID: show the latest attempt of turn N
-                             instead of the latest run                  [number]
-      --attempt              With --turn: show attempt N of that turn   [number]
-      --stream               Only this stream (default: all three)
+      --base-url    Scarn API URL                                       [string]
+      --turn        With a Task ID: show the latest attempt of turn N instead of
+                    the latest run                                      [number]
+      --attempt     With --turn: show attempt N of that turn            [number]
+      --stream      Only this stream (default: all three)
                                 [choices: "worker", "ai-server", "conversation"]
-      --tail                 Only the last N lines                      [number]
-      --grep                 Only lines matching this regular expression, with
-                             their line numbers                         [string]
-      --since-line           Only lines after line N of the saved log   [number]
-      --follow               Keep printing new lines every 2s until the run
-                             finishes and its log is archived
-                                                      [boolean] [default: false]
-      --json                 Print the selected lines as a single JSON document
+      --tail        Only the last N lines                               [number]
+      --grep        Only lines matching this regular expression, with their line
+                    numbers                                             [string]
+      --since-line  Only lines after line N of the saved log            [number]
+      --follow      Keep printing new lines every 2s until the run finishes and
+                    its log is archived               [boolean] [default: false]
+      --json        Print the selected lines as a single JSON document
                                                       [boolean] [default: false]
 "
 `;
@@ -321,11 +310,10 @@ Commands:
                            typed catalog into .scarn/pipeline-builder/mcp
 
 Options:
-      --help                 Show help                                 [boolean]
-      --version              Show version number                       [boolean]
-      --envFile, --env-file  Path to an env file to load (defaults to .env)
-                                                                        [string]
-  -v, --verbose              Show full diagnostic logs alongside the UI
+      --help      Show help                                            [boolean]
+      --version   Show version number                                  [boolean]
+      --env-file  Path to an env file to load (defaults to .env)        [string]
+  -v, --verbose   Show full diagnostic logs alongside the UI
                                                       [boolean] [default: false]
 "
 `;
@@ -336,17 +324,15 @@ exports[`scarn --help scarn report-bug --help 1`] = `
 File a bug report against the CLI
 
 Options:
-      --help                 Show help                                 [boolean]
-      --version              Show version number                       [boolean]
-      --envFile, --env-file  Path to an env file to load (defaults to .env)
-                                                                        [string]
-  -v, --verbose              Show full diagnostic logs alongside the UI
+      --help         Show help                                         [boolean]
+      --version      Show version number                               [boolean]
+      --env-file     Path to an env file to load (defaults to .env)     [string]
+  -v, --verbose      Show full diagnostic logs alongside the UI
                                                       [boolean] [default: false]
-      --title                Short summary of the bug                   [string]
-      --description          Detailed description of what happened      [string]
-      --browser              Open the prefilled issue in your browser (use
-                             --no-browser to print the URL only)
-                                                       [boolean] [default: true]
+      --title        Short summary of the bug                           [string]
+      --description  Detailed description of what happened              [string]
+      --browser      Open the prefilled issue in your browser (use --no-browser
+                     to print the URL only)            [boolean] [default: true]
 "
 `;
 
@@ -378,11 +364,10 @@ Commands:
                                           Tasks (asks first)
 
 Options:
-      --help                 Show help                                 [boolean]
-      --version              Show version number                       [boolean]
-      --envFile, --env-file  Path to an env file to load (defaults to .env)
-                                                                        [string]
-  -v, --verbose              Show full diagnostic logs alongside the UI
+      --help      Show help                                            [boolean]
+      --version   Show version number                                  [boolean]
+      --env-file  Path to an env file to load (defaults to .env)        [string]
+  -v, --verbose   Show full diagnostic logs alongside the UI
                                                       [boolean] [default: false]
 "
 `;
@@ -396,11 +381,10 @@ Commands:
   scarn runtime cleanup-networks  Remove unused Scarn runtime Docker networks
 
 Options:
-      --help                 Show help                                 [boolean]
-      --version              Show version number                       [boolean]
-      --envFile, --env-file  Path to an env file to load (defaults to .env)
-                                                                        [string]
-  -v, --verbose              Show full diagnostic logs alongside the UI
+      --help      Show help                                            [boolean]
+      --version   Show version number                                  [boolean]
+      --env-file  Path to an env file to load (defaults to .env)        [string]
+  -v, --verbose   Show full diagnostic logs alongside the UI
                                                       [boolean] [default: false]
 "
 `;
@@ -442,11 +426,10 @@ Commands:
                                             itself with --json
 
 Options:
-      --help                 Show help                                 [boolean]
-      --version              Show version number                       [boolean]
-      --envFile, --env-file  Path to an env file to load (defaults to .env)
-                                                                        [string]
-  -v, --verbose              Show full diagnostic logs alongside the UI
+      --help      Show help                                            [boolean]
+      --version   Show version number                                  [boolean]
+      --env-file  Path to an env file to load (defaults to .env)        [string]
+  -v, --verbose   Show full diagnostic logs alongside the UI
                                                       [boolean] [default: false]
 "
 `;
@@ -474,11 +457,10 @@ Commands:
                                             against the plan's limits
 
 Options:
-      --help                 Show help                                 [boolean]
-      --version              Show version number                       [boolean]
-      --envFile, --env-file  Path to an env file to load (defaults to .env)
-                                                                        [string]
-  -v, --verbose              Show full diagnostic logs alongside the UI
+      --help      Show help                                            [boolean]
+      --version   Show version number                                  [boolean]
+      --env-file  Path to an env file to load (defaults to .env)        [string]
+  -v, --verbose   Show full diagnostic logs alongside the UI
                                                       [boolean] [default: false]
 "
 `;
@@ -493,11 +475,10 @@ Commands:
                                     timings, result and artifacts
 
 Options:
-      --help                 Show help                                 [boolean]
-      --version              Show version number                       [boolean]
-      --envFile, --env-file  Path to an env file to load (defaults to .env)
-                                                                        [string]
-  -v, --verbose              Show full diagnostic logs alongside the UI
+      --help      Show help                                            [boolean]
+      --version   Show version number                                  [boolean]
+      --env-file  Path to an env file to load (defaults to .env)        [string]
+  -v, --verbose   Show full diagnostic logs alongside the UI
                                                       [boolean] [default: false]
 "
 `;
@@ -520,11 +501,10 @@ Commands:
                                request for more access
 
 Options:
-      --help                 Show help                                 [boolean]
-      --version              Show version number                       [boolean]
-      --envFile, --env-file  Path to an env file to load (defaults to .env)
-                                                                        [string]
-  -v, --verbose              Show full diagnostic logs alongside the UI
+      --help      Show help                                            [boolean]
+      --version   Show version number                                  [boolean]
+      --env-file  Path to an env file to load (defaults to .env)        [string]
+  -v, --verbose   Show full diagnostic logs alongside the UI
                                                       [boolean] [default: false]
 "
 `;
@@ -542,11 +522,10 @@ Commands:
   scarn telemetry enable   Turn CLI telemetry back on
 
 Options:
-      --help                 Show help                                 [boolean]
-      --version              Show version number                       [boolean]
-      --envFile, --env-file  Path to an env file to load (defaults to .env)
-                                                                        [string]
-  -v, --verbose              Show full diagnostic logs alongside the UI
+      --help      Show help                                            [boolean]
+      --version   Show version number                                  [boolean]
+      --env-file  Path to an env file to load (defaults to .env)        [string]
+  -v, --verbose   Show full diagnostic logs alongside the UI
                                                       [boolean] [default: false]
 "
 `;
@@ -561,38 +540,35 @@ Positionals:
            .scarn/scarn.jsonc)                                          [string]
 
 Options:
-      --help                                Show help                  [boolean]
-      --version                             Show version number        [boolean]
-      --envFile, --env-file                 Path to an env file to load
-                                            (defaults to .env)          [string]
-  -v, --verbose                             Show full diagnostic logs alongside
-                                            the UI    [boolean] [default: false]
-      --baseUrl, --base-url                 Scarn API URL               [string]
-  -c, --concurrency                         Maximum number of this project's
-                                            runs at a time (within the worker's
-                                            --max-concurrency)          [number]
-  -k, --preserveRuntimeOnComplete,          Keep runtime containers and
-  --preserve-runtime-on-complete            workspace after each run (with \`work
-                                            --dry-run\`, after the health report)
+      --help                          Show help                        [boolean]
+      --version                       Show version number              [boolean]
+      --env-file                      Path to an env file to load (defaults to
+                                      .env)                             [string]
+  -v, --verbose                       Show full diagnostic logs alongside the UI
                                                       [boolean] [default: false]
-      --workItemId, --work-item-id          Only process tasks for this work
-                                            item ID                     [string]
-      --dryRun, --dry-run                   Rehearse the environment a real task
-                                            would launch (devcontainer +
-                                            OpenCode + MCP servers) and report
-                                            its health instead of running work
+      --base-url                      Scarn API URL                     [string]
+  -c, --concurrency                   Maximum number of this project's runs at a
+                                      time (within the worker's
+                                      --max-concurrency)                [number]
+  -k, --preserve-runtime-on-complete  Keep runtime containers and workspace
+                                      after each run (with \`work --dry-run\`,
+                                      after the health report)
                                                       [boolean] [default: false]
-      --stepId, --step-id                   Dry run only: fetch this step
-                                            definition's real MCP servers to
-                                            test                        [string]
-      --globalOnly, --global-only           Dry run only: skip step-specific MCP
-                                            injection and test whatever is
-                                            already configured
-                                                      [boolean] [default: false]
-      --pipelineId, --pipeline-id           Dry run only: resolve this pipeline
-                                            definition ID to its first step and
-                                            test that (wins over
-                                            --step-id/--global-only)    [string]
+      --work-item-id                  Only process tasks for this work item ID
+                                                                        [string]
+      --dry-run                       Rehearse the environment a real task would
+                                      launch (devcontainer + OpenCode + MCP
+                                      servers) and report its health instead of
+                                      running work    [boolean] [default: false]
+      --step-id                       Dry run only: fetch this step definition's
+                                      real MCP servers to test          [string]
+      --global-only                   Dry run only: skip step-specific MCP
+                                      injection and test whatever is already
+                                      configured      [boolean] [default: false]
+      --pipeline-id                   Dry run only: resolve this pipeline
+                                      definition ID to its first step and test
+                                      that (wins over --step-id/--global-only)
+                                                                        [string]
 "
 `;
 
@@ -617,11 +593,10 @@ Commands:
                                             resumes
 
 Options:
-      --help                 Show help                                 [boolean]
-      --version              Show version number                       [boolean]
-      --envFile, --env-file  Path to an env file to load (defaults to .env)
-                                                                        [string]
-  -v, --verbose              Show full diagnostic logs alongside the UI
+      --help      Show help                                            [boolean]
+      --version   Show version number                                  [boolean]
+      --env-file  Path to an env file to load (defaults to .env)        [string]
+  -v, --verbose   Show full diagnostic logs alongside the UI
                                                       [boolean] [default: false]
 "
 `;
@@ -650,11 +625,10 @@ Commands:
                                    stop the run on this worker
 
 Options:
-      --help                 Show help                                 [boolean]
-      --version              Show version number                       [boolean]
-      --envFile, --env-file  Path to an env file to load (defaults to .env)
-                                                                        [string]
-  -v, --verbose              Show full diagnostic logs alongside the UI
+      --help      Show help                                            [boolean]
+      --version   Show version number                                  [boolean]
+      --env-file  Path to an env file to load (defaults to .env)        [string]
+  -v, --verbose   Show full diagnostic logs alongside the UI
                                                       [boolean] [default: false]
 "
 `;
@@ -665,11 +639,10 @@ exports[`scarn --help scarn pipelines init --help 1`] = `
 Scaffold .scarn/pipeline-builder with an example pipeline
 
 Options:
-      --help                 Show help                                 [boolean]
-      --version              Show version number                       [boolean]
-      --envFile, --env-file  Path to an env file to load (defaults to .env)
-                                                                        [string]
-  -v, --verbose              Show full diagnostic logs alongside the UI
+      --help      Show help                                            [boolean]
+      --version   Show version number                                  [boolean]
+      --env-file  Path to an env file to load (defaults to .env)        [string]
+  -v, --verbose   Show full diagnostic logs alongside the UI
                                                       [boolean] [default: false]
 "
 `;
@@ -684,21 +657,18 @@ Positionals:
            "project" in .scarn/scarn.jsonc)                             [string]
 
 Options:
-      --help                        Show help                          [boolean]
-      --version                     Show version number                [boolean]
-      --envFile, --env-file         Path to an env file to load (defaults to
-                                    .env)                               [string]
-  -v, --verbose                     Show full diagnostic logs alongside the UI
+      --help          Show help                                        [boolean]
+      --version       Show version number                              [boolean]
+      --env-file      Path to an env file to load (defaults to .env)    [string]
+  -v, --verbose       Show full diagnostic logs alongside the UI
                                                       [boolean] [default: false]
-      --baseUrl, --base-url         Scarn API URL                       [string]
-      --workItemId, --work-item-id  Design around this specific work item ID
-                                    instead of picking from the project's recent
-                                    items (for one older than the picker shows).
-                                    Falls back to the picker if the id doesn't
-                                    resolve                             [string]
-      --studio                      Open the live pipeline graph in your browser
-                                    alongside the session (--no-studio to skip)
-                                                       [boolean] [default: true]
+      --base-url      Scarn API URL                                     [string]
+      --work-item-id  Design around this specific work item ID instead of
+                      picking from the project's recent items (for one older
+                      than the picker shows). Falls back to the picker if the id
+                      doesn't resolve                                   [string]
+      --studio        Open the live pipeline graph in your browser alongside the
+                      session (--no-studio to skip)    [boolean] [default: true]
 "
 `;
 
@@ -708,14 +678,13 @@ exports[`scarn --help scarn pipelines studio --help 1`] = `
 Launch a local visual designer for .scarn/pipeline-builder
 
 Options:
-      --help                 Show help                                 [boolean]
-      --version              Show version number                       [boolean]
-      --envFile, --env-file  Path to an env file to load (defaults to .env)
-                                                                        [string]
-  -v, --verbose              Show full diagnostic logs alongside the UI
+      --help      Show help                                            [boolean]
+      --version   Show version number                                  [boolean]
+      --env-file  Path to an env file to load (defaults to .env)        [string]
+  -v, --verbose   Show full diagnostic logs alongside the UI
                                                       [boolean] [default: false]
-      --port                 Port to serve the studio on (defaults to a random
-                             free port)                                 [number]
+      --port      Port to serve the studio on (defaults to a random free port)
+                                                                        [number]
 "
 `;
 
@@ -730,13 +699,12 @@ Positionals:
            "project" in .scarn/scarn.jsonc)                             [string]
 
 Options:
-      --help                 Show help                                 [boolean]
-      --version              Show version number                       [boolean]
-      --envFile, --env-file  Path to an env file to load (defaults to .env)
-                                                                        [string]
-  -v, --verbose              Show full diagnostic logs alongside the UI
+      --help      Show help                                            [boolean]
+      --version   Show version number                                  [boolean]
+      --env-file  Path to an env file to load (defaults to .env)        [string]
+  -v, --verbose   Show full diagnostic logs alongside the UI
                                                       [boolean] [default: false]
-      --baseUrl, --base-url  Scarn API URL                              [string]
+      --base-url  Scarn API URL                                         [string]
 "
 `;
 
@@ -751,18 +719,16 @@ Positionals:
         .scarn/pipeline-builder)                                        [string]
 
 Options:
-      --help                 Show help                                 [boolean]
-      --version              Show version number                       [boolean]
-      --envFile, --env-file  Path to an env file to load (defaults to .env)
-                                                                        [string]
-  -v, --verbose              Show full diagnostic logs alongside the UI
+      --help      Show help                                            [boolean]
+      --version   Show version number                                  [boolean]
+      --env-file  Path to an env file to load (defaults to .env)        [string]
+  -v, --verbose   Show full diagnostic logs alongside the UI
                                                       [boolean] [default: false]
-      --check                Write nothing; fail if any JSON is missing or out
-                             of date (for CI)         [boolean] [default: false]
-      --project              The project whose steps resolve stepRef keys, as
-                             owner/slug (defaults to "project" in
-                             .scarn/scarn.jsonc)                        [string]
-      --baseUrl, --base-url  Scarn API URL                              [string]
+      --check     Write nothing; fail if any JSON is missing or out of date (for
+                  CI)                                 [boolean] [default: false]
+      --project   The project whose steps resolve stepRef keys, as owner/slug
+                  (defaults to "project" in .scarn/scarn.jsonc)         [string]
+      --base-url  Scarn API URL                                         [string]
 "
 `;
 
@@ -775,15 +741,14 @@ Positionals:
   file  Path to the pipeline JSON document                   [string] [required]
 
 Options:
-      --help                 Show help                                 [boolean]
-      --version              Show version number                       [boolean]
-      --envFile, --env-file  Path to an env file to load (defaults to .env)
-                                                                        [string]
-  -v, --verbose              Show full diagnostic logs alongside the UI
+      --help      Show help                                            [boolean]
+      --version   Show version number                                  [boolean]
+      --env-file  Path to an env file to load (defaults to .env)        [string]
+  -v, --verbose   Show full diagnostic logs alongside the UI
                                                       [boolean] [default: false]
-      --project              The project, as owner/slug (defaults to "project"
-                             in .scarn/scarn.jsonc)                     [string]
-      --baseUrl, --base-url  Scarn API URL                              [string]
+      --project   The project, as owner/slug (defaults to "project" in
+                  .scarn/scarn.jsonc)                                   [string]
+      --base-url  Scarn API URL                                         [string]
 "
 `;
 
@@ -796,17 +761,16 @@ Positionals:
   file  Path to the pipeline JSON document                   [string] [required]
 
 Options:
-      --help                 Show help                                 [boolean]
-      --version              Show version number                       [boolean]
-      --envFile, --env-file  Path to an env file to load (defaults to .env)
-                                                                        [string]
-  -v, --verbose              Show full diagnostic logs alongside the UI
+      --help      Show help                                            [boolean]
+      --version   Show version number                                  [boolean]
+      --env-file  Path to an env file to load (defaults to .env)        [string]
+  -v, --verbose   Show full diagnostic logs alongside the UI
                                                       [boolean] [default: false]
-      --name                 Display name when the pipeline is created (defaults
-                             to the document's title, then its key)     [string]
-      --project              The project, as owner/slug (defaults to "project"
-                             in .scarn/scarn.jsonc)                     [string]
-      --baseUrl, --base-url  Scarn API URL                              [string]
+      --name      Display name when the pipeline is created (defaults to the
+                  document's title, then its key)                       [string]
+      --project   The project, as owner/slug (defaults to "project" in
+                  .scarn/scarn.jsonc)                                   [string]
+      --base-url  Scarn API URL                                         [string]
 "
 `;
 
@@ -820,14 +784,13 @@ Positionals:
   version  The version number to activate                    [number] [required]
 
 Options:
-      --help                 Show help                                 [boolean]
-      --envFile, --env-file  Path to an env file to load (defaults to .env)
-                                                                        [string]
-  -v, --verbose              Show full diagnostic logs alongside the UI
+      --help      Show help                                            [boolean]
+      --env-file  Path to an env file to load (defaults to .env)        [string]
+  -v, --verbose   Show full diagnostic logs alongside the UI
                                                       [boolean] [default: false]
-      --project              The project, as owner/slug (defaults to "project"
-                             in .scarn/scarn.jsonc)                     [string]
-      --baseUrl, --base-url  Scarn API URL                              [string]
+      --project   The project, as owner/slug (defaults to "project" in
+                  .scarn/scarn.jsonc)                                   [string]
+      --base-url  Scarn API URL                                         [string]
 "
 `;
 
@@ -840,20 +803,19 @@ Positionals:
   key  The pipeline key                                      [string] [required]
 
 Options:
-      --help                        Show help                          [boolean]
-      --envFile, --env-file         Path to an env file to load (defaults to
-                                    .env)                               [string]
-  -v, --verbose                     Show full diagnostic logs alongside the UI
+      --help          Show help                                        [boolean]
+      --env-file      Path to an env file to load (defaults to .env)    [string]
+  -v, --verbose       Show full diagnostic logs alongside the UI
                                                       [boolean] [default: false]
-      --workItemId, --work-item-id  The work item to run the pipeline against
-                                    (optional)                          [string]
-      --input                       The run's input as a JSON object, or @path
-                                    to read it from a file              [string]
-      --version                     Run this published version instead of the
-                                    active one (rollback testing)       [number]
-      --project                     The project, as owner/slug (defaults to
-                                    "project" in .scarn/scarn.jsonc)    [string]
-      --baseUrl, --base-url         Scarn API URL                       [string]
+      --work-item-id  The work item to run the pipeline against (optional)
+                                                                        [string]
+      --input         The run's input as a JSON object, or @path to read it from
+                      a file                                            [string]
+      --version       Run this published version instead of the active one
+                      (rollback testing)                                [number]
+      --project       The project, as owner/slug (defaults to "project" in
+                      .scarn/scarn.jsonc)                               [string]
+      --base-url      Scarn API URL                                     [string]
 "
 `;
 
@@ -867,17 +829,15 @@ Positionals:
   pipeline  The pipeline, by key or id                       [string] [required]
 
 Options:
-      --help                 Show help                                 [boolean]
-      --envFile, --env-file  Path to an env file to load (defaults to .env)
-                                                                        [string]
-  -v, --verbose              Show full diagnostic logs alongside the UI
+      --help      Show help                                            [boolean]
+      --env-file  Path to an env file to load (defaults to .env)        [string]
+  -v, --verbose   Show full diagnostic logs alongside the UI
                                                       [boolean] [default: false]
-      --project              The project, as owner/slug (defaults to "project"
-                             in .scarn/scarn.jsonc)                     [string]
-      --baseUrl, --base-url  Scarn API URL                              [string]
-      --version              Show this published version instead of the active
-                             one                                        [number]
-      --json                 Print the pipeline version as a single JSON
-                             document                 [boolean] [default: false]
+      --project   The project, as owner/slug (defaults to "project" in
+                  .scarn/scarn.jsonc)                                   [string]
+      --base-url  Scarn API URL                                         [string]
+      --version   Show this published version instead of the active one [number]
+      --json      Print the pipeline version as a single JSON document
+                                                      [boolean] [default: false]
 "
 `;

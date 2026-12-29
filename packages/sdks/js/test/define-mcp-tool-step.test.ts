@@ -6,11 +6,11 @@ import {
   Runtime,
   toStepSpec,
   type StepDefinitionSpec,
-} from "../src/definitions/steps";
+} from "../src/steps";
 import { MCP_TOOL_CONTENT_RESULT_SCHEMA } from "../src/contracts/pipeline-document/built-ins";
 import { isStepDefinitionSpec } from "../src/push/code-step-lookup";
 import { connectorCatalog, defineConnector, Mcp } from "../src/connectors";
-import { validateDefinitionSpecs } from "../src/definitions/validation";
+import { validateDefinitionSpecs } from "../src/validation";
 import { definePipeline, type McpToolContentResult } from "../src/pipelines";
 import {
   notion,
@@ -125,7 +125,7 @@ describe("toolRef.step() types", () => {
     });
   });
 
-  test("errors and retry are typed as for codeStep", () => {
+  test("errors and retry are typed as for defineCodeStep", () => {
     notion.tools.search.step({
       key: "typed-errors",
       errors: ["NotFound"],

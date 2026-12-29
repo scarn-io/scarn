@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { Env, Repo, codeStep, defineStep } from "../src";
-import { defineEnvironment } from "../src/definitions/environments";
+import { Env, Repo, defineCodeStep, defineStep } from "../src";
+import { defineEnvironment } from "../src/environments";
 import { findBaseBranchEnvProblems } from "../src/repo-config";
 
 const frontend = defineEnvironment({
@@ -111,12 +111,12 @@ describe("defineStep — baseBranch env tokens", () => {
   });
 });
 
-describe("codeStep — baseBranch env tokens", () => {
+describe("defineCodeStep — baseBranch env tokens", () => {
   const code = (
-    environment: Parameters<typeof codeStep>[0]["environment"],
+    environment: Parameters<typeof defineCodeStep>[0]["environment"],
     baseBranch: string,
   ) =>
-    codeStep({
+    defineCodeStep({
       key: "code",
       name: "Code",
       fn: () => ({}),

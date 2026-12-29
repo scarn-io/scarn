@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AnalyticsEvents } from "@scarn/observability/analytics/events";
 import {
+  checkInstalledSdkVersion,
   detectPipelineRuntime,
   loadAuthenticatedSession,
   PIPELINE_BUILDER_DIR,
@@ -26,11 +27,7 @@ import { listCommand } from "./pipelines-list";
 import { showCommand } from "./pipelines-show";
 import { studioCommand } from "./pipelines-studio";
 import { withReporter } from "../lib/command-output";
-import {
-  captureMilestone,
-  shutdownTelemetry,
-  syncIdentityFromDisk,
-} from "../lib/telemetry";
+import { captureMilestone, syncIdentityFromDisk } from "../lib/telemetry";
 import {
   PUSH_SCRIPT_FILENAME,
   PUSH_SCRIPT_TEMPLATE,
@@ -152,6 +149,8 @@ const runPush = (args: ArgumentsCamelCase<PushArguments>): Promise<void> =>
       );
     }
 
+    checkInstalledSdkVersion({ fromDir: dir });
+
     const detected = detectPipelineRuntime(dir);
     if (!detected.ok) {
       throw new CliError("push_failed", detected.message);
@@ -208,16 +207,11 @@ const runPush = (args: ArgumentsCamelCase<PushArguments>): Promise<void> =>
 
     if (exitCode !== 0) {
       task.fail(`Push failed (exit ${String(exitCode)})`);
-      // Passthrough the child's exact exit code (deliberate exit-code
-      // passthrough; not forced to 1). Captured and delivered explicitly
-      // first: `process.exit` bypasses `run()` in `cli.ts`, which normally
-      // does both.
-      captureMilestone(AnalyticsEvents.CliCommandFailed, {
-        command: "pipelines push",
-        code: "push_failed",
-      });
-      await shutdownTelemetry();
-      process.exit(exitCode);
+      throw new CliError(
+        "push_failed",
+        `The push script exited with code ${String(exitCode)}; see its output above.`,
+        { exitCode },
+      );
     }
 
     task.succeed("Pushed environments, steps, built pipelines and automations");
@@ -256,8 +250,7 @@ const pushCommand: CommandModule<object, PushArguments> = {
           'The project to push pipelines to, as owner/slug (defaults to "project" in .scarn/scarn.jsonc)',
         type: "string",
       })
-      .option("baseUrl", {
-        alias: "base-url",
+      .option("base-url", {
         type: "string",
         describe: "Scarn API URL",
       }),

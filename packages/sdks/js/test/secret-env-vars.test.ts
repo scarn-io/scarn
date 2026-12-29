@@ -1,7 +1,7 @@
 import { inlineEnvironment } from "./inline-environment";
 import { describe, expect, test } from "bun:test";
 import { Env, defineStep } from "../src";
-import { validateDefinitionSpecs } from "../src/definitions/validation";
+import { validateDefinitionSpecs } from "../src/validation";
 import { resolveEnvironment } from "../src/resolve-environment";
 
 const githubToken = {

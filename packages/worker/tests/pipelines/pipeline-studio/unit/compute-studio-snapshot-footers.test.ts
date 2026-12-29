@@ -9,10 +9,10 @@ const WORKER_NODE_MODULES = resolve(
   "../../../../node_modules",
 );
 
-const STEPS = `import { codeStep } from "@scarn/sdk/definitions/steps";
+const STEPS = `import { defineCodeStep } from "@scarn/sdk/steps";
 import { playwright } from "@scarn/sdk/connectors";
 
-export const check = codeStep({
+export const check = defineCodeStep({
   key: "check",
   name: "Check",
   connectors: { playwright },

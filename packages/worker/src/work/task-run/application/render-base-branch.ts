@@ -4,7 +4,7 @@ import {
   findBaseBranchEnvProblems,
   isValidGitBranchName,
 } from "@scarn/sdk/repo-config";
-import { renderPromptTemplate } from "@scarn/sdk/definitions/steps";
+import { renderPromptTemplate } from "@scarn/sdk/steps";
 import { RepoBranchInvalidError } from "./repo-branch-invalid-error";
 import { dryRunEnvironmentInputVars } from "./resolve-environment-inputs";
 import {

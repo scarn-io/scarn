@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Alert, Button, Stack, Typography } from "@mui/material";
 import { useRouter } from "next/navigation";
 import type { AutomationListItemContract } from "@scarn/api/frontend-contracts";
-import type { Grant } from "@scarn/sdk/definitions/steps";
+import type { Grant } from "@scarn/sdk/steps";
 import type { IntegrationCredentialChoice } from "@scarn/core/secrets/secret/contracts/secret-contracts";
 import { getBrowserScarnApiClient } from "@/app/_lib/scarn-browser-api-client";
 import { parseApiError } from "@/app/_lib/api-error";

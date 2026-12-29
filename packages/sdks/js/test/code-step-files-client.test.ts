@@ -1,3 +1,4 @@
+import { GRANT } from "../src/brands";
 import { describe, expect, test } from "bun:test";
 import {
   STEP_BRIDGE_FILES_DELETE_PATH,
@@ -18,7 +19,7 @@ import {
   isStepError,
   z,
   type FilesBridgeFetch,
-} from "../src/definitions/steps";
+} from "../src/steps";
 
 async function failure(promise: Promise<unknown>): Promise<FilesError> {
   try {
@@ -82,9 +83,9 @@ const file = {
   updatedByTaskRunId: "0193c0de-0000-7000-8000-000000000002",
 };
 
-const deleteGrants = [Features.files.delete({ path: "/reports" })._grant];
-const readGrants = [Features.files.read({ path: "/reports" })._grant];
-const writeGrants = [Features.files.write({ path: "/reports" })._grant];
+const deleteGrants = [Features.files.delete({ path: "/reports" })[GRANT]];
+const readGrants = [Features.files.read({ path: "/reports" })[GRANT]];
+const writeGrants = [Features.files.write({ path: "/reports" })[GRANT]];
 
 describe("createCodeStepFilesClient", () => {
   test("list posts the folder and options with the run's token", async () => {

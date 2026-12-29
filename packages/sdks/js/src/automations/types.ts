@@ -9,6 +9,7 @@
  * targets with optional concurrency and conversation settings. A `slack.mention`
  * rule is the same with a typed `r.event.slack` envelope.
  */
+import type { TAG } from "../brands";
 import type { WebhookEventMap } from "@octokit/webhooks-types";
 import type {
   AutomationDocument,
@@ -19,8 +20,8 @@ import type {
   ScheduleConcurrency,
   WorkItemAutomationEvent,
 } from "../contracts/automation-document";
-import type { ConcurrencyGroupHandle } from "../definitions/concurrency-groups/define-concurrency-group";
-import type { StepRef } from "../definitions/steps/step-ref";
+import type { ConcurrencyGroupHandle } from "../concurrency-groups/define-concurrency-group";
+import type { StepRef } from "../steps/step-ref";
 import type { Condition } from "../pipelines/condition-data";
 import type {
   barePipelineBrand,
@@ -339,7 +340,7 @@ export interface AutomationConfig<S extends AutomationScope> {
 export interface AutomationDefinition<
   S extends AutomationScope = AutomationScope,
 > {
-  readonly _tag: "automation_document";
+  readonly [TAG]: "automation_document";
   readonly key: string;
   readonly scope: S;
   readonly document: AutomationDocument;

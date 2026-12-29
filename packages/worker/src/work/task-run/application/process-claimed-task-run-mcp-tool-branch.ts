@@ -12,7 +12,7 @@
 import Ajv from "ajv/dist/2020";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { renderArgsTemplate } from "@scarn/sdk/definitions/steps";
+import { renderArgsTemplate } from "@scarn/sdk/steps";
 import type {
   AnyJsonObject,
   AnyJsonValue,

@@ -88,30 +88,26 @@ export async function runWorkShortcut(
 
 const withDryRunOptions = <T>(argv: Argv<T>) =>
   argv
-    .option("dryRun", {
-      alias: "dry-run",
+    .option("dry-run", {
       describe:
         "Rehearse the environment a real task would launch (devcontainer + " +
         "OpenCode + MCP servers) and report its health instead of running work",
       type: "boolean",
       default: false,
     })
-    .option("stepId", {
-      alias: "step-id",
+    .option("step-id", {
       describe:
         "Dry run only: fetch this step definition's real MCP servers to test",
       type: "string",
     })
-    .option("globalOnly", {
-      alias: "global-only",
+    .option("global-only", {
       describe:
         "Dry run only: skip step-specific MCP injection and test whatever " +
         "is already configured",
       type: "boolean",
       default: false,
     })
-    .option("pipelineId", {
-      alias: "pipeline-id",
+    .option("pipeline-id", {
       describe:
         "Dry run only: resolve this pipeline definition ID to its first " +
         "step and test that (wins over --step-id/--global-only)",

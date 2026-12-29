@@ -1,7 +1,7 @@
 import {
-  EnvironmentNotFound,
-  EnvironmentInvalid,
-  BrokenDevcontainerReference,
+  EnvironmentNotFoundError,
+  EnvironmentInvalidError,
+  BrokenDevcontainerReferenceError,
 } from "@scarn/sdk/environment";
 import {
   MissingStepEnvError,
@@ -102,9 +102,9 @@ function failureIdentity(error: TaskRunFailureInputError): {
     };
   }
   if (
-    error instanceof EnvironmentNotFound ||
-    error instanceof EnvironmentInvalid ||
-    error instanceof BrokenDevcontainerReference
+    error instanceof EnvironmentNotFoundError ||
+    error instanceof EnvironmentInvalidError ||
+    error instanceof BrokenDevcontainerReferenceError
   ) {
     return { name: `Scarn.${error.kind}`, code: error.code };
   }

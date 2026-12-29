@@ -18,6 +18,7 @@ import {
   libraryEntryRef,
   type LibraryEntry,
 } from "../library/index";
+import { ScarnError } from "../errors";
 
 const LIBRARY_NAMESPACE = "scarnLibrary";
 const RESERVED_NAMES = [LIBRARY_NAMESPACE, "built", "pipeline", "automation"];
@@ -34,9 +35,9 @@ export type RenderLibrarySetupInput = {
   readonly options: unknown;
 };
 
-export class RenderError extends Error {
+export class RenderError extends ScarnError {
   constructor(message: string) {
-    super(message);
+    super("RENDER_FAILED", message);
     this.name = "RenderError";
   }
 }

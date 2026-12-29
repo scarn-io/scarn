@@ -22,7 +22,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { PipelineGraphSnapshot } from "@scarn/pipeline-studio-ui";
-import type { Grant, StepDefinitionSpec } from "@scarn/sdk/definitions/steps";
+import type { Grant, StepDefinitionSpec } from "@scarn/sdk/steps";
 import { createLazyLogger } from "@scarn/observability/logging/host";
 import { buildPipelineDocuments } from "../../pipeline-definitions/application/build-pipeline-documents";
 import { computeStudioState } from "../../pipeline-studio/application/compute-studio-snapshot";

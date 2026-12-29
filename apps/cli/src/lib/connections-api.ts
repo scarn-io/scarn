@@ -1,11 +1,11 @@
 import type {
+  createScarnClient,
   GetApiProjectsByProjectIdMcpConnectionPresetsResponse,
   GetApiProjectsByProjectIdMcpConnectionsByConnectionIdDefinitionChangeResponse,
   GetApiProjectsByProjectIdMcpConnectionsByConnectionIdResponse,
   PostApiProjectsByProjectIdMcpConnectionsLoopbackResponse,
   PostApiProjectsByProjectIdMcpConnectionsProbeResponse,
-} from "@scarn/sdk";
-import type { createScarnClient } from "@scarn/sdk/client";
+} from "@scarn/sdk/client";
 import { CliError } from "./cli-error";
 import { describeApiError } from "./cli-api-client";
 import type { HttpConnectionsApi } from "./connections-http";

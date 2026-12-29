@@ -119,7 +119,7 @@ export function environmentSnippet({
   ].filter((line) => line !== null);
 
   return [
-    `import { ${imports.join(", ")} } from "@scarn/sdk/definitions/environments";`,
+    `import { ${imports.join(", ")} } from "@scarn/sdk/environments";`,
     "",
     `export const ${environmentExportName(name)} = defineEnvironment({`,
     ...body,

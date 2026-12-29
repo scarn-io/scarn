@@ -1,9 +1,7 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
-import {
-  createStepDefinitionsClient,
-  defineStep,
-} from "@scarn/sdk/definitions/steps";
+import { createStepDefinitionsClient } from "@scarn/sdk/client";
+import { defineStep } from "@scarn/sdk/steps";
 import { createScarnApiClient } from "tests/treaty";
 import { createAppContext } from "@/lib/di";
 import type { ProjectContract } from "@/projects/project/contracts/project-contracts";

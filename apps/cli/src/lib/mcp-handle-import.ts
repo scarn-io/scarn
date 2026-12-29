@@ -1,6 +1,6 @@
 import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { detectPipelineRuntime } from "@scarn/worker";
+import { checkInstalledSdkVersion, detectPipelineRuntime } from "@scarn/worker";
 import {
   MCP_HANDLES_OUTPUT_MARKER,
   MCP_HANDLES_SCRIPT_FILENAME,
@@ -19,6 +19,7 @@ export async function importConnectorsViaSubprocess(input: {
   builderDir: string;
   request?: { file: string; exportName?: string | undefined } | undefined;
 }): Promise<ImportedConnectors> {
+  checkInstalledSdkVersion({ fromDir: input.builderDir });
   const detected = detectPipelineRuntime(input.builderDir);
   if (!detected.ok) throw new Error(detected.message);
   const { runtime } = detected;

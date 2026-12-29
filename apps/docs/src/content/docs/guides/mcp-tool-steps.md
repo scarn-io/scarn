@@ -81,7 +81,7 @@ The key defaults to `<connector id>-<tool>` in kebab case (`issues-search-issues
 `args` maps the step's own input onto the tool's arguments. With `args`, `inputSchema` is required (`z.object({})` when the step takes nothing); without `args`, `inputSchema` isn't allowed.
 
 ```typescript
-import { z } from "@scarn/sdk/definitions/steps";
+import { z } from "@scarn/sdk/steps";
 import { issues } from "./connectors";
 
 export const fileIssue = issues.tools.createIssue.step({
@@ -104,7 +104,7 @@ export const fileIssue = issues.tools.createIssue.step({
 | `key`, `name`, `description`                                      | As for [`defineStep`](/scarn/guides/steps/#definestep-options)                         |
 | `inputSchema`                                                     | The step's own input. Only with `args`                                                 |
 | `args`                                                            | `({ input, env }) => toolArgs`, compiled to an [args template](#what-args-can-express) |
-| `environment`, `repo`, `status`, `errors`, `retry`, `concurrency` | As for `codeStep`                                                                      |
+| `environment`, `repo`, `status`, `errors`, `retry`, `concurrency` | As for `defineCodeStep`                                                                |
 
 ### What `args` can express
 
@@ -113,10 +113,10 @@ export const fileIssue = issues.tools.createIssue.step({
 - A bare `input.labels` (or `env.X`) passes the value with its type: a number stays a number, an array stays an array. A missing value drops the key.
 - Inside a template string (`` `Bug: ${input.title}` ``) the value is interpolated as text; a missing or null value becomes `""`.
 - `env` is the step's declared non-secret vars. A secret can't be templated: give it to the server through its `environment` or `headers`, so it stays out of the Task's input and logs.
-- Arithmetic, `<`, `>` and `==` comparisons, method calls (`input.title.toUpperCase()`, `input.labels.map(...)`) and spreads throw when the step is defined. Compute the value in a [`codeStep`](/scarn/guides/steps/) before the tool step.
+- Arithmetic, `<`, `>` and `==` comparisons, method calls (`input.title.toUpperCase()`, `input.labels.map(...)`) and spreads throw when the step is defined. Compute the value in a [`defineCodeStep`](/scarn/guides/steps/) before the tool step.
 
 :::caution[Never branch on `input` or `env` inside `args`]
-Truthiness checks and `===` can't be caught. The stand-in is always truthy, never null, and equal to nothing, so `input.x ? a : b`, `input.x && a`, `input.x || "default"` and `if (input.x)` always take the "set" branch, and `input.x === "a"` is always false, whatever the value at run time. Instead, make the field optional and pass it bare, so a missing value drops the key and the tool's default applies; or route in the pipeline to two tool steps with different keys; or compute the value in a `codeStep`.
+Truthiness checks and `===` can't be caught. The stand-in is always truthy, never null, and equal to nothing, so `input.x ? a : b`, `input.x && a`, `input.x || "default"` and `if (input.x)` always take the "set" branch, and `input.x === "a"` is always false, whatever the value at run time. Instead, make the field optional and pass it bare, so a missing value drops the key and the tool's default applies; or route in the pipeline to two tool steps with different keys; or compute the value in a `defineCodeStep`.
 :::
 
 Before connecting, the worker validates the rendered arguments against the tool's input schema. A mismatch fails the step with `Scarn.ArgsError`.
@@ -130,7 +130,7 @@ The result shape is fixed when the step is defined:
 | declares an output schema | Its `structuredContent`, typed by that schema: `r.result.items[0].title`                 |
 | declares none             | `{ content: ContentBlock[], structuredContent: object \| null }`, the MCP content result |
 
-When there's an output schema, a missing or non-matching `structuredContent` fails the step with `Scarn.McpOutputInvalid`. With no output schema, `structuredContent` is kept whenever the server sends one. To route on the text of an unstructured tool, index into `content` or add a `codeStep` that parses it.
+When there's an output schema, a missing or non-matching `structuredContent` fails the step with `Scarn.McpOutputInvalid`. With no output schema, `structuredContent` is kept whenever the server sends one. To route on the text of an unstructured tool, index into `content` or add a `defineCodeStep` that parses it.
 
 A result over 1 MiB (serialized) fails the step with `Scarn.McpOutputInvalid`. `image` and `resource` content blocks are kept in the result but not saved as artifacts.
 
@@ -148,7 +148,7 @@ flow: [
 ],
 ```
 
-[Push](/scarn/reference/cli/#scarn-pipelines-push-project) publishes every step a pipeline uses, whether it's exported or created inline, deduplicated by key. Tools in a catalog that no pipeline uses are never published. Two different steps with the same key fail the push, naming both. A `codeStep` must still be exported, because the worker re-imports it by file.
+[Push](/scarn/reference/cli/#scarn-pipelines-push-project) publishes every step a pipeline uses, whether it's exported or created inline, deduplicated by key. Tools in a catalog that no pipeline uses are never published. Two different steps with the same key fail the push, naming both. A `defineCodeStep` must still be exported, because the worker re-imports it by file.
 
 ## Errors, retry and catch
 

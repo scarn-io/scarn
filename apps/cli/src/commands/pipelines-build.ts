@@ -188,8 +188,7 @@ export const buildCommand: CommandModule<object, BuildArguments> = {
         describe:
           'The project whose steps resolve stepRef keys, as owner/slug (defaults to "project" in .scarn/scarn.jsonc)',
       })
-      .option("baseUrl", {
-        alias: "base-url",
+      .option("base-url", {
         type: "string",
         describe: "Scarn API URL",
       }),

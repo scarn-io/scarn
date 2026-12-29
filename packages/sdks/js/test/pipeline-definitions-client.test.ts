@@ -1,8 +1,6 @@
+import { ScarnApiError } from "../src/errors";
 import { describe, expect, test } from "bun:test";
-import {
-  createPipelineDefinitionsClient,
-  PipelineDefinitionsApiError,
-} from "../src/definitions/pipelines/pipeline-definitions-client";
+import { createPipelineDefinitionsClient } from "../src/clients/pipelines/pipeline-definitions-client";
 
 type CapturedRequest = {
   url: string;
@@ -189,7 +187,7 @@ describe("createPipelineDefinitionsClient", () => {
       );
     });
 
-    test("throws PipelineDefinitionsApiError carrying the document issues", async () => {
+    test("throws ScarnApiError carrying the document issues", async () => {
       const issue = {
         code: "unknown_step",
         path: "/nodes/investigate/step",
@@ -219,10 +217,11 @@ describe("createPipelineDefinitionsClient", () => {
         },
       );
 
-      expect(caught).toBeInstanceOf(PipelineDefinitionsApiError);
-      const error = caught as PipelineDefinitionsApiError;
+      expect(caught).toBeInstanceOf(ScarnApiError);
+      const error = caught as ScarnApiError;
       expect(error.message).toBe("Pipeline document is invalid");
       expect(error.code).toBe("PIPELINE_DOCUMENT_INVALID");
+      expect(error.status).toBe(422);
       expect(error.issues).toEqual([issue]);
     });
   });

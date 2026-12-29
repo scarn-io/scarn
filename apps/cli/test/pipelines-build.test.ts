@@ -18,9 +18,9 @@ const BUILDER = join(".scarn", "pipeline-builder");
 setDefaultTimeout(20_000);
 
 const STEPS = `import { z } from "zod";
-import { codeStep } from "@scarn/sdk/definitions/steps";
+import { defineCodeStep } from "@scarn/sdk/steps";
 
-export const classify = codeStep({
+export const classify = defineCodeStep({
   key: "classify",
   name: "Classify",
   inputSchema: z.object({ title: z.string() }),
@@ -28,14 +28,14 @@ export const classify = codeStep({
   fn: () => ({ critical: true }),
 });
 
-export const page = codeStep({
+export const page = defineCodeStep({
   key: "page",
   name: "Page",
   inputSchema: z.object({ critical: z.boolean() }),
   fn: () => ({}),
 });
 
-export const ticket = codeStep({ key: "ticket", name: "Ticket", fn: () => ({}) });
+export const ticket = defineCodeStep({ key: "ticket", name: "Ticket", fn: () => ({}) });
 `;
 
 const VALID = `import { definePipeline, equal, succeed } from "@scarn/sdk/pipelines";
@@ -147,10 +147,10 @@ export default definePipeline({
 `;
 
 const DESCRIPTION = `import { z } from "zod";
-import { codeStep } from "@scarn/sdk/definitions/steps";
+import { defineCodeStep } from "@scarn/sdk/steps";
 import { definePipeline, succeed } from "@scarn/sdk/pipelines";
 
-const triage = codeStep({
+const triage = defineCodeStep({
   key: "triage",
   name: "Triage",
   inputSchema: z.object({ title: z.string(), description: z.string().nullable() }),

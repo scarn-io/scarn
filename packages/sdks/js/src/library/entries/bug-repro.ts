@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { defineStep } from "../../definitions/steps/define-step";
-import { Features } from "../../definitions/steps/step-features";
-import { Repo } from "../../definitions/steps/repo";
+import { defineStep } from "../../steps/define-step";
+import { Features } from "../../steps/step-features";
+import { Repo } from "../../steps/repo";
 import { definePipeline } from "../../pipelines/define-pipeline";
 import { decision, reply, succeed } from "../../pipelines/nodes";
 import { equal, greaterThanInclusive } from "../../pipelines/conditions";

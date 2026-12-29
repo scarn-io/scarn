@@ -16,7 +16,7 @@ import { readdirSync } from "node:fs";
 import { isAbsolute, join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 import { connectorCatalog, isConnector } from "@scarn/sdk/connectors";
-import { compileConnector } from "@scarn/sdk/definitions/steps";
+import { compileConnector } from "@scarn/sdk/steps";
 
 const MARKER = "__SCARN_MCP_HANDLES__";
 const INTERNAL = new Set(["push.ts", "push.mjs", "push.js", ".scarn-build.ts"]);

@@ -560,12 +560,12 @@ new forms as the reference's "Connectors — `defineConnector`" shows:
 - `mcps: { db: postgres }` → `connectors: { db: postgres }`. Keep every mount
   key as it was, so check ids and stored config stay the same.
 - `context.mcp.db.tool()` → `context.connectors.db.tool()`;
-  `createFakeMcpClients` → `createFakeConnectorClients`; `McpClients` →
-  `ConnectorClients`.
+  `createFakeMcpClients` → `createFakeConnectorClients`, imported from
+  `@scarn/sdk/testing`; `McpClients` → `ConnectorClients`.
 - `defineMcp(…).withTools(catalog)` → `tools: catalog` in the
   `defineConnector`.
 - Each placeholder and its `vars` entry become one inline `Env.*` value
-  (`Env` from `@scarn/sdk/definitions/steps`), and `vars` goes away:
+  (`Env` from `@scarn/sdk/steps`), and `vars` goes away:
   - `environment: { X: "{env:X}" }` → `environment: { X: Env.secret("X") }`
     for a credential, unless the user says it's machine-only: then
     `Env.inherit({ secret: true })`. Keep the old `vars` entry's own kind

@@ -5,6 +5,7 @@
  * object carries every method, and misuse the types already prevent (from
  * JS, or through casts) throws.
  */
+import { TAG } from "../brands";
 import { AuthoringError } from "./errors";
 import {
   emptyChain,
@@ -48,6 +49,7 @@ function next(data: ChainData, change: Partial<ChainData>): object {
 function assertOpen(data: ChainData, method: string): void {
   if (data.next !== undefined) {
     throw new AuthoringError(
+      "PIPELINE_CHAIN_FINISHED",
       `.${method}() can't follow .next(): the chain for "${data.node.id}" is already finished`,
     );
   }
@@ -72,6 +74,7 @@ function overridableOf(
   }
   if (!value) {
     throw new AuthoringError(
+      "PIPELINE_NEXT_OVERRIDABLE_INVALID",
       `.next() for "${id}": "overridable" can only be true; leave it out instead`,
     );
   }
@@ -90,7 +93,10 @@ function otherwiseData(
   }
   const options = otherwise as RouteOptions;
   if (options.to === undefined) {
-    throw new AuthoringError(`.next() for "${id}": "otherwise" has no "to"`);
+    throw new AuthoringError(
+      "PIPELINE_NEXT_ROUTE_INVALID",
+      `.next() for "${id}": "otherwise" has no "to"`,
+    );
   }
   return {
     target: options.to,
@@ -124,17 +130,20 @@ function nextData(id: string, arg: object): NextData {
     options.match !== "all"
   ) {
     throw new AuthoringError(
+      "PIPELINE_NEXT_MATCH_INVALID",
       `.next() for "${id}": match "${options.match}" isn't supported; use "first" or "all"`,
     );
   }
   if (options.routes === undefined || options.routes.length === 0) {
     throw new AuthoringError(
+      "PIPELINE_NEXT_ROUTES_EMPTY",
       `.next() for "${id}" needs at least one route in "routes"`,
     );
   }
   const routes = options.routes.map((route, index) => {
     if (route.to === undefined) {
       throw new AuthoringError(
+        "PIPELINE_NEXT_ROUTE_INVALID",
         `.next() for "${id}": route ${String(index)} has no "to"`,
       );
     }
@@ -166,6 +175,7 @@ function chainMethods(data: () => ChainData) {
         current.node.turns === false
       ) {
         throw new AuthoringError(
+          "PIPELINE_MAX_TURNS_UNSUPPORTED",
           `"${current.node.id}" sets maxTurns, but step "${current.node.step}" has no turns. Only a step with turns: { until: "finished", max: N } pauses, so only its max can be overridden.`,
         );
       }
@@ -188,6 +198,7 @@ function chainMethods(data: () => ChainData) {
       assertOpen(current, "retry");
       if (current.node.kind !== "step") {
         throw new AuthoringError(
+          "PIPELINE_RETRY_UNSUPPORTED",
           `"${current.node.id}" is a wait and can't retry`,
         );
       }
@@ -216,7 +227,7 @@ function chainMethods(data: () => ChainData) {
 function chainValue(data: ChainData): object {
   return registerChain(
     Object.freeze({
-      _tag: "pipeline_chain",
+      [TAG]: "pipeline_chain",
       node: data.node.id,
       ...chainMethods(() => data),
     }),

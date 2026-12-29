@@ -3,8 +3,8 @@
  * one `PUT`, even none, since the server marks the ones a push no longer
  * contains as orphaned (plan decision 14). Any API error fails the push.
  */
+import { ScarnApiError } from "../errors";
 import {
-  ProjectConnectorsApiError,
   type ProjectConnectorsClient,
   type PutProjectConnectorsResult,
 } from "../connectors/project-connectors-client";
@@ -63,7 +63,7 @@ export async function publishProjectConnectors(
       connectors: connectors.map((connector) => connector.definition),
     });
   } catch (error) {
-    if (!(error instanceof ProjectConnectorsApiError)) throw error;
+    if (!(error instanceof ScarnApiError)) throw error;
     throw new Error(`Could not publish connectors: ${error.message}`, {
       cause: error,
     });

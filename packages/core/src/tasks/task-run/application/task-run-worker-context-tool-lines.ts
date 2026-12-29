@@ -4,7 +4,7 @@
  * run gets (decision 12 of `docs/plans/explicit-chats.md`), and the files
  * tools its files grants allow.
  */
-import { filesPrompt } from "@scarn/sdk/definitions/steps/files-features";
+import { filesPrompt } from "@scarn/sdk/steps/files-features";
 import {
   isFilesResourceGrant,
   type Grant,

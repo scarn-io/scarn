@@ -1,20 +1,22 @@
+import { GRANT, GRANT_REQUESTS } from "../src/brands";
 import { describe, expect, test } from "bun:test";
 import {
-  codeStep,
+  defineCodeStep,
   defineStep,
   Features,
   toStepSpec,
   type AnyStepFeature,
-} from "../src/definitions/steps";
+} from "../src/steps";
 import { notion } from "./mcp-tool-step-fixtures";
+import { authoringError } from "./test-support";
 
 describe("Features.grantRequests()", () => {
   test("adds no result fields, no prompt section and no grant", () => {
     const feature = Features.grantRequests();
-    expect(feature._grantRequests).toBe(true);
+    expect(feature[GRANT_REQUESTS]).toBe(true);
     expect(feature._resultExtension).toBeUndefined();
     expect(feature._promptAddition).toBe("");
-    expect(feature._grant).toBeUndefined();
+    expect(feature[GRANT]).toBeUndefined();
   });
 
   test("defineStep sets grantRequests and leaves the prompt as written", () => {
@@ -39,27 +41,29 @@ describe("Features.grantRequests()", () => {
     expect(step).not.toHaveProperty("grantRequests");
   });
 
-  test("codeStep refuses it", () => {
-    expect(() =>
-      codeStep({
-        key: "code",
-        name: "Code",
-        // @ts-expect-error a code step has no agent to ask for grants
-        features: [Features.grantRequests()],
-        fn: () => ({}),
-      }),
-    ).toThrow('Step "code": Features.grantRequests() is for agent steps only');
+  test("defineCodeStep refuses it", () => {
+    expect(
+      authoringError(() =>
+        defineCodeStep({
+          key: "code",
+          name: "Code",
+          // @ts-expect-error a code step has no agent to ask for grants
+          features: [Features.grantRequests()],
+          fn: () => ({}),
+        }),
+      ).code,
+    ).toBe("STEP_GRANT_REQUESTS_UNSUPPORTED");
   });
 
   test("MCP tool steps refuse it", () => {
     const features: AnyStepFeature[] = [Features.grantRequests()];
-    expect(() =>
-      notion.tools.search.step({
-        key: "search",
-        ...({ features } as object),
-      }),
-    ).toThrow(
-      'Step "search": Features.grantRequests() is for agent steps only',
-    );
+    expect(
+      authoringError(() =>
+        notion.tools.search.step({
+          key: "search",
+          ...({ features } as object),
+        }),
+      ).code,
+    ).toBe("STEP_GRANT_REQUESTS_UNSUPPORTED");
   });
 });

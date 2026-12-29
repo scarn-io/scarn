@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { createStepDefinitionsClient } from "../src/definitions/steps/step-definitions-client";
+import { createStepDefinitionsClient } from "../src/steps/step-definitions-client";
 import {
   defineStep,
   type StepDefinitionSpec,
-} from "../src/definitions/steps/define-step";
-import { Features } from "../src/definitions/steps/step-features";
+} from "../src/steps/define-step";
+import { Features } from "../src/steps/step-features";
 import { notion } from "./mcp-tool-step-fixtures";
 
 type CapturedRequest = {

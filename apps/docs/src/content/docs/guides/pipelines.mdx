@@ -72,7 +72,7 @@ export default definePipeline({
 
 ## Writing and publishing
 
-Steps are written in TypeScript with `defineStep()` / `codeStep()` (see [Defining Steps](/scarn/guides/steps/)). Pipelines are TypeScript files next to them in `.scarn/pipeline-builder/`; `scarn pipelines build` writes each one's `<key>.json` next to it, and that JSON is what gets published. Don't edit the JSON by hand: change the `.ts` and build again. [`scarn pipelines studio`](/scarn/reference/cli/#scarn-pipelines-studio) renders every `.json` file in that directory as a live graph, with validation issues attached to the node or edge they're about.
+Steps are written in TypeScript with `defineStep()` / `defineCodeStep()` (see [Defining Steps](/scarn/guides/steps/)). Pipelines are TypeScript files next to them in `.scarn/pipeline-builder/`; `scarn pipelines build` writes each one's `<key>.json` next to it, and that JSON is what gets published. Don't edit the JSON by hand: change the `.ts` and build again. [`scarn pipelines studio`](/scarn/reference/cli/#scarn-pipelines-studio) renders every `.json` file in that directory as a live graph, with validation issues attached to the node or edge they're about.
 
 ```bash
 scarn pipelines build                                  # compile every pipeline .ts into <key>.json, and check it

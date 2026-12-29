@@ -1,10 +1,10 @@
 import type { ArgumentsCamelCase, Argv, CommandModule } from "yargs";
 import {
-  AutomationsApiError,
+  ScarnApiError,
   createAutomationsClient,
   type AutomationListItem,
   type AutomationScheduleSummary,
-} from "@scarn/sdk/definitions/automations";
+} from "@scarn/sdk/client";
 import type { FetchLike } from "@scarn/sdk/auth";
 import { resolveScarnBaseUrl } from "@scarn/worker";
 import { connectApi } from "../lib/cli-api-client";
@@ -39,7 +39,7 @@ async function requestAutomation<T>(
   try {
     return await request();
   } catch (error) {
-    if (error instanceof AutomationsApiError) {
+    if (error instanceof ScarnApiError) {
       throw new CliError(
         "automation_request_failed",
         `Could not ${action}: ${error.message}`,
@@ -48,6 +48,14 @@ async function requestAutomation<T>(
     }
     throw error;
   }
+}
+
+/** The Tasks holding a full concurrency group (`Scarn.ConcurrencyGroupFull`). */
+function heldByOf(error: ScarnApiError): string[] {
+  const heldBy = error.meta["heldBy"];
+  return Array.isArray(heldBy)
+    ? heldBy.filter((id): id is string => typeof id === "string")
+    : [];
 }
 
 // list
@@ -221,13 +229,14 @@ const runSchedule = (args: ArgumentsCamelCase<RunArguments>) =>
         );
       } catch (error) {
         if (
-          error instanceof AutomationsApiError &&
+          error instanceof ScarnApiError &&
           error.code === CONCURRENCY_GROUP_FULL
         ) {
+          const heldBy = heldByOf(error);
           const held =
-            error.heldBy.length === 0
+            heldBy.length === 0
               ? ""
-              : ` (held by Task${error.heldBy.length === 1 ? "" : "s"} ${error.heldBy.join(", ")})`;
+              : ` (held by Task${heldBy.length === 1 ? "" : "s"} ${heldBy.join(", ")})`;
           throw new CliError(
             "automation_schedule_busy",
             `Could not run ${label}: a run is already open${held}. Wait for it to finish or cancel it with \`scarn tasks cancel <taskId>\`.`,

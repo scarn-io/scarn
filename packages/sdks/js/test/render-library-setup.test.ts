@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { stepSpecToUpsertBody } from "../src/definitions/steps/step-spec-body";
+import { stepSpecToUpsertBody } from "../src/steps/step-spec-body";
 import {
   buildLibraryEntry,
   libraryCatalog,

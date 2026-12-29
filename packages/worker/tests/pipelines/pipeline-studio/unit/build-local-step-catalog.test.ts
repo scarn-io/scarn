@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import {
-  codeStep,
+  defineCodeStep,
   defineStep,
   toStepSpec,
   z,
-} from "@scarn/sdk/definitions/steps";
+} from "@scarn/sdk/steps";
 import { playwright } from "@scarn/sdk/connectors";
 import { buildLocalStepCatalog } from "../../../../src/pipelines/pipeline-studio/application/compute-studio-snapshot";
 
@@ -17,7 +17,7 @@ describe("buildLocalStepCatalog", () => {
       result: z.object({ files: z.array(z.string()) }),
       errors: ["NoPlan"],
     });
-    const fix = codeStep({ key: "fix", name: "Fix", fn: () => ({}) });
+    const fix = defineCodeStep({ key: "fix", name: "Fix", fn: () => ({}) });
 
     const catalog = buildLocalStepCatalog([plan, fix]);
 
@@ -72,7 +72,7 @@ describe("buildLocalStepCatalog", () => {
 
   test("carries the MCP server keys a code step mounts", () => {
     const fix = toStepSpec(
-      codeStep({ key: "fix", name: "Fix", fn: () => ({}) }),
+      defineCodeStep({ key: "fix", name: "Fix", fn: () => ({}) }),
     );
     const catalog = buildLocalStepCatalog([
       {
@@ -120,7 +120,7 @@ describe("buildLocalStepCatalog", () => {
   });
 
   test("summarizes a code step's catalog connector", () => {
-    const fix = codeStep({
+    const fix = defineCodeStep({
       key: "fix",
       name: "Fix",
       connectors: { playwright },

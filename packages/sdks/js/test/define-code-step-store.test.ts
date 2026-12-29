@@ -1,8 +1,8 @@
+import { GRANT } from "../src/brands";
 import { describe, expect, expectTypeOf, test } from "bun:test";
 import { z } from "zod";
 import {
-  codeStep,
-  createFakeStore,
+  defineCodeStep,
   defineStep,
   Features,
   failStep,
@@ -12,7 +12,9 @@ import {
   type StoreEntry,
   type StoreReader,
   type StoreWriter,
-} from "../src/definitions/steps";
+} from "../src/steps";
+import { createFakeStore } from "../src/testing";
+import { authoringError } from "./test-support";
 
 const digestFeatures = [
   Features.store.write({ namespace: "digest" }),
@@ -21,12 +23,12 @@ const digestFeatures = [
 
 describe("Features.store", () => {
   test("read and write carry a store grant on their namespace", () => {
-    expect(Features.store.read({ namespace: "digest" })._grant).toEqual({
+    expect(Features.store.read({ namespace: "digest" })[GRANT]).toEqual({
       resource: "store",
       action: "read",
       namespace: "digest",
     });
-    expect(Features.store.write({ namespace: "a.b:c-d_e" })._grant).toEqual({
+    expect(Features.store.write({ namespace: "a.b:c-d_e" })[GRANT]).toEqual({
       resource: "store",
       action: "write",
       namespace: "a.b:c-d_e",
@@ -34,16 +36,17 @@ describe("Features.store", () => {
   });
 
   test("rejects an invalid namespace", () => {
-    expect(() => Features.store.read({ namespace: "Not Valid" })).toThrow(
-      "a namespace is 1–100 characters",
-    );
+    expect(
+      authoringError(() => Features.store.read({ namespace: "Not Valid" }))
+        .code,
+    ).toBe("STEP_STORE_NAMESPACE_INVALID");
     expect(() => Features.store.write({ namespace: "" })).toThrow();
   });
 });
 
-describe("codeStep with store features", () => {
+describe("defineCodeStep with store features", () => {
   test("pushes one grant per namespace; write covers read", () => {
-    const step = codeStep({
+    const step = defineCodeStep({
       key: "digest",
       name: "Digest",
       features: [
@@ -60,7 +63,7 @@ describe("codeStep with store features", () => {
   });
 
   test("keeps store grants beside work item grants", () => {
-    const step = codeStep({
+    const step = defineCodeStep({
       key: "mixed",
       name: "Mixed",
       features: [
@@ -76,33 +79,37 @@ describe("codeStep with store features", () => {
   });
 
   test("rejects the same store grant twice", () => {
-    expect(() =>
-      codeStep({
-        key: "repeat",
-        name: "Repeat",
-        features: [
-          Features.store.read({ namespace: "digest" }),
-          Features.store.read({ namespace: "digest" }),
-        ],
-        fn: () => ({}),
-      }),
-    ).toThrow("more than one Features.store.read");
+    expect(
+      authoringError(() =>
+        defineCodeStep({
+          key: "repeat",
+          name: "Repeat",
+          features: [
+            Features.store.read({ namespace: "digest" }),
+            Features.store.read({ namespace: "digest" }),
+          ],
+          fn: () => ({}),
+        }),
+      ).code,
+    ).toBe("STEP_GRANT_DUPLICATE");
   });
 
   test("defineStep rejects store grants", () => {
-    expect(() =>
-      defineStep({
-        key: "agent",
-        name: "Agent",
-        agentPrompt: "Do it.",
-        features: [Features.store.read({ namespace: "digest" })],
-      }),
-    ).toThrow("is for code steps only");
+    expect(
+      authoringError(() =>
+        defineStep({
+          key: "agent",
+          name: "Agent",
+          agentPrompt: "Do it.",
+          features: [Features.store.read({ namespace: "digest" })],
+        }),
+      ).code,
+    ).toBe("STEP_GRANT_UNSUPPORTED");
   });
 
   test("the entrypoint adds store to the runner's context", async () => {
     let seen: unknown;
-    const step = codeStep({
+    const step = defineCodeStep({
       key: "peek",
       name: "Peek",
       features: [Features.store.write({ namespace: "digest" })],
@@ -127,7 +134,7 @@ describe("codeStep with store features", () => {
 
   test("outside a run, a store call throws STORE_UNAVAILABLE", async () => {
     let caught: unknown;
-    const step = codeStep({
+    const step = defineCodeStep({
       key: "outside",
       name: "Outside",
       features: [Features.store.read({ namespace: "digest" })],
@@ -151,7 +158,7 @@ describe("codeStep with store features", () => {
 
 describe("context.store types", () => {
   test("one namespace: methods on the client, writes only with write", () => {
-    codeStep({
+    defineCodeStep({
       key: "write-one",
       name: "Write one",
       features: [Features.store.write({ namespace: "digest" })],
@@ -166,7 +173,7 @@ describe("context.store types", () => {
       },
     });
 
-    codeStep({
+    defineCodeStep({
       key: "read-one",
       name: "Read one",
       features: [Features.store.read({ namespace: "digest" })],
@@ -185,7 +192,7 @@ describe("context.store types", () => {
   });
 
   test("several namespaces: only ns, typed per namespace", () => {
-    codeStep({
+    defineCodeStep({
       key: "two",
       name: "Two",
       features: [...digestFeatures],
@@ -200,7 +207,7 @@ describe("context.store types", () => {
   });
 
   test("no store grant, no store", () => {
-    codeStep({
+    defineCodeStep({
       key: "none",
       name: "None",
       features: [Features.workItems.read({ scope: "project" })],
@@ -218,7 +225,10 @@ describe("context.store types", () => {
       never,
       FeatureGrants<typeof digestFeatures>
     >;
-    const digest = async (_input: Record<string, never>, { store }: Context) => {
+    const digest = async (
+      _input: Record<string, never>,
+      { store }: Context,
+    ) => {
       const cursor = await store.ns("github.sync").get("cursor");
       const seen = await store.ns("digest").get("seen");
       const count = typeof seen?.value === "number" ? seen.value : 0;
@@ -227,7 +237,7 @@ describe("context.store types", () => {
         .set("seen", count + 1, { ifVersion: seen?.version ?? 0 });
       return { cursor: cursor?.value ?? null, count: count + 1 };
     };
-    codeStep({
+    defineCodeStep({
       key: "digest",
       name: "Digest",
       features: [...digestFeatures],

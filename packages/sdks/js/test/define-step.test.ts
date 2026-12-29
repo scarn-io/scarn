@@ -1,11 +1,12 @@
+import { GRANT } from "../src/brands";
 import { describe, expect, test } from "bun:test";
 import { z } from "zod";
-import { defineStep } from "../src/definitions/steps/define-step";
+import { defineStep } from "../src/steps/define-step";
 import {
   Features,
   type AnyStepFeature,
   type WorkItemFeature,
-} from "../src/definitions/steps/step-features";
+} from "../src/steps/step-features";
 
 describe("defineStep", () => {
   test("applies sensible defaults", () => {
@@ -298,7 +299,7 @@ describe("defineStep", () => {
         scope: "children",
         labels: ["afk", "hitl"],
       });
-      const labels: ["afk", "hitl"] = feature._grant.labels;
+      const labels: ["afk", "hitl"] = feature[GRANT].labels;
       expect(labels).toEqual(["afk", "hitl"]);
     });
 
@@ -327,7 +328,7 @@ describe("defineStep", () => {
         scope: "project",
         labels: ["intake"],
       });
-      expect(feature._grant).toEqual({
+      expect(feature[GRANT]).toEqual({
         resource: "workItem",
         action: "create",
         scope: "project",

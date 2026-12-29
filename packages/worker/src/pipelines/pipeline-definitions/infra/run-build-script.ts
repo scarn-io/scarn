@@ -6,6 +6,7 @@
 import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { BuildScriptResult } from "../domain/pipeline-build";
+import { checkInstalledSdkVersion } from "./check-installed-sdk-version";
 import { detectPipelineRuntime } from "./detect-pipeline-runtime";
 import {
   BUILD_SCRIPT_FILENAME,
@@ -51,6 +52,7 @@ export async function runBuildScript(
   files: readonly string[],
 ): Promise<BuildScriptResult[]> {
   if (files.length === 0) return [];
+  checkInstalledSdkVersion({ fromDir: builderDir });
   const detected = detectPipelineRuntime(builderDir);
   if (!detected.ok) {
     throw new BuildScriptError(detected.message);

@@ -5,8 +5,8 @@ import {
   Runtime,
   defineEnvironment,
   type EnvironmentHandle,
-} from "../src/definitions/environments";
-import { defineStep } from "../src/definitions/steps";
+} from "../src/environments";
+import { defineStep } from "../src/steps";
 
 const frontend = defineEnvironment({
   name: "frontend",

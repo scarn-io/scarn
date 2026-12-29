@@ -2,7 +2,7 @@ import { mkdtemp, readFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, test } from "bun:test";
-import type { Grant } from "@scarn/sdk";
+import type { Grant } from "@scarn/sdk/steps";
 import {
   buildCurrentExecutionInfoPath,
   writeCurrentExecutionInfoFile,

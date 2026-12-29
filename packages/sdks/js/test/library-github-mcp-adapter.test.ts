@@ -1,10 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import {
-  createFakeConnectorClients,
-  Env,
-  McpOutputInvalidError,
-  McpUnavailableError,
-} from "../src/definitions/steps";
+import { Env, McpOutputInvalidError, McpUnavailableError } from "../src/steps";
+import { createFakeConnectorClients } from "../src/testing";
 import {
   createGitHubMcpSourceClient,
   GITHUB_PAGE_SIZE,

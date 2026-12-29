@@ -1,16 +1,16 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
 import {
   StepError,
-  codeStep,
+  defineCodeStep,
   failStep,
   isStepError,
   type CodeStepFail,
-} from "../src/definitions/steps";
+} from "../src/steps";
 import type { BuiltInError } from "../src/pipelines/types";
 
-describe("codeStep — context.fail typing", () => {
+describe("defineCodeStep — context.fail typing", () => {
   test("fail accepts built-in names and the step's declared errors", () => {
-    codeStep({
+    defineCodeStep({
       key: "named",
       name: "Named",
       errors: ["Billing.Declined", "Billing.Expired"],
@@ -33,7 +33,7 @@ describe("codeStep — context.fail typing", () => {
   });
 
   test("without errors, fail accepts only built-in names", () => {
-    codeStep({
+    defineCodeStep({
       key: "plain",
       name: "Plain",
       fn: (_input, context) => {
@@ -46,7 +46,7 @@ describe("codeStep — context.fail typing", () => {
   });
 
   test("fail never returns", () => {
-    codeStep({
+    defineCodeStep({
       key: "never",
       name: "Never",
       fn: (_input, context) => {
@@ -57,7 +57,7 @@ describe("codeStep — context.fail typing", () => {
   });
 
   test("a bare StepError with any name still type-checks", () => {
-    codeStep({
+    defineCodeStep({
       key: "bare",
       name: "Bare",
       fn: () => {
@@ -68,9 +68,9 @@ describe("codeStep — context.fail typing", () => {
   });
 });
 
-describe("codeStep — context.fail at run time", () => {
+describe("defineCodeStep — context.fail at run time", () => {
   test("the fail the runner passes throws a StepError with name and code", async () => {
-    const spec = codeStep({
+    const spec = defineCodeStep({
       key: "throws",
       name: "Throws",
       errors: ["Billing.Declined"],

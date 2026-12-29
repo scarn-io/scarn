@@ -1,4 +1,4 @@
-import type { CompiledEnvironment } from "../src/definitions/steps/runtime";
+import type { CompiledEnvironment } from "../src/steps/runtime";
 
 export function inlineEnvironment(environment: CompiledEnvironment) {
   if (environment?.kind === "named") {

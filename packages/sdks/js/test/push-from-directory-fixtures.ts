@@ -1,7 +1,7 @@
 /** The mock server and builder-directory fixtures shared by the push tests. */
 
 export const AUTHORED_ENVIRONMENTS_JS = `
-import { defineStep, Runtime } from ${JSON.stringify(new URL("../src/definitions/steps/index.ts", import.meta.url).href)};
+import { defineStep, Runtime } from ${JSON.stringify(new URL("../src/steps/index.ts", import.meta.url).href)};
 export const first = defineStep({
   key: "named-first", name: "Named first", environment: "shared-build",
   agentPrompt: "Build the app",
@@ -20,10 +20,10 @@ export const defaultStep = defineStep({
 `;
 
 const ENVIRONMENTS_ENTRY = JSON.stringify(
-  new URL("../src/definitions/environments/index.ts", import.meta.url).href,
+  new URL("../src/environments/index.ts", import.meta.url).href,
 );
 const STEPS_ENTRY = JSON.stringify(
-  new URL("../src/definitions/steps/index.ts", import.meta.url).href,
+  new URL("../src/steps/index.ts", import.meta.url).href,
 );
 
 /** An exported environment, re-exported under a second name. */
@@ -375,7 +375,7 @@ function concurrencyGroupResponse(
 }
 
 const CONCURRENCY_GROUPS_ENTRY = JSON.stringify(
-  new URL("../src/definitions/concurrency-groups/index.ts", import.meta.url)
+  new URL("../src/concurrency-groups/index.ts", import.meta.url)
     .href,
 );
 

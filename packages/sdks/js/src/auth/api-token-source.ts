@@ -5,6 +5,7 @@ import {
   saveApiTokenCacheEntry,
   type ApiTokenCacheEntry,
 } from "./api-token-cache";
+import { ScarnError } from "../errors";
 
 export type FetchLike = (
   input: RequestInfo | URL,
@@ -15,12 +16,12 @@ export type FetchLike = (
  * The session token is missing or the server rejected it while minting an API
  * token: the user has to log in again.
  */
-export class ApiTokenAuthError extends Error {
+export class ApiTokenAuthError extends ScarnError {
   readonly baseUrl: string;
   readonly status: number | undefined;
 
   constructor(message: string, baseUrl: string, status?: number) {
-    super(message);
+    super("API_TOKEN_AUTH_FAILED", message);
     this.name = "ApiTokenAuthError";
     this.baseUrl = baseUrl;
     this.status = status;

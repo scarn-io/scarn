@@ -3,13 +3,13 @@ import { automationFromDocument } from "../automations/from-document";
 import { Auth } from "../connectors/auth";
 import { Mcp } from "../connectors/backend";
 import { defineConnector } from "../connectors/define-connector";
-import { mcpTool, mcpToolCatalog } from "../definitions/mcp-tools/catalog";
-import { defineStep } from "../definitions/steps/define-step";
-import { Env } from "../definitions/steps/env";
-import { jsonSchema } from "../definitions/steps/json-schema";
-import { Repo } from "../definitions/steps/repo";
-import { Runtime } from "../definitions/steps/runtime";
-import { Features, type Grant } from "../definitions/steps/step-features";
+import { mcpTool, mcpToolCatalog } from "../steps/mcp-tool-catalog";
+import { defineStep } from "../steps/define-step";
+import { Env } from "../steps/env";
+import { jsonSchema } from "../steps/json-schema";
+import { Repo } from "../steps/repo";
+import { Runtime } from "../steps/runtime";
+import { Features, type Grant } from "../steps/step-features";
 import * as libraryGithub from "../library/github/index";
 import * as libraryJira from "../library/jira/index";
 import { pipelineFromDocument } from "../pipelines/from-document";
@@ -18,7 +18,19 @@ import { RenderError } from "./render-library-setup";
 
 export const SDK = "@scarn/sdk";
 
-const SDK_ROOT_EXPORTS = {
+type SdkRootExport =
+  | "automationFromDocument"
+  | "defineStep"
+  | "Env"
+  | "Features"
+  | "jsonSchema"
+  | "mcpTool"
+  | "mcpToolCatalog"
+  | "pipelineFromDocument"
+  | "Repo"
+  | "Runtime";
+
+const SDK_ROOT_EXPORTS: Readonly<Record<SdkRootExport, unknown>> = {
   automationFromDocument,
   defineStep,
   Env,
@@ -41,8 +53,7 @@ export const MODULES: Readonly<
   [`${SDK}/library/jira`]: libraryJira,
 };
 
-export const sdk = (name: keyof typeof SDK_ROOT_EXPORTS): Expr =>
-  ref(SDK, name);
+export const sdk = (name: SdkRootExport): Expr => ref(SDK, name);
 
 export type EnvVarWire = {
   readonly name: string;

@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { defineConcurrencyGroup } from "../src/definitions/concurrency-groups";
-import { codeStep, defineStep, toStepSpec } from "../src/definitions/steps";
+import { defineConcurrencyGroup } from "../src/concurrency-groups";
+import { defineCodeStep, defineStep, toStepSpec } from "../src/steps";
 import { reachedConcurrencyGroupHandles } from "../src/push/collect-concurrency-groups";
 import { notion } from "./mcp-tool-step-fixtures";
+import { authoringError } from "./test-support";
 
 const branch = defineConcurrencyGroup({ key: "branch", max: 1, waiting: 5 });
 const jira = defineConcurrencyGroup({
@@ -28,7 +29,7 @@ describe("step concurrency with named groups", () => {
   });
 
   test("an array stacks one inline limit and two handles", () => {
-    const code = codeStep({
+    const code = defineCodeStep({
       key: "c",
       name: "C",
       fn: () => ({}),
@@ -66,28 +67,32 @@ describe("step concurrency with named groups", () => {
   });
 
   test("rejects more than one inline limit", () => {
-    expect(() =>
-      defineStep({
-        key: "s",
-        name: "S",
-        agentPrompt: "p",
-        concurrency: [
-          { max: 1, waiting: 0 },
-          { max: 2, waiting: 0, per: "project" },
-        ],
-      }),
-    ).toThrow('Step "s": concurrency may have at most one inline limit.');
+    expect(
+      authoringError(() =>
+        defineStep({
+          key: "s",
+          name: "S",
+          agentPrompt: "p",
+          concurrency: [
+            { max: 1, waiting: 0 },
+            { max: 2, waiting: 0, per: "project" },
+          ],
+        }),
+      ).code,
+    ).toBe("STEP_CONCURRENCY_INVALID");
   });
 
   test("rejects more than two handles", () => {
-    expect(() =>
-      defineStep({
-        key: "s",
-        name: "S",
-        agentPrompt: "p",
-        concurrency: [branch, jira, deploy],
-      }),
-    ).toThrow('Step "s": concurrency may name at most 2 concurrency groups.');
+    expect(
+      authoringError(() =>
+        defineStep({
+          key: "s",
+          name: "S",
+          agentPrompt: "p",
+          concurrency: [branch, jira, deploy],
+        }),
+      ).code,
+    ).toBe("STEP_CONCURRENCY_INVALID");
   });
 
   test("rejects a group named twice", () => {
@@ -96,37 +101,41 @@ describe("step concurrency with named groups", () => {
       max: 1,
       waiting: 5,
     });
-    expect(() =>
-      codeStep({
-        key: "c",
-        name: "C",
-        fn: () => ({}),
-        concurrency: [branch, branchCopy],
-      }),
-    ).toThrow('Step "c": concurrency names group "branch" more than once.');
+    expect(
+      authoringError(() =>
+        defineCodeStep({
+          key: "c",
+          name: "C",
+          fn: () => ({}),
+          concurrency: [branch, branchCopy],
+        }),
+      ).code,
+    ).toBe("STEP_CONCURRENCY_GROUP_DUPLICATE");
   });
 
   test("rejects an entry that is neither a limit nor a handle", () => {
-    expect(() =>
-      defineStep({
-        key: "s",
-        name: "S",
-        agentPrompt: "p",
-        concurrency: [branch, "jira" as unknown as typeof jira],
-      }),
-    ).toThrow(
-      'Step "s": each concurrency entry must be a limit ({ max, waiting }) or a defineConcurrencyGroup handle.',
-    );
+    expect(
+      authoringError(() =>
+        defineStep({
+          key: "s",
+          name: "S",
+          agentPrompt: "p",
+          concurrency: [branch, "jira" as unknown as typeof jira],
+        }),
+      ).code,
+    ).toBe("STEP_CONCURRENCY_INVALID");
   });
 
   test("still checks the inline limit inside an array", () => {
-    expect(() =>
-      defineStep({
-        key: "s",
-        name: "S",
-        agentPrompt: "p",
-        concurrency: [branch, { max: 0, waiting: 0 }],
-      }),
-    ).toThrow('Step "s": concurrency max must be an integer of at least 1.');
+    expect(
+      authoringError(() =>
+        defineStep({
+          key: "s",
+          name: "S",
+          agentPrompt: "p",
+          concurrency: [branch, { max: 0, waiting: 0 }],
+        }),
+      ).code,
+    ).toBe("STEP_CONCURRENCY_INVALID");
   });
 });

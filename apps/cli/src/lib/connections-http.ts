@@ -3,7 +3,7 @@ import type {
   PostApiProjectsByProjectIdHttpConnectionsByNameCallCliResponse,
   PutApiProjectsByProjectIdHttpConnectionsByNameCliData,
   PutApiProjectsByProjectIdHttpConnectionsByNameCliResponse,
-} from "@scarn/sdk";
+} from "@scarn/sdk/client";
 import {
   httpBaseUrlProblems,
   httpOperationSchema,

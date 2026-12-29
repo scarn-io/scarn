@@ -16,7 +16,7 @@ import {
   isMcpToolCatalog,
   type McpTool,
   type McpToolCatalog,
-} from "../definitions/mcp-tools/catalog";
+} from "../steps/mcp-tool-catalog";
 import {
   assertCheckInput,
   assertCheckPatch,
@@ -26,6 +26,7 @@ import {
   type McpOp,
 } from "./connector-checks";
 import type { Connector } from "./define-connector";
+import { AuthoringError } from "../pipelines/errors";
 
 /** The part of a handle's state the builder methods read and extend. */
 export type HandleState = {
@@ -117,7 +118,8 @@ export function createHandle<S extends HandleState>(
   const assertKnown = (method: string, name: string): void => {
     const names = known();
     if (names.has(name)) return;
-    throw new Error(
+    throw new AuthoringError(
+      "CONNECTOR_CHECK_UNKNOWN",
       `${label}.${method}: unknown health check "${name}". Known checks: ${names.size > 0 ? [...names].join(", ") : "(none)"}.`,
     );
   };
@@ -150,7 +152,8 @@ export function createHandle<S extends HandleState>(
     addCheck: (name, check) => {
       assertCheckInput(label, name, check);
       if (known().has(name)) {
-        throw new Error(
+        throw new AuthoringError(
+          "CONNECTOR_CHECK_DUPLICATE",
           `${label}.addCheck: health check "${name}" already exists; use overrideCheck to change it.`,
         );
       }
@@ -159,7 +162,8 @@ export function createHandle<S extends HandleState>(
     disableAllChecks: () => withOp({ op: "disableAll" }),
     withTools: (next) => {
       if (!isMcpToolCatalog(next)) {
-        throw new Error(
+        throw new AuthoringError(
+          "CONNECTOR_CATALOG_INVALID",
           `${label}.withTools: expected a catalog from mcpToolCatalog().`,
         );
       }

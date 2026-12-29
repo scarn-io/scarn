@@ -80,8 +80,7 @@ export function createCli(
     })
     .showHelpOnFail(false)
     .exitProcess(false)
-    .option("envFile", {
-      alias: "env-file",
+    .option("env-file", {
       describe: "Path to an env file to load (defaults to .env)",
       type: "string",
       global: true,

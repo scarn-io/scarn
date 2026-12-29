@@ -4,4 +4,4 @@
  * exported on its own; plain `zod` works the same way.
  */
 export * from "zod";
-export { artifact } from "./definitions/artifacts/artifact";
+export { artifact } from "./steps/artifacts/artifact";

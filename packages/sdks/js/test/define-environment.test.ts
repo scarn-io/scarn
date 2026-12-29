@@ -6,13 +6,9 @@ import {
   defineEnvironment,
   environmentContentSchema,
   isEnvironmentHandle,
-} from "../src/definitions/environments";
-import {
-  codeStep,
-  defineStep,
-  stepEnvironmentHandle,
-  toStepSpec,
-} from "../src/definitions/steps";
+} from "../src/environments";
+import { defineCodeStep, defineStep, toStepSpec } from "../src/steps";
+import { stepEnvironmentHandle } from "../src/steps/step-handle";
 
 const datadogKeys = {
   DD_API_KEY: Env.secret("DD_API_KEY"),
@@ -271,8 +267,18 @@ describe("steps given an environment handle", () => {
 
   test("a code step with a handle compiles to the same spec as with a name", () => {
     const fn = () => ({});
-    const byHandle = codeStep({ key: "c", name: "C", fn, environment: build });
-    const byName = codeStep({ key: "c", name: "C", fn, environment: "build" });
+    const byHandle = defineCodeStep({
+      key: "c",
+      name: "C",
+      fn,
+      environment: build,
+    });
+    const byName = defineCodeStep({
+      key: "c",
+      name: "C",
+      fn,
+      environment: "build",
+    });
     expect(toStepSpec(byHandle)).toEqual(toStepSpec(byName));
   });
 
@@ -296,7 +302,7 @@ describe("steps given an environment handle", () => {
     });
     expect(stepEnvironmentHandle(named)).toBeUndefined();
 
-    const code = codeStep({
+    const code = defineCodeStep({
       key: "c",
       name: "C",
       fn: () => ({}),
@@ -305,22 +311,32 @@ describe("steps given an environment handle", () => {
     expect(stepEnvironmentHandle(code)).toBe(build);
   });
 
-  test("codeStep rejects a handle whose runtime is host", () => {
+  test("defineCodeStep rejects a handle whose runtime is host", () => {
     const host = defineEnvironment({ name: "host", runtime: Runtime.host() });
     expect(() =>
-      codeStep({ key: "c", name: "C", fn: () => ({}), environment: host }),
+      defineCodeStep({
+        key: "c",
+        name: "C",
+        fn: () => ({}),
+        environment: host,
+      }),
     ).toThrow(
       'Step "c" environment "host": a code step needs a container, but the environment\'s runtime is Runtime.host()',
     );
   });
 
-  test("codeStep rejects a handle whose runtime is image", () => {
+  test("defineCodeStep rejects a handle whose runtime is image", () => {
     const image = defineEnvironment({
       name: "image",
       runtime: Runtime.image("ghcr.io/acme/agent:1"),
     });
     expect(() =>
-      codeStep({ key: "c", name: "C", fn: () => ({}), environment: image }),
+      defineCodeStep({
+        key: "c",
+        name: "C",
+        fn: () => ({}),
+        environment: image,
+      }),
     ).toThrow(
       'Step "c" environment "image": a code step needs a container the worker builds, but the environment\'s runtime is Runtime.image()',
     );

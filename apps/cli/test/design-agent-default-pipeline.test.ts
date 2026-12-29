@@ -51,9 +51,9 @@ describe("the default pipeline asset", () => {
   test("is a complete, non-trivial pipeline file on the pipelines SDK", () => {
     expect(name).toBe("bug-pipeline");
     expect(source.length).toBeGreaterThan(1500);
-    expect(source).toContain('from "@scarn/sdk/definitions/steps"');
+    expect(source).toContain('from "@scarn/sdk/steps"');
     expect(source).toContain('from "@scarn/sdk/pipelines"');
-    expect(source).not.toContain('from "@scarn/sdk/definitions/pipelines"');
+    expect(source).not.toContain('from "@scarn/sdk/client"');
     expect(source).toContain("export default definePipeline({");
     expect(source).toContain("flow: [");
     expect(source).toContain('status: "active"');

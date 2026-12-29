@@ -8,7 +8,7 @@ import type {
   ManagedConnectionContract,
   ManagedConnectionPresetContract,
 } from "@scarn/api/frontend-contracts";
-import type { Grant } from "@scarn/sdk/definitions/steps";
+import type { Grant } from "@scarn/sdk/steps";
 import { useHasProjectPermission } from "@/components/project-route-context";
 import { CustomKeyConnectionBody } from "../project-mcp-custom-key-connection";
 import { ConnectionStatusCard } from "../project-mcp-connection-cards";

@@ -2,13 +2,13 @@
  * Deterministic code steps for the `ld-merges` pipeline. Like `steps.ts`,
  * inputs arrive as raw JSON, so every optional field is defaulted inside `fn`.
  */
-import { codeStep } from "@scarn/sdk/definitions/steps";
+import { defineCodeStep } from "@scarn/sdk/steps";
 import { z } from "zod";
 
 const service = z.object({ name: z.string(), healthy: z.boolean() });
 const suiteResult = z.object({ suite: z.string(), passed: z.boolean() });
 
-export const prepareRelease = codeStep({
+export const prepareRelease = defineCodeStep({
   key: "prepare-release",
   name: "Prepare release",
   inputSchema: z.object({
@@ -38,7 +38,7 @@ export const prepareRelease = codeStep({
   }),
 });
 
-export const runUnitTests = codeStep({
+export const runUnitTests = defineCodeStep({
   key: "run-unit-tests",
   name: "Run unit tests",
   inputSchema: z.object({ version: z.string(), failingSuite: z.string() }),
@@ -49,7 +49,7 @@ export const runUnitTests = codeStep({
   }),
 });
 
-export const runE2eTests = codeStep({
+export const runE2eTests = defineCodeStep({
   key: "run-e2e-tests",
   name: "Run e2e tests",
   inputSchema: z.object({ version: z.string(), failingSuite: z.string() }),
@@ -60,7 +60,7 @@ export const runE2eTests = codeStep({
   }),
 });
 
-export const combineTests = codeStep({
+export const combineTests = defineCodeStep({
   key: "combine-tests",
   name: "Combine test results",
   inputSchema: z.object({ unit: suiteResult, e2e: suiteResult }),
@@ -76,7 +76,7 @@ export const combineTests = codeStep({
   },
 });
 
-export const scanDependencies = codeStep({
+export const scanDependencies = defineCodeStep({
   key: "scan-dependencies",
   name: "Scan dependencies",
   inputSchema: z.object({ version: z.string(), advisories: z.number() }),
@@ -84,7 +84,7 @@ export const scanDependencies = codeStep({
   fn: ({ advisories }) => ({ advisories }),
 });
 
-export const checkService = codeStep({
+export const checkService = defineCodeStep({
   key: "check-service",
   name: "Check service health",
   inputSchema: service,
@@ -92,7 +92,7 @@ export const checkService = codeStep({
   fn: ({ name, healthy }) => ({ name, healthy }),
 });
 
-export const decideRelease = codeStep({
+export const decideRelease = defineCodeStep({
   key: "decide-release",
   name: "Decide release",
   inputSchema: z.object({

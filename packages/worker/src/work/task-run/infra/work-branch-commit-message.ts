@@ -1,4 +1,4 @@
-import { renderPromptTemplate } from "@scarn/sdk/definitions/steps";
+import { renderPromptTemplate } from "@scarn/sdk/steps";
 import type { AnyJsonValue } from "../../../common/contracts/json";
 
 /** The longest commit subject the worker will hand to git. */

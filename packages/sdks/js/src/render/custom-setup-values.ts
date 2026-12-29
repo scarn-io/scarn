@@ -1,6 +1,6 @@
 /** Code for a step's values: env vars, runtime, repo, schemas and factory options. */
 import { containsInputToken } from "../env-vars";
-import { isSecretLookingEnvName } from "../definitions/steps/env";
+import { isSecretLookingEnvName } from "../steps/env";
 import { array, call, json, member, object, type Expr } from "./code-ir";
 import {
   sdk,

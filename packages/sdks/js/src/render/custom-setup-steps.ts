@@ -1,7 +1,7 @@
 /** Code for each kind of step: `defineStep`, an MCP tool step, or a package factory call. */
 import { isDeepStrictEqual } from "node:util";
-import { Features } from "../definitions/steps/step-features";
-import { workItemPrompt } from "../definitions/steps/work-item-features";
+import { Features } from "../steps/step-features";
+import { workItemPrompt } from "../steps/work-item-features";
 import {
   array,
   arrow,

@@ -13,7 +13,7 @@ import {
   reachedConcurrencyGroupHandles,
   type ConcurrencyGroupContent,
   type ConcurrencyGroupHandle,
-} from "../definitions/concurrency-groups/define-concurrency-group";
+} from "../concurrency-groups/define-concurrency-group";
 
 /** A named concurrency group found while collecting, and the file it came from. */
 export type CollectedConcurrencyGroup = {
@@ -45,7 +45,7 @@ export {
   CONCURRENCY_GROUP_HANDLES,
   attachConcurrencyGroupHandles,
   reachedConcurrencyGroupHandles,
-} from "../definitions/concurrency-groups/define-concurrency-group";
+} from "../concurrency-groups/define-concurrency-group";
 
 /**
  * Every group handle a module reaches: its exported handles, then the

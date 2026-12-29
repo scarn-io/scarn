@@ -10,6 +10,7 @@ import {
   type ApiKeySignInMethod,
   type Connector,
 } from "./define-connector";
+import { ScarnError } from "../errors";
 
 /** The method a machine override uses and the variable names it reads; never values. */
 export type MachineOverrideNames = {
@@ -33,13 +34,14 @@ export type MachineOverride = MachineOverrideNames & {
   secretValues: string[];
 };
 
-export class MachineOverrideOptionError extends Error {
+export class MachineOverrideOptionError extends ScarnError {
   constructor(
     readonly connectorId: string,
     readonly option: string,
     readonly env: string,
   ) {
     super(
+      "MACHINE_OVERRIDE_OPTION_INVALID",
       `${env} picks connector "${connectorId}" option "${option}", but its value is not one of the option's choices.`,
     );
     this.name = "MachineOverrideOptionError";

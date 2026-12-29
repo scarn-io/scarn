@@ -1,4 +1,4 @@
-import { createTaskPlaneClient } from "@scarn/sdk";
+import { createTaskPlaneClient } from "@scarn/sdk/client";
 import {
   ApiTokenAuthError,
   createApiTokenSource,

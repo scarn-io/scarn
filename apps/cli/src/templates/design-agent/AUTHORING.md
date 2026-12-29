@@ -17,7 +17,7 @@ scans **this directory only** — not subdirectories.
 | `mcp/<server>.lock.json`, `mcp/<server>.tools.ts` | Written by `scarn mcp pull` (§1, "MCP tool steps"). Never edit; pull again. Not scanned by push. |
 | `package.json`, `tsconfig.json`  | Scaffolded. `@scarn/sdk` + `zod` are the only deps; import `z` from the SDK, not from `zod`. |
 
-A pipeline has two halves. Its **steps** (`defineStep`, `codeStep`) are
+A pipeline has two halves. Its **steps** (`defineStep`, `defineCodeStep`) are
 pushed to the server with `scarn pipelines push`. Its **flow** (which step
 runs after which, and with what) is compiled by `scarn pipelines build` into
 `<key>.json`, a pipeline document that `push` also publishes.
@@ -39,9 +39,9 @@ not which pipeline you build.
 | Node | Kind | What it produces |
 | --- | --- | --- |
 | `evaluate` | step, `Runtime.host()`, `Repo.readOnly()`, given the report's title and description | `quality` (0–1), `missingDetails[]`, a restated summary |
-| `request-details` | `codeStep`, `Repo.readOnly()`, then `insufficient-detail` (`fail`) | a comment draft asking for the missing details |
+| `request-details` | `defineCodeStep`, `Repo.readOnly()`, then `insufficient-detail` (`fail`) | a comment draft asking for the missing details |
 | `investigate-and-reproduce` | step, devcontainer, `Repo.readOnly()`, given the report's title and description | report, `reproduced`, `reproductionConfidence` (0–1), a `reproVideo` recording (or null), suspected root cause, evidence |
-| `report-reproduction` | `codeStep`, `Repo.readOnly()` | a comment draft embedding the recording |
+| `report-reproduction` | `defineCodeStep`, `Repo.readOnly()` | a comment draft embedding the recording |
 | `failing-test` | step, devcontainer, `Repo.readOnly()` | a failing test (its files' paths and content), or `testWritten: false` with a reason |
 | `propose-fix` | step, devcontainer, `Repo.readOnly()` | a fix proposal for a human to review |
 | `approve-fix` | `decision` (approve / reject) | the reviewer's `action`; `reject` ends at `fix-rejected` (`fail`) |

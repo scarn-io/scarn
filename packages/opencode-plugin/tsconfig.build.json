@@ -9,5 +9,11 @@
     "paths": {}
   },
   "include": ["src/**/*.ts"],
-  "exclude": ["node_modules", "src/**/*.test.ts", "dist"]
+  "exclude": [
+    "node_modules",
+    "src/**/*.test.ts",
+    "src/**/*test-support*",
+    "src/**/*-test-*",
+    "dist"
+  ]
 }

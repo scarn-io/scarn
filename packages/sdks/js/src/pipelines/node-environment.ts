@@ -5,12 +5,12 @@
  * inline or the repo default. Compiles to the document's `{ name, inputs? }`.
  */
 import type { NodeEnvironment } from "../contracts/pipeline-document";
-import type { BoundEnvironment } from "../definitions/environments/define-environment";
+import type { BoundEnvironment } from "../environments/define-environment";
 import {
   compileEnvironment,
   type NamedStepEnvironment,
-} from "../definitions/steps/runtime";
-import { isEnvironmentHandle } from "../push/code-step-lookup";
+} from "../steps/runtime";
+import { isEnvironmentHandle } from "../environments/is-environment-handle";
 import { AuthoringError } from "./errors";
 import type { NodeDef } from "./model";
 
@@ -29,11 +29,13 @@ export function compileNodeEnvironment(
 ): NodeEnvironment {
   if (node.kind !== "step") {
     throw new AuthoringError(
+      "PIPELINE_ENVIRONMENT_UNSUPPORTED",
       `"${node.id}" sets environment, but only a step node runs in one.`,
     );
   }
   if (typeof environment !== "string" && !isEnvironmentHandle(environment)) {
     throw new AuthoringError(
+      "PIPELINE_ENVIRONMENT_INLINE",
       `"${node.id}" sets environment to an inline environment. A pipeline can only choose a named environment: its name, or its defineEnvironment handle.`,
     );
   }
@@ -46,10 +48,16 @@ export function compileNodeEnvironment(
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    throw new AuthoringError(`"${node.id}" sets environment: ${message}`);
+    throw new AuthoringError(
+      error instanceof AuthoringError
+        ? error.code
+        : "PIPELINE_ENVIRONMENT_INVALID",
+      `"${node.id}" sets environment: ${message}`,
+    );
   }
   if (compiled?.kind !== "named") {
     throw new AuthoringError(
+      "PIPELINE_ENVIRONMENT_INLINE",
       `"${node.id}" sets environment to an inline environment. A pipeline can only choose a named environment.`,
     );
   }

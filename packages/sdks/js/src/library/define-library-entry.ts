@@ -7,12 +7,14 @@
  * and automation take `baseKey` itself, so one entry can be installed twice
  * under different base keys without a collision.
  */
+import { TAG } from "../brands";
 import type { z } from "zod";
 import type { AutomationDefinition } from "../automations/types";
 import type { StepCatalog } from "../contracts/pipeline-document";
-import type { StepDefinitionSpec } from "../definitions/steps/define-step";
+import type { StepDefinitionSpec } from "../steps/define-step";
 import type { PipelineDefinition } from "../pipelines/define-pipeline";
 import { stepHasSideEffects } from "../contracts/pipeline-document";
+import { AuthoringError } from "../pipelines/errors";
 
 /** Base keys and step keys: lowercase letters, digits and `-`. */
 export const LIBRARY_KEY_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
@@ -52,19 +54,20 @@ export type LibraryEntryConfig<S extends z.ZodType> = {
 };
 
 export type LibraryEntry<S extends z.ZodType = z.ZodType> =
-  LibraryEntryConfig<S> & { readonly _tag: "library_entry" };
+  LibraryEntryConfig<S> & { readonly [TAG]: "library_entry" };
 
 export function defineLibraryEntry<S extends z.ZodType>(
   config: LibraryEntryConfig<S>,
 ): LibraryEntry<S> {
   for (const field of ["key", "defaultBaseKey"] as const) {
     if (!LIBRARY_KEY_PATTERN.test(config[field])) {
-      throw new Error(
+      throw new AuthoringError(
+        "LIBRARY_KEY_INVALID",
         `Library entry "${config.key}": ${field} must match ${String(LIBRARY_KEY_PATTERN)}.`,
       );
     }
   }
-  return { ...config, _tag: "library_entry" };
+  return { ...config, [TAG]: "library_entry" };
 }
 
 /** The entry's reference for publishing and installs: `<publisher>/<key>`. */
@@ -89,7 +92,8 @@ export function buildLibraryEntry(
 ): LibraryBuild {
   const baseKey = input.baseKey ?? entry.defaultBaseKey;
   const fail = (message: string): never => {
-    throw new Error(
+    throw new AuthoringError(
+      "LIBRARY_ENTRY_INVALID",
       `Library entry "${libraryEntryRef(entry)}" as "${baseKey}": ${message}`,
     );
   };

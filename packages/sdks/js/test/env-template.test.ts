@@ -5,7 +5,7 @@ import {
   isEnvRef,
   normalizeEnv,
   reviveEnvRef,
-} from "../src/definitions/steps";
+} from "../src/steps/env";
 
 const roundTrip = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 

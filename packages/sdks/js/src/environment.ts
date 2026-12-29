@@ -15,6 +15,7 @@ import {
 } from "./environment-inputs-schema";
 import { managedRuntimeIdSchema } from "./managed-runtimes";
 import { ociImageRefSchema } from "./oci-image-ref";
+import { ScarnError } from "./errors";
 
 export const environmentNameSchema = z
   .string()
@@ -354,18 +355,22 @@ export type ResolvedEnvironment = {
   envVars: EnvVarSpec[];
 };
 
-export class EnvironmentNotFound extends Error {
+export class EnvironmentNotFoundError extends ScarnError {
   readonly kind = "EnvironmentNotFound";
-  readonly code = "SCARN_ENVIRONMENT_NOT_FOUND";
+  declare readonly code: "SCARN_ENVIRONMENT_NOT_FOUND";
 
   constructor(readonly environmentName: string) {
-    super(`Environment not found: ${environmentName}`);
+    super(
+      "SCARN_ENVIRONMENT_NOT_FOUND",
+      `Environment not found: ${environmentName}`,
+    );
+    this.name = "EnvironmentNotFoundError";
   }
 }
 
-export class EnvironmentInvalid extends Error {
+export class EnvironmentInvalidError extends ScarnError {
   readonly kind = "EnvironmentInvalid";
-  readonly code = "SCARN_ENVIRONMENT_INVALID";
+  declare readonly code: "SCARN_ENVIRONMENT_INVALID";
 
   /** `environment` is `environment <name> v<N>` for a named environment. */
   constructor(
@@ -373,28 +378,34 @@ export class EnvironmentInvalid extends Error {
     readonly issues: z.ZodError["issues"],
   ) {
     super(
+      "SCARN_ENVIRONMENT_INVALID",
       `Invalid ${environment ?? "environment reference"}: ${issues
         .map((issue) => `${issue.path.join(".") || "<root>"}: ${issue.message}`)
         .join("; ")}`,
     );
+    this.name = "EnvironmentInvalidError";
   }
 }
 
-export class BrokenDevcontainerReference extends Error {
+export class BrokenDevcontainerReferenceError extends ScarnError {
   readonly kind = "BrokenDevcontainerReference";
-  readonly code = "SCARN_DEVCONTAINER_REFERENCE_BROKEN";
+  declare readonly code: "SCARN_DEVCONTAINER_REFERENCE_BROKEN";
 
   constructor(
     readonly configPath: string,
     discoveryPaths?: readonly string[],
   ) {
     super(
+      "SCARN_DEVCONTAINER_REFERENCE_BROKEN",
       discoveryPaths
         ? `Devcontainer auto-discovery found no config; checked: ${discoveryPaths.join(", ")}`
         : `Devcontainer config not found: ${configPath}`,
     );
+    this.name = "BrokenDevcontainerReferenceError";
   }
 }
 
 export type EnvironmentError =
-  EnvironmentNotFound | EnvironmentInvalid | BrokenDevcontainerReference;
+  | EnvironmentNotFoundError
+  | EnvironmentInvalidError
+  | BrokenDevcontainerReferenceError;

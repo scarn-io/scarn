@@ -6,7 +6,7 @@ import type {
   PostApiTaskRunsByTaskRunIdFilesUploadsByUploadIdRecordResponse,
   PostApiTaskRunsByTaskRunIdFilesUploadsResponse,
 } from "@scarn/sdk/client";
-import { PROJECT_FILE_LIMITS } from "@scarn/sdk/definitions/steps/files-limits";
+import { PROJECT_FILE_LIMITS } from "@scarn/sdk/steps/files-limits";
 import type { FilesGrant } from "./_shared/current-execution";
 import {
   capOutput,

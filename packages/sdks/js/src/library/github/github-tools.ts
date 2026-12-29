@@ -3,7 +3,7 @@
 // https://api.githubcopilot.com/mcp/x/issues/readonly). Replace it with a real
 // `scarn mcp pull` once there is a token to pull with.
 // Tool names and schemas only; the library binds it with `withTools(...)`.
-import { mcpTool, mcpToolCatalog } from "../../definitions/mcp-tools/catalog";
+import { mcpTool, mcpToolCatalog } from "../../steps/mcp-tool-catalog";
 import { z } from "zod";
 
 export const githubTools = mcpToolCatalog({

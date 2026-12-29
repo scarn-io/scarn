@@ -4,6 +4,7 @@
  * `fixtures.ts` / `fixtures-items.ts` (the SDK can't import shared-core); the
  * catalog fixtures (TS and JSON) live in the docs, which render both.
  */
+import { TAG } from "../../src/brands";
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -102,7 +103,7 @@ const cases: [string, PipelineDefinition, string][] = [
 describe("golden pipelines", () => {
   for (const [name, pipeline, path] of cases) {
     test(`${name} compiles to its JSON fixture, in key order`, () => {
-      expect(pipeline._tag).toBe("pipeline_document");
+      expect(pipeline[TAG]).toBe("pipeline_document");
       expect(pipeline.key).toBe(pipeline.document.key);
       expect(JSON.stringify(pipeline.document, null, 2)).toBe(readJson(path));
       expect(pipeline.warnings).toEqual([]);

@@ -13,7 +13,7 @@
  * disabled; start it with **Run now** or `automations run`.
  */
 import { defineAutomation } from "@scarn/sdk/automations";
-import { Env } from "@scarn/sdk/definitions/steps";
+import { Env } from "@scarn/sdk/steps";
 import { githubIssueImport } from "@scarn/sdk/library/github";
 
 export const importGitHub = githubIssueImport({

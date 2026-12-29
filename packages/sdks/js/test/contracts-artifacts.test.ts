@@ -11,7 +11,7 @@ import {
   isEmbeddableArtifactExtension,
   matchArtifactNode,
 } from "../src/contracts/artifacts";
-import { artifact } from "../src/definitions/artifacts";
+import { artifact } from "../src/steps/artifacts";
 
 const KEYWORD = "x-scarn-artifact";
 

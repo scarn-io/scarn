@@ -36,3 +36,7 @@ Quickstart says
 - [Quickstart](https://scarn-io.github.io/scarn/getting-started/quickstart/) — ten minutes to a running pipeline.
 - [CLI reference](https://scarn-io.github.io/scarn/reference/cli/) — every command and flag.
 - [Observability](https://scarn-io.github.io/scarn/reference/observability/) — what the CLI reports and how to opt out.
+
+## Contributing
+
+`package.json` `exports` point at `src/` for workspace consumers; `script/publish.ts` writes the published manifest.

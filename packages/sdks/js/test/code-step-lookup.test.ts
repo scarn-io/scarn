@@ -3,8 +3,8 @@ import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
-import { codeStep } from "../src/definitions/steps/define-code-step";
-import { toStepSpec, type StepDefinitionSpec } from "../src/definitions/steps";
+import { defineCodeStep } from "../src/steps/define-code-step";
+import { toStepSpec, type StepDefinitionSpec } from "../src/steps";
 import {
   findCodeStepInModule,
   stepsInModule,
@@ -33,13 +33,13 @@ function userDefinedStep(key: string): StepDefinitionSpec {
 describe("findCodeStepInModule", () => {
   test("finds a code step exported by name", () => {
     const fn = () => 1;
-    const step = codeStep({ key: "exported", name: "Exported", fn });
+    const step = defineCodeStep({ key: "exported", name: "Exported", fn });
 
     expect(findCodeStepInModule({ step }, "exported")).toBe(fn);
   });
 
   test("returns undefined for an unknown key", () => {
-    const step = codeStep({ key: "exported", name: "Exported", fn: () => 1 });
+    const step = defineCodeStep({ key: "exported", name: "Exported", fn: () => 1 });
 
     expect(findCodeStepInModule({ step }, "other")).toBeUndefined();
   });
@@ -51,7 +51,7 @@ describe("findCodeStepInModule", () => {
   });
 
   test("ignores a code spec without a function at entrypoint.fn", () => {
-    const step = codeStep({ key: "no-fn", name: "No fn", fn: () => 1 });
+    const step = defineCodeStep({ key: "no-fn", name: "No fn", fn: () => 1 });
     const stripped = toStepSpec(step);
     delete stripped.entrypoint;
 
@@ -59,8 +59,8 @@ describe("findCodeStepInModule", () => {
   });
 
   test("throws when two distinct fns are registered under one key", () => {
-    const first = codeStep({ key: "dup", name: "Dup", fn: () => 1 });
-    const second = codeStep({ key: "dup", name: "Dup", fn: () => 2 });
+    const first = defineCodeStep({ key: "dup", name: "Dup", fn: () => 1 });
+    const second = defineCodeStep({ key: "dup", name: "Dup", fn: () => 2 });
 
     expect(() => findCodeStepInModule({ first, second }, "dup")).toThrow(
       /"dup" is ambiguous/,
@@ -69,8 +69,8 @@ describe("findCodeStepInModule", () => {
 
   test("does not throw when the same fn is exported under two keys", () => {
     const fn = () => 1;
-    const first = codeStep({ key: "both", name: "Both", fn });
-    const second = codeStep({ key: "both", name: "Both", fn });
+    const first = defineCodeStep({ key: "both", name: "Both", fn });
+    const second = defineCodeStep({ key: "both", name: "Both", fn });
 
     expect(findCodeStepInModule({ first, second }, "both")).toBe(fn);
   });
@@ -78,14 +78,14 @@ describe("findCodeStepInModule", () => {
 
 describe("stepsInModule", () => {
   test("dedupes a step exported under two names", () => {
-    const step = codeStep({ key: "once", name: "Once", fn: () => 1 });
+    const step = defineCodeStep({ key: "once", name: "Once", fn: () => 1 });
     const alias = step;
 
     expect(stepsInModule({ step, alias })).toEqual([step]);
   });
 
   test("ignores the default export", () => {
-    const step = codeStep({ key: "default", name: "Default", fn: () => 1 });
+    const step = defineCodeStep({ key: "default", name: "Default", fn: () => 1 });
 
     expect(stepsInModule({ default: step })).toEqual([]);
   });
@@ -98,24 +98,24 @@ describe("collector parity", () => {
     );
     const stepModule = join(
       import.meta.dir,
-      "../src/definitions/steps/define-code-step",
+      "../src/steps/define-code-step",
     );
     const importSpecifier = relative(dir, stepModule);
-    const header = `import { codeStep } from "${importSpecifier}";\n`;
+    const header = `import { defineCodeStep } from "${importSpecifier}";\n`;
 
     try {
       writeFileSync(
         join(dir, "exported.ts"),
         `${header}
 export function helper(input) { return input; }
-export const byReference = codeStep({ key: "by-reference", name: "By reference", fn: helper });
-export const inlineArrow = codeStep({ key: "inline-arrow", name: "Inline arrow", fn: (input) => input });
+export const byReference = defineCodeStep({ key: "by-reference", name: "By reference", fn: helper });
+export const inlineArrow = defineCodeStep({ key: "inline-arrow", name: "Inline arrow", fn: (input) => input });
 `,
       );
       writeFileSync(
         join(dir, "pipeline.ts"),
         `${header}
-const shared = codeStep({ key: "shared", name: "Shared", fn: () => "shared" });
+const shared = defineCodeStep({ key: "shared", name: "Shared", fn: () => "shared" });
 export { shared };
 `,
       );

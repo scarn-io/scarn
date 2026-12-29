@@ -1,14 +1,14 @@
 import { inlineEnvironment } from "./inline-environment";
 import { describe, expect, test } from "bun:test";
 import { z } from "zod";
-import { Env, Repo, Runtime, codeStep, defineStep } from "../src";
+import { Env, Repo, Runtime, defineCodeStep, defineStep } from "../src";
 import {
   DEFAULT_CODE_STEP_RUNTIME_ID,
   MANAGED_RUNTIME_IDS,
   managedRuntimeIdSchema,
 } from "../src/managed-runtimes";
-import { compileEnvironment } from "../src/definitions/steps/runtime";
-import { validateDefinitionSpecs } from "../src/definitions/validation";
+import { compileEnvironment } from "../src/steps/runtime";
+import { validateDefinitionSpecs } from "../src/validation";
 
 describe("Runtime constructors", () => {
   test("devcontainer() without options has no config", () => {
@@ -278,11 +278,11 @@ describe("defineStep — runtime", () => {
   });
 });
 
-describe("codeStep — runtime", () => {
+describe("defineCodeStep — runtime", () => {
   const base = { key: "c", name: "C", fn: () => ({}) } as const;
 
   test("defaults to the default managed runtime", () => {
-    const spec = codeStep(base);
+    const spec = defineCodeStep(base);
     expect(inlineEnvironment(spec.environment)?.runtime).toEqual({
       kind: "managed",
       id: DEFAULT_CODE_STEP_RUNTIME_ID,
@@ -290,7 +290,7 @@ describe("codeStep — runtime", () => {
   });
 
   test("Runtime.managed.<id>() emits managed and the identifier", () => {
-    const spec = codeStep({
+    const spec = defineCodeStep({
       ...base,
       environment: { runtime: Runtime.managed.node24() },
     });
@@ -301,7 +301,7 @@ describe("codeStep — runtime", () => {
   });
 
   test("Runtime.devcontainer() opts out of the managed default", () => {
-    const spec = codeStep({
+    const spec = defineCodeStep({
       ...base,
       environment: { runtime: Runtime.devcontainer() },
     });
@@ -311,7 +311,7 @@ describe("codeStep — runtime", () => {
   });
 
   test("Runtime.host() is a type error and fails validation", () => {
-    const spec = codeStep({
+    const spec = defineCodeStep({
       ...base,
       // @ts-expect-error code steps need a container, so host is unsupported
       environment: { runtime: Runtime.host() },
@@ -319,11 +319,11 @@ describe("codeStep — runtime", () => {
     const issues = validateDefinitionSpecs([spec]);
     expect(issues).toHaveLength(1);
     expect(issues[0]?.check).toBe("runtime");
-    expect(issues[0]?.message).toContain("codeStep");
+    expect(issues[0]?.message).toContain("defineCodeStep");
   });
 
   test("Runtime.image() is a type error and fails validation", () => {
-    const spec = codeStep({
+    const spec = defineCodeStep({
       ...base,
       // @ts-expect-error code steps need a container the worker builds
       environment: { runtime: Runtime.image("ghcr.io/acme/ci:1") },
@@ -334,7 +334,7 @@ describe("codeStep — runtime", () => {
   });
 
   test("Runtime.devcontainer({ config }) on a code step emits devcontainer and the path", () => {
-    const spec = codeStep({
+    const spec = defineCodeStep({
       ...base,
       inputSchema: z.object({}),
       environment: {
@@ -348,7 +348,7 @@ describe("codeStep — runtime", () => {
   });
 
   test("a managed code step passes validation", () => {
-    const spec = codeStep({
+    const spec = defineCodeStep({
       ...base,
       environment: { runtime: Runtime.managed.bun1() },
       repo: Repo.readOnly(),

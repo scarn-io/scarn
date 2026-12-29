@@ -81,8 +81,7 @@ const withEntryPositionals = <T>(argv: Argv<T>) =>
   });
 
 const withIfVersion = <T>(argv: Argv<T>) =>
-  argv.option("ifVersion", {
-    alias: "if-version",
+  argv.option("if-version", {
     type: "number",
     describe:
       "Write only if the entry is at this version; 0 means only if the key doesn't exist",

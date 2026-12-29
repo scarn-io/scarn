@@ -6,7 +6,7 @@ import {
   Mcp,
   type ConnectorBackend,
 } from "../src/connectors";
-import { Env } from "../src/definitions/steps";
+import { Env } from "../src/steps";
 
 const matching = (pattern: RegExp): string =>
   expect.stringMatching(pattern) as string;

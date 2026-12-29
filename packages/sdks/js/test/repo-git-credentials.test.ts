@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { Repo, Runtime, defineStep } from "../src";
-import { compileRepo } from "../src/definitions/steps/repo";
+import { compileRepo } from "../src/steps/repo";
 
 describe("Repo gitCredentials", () => {
   test("readOnly(opts) and readWrite(opts) keep gitCredentials", () => {

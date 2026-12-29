@@ -12,7 +12,7 @@ import type { RepoConfig } from "@scarn/sdk/repo-config";
 import { buildTaskRunFailurePayload } from "../../../../src/work/task-run/application/build-task-run-failure-payload";
 import { DefaultLocalProjectRuntimeEnvironmentOrchestrator } from "../../../../src/work/task-run/infra/local-project-runtime-environment";
 import { GitCliRepoContext } from "../../../../src/work/task-run/infra/git-cli-repo-context";
-import { EnvironmentNotFound } from "@scarn/sdk/environment";
+import { EnvironmentNotFoundError } from "@scarn/sdk/environment";
 import {
   environmentLaunchFixture,
   namedEnvironment,
@@ -325,7 +325,7 @@ describe("named conversation environments", () => {
         },
       }),
     );
-    expect(error).toBeInstanceOf(EnvironmentNotFound);
+    expect(error).toBeInstanceOf(EnvironmentNotFoundError);
     expect(deps.devcontainerLauncher.launchInputs).toEqual([]);
   });
 });

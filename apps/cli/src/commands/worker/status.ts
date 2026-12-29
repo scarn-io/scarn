@@ -106,8 +106,7 @@ export function createWorkerStatusCommand(
           default: false,
           describe: "Print the worker's health and status as one JSON document",
         })
-        .option("recentRuns", {
-          alias: "recent-runs",
+        .option("recent-runs", {
           type: "number",
           describe: "How many recent runs to show (default 20)",
         }),

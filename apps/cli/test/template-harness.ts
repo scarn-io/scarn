@@ -78,7 +78,7 @@ export function extractCompilableSnippets(markdown: string): string[] {
  * idiomatic layout for a real pipeline-builder directory and the reason those
  * snippets can be compiled at all.
  */
-export const SHARED_STEPS_FIXTURE = `import { defineStep, z } from "@scarn/sdk/definitions/steps";
+export const SHARED_STEPS_FIXTURE = `import { defineStep, z } from "@scarn/sdk/steps";
 
 const investigation = z.object({
   findings: z.string(),

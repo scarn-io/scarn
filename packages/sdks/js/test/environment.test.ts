@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import {
-  BrokenDevcontainerReference,
-  EnvironmentInvalid,
-  EnvironmentNotFound,
+  BrokenDevcontainerReferenceError,
+  EnvironmentInvalidError,
+  EnvironmentNotFoundError,
   type ResolvedEnvironment,
   type ResolvedEnvironmentRefInput,
 } from "../src/environment";
@@ -168,7 +168,7 @@ describe("resolveEnvironment", () => {
       kind: "inline",
       runtime: { kind: "devcontainer" },
     });
-    expect(result).toBeInstanceOf(BrokenDevcontainerReference);
+    expect(result).toBeInstanceOf(BrokenDevcontainerReferenceError);
     expect(result).toMatchObject({
       configPath: ".devcontainer/devcontainer.json",
       code: "SCARN_DEVCONTAINER_REFERENCE_BROKEN",
@@ -192,7 +192,7 @@ describe("resolveEnvironment", () => {
       const ref: ResolvedEnvironmentRefInput =
         kind === "named" ? named({ runtime }) : { kind, runtime };
       const result = await resolveEnvironment(deps, ref);
-      expect(result).toBeInstanceOf(BrokenDevcontainerReference);
+      expect(result).toBeInstanceOf(BrokenDevcontainerReferenceError);
       expect(result).toMatchObject({
         configPath: "custom/devcontainer.json",
         code: "SCARN_DEVCONTAINER_REFERENCE_BROKEN",
@@ -226,7 +226,7 @@ describe("resolveEnvironment", () => {
       name: "frontend",
       notFound: true,
     });
-    expect(result).toBeInstanceOf(EnvironmentNotFound);
+    expect(result).toBeInstanceOf(EnvironmentNotFoundError);
     expect(result).toMatchObject({
       environmentName: "frontend",
       code: "SCARN_ENVIRONMENT_NOT_FOUND",
@@ -267,8 +267,8 @@ describe("resolveEnvironment", () => {
         deps,
         named(content as NamedContent),
       );
-      expect(result).toBeInstanceOf(EnvironmentInvalid);
-      if (!(result instanceof EnvironmentInvalid))
+      expect(result).toBeInstanceOf(EnvironmentInvalidError);
+      if (!(result instanceof EnvironmentInvalidError))
         throw new Error("expected invalid");
       expect(result.environment).toBe("environment frontend v2");
       expect(result.issues.length).toBeGreaterThan(0);
@@ -311,8 +311,8 @@ describe("resolveEnvironment", () => {
         ],
       }),
     );
-    expect(result).toBeInstanceOf(EnvironmentInvalid);
-    expect((result as EnvironmentInvalid).issues[0]?.path[0]).toBe("vars");
+    expect(result).toBeInstanceOf(EnvironmentInvalidError);
+    expect((result as EnvironmentInvalidError).issues[0]?.path[0]).toBe("vars");
   });
 
   test.each([
@@ -334,7 +334,7 @@ describe("resolveEnvironment", () => {
     const { deps, checks } = fixture();
     expect(
       await resolveEnvironment(deps, ref as ResolvedEnvironmentRefInput),
-    ).toBeInstanceOf(EnvironmentInvalid);
+    ).toBeInstanceOf(EnvironmentInvalidError);
     expect(checks).toEqual([]);
   });
 

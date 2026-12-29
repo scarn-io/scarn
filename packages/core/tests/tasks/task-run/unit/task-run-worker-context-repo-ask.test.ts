@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { workItemPrompt } from "@scarn/sdk/definitions/steps/work-item-features";
+import { workItemPrompt } from "@scarn/sdk/steps/work-item-features";
 import { REPO_WRITE_GRANT, type Grant } from "@/tasks/task/domain/grants";
 import { reportedHead } from "@/tasks/task/domain/base-commit";
 import { chatHeadCommit } from "@/tasks/task-run/application/chat-head-commit";

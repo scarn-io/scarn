@@ -11,7 +11,7 @@ import type {
 import {
   mcpToolCatalog,
   type McpToolCatalog,
-} from "../../src/definitions/steps";
+} from "../../src/steps";
 
 export const ACME_BILLING_OPERATIONS: readonly HttpOperation[] = [
   {

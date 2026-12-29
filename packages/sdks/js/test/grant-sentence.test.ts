@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   grantSentence,
   workItemPrompt,
-} from "../src/definitions/steps/work-item-features";
+} from "../src/steps/work-item-features";
 
 describe("grantSentence", () => {
   test("names the action and scope", () => {

@@ -7,7 +7,7 @@ import {
   type ConnectorBackend,
 } from "../src/connectors";
 import type { McpCheckInput } from "../src/connectors/connector-checks";
-import { mcpTool, mcpToolCatalog } from "../src/definitions/steps";
+import { mcpTool, mcpToolCatalog } from "../src/steps";
 
 export const searchInputJsonSchema = {
   type: "object",

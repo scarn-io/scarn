@@ -27,7 +27,7 @@ In an [edit session](/scarn/how-to/change-a-pipeline/), ask for it — it's a
 **tweak**. By hand, add the feature next to the grants the step already has:
 
 ```typescript
-import { defineStep, Features } from "@scarn/sdk/definitions/steps";
+import { defineStep, Features } from "@scarn/sdk/steps";
 
 export const triage = defineStep({
   key: "triage",

@@ -36,7 +36,7 @@ export type GeneratedMcpToolCatalog = {
   readonly warnings: readonly string[];
 };
 
-export const DEFAULT_MCP_TOOL_CATALOG_IMPORT = "@scarn/sdk/definitions/steps";
+export const DEFAULT_MCP_TOOL_CATALOG_IMPORT = "@scarn/sdk/steps";
 
 export function generateMcpToolCatalogSource(
   lock: McpToolLock,

@@ -10,12 +10,12 @@ import { Auth } from "../../connectors/auth";
 import { Mcp } from "../../connectors/backend";
 import { markBuiltInConnector } from "../../connectors/connector-handle";
 import { defineConnector } from "../../connectors/define-connector";
-import { Env, type EnvEntry, type EnvPart } from "../../definitions/steps/env";
-import type { ConnectorClient } from "../../definitions/steps/code-step-mcp-client";
+import { Env, type EnvEntry, type EnvPart } from "../../steps/env";
+import type { ConnectorClient } from "../../steps/code-step-mcp-client";
 import {
   McpOutputInvalidError,
   McpUnavailableError,
-} from "../../definitions/steps/mcp-errors";
+} from "../../steps/mcp-errors";
 import { atlassianTools } from "./atlassian-tools";
 import { DEFAULT_ATLASSIAN_CONNECTION, type JiraAuth } from "./auth";
 import { jiraIssueSchema, type JiraIssue } from "./map-jira-issue";
@@ -24,6 +24,7 @@ import type {
   JiraSearchPage,
   JiraSourceClient,
 } from "./source-client";
+import { AuthoringError } from "../../pipelines/errors";
 
 export const ATLASSIAN_MCP_URL = "https://mcp.atlassian.com/v2/mcp";
 /** The step's connector key for the Atlassian MCP server. */
@@ -115,7 +116,8 @@ export function atlassianServerFor(auth: JiraAuth): AtlassianServer {
   const token = credentialPart(JIRA_API_TOKEN_VAR, auth.token);
   const emailName = readName(email);
   if (emailName !== undefined && emailName === readName(token)) {
-    throw new Error(
+    throw new AuthoringError(
+      "LIBRARY_AUTH_INVALID",
       `auth: email and token both read the variable ${emailName}; give them different names.`,
     );
   }

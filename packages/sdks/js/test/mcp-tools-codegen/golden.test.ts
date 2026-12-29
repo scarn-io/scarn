@@ -10,7 +10,7 @@ import {
   isMcpToolCatalog,
   type McpToolInput,
   type McpToolOutput,
-} from "../../src/definitions/steps";
+} from "../../src/steps";
 import { goldenCases } from "./golden-cases";
 import { edgeCasesTools } from "./golden/edge-cases.tools";
 import { notionTools } from "./golden/notion.tools";

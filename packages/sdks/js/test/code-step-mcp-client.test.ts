@@ -17,7 +17,7 @@ import {
   StepError,
   type McpBridgeFetch,
   type ConnectorClients,
-} from "../src/definitions/steps";
+} from "../src/steps";
 import type { McpToolContentResult } from "../src/pipelines";
 import { defineConnector, Mcp } from "../src/connectors";
 import { notion } from "./mcp-tool-step-fixtures";

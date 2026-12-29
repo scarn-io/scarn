@@ -3,7 +3,7 @@
  * environment, the Acme Shop orientation prepended to prompts, and the
  * optional work-item description input.
  */
-import { Repo, Runtime } from "@scarn/sdk/definitions/steps";
+import { Repo, Runtime } from "@scarn/sdk/steps";
 import { z } from "zod";
 
 export const readOnly = {

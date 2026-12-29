@@ -246,7 +246,7 @@ export function buildHealthCheckExampleSource(
   const varName = `${entry.id}HealthCheckExample`;
   const argsLiteral = JSON.stringify(entry.args);
   return `import { defineConnector, Mcp } from "@scarn/sdk/connectors";
-import { defineStep, z } from "@scarn/sdk/definitions/steps";
+import { defineStep, z } from "@scarn/sdk/steps";
 
 // The repository's "${entry.ref}" server launches "${entry.packageHint}". See
 // the caveats above for what its definition needs.

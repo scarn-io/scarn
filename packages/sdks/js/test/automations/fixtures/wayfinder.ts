@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { codeStep, defineStep } from "@scarn/sdk/definitions/steps";
+import { defineCodeStep, defineStep } from "@scarn/sdk/steps";
 import { contains, definePipeline, succeed } from "@scarn/sdk/pipelines";
 import {
   attach,
@@ -14,7 +14,7 @@ export const plan = defineStep({
   agentPrompt: "Plan the map.",
 });
 
-export const research = codeStep({
+export const research = defineCodeStep({
   key: "research",
   name: "Research",
   inputSchema: z.object({ question: z.string() }),

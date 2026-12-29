@@ -68,6 +68,24 @@ const HTTP_CONNECTORS: string[] = ["discord", "healthchecks"];
 const NOT_PULLED_MARKER = (server: string) =>
   `// NOT PULLED YET: ${server}'s server needs a sign-in to list its tools, so this catalog is empty. Pull it with \`bun script/generate-connector-tools.ts ${server} <tools.json>\`.`;
 
+/** `max-lines` in the root `eslint.config.mjs`. */
+const ESLINT_MAX_LINES = 400;
+
+/**
+ * Whether a generated catalog would trip lint: an empty catalog leaves its
+ * `mcpTool`/`z` imports unused, and a big one passes `max-lines`.
+ */
+function needsLintDisable(source: string): boolean {
+  const code = source
+    .split("\n")
+    .filter((line) => line.trim() !== "" && !line.trimStart().startsWith("//"));
+  const body = code.filter((line) => !line.startsWith("import "));
+  const unusedImport = ["mcpTool(", "z."].some(
+    (use) => !body.some((line) => line.includes(use)),
+  );
+  return unusedImport || code.length > ESLINT_MAX_LINES;
+}
+
 const [server, toolsJsonPath] = process.argv.slice(2);
 if (server !== undefined) {
   if (HTTP_CONNECTORS.includes(server)) {
@@ -119,12 +137,14 @@ for (const id of [...CONNECTOR_SERVERS, ...HTTP_CONNECTORS]) {
     ? parseMcpToolLock(readFileSync(lockPath, "utf8"))
     : buildMcpToolLock({ server: id, listedAt: new Date(0), tools: [] });
   const generated = generateMcpToolCatalogSource(lock, {
-    importFrom: "../../definitions/steps",
+    importFrom: "../../steps",
   });
   for (const warning of generated.warnings) console.warn(`${id}: ${warning}`);
   const source = [
     ...(pulled ? [] : [NOT_PULLED_MARKER(id)]),
-    "/* eslint-disable -- generated */",
+    ...(needsLintDisable(generated.source)
+      ? ["/* eslint-disable -- generated */"]
+      : []),
     generated.source,
   ].join("\n");
   writeFileSync(resolve(TOOLS_DIR, mcpToolCatalogFileName(id)), source);

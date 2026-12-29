@@ -7,7 +7,7 @@
  * which tools the agent has.
  */
 
-import { workItemPrompt } from "@scarn/sdk/definitions/steps/work-item-features";
+import { workItemPrompt } from "@scarn/sdk/steps/work-item-features";
 import {
   holdsRepoWrite,
   isWorkItemGrant,

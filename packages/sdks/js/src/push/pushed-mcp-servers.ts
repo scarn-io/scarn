@@ -1,4 +1,4 @@
-import type { StepDefinitionSpec } from "../definitions/steps";
+import type { StepDefinitionSpec } from "../steps";
 import type { ManagedConnectionName } from "../managed-connections";
 
 type PushedMcpServerBase = {

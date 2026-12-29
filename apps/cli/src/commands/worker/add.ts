@@ -207,8 +207,7 @@ export const withAddProjectOptions = <T>(argv: Argv<T>) =>
         'The project to work on, as owner/slug (defaults to "project" in .scarn/scarn.jsonc)',
       type: "string",
     })
-    .option("baseUrl", {
-      alias: "base-url",
+    .option("base-url", {
       describe: "Scarn API URL",
       type: "string",
     })
@@ -218,16 +217,15 @@ export const withAddProjectOptions = <T>(argv: Argv<T>) =>
         "Maximum number of this project's runs at a time (within the worker's --max-concurrency)",
       type: "number",
     })
-    .option("preserveRuntimeOnComplete", {
-      alias: ["k", "preserve-runtime-on-complete"],
+    .option("preserve-runtime-on-complete", {
+      alias: "k",
       describe:
         "Keep runtime containers and workspace after each run (with " +
         "`work --dry-run`, after the health report)",
       type: "boolean",
       default: false,
     })
-    .option("workItemId", {
-      alias: "work-item-id",
+    .option("work-item-id", {
       describe: "Only process tasks for this work item ID",
       type: "string",
     });

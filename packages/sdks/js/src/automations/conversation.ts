@@ -1,4 +1,5 @@
 /** Conversation keys for integration rules, including explicit string concatenation. */
+import { TAG } from "../brands";
 import {
   isIntegrationEvent,
   type AutomationEvent,
@@ -16,7 +17,7 @@ import { refData, withOwners } from "../pipelines/refs";
 import type { SourceSite } from "../pipelines/source";
 
 export interface ConversationConcat {
-  readonly _tag: "conversation_concat";
+  readonly [TAG]: "conversation_concat";
   readonly parts: readonly (string | Ref<string | null>)[];
 }
 
@@ -24,7 +25,7 @@ export interface ConversationConcat {
 export function concat(
   ...parts: readonly (string | Ref<string | null>)[]
 ): ConversationConcat {
-  return Object.freeze({ _tag: "conversation_concat", parts });
+  return Object.freeze({ [TAG]: "conversation_concat" as const, parts });
 }
 
 function compileKey(
@@ -38,8 +39,8 @@ function compileKey(
   if (
     typeof value === "object" &&
     value !== null &&
-    "_tag" in value &&
-    value._tag === "conversation_concat" &&
+    TAG in value &&
+    value[TAG] === "conversation_concat" &&
     "parts" in value &&
     Array.isArray(value.parts)
   ) {
@@ -51,6 +52,7 @@ function compileKey(
         ) => {
           if (typeof part !== "string" && refData(part) === undefined) {
             throw new AuthoringError(
+              "AUTOMATION_CONVERSATION_INVALID",
               "concat takes only strings and string references",
             );
           }
@@ -60,6 +62,7 @@ function compileKey(
     };
   }
   throw new AuthoringError(
+    "AUTOMATION_CONVERSATION_INVALID",
     `${name} must return a string, a string reference, or concat(...)`,
   );
 }

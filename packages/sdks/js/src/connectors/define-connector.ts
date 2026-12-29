@@ -15,9 +15,9 @@
  * templates may name options and the method's fields. Option choices are a
  * fixed list, so every URL a connector can reach is known in code.
  */
-import type { McpTool, McpToolCatalog } from "../definitions/mcp-tools/catalog";
-import { createMcpToolRef } from "../definitions/steps/define-mcp-tool-step";
-import type { McpToolRefs } from "../definitions/steps/define-mcp-tool-step";
+import type { McpTool, McpToolCatalog } from "../steps/mcp-tool-catalog";
+import { createMcpToolRef } from "../steps/define-mcp-tool-step";
+import type { McpToolRefs } from "../steps/define-mcp-tool-step";
 import {
   deepFreeze,
   resolveChecks,
@@ -33,6 +33,7 @@ import {
 } from "./connector-handle";
 import { reviveConnectorBackend, type ConnectorBackend } from "./backend";
 import { connectorConfigProblems } from "./connector-config-problems";
+import { AuthoringError } from "../pipelines/errors";
 
 export * from "./connector-config-problems";
 export * from "./connector-urls";
@@ -216,7 +217,8 @@ const CONNECTOR_KIND: HandleKind<ConnectorState> = {
   registry: CONNECTOR_REGISTRY,
   assertCanBindTools: (state) => {
     if (state.backend !== undefined) return;
-    throw new Error(
+    throw new AuthoringError(
+      "CONNECTOR_TOOLS_NO_BACKEND",
       `${connectorLabel(state)}.withTools: the connector has no backend to serve tools.`,
     );
   },
@@ -257,7 +259,10 @@ export function defineConnector(
 export function defineConnector(config: DefineConnectorConfig): Connector {
   const problems = connectorConfigProblems(config);
   if (problems.length > 0) {
-    throw new Error(`defineConnector "${config.id}": ${problems.join("; ")}`);
+    throw new AuthoringError(
+      "CONNECTOR_INVALID",
+      `defineConnector "${config.id}": ${problems.join("; ")}`,
+    );
   }
   const options = structuredClone(config.options ?? {});
   const auth =

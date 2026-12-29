@@ -6,7 +6,7 @@
  */
 import { describe, expect, test } from "bun:test";
 import { z } from "zod";
-import { defineStep, toStepSpec } from "@scarn/sdk/definitions/steps";
+import { defineStep, toStepSpec } from "@scarn/sdk/steps";
 import {
   buildLibraryEntry,
   defineLibraryEntry,

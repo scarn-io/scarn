@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { AutomationListItemContract } from "@scarn/api/frontend-contracts";
-import type { Grant } from "@scarn/sdk/definitions/steps";
+import type { Grant } from "@scarn/sdk/steps";
 import { poller } from "@/components/pipelines/pipeline-page-tabs-fixtures";
 import { importSchedulesFor } from "./import-schedules";
 

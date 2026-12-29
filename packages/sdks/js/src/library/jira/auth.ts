@@ -7,11 +7,8 @@
  */
 import { z } from "zod";
 import { managedConnectionNameSchema } from "../../managed-connections";
-import {
-  reviveEnvRef,
-  type EnvInherit,
-  type EnvSecret,
-} from "../../definitions/steps/env";
+import { reviveEnvRef, type EnvInherit, type EnvSecret } from "../../steps/env";
+import { AuthoringError } from "../../pipelines/errors";
 
 /** The managed connection `oauth` uses when `connection` is left out. */
 export const DEFAULT_ATLASSIAN_CONNECTION = "atlassian";
@@ -133,7 +130,8 @@ export function parseJiraAuth(
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     const path = issue?.path.join(".") ?? "";
-    throw new Error(
+    throw new AuthoringError(
+      "LIBRARY_AUTH_INVALID",
       `jiraIssueImport "${stepKey}": auth${path ? `.${path}` : ""}: ${issue?.message ?? "invalid"}`,
     );
   }

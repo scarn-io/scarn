@@ -1,6 +1,10 @@
 import { ApiTokenAuthError } from "@scarn/sdk/auth";
 import { ProjectRefError, type ProjectRefErrorKind } from "@scarn/sdk/defaults";
-import { CoreError, SetupErrorCodes } from "@scarn/worker";
+import {
+  CoreError,
+  SDK_VERSION_UNSUPPORTED,
+  SetupErrorCodes,
+} from "@scarn/worker";
 
 /**
  * Every classified early exit of a command (onboarding, reads, and the safe
@@ -33,6 +37,7 @@ export const CLI_ERROR_CODES = [
   "builder_install_failed",
   "run_queue_failed",
   "push_failed",
+  "sdk_version_unsupported",
   "push_connection_url_mismatch",
   "pipeline_file_unreadable",
   "pipeline_invalid",
@@ -147,7 +152,7 @@ const MAX_CAUSE_DEPTH = 5;
 
 /**
  * The {@link CliErrorCode} for a thrown value: a {@link CliError}'s own code,
- * a {@link ProjectRefError}'s kind, or the mapped code of a worker setup error (matched on its `code`, never its
+ * a {@link ProjectRefError}'s kind, an unsupported installed `@scarn/sdk`, or the mapped code of a worker setup error (matched on its `code`, never its
  * message). Follows `cause` so a wrapped failure keeps its classification.
  */
 // eslint-disable-next-line local/no-unknown-parameter-type -- error boundary: caught values are `unknown`
@@ -159,6 +164,12 @@ export function classifyCliError(error: unknown): CliErrorCode | "unknown" {
     }
     if (current instanceof ProjectRefError) {
       return CODE_BY_PROJECT_REF_KIND[current.kind];
+    }
+    if (
+      current instanceof CoreError &&
+      current.code === SDK_VERSION_UNSUPPORTED
+    ) {
+      return "sdk_version_unsupported";
     }
     if (current instanceof CoreError && isWorkerSetupCode(current.code)) {
       return CODE_BY_WORKER_CODE[current.code];

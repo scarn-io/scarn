@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { defineStep } from "../src/definitions/steps/define-step";
+import { defineStep } from "../src/steps/define-step";
 
 describe("defineStep — healthChecks", () => {
   test("healthChecksJson defaults to null when not provided", () => {

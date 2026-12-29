@@ -6,7 +6,7 @@
  * `grillStopped`. `Runtime.host()` keeps it runnable without a devcontainer.
  */
 import { z } from "zod";
-import { defineStep, Runtime } from "@scarn/sdk/definitions/steps";
+import { defineStep, Runtime } from "@scarn/sdk/steps";
 import { definePipeline, succeed } from "@scarn/sdk/pipelines";
 import { grillStopped } from "./steps";
 

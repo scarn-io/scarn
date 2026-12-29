@@ -5,7 +5,7 @@ import {
   isUninheritableWorkerEnvVarName,
   type EnvVarSpec,
 } from "@scarn/sdk/env-vars";
-import { renderPromptTemplate } from "@scarn/sdk/definitions/steps";
+import { renderPromptTemplate } from "@scarn/sdk/steps";
 import type { ManagedConnectionName } from "@scarn/sdk/managed-connections";
 import type {
   OpenCodeMcpServerConfig,

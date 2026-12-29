@@ -1,22 +1,22 @@
 import { describe, expect, test } from "bun:test";
 import { z } from "zod";
-import { Repo, codeStep } from "../src";
+import { Repo, defineCodeStep } from "../src";
 
-describe("codeStep — repo", () => {
+describe("defineCodeStep — repo", () => {
   const base = { key: "c", name: "C" } as const;
 
   test("omitted repo emits no repo field", () => {
-    const spec = codeStep({ ...base, fn: () => ({}) });
+    const spec = defineCodeStep({ ...base, fn: () => ({}) });
     expect("repo" in spec).toBe(false);
   });
 
   test("static and function forms compile, with result typed from resultSchema", () => {
-    const readOnly = codeStep({
+    const readOnly = defineCodeStep({
       ...base,
       fn: () => ({}),
       repo: Repo.readOnly(),
     });
-    const readWrite = codeStep({
+    const readWrite = defineCodeStep({
       ...base,
       inputSchema: z.object({ ticket: z.string() }),
       resultSchema: z.object({ summary: z.string() }),
@@ -33,7 +33,7 @@ describe("codeStep — repo", () => {
 
   test("the removed none mode is a type error and throws", () => {
     expect(() =>
-      codeStep({
+      defineCodeStep({
         ...base,
         fn: () => ({}),
         // @ts-expect-error none is not a current repository mode

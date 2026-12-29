@@ -7,7 +7,7 @@ import {
   mcpToolCatalog,
   type McpToolInput,
   type McpToolOutput,
-} from "../src/definitions/mcp-tools/catalog";
+} from "../src/steps/mcp-tool-catalog";
 
 const searchInputJsonSchema = {
   type: "object",

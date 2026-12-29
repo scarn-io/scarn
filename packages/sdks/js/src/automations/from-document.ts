@@ -5,6 +5,7 @@
  * custom setups use it, since there is no compiler from a document back to
  * `defineAutomation` code.
  */
+import { TAG } from "../brands";
 import type { AutomationDocument } from "../contracts/automation-document";
 import { AuthoringError } from "../pipelines/errors";
 import { captureSite } from "../pipelines/source";
@@ -15,16 +16,20 @@ export function automationFromDocument(
 ): AutomationDefinition {
   const { key, scope } = document as { key?: unknown; scope?: unknown };
   if (typeof key !== "string") {
-    throw new AuthoringError("automationFromDocument: the document has no key");
+    throw new AuthoringError(
+      "AUTOMATION_KEY_MISSING",
+      "automationFromDocument: the document has no key",
+    );
   }
   if (scope !== "workItem" && scope !== "project") {
     throw new AuthoringError(
+      "AUTOMATION_SCOPE_INVALID",
       `automationFromDocument "${key}": scope must be "workItem" or "project"`,
     );
   }
   const site = captureSite();
   return {
-    _tag: "automation_document",
+    [TAG]: "automation_document",
     key,
     scope,
     document: structuredClone(document),

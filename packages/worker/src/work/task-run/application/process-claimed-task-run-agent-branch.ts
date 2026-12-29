@@ -7,7 +7,7 @@
  * agent session id and whether a session was restored (null when there was
  * nothing to restore).
  */
-import { renderPromptTemplate } from "@scarn/sdk/definitions/steps";
+import { renderPromptTemplate } from "@scarn/sdk/steps";
 import {
   assertTemplateEnvProvided,
   environmentLabel,

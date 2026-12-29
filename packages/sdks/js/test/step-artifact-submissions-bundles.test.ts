@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
-import { artifact } from "../src/definitions/artifacts";
+import { artifact } from "../src/steps/artifacts";
 import {
   applyArtifactSubmissions,
   checkReturnedArtifactPaths,

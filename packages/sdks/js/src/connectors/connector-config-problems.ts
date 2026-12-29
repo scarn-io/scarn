@@ -5,7 +5,7 @@
  */
 import { ENV_VAR_NAME_PATTERN } from "../env-vars";
 import { normalizeMcpResourceUrl } from "../managed-connections";
-import type { McpToolCatalog } from "../definitions/mcp-tools/catalog";
+import type { McpToolCatalog } from "../steps/mcp-tool-catalog";
 import { mcpCheckInputProblems } from "./connector-checks";
 import {
   refConnectionAuthIssues,

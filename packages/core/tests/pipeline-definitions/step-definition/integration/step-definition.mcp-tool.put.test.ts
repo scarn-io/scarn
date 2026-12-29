@@ -1,12 +1,12 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { z } from "zod";
 import { createApp } from "@scarn/api/app";
+import { createStepDefinitionsClient } from "@scarn/sdk/client";
 import {
-  createStepDefinitionsClient,
   mcpTool,
   mcpToolCatalog,
   toStepSpec,
-} from "@scarn/sdk/definitions/steps";
+} from "@scarn/sdk/steps";
 import { defineConnector, Mcp } from "@scarn/sdk/connectors";
 import { createScarnApiClient } from "tests/treaty";
 import { createAppContext } from "@/lib/di";

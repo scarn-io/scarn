@@ -251,7 +251,7 @@ describe("scarn pipelines studio — compiled binary resolving a real, external 
     ).devDependencies.zod,
   );
 
-  const STEP_SOURCE = `import { defineStep } from "@scarn/sdk/definitions/steps";
+  const STEP_SOURCE = `import { defineStep } from "@scarn/sdk/steps";
 
 export const analyzeStep = defineStep({
   key: "analyze-step",

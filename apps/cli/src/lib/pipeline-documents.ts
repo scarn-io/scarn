@@ -9,7 +9,7 @@ import {
   validatePipeline,
   type ValidationResult,
 } from "@scarn/shared-core/pipelines";
-import type { PipelineDocumentIssue } from "@scarn/sdk/definitions/pipelines";
+import type { PipelineDocumentIssue } from "@scarn/sdk/client";
 import { CliError } from "./cli-error";
 
 /**

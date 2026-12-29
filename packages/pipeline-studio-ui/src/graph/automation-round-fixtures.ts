@@ -1,6 +1,6 @@
 // Shared test fixtures for the automation round: the wayfinder automation
 // and its steps' grants. Not exported from the package.
-import type { Grant } from "@scarn/sdk/definitions/steps";
+import type { Grant } from "@scarn/sdk/steps";
 import type { AutomationGraphInput } from "./automation-document-parse";
 
 export const NO_GRANTS: ReadonlyMap<string, readonly Grant[]> = new Map();

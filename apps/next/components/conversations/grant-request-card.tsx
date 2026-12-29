@@ -21,7 +21,7 @@ import {
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import type { Grant } from "@scarn/core/tasks/task/domain/grants";
-import { grantSentence } from "@scarn/sdk/definitions/steps/work-item-features";
+import { grantSentence } from "@scarn/sdk/steps/work-item-features";
 import { formatDateTime } from "@/components/executions/format-datetime";
 import {
   useHasProjectPermission,

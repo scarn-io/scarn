@@ -32,8 +32,8 @@ import {
   type VersionOrigin,
 } from "@scarn/core/pipeline-definitions/builder/domain/version-origin";
 import { findLibraryEntry } from "@scarn/core/pipeline-definitions/library/domain/library-bundle";
-import { stepSpecToUpsertBody } from "@scarn/sdk/definitions/steps";
-import type { StepDefinitionSpec } from "@scarn/sdk/definitions/steps";
+import { stepSpecToUpsertBody } from "@scarn/sdk/steps";
+import type { StepDefinitionSpec } from "@scarn/sdk/steps";
 import {
   packageEntrypointSchema,
   type PackageEntrypoint,

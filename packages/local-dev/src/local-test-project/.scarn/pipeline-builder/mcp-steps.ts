@@ -10,10 +10,10 @@
  *   `Order.OutOfStock` when the order doesn't fit, and otherwise reserves it.
  */
 import {
-  codeStep,
+  defineCodeStep,
   Runtime,
   type CodeStepContext,
-} from "@scarn/sdk/definitions/steps";
+} from "@scarn/sdk/steps";
 import { z } from "zod";
 
 import { inventory } from "./connectors";
@@ -48,7 +48,7 @@ export async function reserveOrderFn(
   return connectors.inventory.reserveStock({ sku, quantity });
 }
 
-export const reserveOrder = codeStep({
+export const reserveOrder = defineCodeStep({
   key: "reserve-order",
   name: "Reserve the order",
   environment,

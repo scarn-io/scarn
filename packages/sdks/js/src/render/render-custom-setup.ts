@@ -17,11 +17,11 @@
 import { isDeepStrictEqual } from "node:util";
 import type { AutomationDocument } from "../contracts/automation-document";
 import type { PipelineDocument } from "../contracts/pipeline-document";
-import type { StepDefinitionSpec } from "../definitions/steps/define-step";
+import type { StepDefinitionSpec } from "../steps/define-step";
 import {
   stepSpecToUpsertBody,
   type StepSpecUpsertBody,
-} from "../definitions/steps/step-spec-body";
+} from "../steps/step-spec-body";
 import { stepPackageFactory } from "../library/package-factory";
 import {
   array,

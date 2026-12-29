@@ -17,7 +17,7 @@ import {
   Features,
   Runtime,
   z,
-} from "@scarn/sdk/definitions/steps";
+} from "@scarn/sdk/steps";
 import { defineConnector, Mcp } from "@scarn/sdk/connectors";
 import {
   definePipeline,
@@ -27,7 +27,7 @@ import {
   equal,
 } from "@scarn/sdk/pipelines";
 import { defineAutomation, onEvent } from "@scarn/sdk/automations";
-import { defineEnvironment } from "@scarn/sdk/definitions/environments";
+import { defineEnvironment } from "@scarn/sdk/environments";
 ```
 
 ## 1. Steps — `defineStep`
@@ -37,7 +37,7 @@ result. Pipelines read the result directly (§3), so a step declares nothing
 extra for routing.
 
 ```ts
-import { defineStep, Env, Features, Runtime, z } from "@scarn/sdk/definitions/steps";
+import { defineStep, Env, Features, Runtime, z } from "@scarn/sdk/steps";
 
 export const investigate = defineStep({
   key: "investigate", // stable identity; never reuse for a different job
@@ -150,7 +150,7 @@ The read-only database is at ${env.READONLY_DB_URL}.
     repo has `"containerEnv": { "INIT_SUBREPOS": "${localEnv:INIT_SUBREPOS:true}" }`.
     Not allowed on `Runtime.host()` steps or in a connector's `backend`.
   - `repo`: what the step does to the repository, from the `Repo` export of
-    `@scarn/sdk/definitions/steps`. A devcontainer step defaults to
+    `@scarn/sdk/steps`. A devcontainer step defaults to
     `Repo.readWrite()` (work branch, commit and push when the step succeeds; a
     failed push fails the step). `Repo.readOnly()` still clones and checks out the
     base but creates no branch, commits and pushes nothing; set it on every
@@ -213,7 +213,7 @@ from a file here (usually `environments.ts`); `push` uploads it before the
 steps.
 
 ```ts
-import { defineEnvironment, Env, Runtime } from "@scarn/sdk/definitions/environments";
+import { defineEnvironment, Env, Runtime } from "@scarn/sdk/environments";
 
 export const frontend = defineEnvironment({
   name: "frontend", // [a-z0-9][a-z0-9-]*, unique in the project
@@ -284,7 +284,7 @@ export const postgres = defineConnector({
 ```
 
 ```ts
-import { defineStep, z } from "@scarn/sdk/definitions/steps";
+import { defineStep, z } from "@scarn/sdk/steps";
 import { postgres } from "./connectors";
 
 export const triageData = defineStep({
@@ -317,7 +317,7 @@ so it cannot use an `Mcp.ref`.
 ```ts
 // connectors.ts
 import { Auth, defineConnector, Mcp } from "@scarn/sdk/connectors";
-import { Env } from "@scarn/sdk/definitions/steps";
+import { Env } from "@scarn/sdk/steps";
 
 export const warehouse = defineConnector({
   id: "warehouse",
@@ -356,7 +356,7 @@ export const statusPage = defineConnector({
 ```
 
 ```ts
-import { defineStep, Runtime, z } from "@scarn/sdk/definitions/steps";
+import { defineStep, Runtime, z } from "@scarn/sdk/steps";
 import { tracker, warehouse } from "./connectors";
 
 export const classify = defineStep({
@@ -427,7 +427,7 @@ fails before launch.
 
 The step's own `healthChecks` holds only `cli` checks and checks on tools that
 are not MCP tools (no `mcp` field); every MCP check lives in its
-`defineConnector`. A step file that also exports a `codeStep` must keep its
+`defineConnector`. A step file that also exports a `defineCodeStep` must keep its
 connectors in that file: the code-step container cannot resolve an
 extensionless relative import such as `./connectors`.
 
@@ -564,7 +564,7 @@ export const issues = defineConnector({
 ```
 
 ```ts
-import { z } from "@scarn/sdk/definitions/steps";
+import { z } from "@scarn/sdk/steps";
 import { issues } from "./connectors";
 
 // Pass-through: the step's input is the tool's arguments, and its result is
@@ -595,7 +595,7 @@ export const fileIssue = issues.tools.createIssue.step({
   against the tool, so a missing or misspelled argument is a type error.
 - `key` defaults to `<connector id>-<tool>`; `name` and `description` default to
   the tool's. Set `key` when one tool backs several steps. `errors`,
-  `retry`, `repo`, `status` and `concurrency` are as for `codeStep`.
+  `retry`, `repo`, `status` and `concurrency` are as for `defineCodeStep`.
 - Runtime: an `Mcp.local` server runs in the devcontainer, an `Mcp.remote`
   server or one with `auth` in `Runtime.managed.bun1()`, a plain `Mcp.ref` in
   the devcontainer. Only the server runs there; the worker host makes the
@@ -614,7 +614,7 @@ for `input` and `env`, and is saved as a template:
   give it to the server through its `environment` or `headers` (§1).
 - Arithmetic, `<`/`>`/`==` comparisons, method calls
   (`input.title.toUpperCase()`, `input.labels.map(...)`) and spreads
-  (`...input`) throw at build time. Compute the value in a `codeStep` before
+  (`...input`) throw at build time. Compute the value in a `defineCodeStep` before
   the tool step.
 - **Truthiness and `===` are not caught.** The stand-in is always truthy,
   never null, and equal to nothing, so `input.x ? a : b`, `input.x && a`,
@@ -624,13 +624,13 @@ for `input` and `env`, and is saved as a template:
   inside `args`. Instead: make the field optional and pass it bare, so a
   missing value drops the key and the tool's own default applies; or route in
   the pipeline (§4) to two tool steps with different keys; or compute the
-  value in a `codeStep`.
+  value in a `defineCodeStep`.
 
 **The result.** When the catalog has an `output` (the server declares an
 output schema), the result is the tool's `structuredContent`, typed by it:
 `r.result.totalCount`. Without one, it is
 `{ content: ContentBlock[], structuredContent: object | null }`; to route on
-its text, add a `codeStep` that parses it. Either way it is the step's
+its text, add a `defineCodeStep` that parses it. Either way it is the step's
 findings, like any step's result.
 
 **Errors** a tool step can raise, all built in for `.retry` and `.catch`
@@ -660,7 +660,7 @@ searchIssues
 
 A tool step takes no messages and has no transcript; its logs show the call.
 
-**Several calls, no agent:** a `codeStep` with `connectors: { issues }` gets
+**Several calls, no agent:** a `defineCodeStep` with `connectors: { issues }` gets
 `connectors` in its `fn` context: `await connectors.issues.searchIssues(args)`,
 typed by the bound catalog, or the untyped
 `connectors.issues.call(tool, args)`. A failed call throws one of the
@@ -1090,7 +1090,7 @@ one step or pipeline on a cron, with **no work item**. Put it in its own file
 
 ```ts
 import { defineAutomation, onEvent } from "@scarn/sdk/automations";
-import { defineStep, Features, Runtime, z } from "@scarn/sdk/definitions/steps";
+import { defineStep, Features, Runtime, z } from "@scarn/sdk/steps";
 
 export const pollAcme = defineStep({
   key: "poll-acme-api",
@@ -1132,7 +1132,7 @@ export default defineAutomation({
   default `"UTC"`. `concurrency`: `{ max, waiting }`, default
   `{ max: 1, waiting: 0 }`, which skips a run while the last one is open.
   It can also take one `per: "project"` `defineConcurrencyGroup` handle
-  (`@scarn/sdk/definitions/concurrency-groups`), alone or as
+  (`@scarn/sdk/concurrency-groups`), alone or as
   `[{ max, waiting }, handle]`, to share a limit with steps.
 - Targets: a step or a pipeline call, **without `.on(...)`**, or `skip`;
   never `attach`. A pipeline gets its input from `r.schedule` and literals

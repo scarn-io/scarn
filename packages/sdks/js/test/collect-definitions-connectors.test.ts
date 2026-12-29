@@ -11,7 +11,7 @@ const CONNECTORS = JSON.stringify(
   new URL("../src/connectors/index.ts", import.meta.url).href,
 );
 const STEPS = JSON.stringify(
-  new URL("../src/definitions/steps/index.ts", import.meta.url).href,
+  new URL("../src/steps/index.ts", import.meta.url).href,
 );
 const PIPELINES = JSON.stringify(
   new URL("../src/pipelines/index.ts", import.meta.url).href,

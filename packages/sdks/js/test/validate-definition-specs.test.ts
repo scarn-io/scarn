@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { z } from "zod";
-import { artifact } from "../src/definitions/artifacts";
+import { artifact } from "../src/steps/artifacts";
 import {
   assertValidDefinitionSpecs,
   validateDefinitionSpecs,
-} from "../src/definitions/validation";
+} from "../src/validation";
 import { stepSpec } from "./definition-spec-fixtures";
 
 const artifactInArray = (key: string) =>

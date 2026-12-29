@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import * as sdk from "@scarn/sdk/definitions/steps/store-limits";
+import * as sdk from "@scarn/sdk/steps/store-limits";
 import type { AnyJsonValue } from "@scarn/core/common/contracts/json";
 import * as core from "@scarn/core/store/store-entry/domain/store-entry";
 import { storeGrantsOf } from "@scarn/core/tasks/task/domain/grants";

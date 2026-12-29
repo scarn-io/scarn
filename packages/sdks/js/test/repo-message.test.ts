@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { z } from "zod";
 import { Repo, defineStep } from "../src";
-import { compileRepo, type RepoSpec } from "../src/definitions/steps/repo";
+import { compileRepo, type RepoSpec } from "../src/steps/repo";
 
 describe("compileRepo — message rejections", () => {
   const compile = (message: string) =>

@@ -20,7 +20,7 @@ import {
   type StepSummaryBody,
 } from "@scarn/sdk/contracts/pipeline-document";
 import { validatePipeline } from "@scarn/shared-core/pipelines";
-import type { Grant } from "@scarn/sdk/definitions/steps";
+import type { Grant } from "@scarn/sdk/steps";
 import type { BuilderBundle } from "./rename-bundle-key";
 
 export type BundlePipelineGraph =

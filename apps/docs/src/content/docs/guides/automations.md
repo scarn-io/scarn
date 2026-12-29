@@ -180,7 +180,7 @@ An import is a [code step](/scarn/guides/steps/#code-steps) that reads an extern
 `keyPrefix` limits a grant to keys that start with it, so a mistake in your mapper can't touch another source's items. `labels` limits the labels a write may set.
 
 ```typescript
-import { codeStep, Features, z } from "@scarn/sdk/definitions/steps";
+import { defineCodeStep, Features, z } from "@scarn/sdk/steps";
 import { listAcmeTickets } from "./acme"; // your client for the source
 
 const ACME = { platform: "custom", keyPrefix: "acme:" } as const;
@@ -190,7 +190,7 @@ const grant = {
   labels: ["acme"],
 } as const;
 
-export const importAcme = codeStep({
+export const importAcme = defineCodeStep({
   key: "import-acme",
   name: "Import Acme tickets",
   status: "active",

@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { ConfigurationError, CoreError, SetupErrorCodes } from "@scarn/worker";
+import {
+  ConfigurationError,
+  CoreError,
+  SdkVersionUnsupportedError,
+  SetupErrorCodes,
+} from "@scarn/worker";
 import { ApiTokenAuthError } from "@scarn/sdk/auth";
 import { createScarnClient } from "@scarn/sdk/client";
 import { ProjectRefError } from "@scarn/sdk/defaults";
@@ -35,6 +40,19 @@ describe("classifyCliError", () => {
         classifyCliError(new ConfigurationError("any wording", workerCode)),
       ).toBe(cliCode);
     }
+  });
+
+  test("maps an unsupported installed SDK to sdk_version_unsupported", () => {
+    const error = new SdkVersionUnsupportedError({
+      message: "Upgrade @scarn/sdk",
+      installedVersion: "0.8.0",
+      packageJsonPath: "/repo/node_modules/@scarn/sdk/package.json",
+      fix: "upgrade-sdk",
+    });
+    expect(classifyCliError(error)).toBe("sdk_version_unsupported");
+    expect(classifyCliError(new Error("wrapped", { cause: error }))).toBe(
+      "sdk_version_unsupported",
+    );
   });
 
   test("maps a project ref failure by its kind", () => {

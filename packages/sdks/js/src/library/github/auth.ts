@@ -8,11 +8,8 @@
  */
 import { z } from "zod";
 import { managedConnectionNameSchema } from "../../managed-connections";
-import {
-  reviveEnvRef,
-  type EnvInherit,
-  type EnvSecret,
-} from "../../definitions/steps/env";
+import { reviveEnvRef, type EnvInherit, type EnvSecret } from "../../steps/env";
+import { AuthoringError } from "../../pipelines/errors";
 
 /** A secret read at run time: a project secret or a worker variable. */
 export type GitHubSecretRef = EnvSecret | EnvInherit<true>;
@@ -100,7 +97,8 @@ export function parseGitHubAuth(stepKey: string, auth: unknown): GitHubAuth {
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     const path = issue?.path.join(".") ?? "";
-    throw new Error(
+    throw new AuthoringError(
+      "LIBRARY_AUTH_INVALID",
       `githubIssueImport "${stepKey}": auth${path ? `.${path}` : ""}: ${issue?.message ?? "invalid"}`,
     );
   }

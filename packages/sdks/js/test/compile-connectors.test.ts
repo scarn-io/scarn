@@ -11,13 +11,13 @@ import {
 import {
   compileConnector,
   compileConnectors,
-} from "../src/definitions/steps/compile-connectors";
+} from "../src/steps/compile-connectors";
 import {
   Env,
   mcpTool,
   mcpToolCatalog,
   toStepSpec,
-} from "../src/definitions/steps";
+} from "../src/steps";
 import { GOLDEN_FIXTURE_DIR } from "./compile-connectors-golden";
 import { ACME_BILLING_OPERATIONS } from "./fixtures/http-connector";
 

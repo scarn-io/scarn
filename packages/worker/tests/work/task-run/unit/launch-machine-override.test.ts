@@ -18,7 +18,7 @@ import {
   vi,
 } from "bun:test";
 import * as connectors from "@scarn/sdk/connectors";
-import { mcpToolCatalog } from "@scarn/sdk/definitions/steps";
+import { mcpToolCatalog } from "@scarn/sdk/steps";
 import type { OpenCodeMcpServers } from "../../../../src/common/contracts/opencode-mcp";
 import { planStepEnv } from "../../../../src/work/task-run/application/resolve-step-env";
 import * as workLogger from "../../../../src/work/task-run/application/work-logger";

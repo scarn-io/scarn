@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { defineAutomation } from "../../automations/define-automation";
-import { Env } from "../../definitions/steps/env";
+import { Env } from "../../steps/env";
 import { managedConnectionNameSchema } from "../../managed-connections";
 import { defineLibraryEntry } from "../define-library-entry";
 import {

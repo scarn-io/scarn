@@ -4,7 +4,7 @@
  * sit in `.scarn/pipeline-builder/`, and `@scarn/sdk` resolves from a
  * `node_modules` above them, as it does in a project's checkout.
  *
- *   - finds a step exported by name (including a callable `codeStep` handle),
+ *   - finds a step exported by name (including a callable `defineCodeStep` handle),
  *     and one embedded only in the default pipeline, and writes its result to
  *     the findings file;
  *   - passes `{ artifactsDir, fail }` as the second argument, creating the
@@ -161,13 +161,13 @@ describe("code step runner script", () => {
     expect(result.findings).toEqual({ findingsJson: { doubled: 42 } });
   });
 
-  test("runs a callable handle built with the SDK's codeStep", async () => {
+  test("runs a callable handle built with the SDK's defineCodeStep", async () => {
     await linkRealSdk();
 
     const result = await runRunner({
       moduleSource: `
-import { codeStep } from "@scarn/sdk/definitions/steps";
-export const triple = codeStep({
+import { defineCodeStep } from "@scarn/sdk/steps";
+export const triple = defineCodeStep({
   key: "triple",
   name: "Triple",
   fn: (input) => ({ tripled: input.n * 3 }),
@@ -271,8 +271,8 @@ export const s = ${stepSource(
 
     const result = await runRunner({
       moduleSource: `
-import { StepError, codeStep } from "@scarn/sdk/definitions/steps";
-export const s = codeStep({
+import { StepError, defineCodeStep } from "@scarn/sdk/steps";
+export const s = defineCodeStep({
   key: "declined",
   name: "Declined",
   errors: ["Billing.Declined"],

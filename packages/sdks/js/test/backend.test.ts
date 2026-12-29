@@ -6,7 +6,7 @@ import {
   Mcp,
   type ConnectorBackend,
 } from "../src/connectors";
-import { Env } from "../src/definitions/steps";
+import { Env } from "../src/steps";
 import { ACME_BILLING_OPERATIONS } from "./fixtures/http-connector";
 
 describe("Mcp.remote", () => {

@@ -5,7 +5,7 @@ import type {
   PipelineDefinitionContract,
   StepDefinitionContract,
 } from "@scarn/api/frontend-contracts";
-import type { Grant } from "@scarn/sdk/definitions/steps";
+import type { Grant } from "@scarn/sdk/steps";
 import { installDom } from "@/tests/support/install-dom";
 
 const PROJECT_ID = "019e9a92-b432-73e8-9341-3519156fa900";

@@ -2,7 +2,7 @@ import type {
   AutomationListItemContract,
   AutomationScheduleSummaryContract,
 } from "@scarn/api/frontend-contracts";
-import type { Grant } from "@scarn/sdk/definitions/steps";
+import type { Grant } from "@scarn/sdk/steps";
 import { automationDocumentSchema } from "@scarn/sdk/contracts/automation-document";
 
 /** The integration an import schedule writes work items for. */

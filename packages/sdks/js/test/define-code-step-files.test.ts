@@ -1,8 +1,8 @@
+import { GRANT } from "../src/brands";
 import { describe, expect, expectTypeOf, test } from "bun:test";
 import { z } from "zod";
 import {
-  codeStep,
-  createFakeFiles,
+  defineCodeStep,
   defineStep,
   Features,
   failStep,
@@ -13,9 +13,10 @@ import {
   type FilesReader,
   type FilesWriter,
   type ProjectFile,
-} from "../src/definitions/steps";
-import { filesPrompt } from "../src/definitions/steps/files-features";
-import { stepSpecToUpsertBody } from "../src/definitions/steps/step-spec-body";
+} from "../src/steps";
+import { createFakeFiles } from "../src/testing";
+import { filesPrompt } from "../src/steps/files-features";
+import { stepSpecToUpsertBody } from "../src/steps/step-spec-body";
 
 const reportFeatures = [
   Features.files.read({ path: "/inputs/customers" }),
@@ -24,25 +25,25 @@ const reportFeatures = [
 
 describe("Features.files", () => {
   test("read, write and delete carry a files grant on their folder", () => {
-    expect(Features.files.read({ path: "/inputs" })._grant).toEqual({
+    expect(Features.files.read({ path: "/inputs" })[GRANT]).toEqual({
       resource: "files",
       action: "read",
       path: "/inputs",
     });
-    expect(Features.files.write({ path: "/reports" })._grant).toEqual({
+    expect(Features.files.write({ path: "/reports" })[GRANT]).toEqual({
       resource: "files",
       action: "write",
       path: "/reports",
     });
     expect(
-      Features.files.write({ path: "/reports", overwrite: true })._grant,
+      Features.files.write({ path: "/reports", overwrite: true })[GRANT],
     ).toEqual({
       resource: "files",
       action: "write",
       path: "/reports",
       overwrite: true,
     });
-    expect(Features.files.delete({ path: "/" })._grant).toEqual({
+    expect(Features.files.delete({ path: "/" })[GRANT]).toEqual({
       resource: "files",
       action: "delete",
       path: "/",
@@ -113,9 +114,9 @@ describe("filesPrompt", () => {
   });
 });
 
-describe("codeStep with files features", () => {
+describe("defineCodeStep with files features", () => {
   test("pushes each files grant beside other grants", () => {
-    const step = codeStep({
+    const step = defineCodeStep({
       key: "weekly-report",
       name: "Weekly report",
       features: [
@@ -140,7 +141,7 @@ describe("codeStep with files features", () => {
 
   test("rejects the same files grant twice", () => {
     expect(() =>
-      codeStep({
+      defineCodeStep({
         key: "repeat",
         name: "Repeat",
         features: [
@@ -172,7 +173,7 @@ describe("codeStep with files features", () => {
   test("saveOutputs is carried on the spec and its upsert body", () => {
     const rule = { from: "report/**", to: "/reports/weekly" };
     for (const step of [
-      codeStep({
+      defineCodeStep({
         key: "report",
         name: "Report",
         features: [
@@ -197,7 +198,7 @@ describe("codeStep with files features", () => {
   });
 
   test("a step without saveOutputs sends none", () => {
-    const step = codeStep({
+    const step = defineCodeStep({
       key: "plain",
       name: "Plain",
       features: [Features.files.write({ path: "/reports" })],
@@ -217,7 +218,7 @@ describe("codeStep with files features", () => {
       ],
     ]) {
       expect(() =>
-        codeStep({
+        defineCodeStep({
           key: "ungranted",
           name: "Ungranted",
           features,
@@ -255,7 +256,7 @@ describe("codeStep with files features", () => {
 
   test("the entrypoint adds files to the runner's context", async () => {
     let seen: unknown;
-    const step = codeStep({
+    const step = defineCodeStep({
       key: "peek",
       name: "Peek",
       features: [Features.files.write({ path: "/reports" })],
@@ -280,7 +281,7 @@ describe("codeStep with files features", () => {
 
   test("outside a run, a files call throws FILES_UNAVAILABLE", async () => {
     let caught: unknown;
-    const step = codeStep({
+    const step = defineCodeStep({
       key: "outside",
       name: "Outside",
       features: [Features.files.read({ path: "/inputs" })],
@@ -304,7 +305,7 @@ describe("codeStep with files features", () => {
 
 describe("context.files types", () => {
   test("read gives the reads only", () => {
-    codeStep({
+    defineCodeStep({
       key: "read",
       name: "Read",
       features: [Features.files.read({ path: "/inputs" })],
@@ -329,7 +330,7 @@ describe("context.files types", () => {
   });
 
   test("write adds write; delete adds delete and move", () => {
-    codeStep({
+    defineCodeStep({
       key: "write",
       name: "Write",
       features: [...reportFeatures],
@@ -340,7 +341,7 @@ describe("context.files types", () => {
         return {};
       },
     });
-    codeStep({
+    defineCodeStep({
       key: "delete",
       name: "Delete",
       features: [
@@ -355,7 +356,7 @@ describe("context.files types", () => {
   });
 
   test("no files grant, no files", () => {
-    codeStep({
+    defineCodeStep({
       key: "none",
       name: "None",
       features: [Features.store.read({ namespace: "digest" })],
@@ -388,7 +389,7 @@ describe("context.files types", () => {
       const latest = await files.write("/reports/weekly/latest.html", html);
       return { accounts: accounts.length, revision: latest.revision };
     };
-    codeStep({
+    defineCodeStep({
       key: "weekly-report",
       name: "Weekly report",
       features: [...reportFeatures],

@@ -4,8 +4,8 @@ import {
   assertArgsTemplateFitsEnvironment,
   compileArgsTemplate,
   renderArgsTemplate,
-} from "../src/definitions/steps/args-template";
-import { createPromptInputProxy } from "../src/definitions/steps/prompt-template";
+} from "../src/steps/args-template";
+import { createPromptInputProxy } from "../src/steps/prompt-template";
 import { AuthoringError } from "../src/pipelines/errors";
 
 type Input = {
@@ -104,11 +104,11 @@ describe("compileArgsTemplate", () => {
       "Math.max()",
       ({ input }: { input: Input }) => ({ n: Math.max(input.count, 0) }),
     ],
-  ])("traps %s and points to codeStep", (_, fn) => {
+  ])("traps %s and points to defineCodeStep", (_, fn) => {
     const error = compileError(fn);
     expect(error).toBeInstanceOf(AuthoringError);
     expect((error as Error).message).toContain('Step "notion-search" args');
-    expect((error as Error).message).toContain("codeStep");
+    expect((error as Error).message).toContain("defineCodeStep");
   });
 
   test("rejects values that are not JSON", () => {

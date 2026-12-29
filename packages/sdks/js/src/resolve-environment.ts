@@ -1,8 +1,8 @@
 import { z } from "zod";
 import {
-  BrokenDevcontainerReference,
-  EnvironmentInvalid,
-  EnvironmentNotFound,
+  BrokenDevcontainerReferenceError,
+  EnvironmentInvalidError,
+  EnvironmentNotFoundError,
   environmentNameSchema,
   inlineEnvironmentReadSchema,
   type EnvironmentError,
@@ -67,10 +67,10 @@ export function readEnvironmentDefinition(
   if (ref?.kind === "named") {
     const envelope = namedEnvironmentEnvelopeSchema.safeParse(ref);
     if (!envelope.success) {
-      return new EnvironmentInvalid(undefined, envelope.error.issues);
+      return new EnvironmentInvalidError(undefined, envelope.error.issues);
     }
     if ("notFound" in envelope.data) {
-      return new EnvironmentNotFound(envelope.data.name);
+      return new EnvironmentNotFoundError(envelope.data.name);
     }
     named = {
       name: envelope.data.name,
@@ -83,7 +83,7 @@ export function readEnvironmentDefinition(
       : withoutLegacyConnectors(ref),
   );
   if (!parsedRef.success) {
-    return new EnvironmentInvalid(
+    return new EnvironmentInvalidError(
       named?.label,
       named === undefined
         ? parsedRef.error.issues
@@ -124,7 +124,7 @@ export async function resolveEnvironmentDefinition(
   let resolvedRuntime: ResolvedEnvironment["runtime"];
   if (runtime?.kind === "devcontainer" && runtime.config !== undefined) {
     if (!(await deps.devcontainerExists(runtime.config))) {
-      return new BrokenDevcontainerReference(runtime.config);
+      return new BrokenDevcontainerReferenceError(runtime.config);
     }
     resolvedRuntime = { kind: "devcontainer", config: runtime.config };
   } else if (runtime === undefined || runtime.kind === "devcontainer") {
@@ -138,7 +138,7 @@ export async function resolveEnvironmentDefinition(
     if (discoveredConfig !== undefined) {
       resolvedRuntime = { kind: "devcontainer", config: discoveredConfig };
     } else if (runtime?.kind === "devcontainer") {
-      return new BrokenDevcontainerReference(
+      return new BrokenDevcontainerReferenceError(
         DEVCONTAINER_DISCOVERY_PATHS[0],
         DEVCONTAINER_DISCOVERY_PATHS,
       );

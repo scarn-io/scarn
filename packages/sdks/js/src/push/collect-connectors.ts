@@ -19,7 +19,8 @@ import {
   serializeProjectConnector,
   type ProjectConnectorDefinition,
 } from "../connectors/project-connector-definition";
-import { stepMountedConnectors } from "../definitions/steps/step-handle";
+import { stepMountedConnectors } from "../steps/step-handle";
+import { ScarnError } from "../errors";
 
 /** A project connector found while collecting, and the file it came from. */
 export type CollectedProjectConnector = {
@@ -43,12 +44,13 @@ export type CollectedConnectorEntry = CollectedProjectConnector & {
 export type ConnectorEntries = Map<string, CollectedConnectorEntry>;
 
 /** Thrown when a project connector uses a catalog connector's id. */
-export class ConnectorIdReservedError extends Error {
-  readonly code = "CONNECTOR_ID_RESERVED";
+export class ConnectorIdReservedError extends ScarnError {
+  declare readonly code: "CONNECTOR_ID_RESERVED";
   readonly connectorId: string;
 
   constructor(connectorId: string, sourceFile: string) {
     super(
+      "CONNECTOR_ID_RESERVED",
       `CONNECTOR_ID_RESERVED: connector "${connectorId}" (${sourceFile}) uses the id of a catalog connector. ` +
         `Import the catalog connector instead (import { ${importName(connectorId)} } from "@scarn/sdk/connectors"), ` +
         `or give your connector another id.`,

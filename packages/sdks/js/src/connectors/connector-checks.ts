@@ -12,6 +12,7 @@
  */
 import { z } from "zod";
 import { toolHealthCheckSchema } from "../health-checks";
+import { AuthoringError } from "../pipelines/errors";
 
 const mcpCheckInputSchema = toolHealthCheckSchema
   .omit({ kind: true, mcp: true, name: true })
@@ -105,13 +106,15 @@ export function assertCheckInput(
   check: McpCheckInput,
 ): void {
   if (name.trim().length === 0 || name.includes(".")) {
-    throw new Error(
+    throw new AuthoringError(
+      "CONNECTOR_CHECK_INVALID",
       `${what}: health check name "${name}" must be non-empty and contain no ".".`,
     );
   }
   const parsed = mcpCheckInputSchema.safeParse(check);
   if (!parsed.success) {
-    throw new Error(
+    throw new AuthoringError(
+      "CONNECTOR_CHECK_INVALID",
       `${what} health check "${name}": ${formatIssues(parsed.error)}`,
     );
   }
@@ -125,7 +128,8 @@ export function assertCheckPatch(
 ): void {
   const parsed = mcpCheckPatchSchema.safeParse(patch);
   if (!parsed.success) {
-    throw new Error(
+    throw new AuthoringError(
+      "CONNECTOR_CHECK_INVALID",
       `${what}.overrideCheck("${name}"): ${formatIssues(parsed.error)}`,
     );
   }

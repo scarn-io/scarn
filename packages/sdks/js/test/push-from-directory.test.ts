@@ -98,7 +98,7 @@ describe("pushFromDirectory", () => {
       writeFileSync(
         join(dir3, "steps.js"),
         `
-import { defineStep } from ${JSON.stringify(new URL("../src/definitions/steps/index.ts", import.meta.url).href)};
+import { defineStep } from ${JSON.stringify(new URL("../src/steps/index.ts", import.meta.url).href)};
 import { Auth, defineConnector, Mcp } from ${JSON.stringify(new URL("../src/connectors/index.ts", import.meta.url).href)};
 const notion = defineConnector({
   id: "wiki", label: "Wiki", description: "Wiki.",

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { Env, toStepSpec } from "../src/definitions/steps";
+import { Env, toStepSpec } from "../src/steps";
 import { githubIssueImport, type GitHubAuth } from "../src/library/github";
 
 const GITHUB_URL = "https://api.githubcopilot.com/mcp/x/issues/readonly";

@@ -323,13 +323,11 @@ export const designCommand: CommandModule<object, DesignArguments> = {
           'The project to design pipelines for, as owner/slug (defaults to "project" in .scarn/scarn.jsonc)',
         type: "string",
       })
-      .option("baseUrl", {
-        alias: "base-url",
+      .option("base-url", {
         type: "string",
         describe: "Scarn API URL",
       })
-      .option("workItemId", {
-        alias: "work-item-id",
+      .option("work-item-id", {
         type: "string",
         describe:
           "Design around this specific work item ID instead of picking " +

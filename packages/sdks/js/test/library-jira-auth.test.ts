@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { Env, toStepSpec } from "../src/definitions/steps";
+import { Env, toStepSpec } from "../src/steps";
 import { jiraIssueImport, type JiraAuth } from "../src/library/jira";
 
 const ATLASSIAN_URL = "https://mcp.atlassian.com/v2/mcp";

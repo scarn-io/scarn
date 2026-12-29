@@ -5,7 +5,7 @@
 import { describe, expect, test } from "bun:test";
 import { z } from "zod";
 import { CONVERSATION_RESULT_SCHEMA } from "@scarn/sdk/contracts/pipeline-document";
-import { codeStep, defineStep } from "@scarn/sdk/definitions/steps";
+import { defineCodeStep, defineStep } from "@scarn/sdk/steps";
 import { definePipeline, succeed } from "@scarn/sdk/pipelines";
 
 const grill = defineStep({
@@ -23,7 +23,7 @@ const write = defineStep({
   result: z.object({ path: z.string() }),
 });
 
-const shout = codeStep({
+const shout = defineCodeStep({
   key: "shout",
   name: "Shout",
   fn: () => ({}),

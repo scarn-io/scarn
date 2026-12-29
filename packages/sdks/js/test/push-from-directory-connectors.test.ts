@@ -15,7 +15,7 @@ const CONNECTORS = JSON.stringify(
   new URL("../src/connectors/index.ts", import.meta.url).href,
 );
 const STEPS = JSON.stringify(
-  new URL("../src/definitions/steps/index.ts", import.meta.url).href,
+  new URL("../src/steps/index.ts", import.meta.url).href,
 );
 
 const TOOLY_JS = `

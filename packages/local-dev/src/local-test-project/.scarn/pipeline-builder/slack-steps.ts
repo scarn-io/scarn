@@ -14,10 +14,10 @@
  */
 import { slack } from "@scarn/sdk/connectors";
 import {
-  codeStep,
+  defineCodeStep,
   Runtime,
   type CodeStepContext,
-} from "@scarn/sdk/definitions/steps";
+} from "@scarn/sdk/steps";
 import { z } from "zod";
 
 const environment = { runtime: Runtime.managed.bun1() };
@@ -36,7 +36,7 @@ export async function ackMentionFn(
 }
 
 /** Reacts 👀 on the mention. */
-export const ackMention = codeStep({
+export const ackMention = defineCodeStep({
   key: "slack-ack-mention",
   name: "Ack the mention",
   environment,
@@ -63,7 +63,7 @@ export async function postInThreadFn(
 }
 
 /** Posts `text` as a reply in the thread. */
-export const postInThread = codeStep({
+export const postInThread = defineCodeStep({
   key: "slack-post-in-thread",
   name: "Post in the thread",
   environment,

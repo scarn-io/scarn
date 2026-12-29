@@ -5,7 +5,7 @@
  * `inputsSchemaJson` it is given, so the worker only ever sees inputs it can
  * render into environment variables.
  */
-import { isSecretLookingEnvName } from "./definitions/steps/env";
+import { isSecretLookingEnvName } from "./steps/env";
 
 /** An input's name: what follows `inputs.` in an `{{inputs.NAME}}` token. */
 export const ENVIRONMENT_INPUT_NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;

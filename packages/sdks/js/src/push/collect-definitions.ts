@@ -5,6 +5,7 @@
 // a real push performs can be exercised — and validated — with no server. The
 // upsert half lives in `push-from-directory.ts`.
 
+import { TAG } from "../brands";
 import { readdirSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -12,12 +13,12 @@ import { isDeepStrictEqual } from "node:util";
 import type {
   EnvironmentContent,
   AnyEnvironmentHandle,
-} from "../definitions/environments/define-environment";
-import type { StepDefinitionSpec } from "../definitions/steps";
+} from "../environments/define-environment";
+import type { StepDefinitionSpec } from "../steps";
 import {
   stepEnvironmentHandle,
   toStepSpec,
-} from "../definitions/steps/step-handle";
+} from "../steps/step-handle";
 import { isStepDefinitionSpec, stepsInModule } from "./code-step-lookup";
 import {
   environmentEntriesForFile,
@@ -216,7 +217,7 @@ function resolveCodeStepEntrypoint(
   if (!spec.entrypoint?.fn) {
     throw new Error(
       `Code step "${spec.key}" (kind: "code") has no entrypoint.fn. ` +
-        `Build it with codeStep({ fn, ... }) from "@scarn/sdk/definitions/steps".`,
+        `Build it with defineCodeStep({ fn, ... }) from "@scarn/sdk/steps".`,
     );
   }
 
@@ -327,12 +328,12 @@ function referencedStepsOf(
     return undefined;
   }
   const pipeline = value as {
-    _tag?: unknown;
+    [TAG]?: unknown;
     key?: unknown;
     localSteps?: unknown;
   };
   if (
-    pipeline._tag !== "pipeline_document" ||
+    pipeline[TAG] !== "pipeline_document" ||
     typeof pipeline.key !== "string" ||
     !Array.isArray(pipeline.localSteps)
   ) {
@@ -461,7 +462,7 @@ function collectedEnvironments(state: CollectionState): CollectedEnvironment[] {
  * compiled binary is still unsupported.
  *
  * Throws on the first bad file — a syntax error, a step-definition error, a
- * conflicting `codeStep` key — aborting the
+ * conflicting `defineCodeStep` key — aborting the
  * whole collection. That's the right behavior for `scarn pipelines push`
  * (this function's only real caller besides its own tests): pushing a
  * partially-collected directory would be worse than refusing to push at all.
@@ -494,7 +495,7 @@ export async function collectDefinitionsFromDirectory(
 /**
  * `collectDefinitionsFromDirectory`'s tolerant sibling, built for `scarn
  * pipelines studio`: one file failing to import (a syntax error, a
- * step-definition error, a conflicting `codeStep` key, ...) is recorded as a
+ * step-definition error, a conflicting `defineCodeStep` key, ...) is recorded as a
  * `BrokenPipeline` entry instead of aborting collection — every *other*
  * file's steps still come back usable, so one bad edit in the builder
  * directory doesn't blank the whole designer (see

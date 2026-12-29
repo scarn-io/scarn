@@ -1,10 +1,10 @@
 import { afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
-import { createTaskPlaneClient } from "@scarn/sdk";
+import { createTaskPlaneClient } from "@scarn/sdk/client";
 import {
   createCodeStepFilesClient,
   FilesError,
-} from "@scarn/sdk/definitions/steps";
+} from "@scarn/sdk/steps";
 import {
   mcpBridgeStepEnv,
   openMcpBridgeSession,

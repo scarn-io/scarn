@@ -7,7 +7,7 @@
 // too.
 
 import { z } from "zod";
-import type { StepDefinitionSpec } from "../src/definitions/steps";
+import type { StepDefinitionSpec } from "../src/steps";
 
 export function stepSpec(
   key: string,

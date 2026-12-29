@@ -47,6 +47,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { buildStepArtifactsDir } from "@scarn/sdk/contracts/step-artifact-submissions";
 import { createUuidV7 } from "../../../common/contracts/uuid-v7";
+import { checkInstalledSdkVersion } from "../../../pipelines/pipeline-definitions/infra/check-installed-sdk-version";
 import {
   createLibraryCache,
   type LibraryCache,
@@ -298,6 +299,10 @@ async function placePackageModule(input: {
   libraryCache: LibraryCache;
 }): Promise<{ runnerVisibleModulePath: string; hostCopyDir: string | null }> {
   const installed = await input.libraryCache.install(input.entrypoint);
+  checkInstalledSdkVersion({
+    fromDir: path.dirname(installed.modulePath),
+    stopAt: installed.dir,
+  });
   if (input.environment.runtimeContainerId === null) {
     return { runnerVisibleModulePath: installed.modulePath, hostCopyDir: null };
   }
@@ -354,6 +359,15 @@ export async function executeCodeStep(
           libraryCache: deps.libraryCache ?? createLibraryCache(),
         })
       : null;
+  if (!("kind" in entrypoint)) {
+    checkInstalledSdkVersion({
+      fromDir: path.join(
+        input.environment.workspacePath,
+        path.dirname(entrypoint.sourceFile),
+      ),
+      stopAt: input.environment.workspacePath,
+    });
+  }
 
   const relativeRunnerDir =
     "kind" in entrypoint

@@ -7,7 +7,7 @@
  * results.
  */
 import { defineConnector, Mcp } from "@scarn/sdk/connectors";
-import { codeStep } from "@scarn/sdk/definitions/steps";
+import { defineCodeStep } from "@scarn/sdk/steps";
 
 export const TOOL_SERVER_PATH = ".scarn/e2e-tool-mcp.mjs";
 export const CODE_STEP_KEY = "integration-step";
@@ -19,7 +19,7 @@ const tooly = defineConnector({
   backend: Mcp.local(["bun", TOOL_SERVER_PATH]),
 });
 
-export const bridgeStep = codeStep({
+export const bridgeStep = defineCodeStep({
   key: CODE_STEP_KEY,
   name: "Integration Step",
   connectors: { tooly },

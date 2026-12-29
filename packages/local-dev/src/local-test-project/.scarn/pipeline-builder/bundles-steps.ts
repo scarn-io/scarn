@@ -16,12 +16,12 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   Artifact,
-  codeStep,
+  defineCodeStep,
   defineStep,
   Features,
   Notify,
   z,
-} from "@scarn/sdk/definitions/steps";
+} from "@scarn/sdk/steps";
 import { description, readOnly, SHOP_CONTEXT } from "./shop";
 
 const escapeHtml = (text: string): string =>
@@ -116,7 +116,7 @@ function reportHtml(title: string, details: string): string {
 `;
 }
 
-export const writeReport = codeStep({
+export const writeReport = defineCodeStep({
   key: "write-report",
   name: "Write the bug report",
   inputSchema: z.object({ title: z.string(), description }),
@@ -169,7 +169,7 @@ two sentences as \`summary\`.
   result: z.object({ summary: z.string() }),
 });
 
-export const postBundleLinks = codeStep({
+export const postBundleLinks = defineCodeStep({
   key: "post-bundle-links",
   name: "Post the bundle links",
   features: [Features.notifications()],

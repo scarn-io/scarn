@@ -5,7 +5,7 @@
  * Every step declares its limits itself, so they apply however a Task of the
  * step starts: a pipeline, a schedule, Run now or a standalone Task.
  */
-import { codeStep } from "@scarn/sdk/definitions/steps";
+import { defineCodeStep } from "@scarn/sdk/steps";
 import { z } from "zod";
 
 import { branch, inventory } from "./concurrency-groups";
@@ -25,7 +25,7 @@ async function holdFor(holdSeconds: number | undefined): Promise<number> {
 }
 
 /** No limit: starts at once and fans out to the two branch writers. */
-export const planChange = codeStep({
+export const planChange = defineCodeStep({
   key: "plan-change",
   name: "Plan the change",
   inputSchema: z.object({
@@ -40,7 +40,7 @@ export const planChange = codeStep({
 });
 
 /** Only the named `branch` group: takes turns with `write-change-test`. */
-export const writeChange = codeStep({
+export const writeChange = defineCodeStep({
   key: "write-change",
   name: "Write the change",
   inputSchema: hold,
@@ -53,7 +53,7 @@ export const writeChange = codeStep({
  * Stacked: its own limit (one per work item, none waiting) and `branch`. It
  * starts only when both have room.
  */
-export const writeChangeTest = codeStep({
+export const writeChangeTest = defineCodeStep({
   key: "write-change-test",
   name: "Write a test for the change",
   inputSchema: hold,
@@ -66,7 +66,7 @@ export const writeChangeTest = codeStep({
  * Its own project-wide limit: one preview deploy in the whole project and
  * one waiting. A third arrival is dropped with `Scarn.ConcurrencyGroupFull`.
  */
-export const deployPreview = codeStep({
+export const deployPreview = defineCodeStep({
   key: "deploy-preview",
   name: "Deploy a preview",
   inputSchema: z.object({
@@ -83,7 +83,7 @@ export const deployPreview = codeStep({
 });
 
 /** Where a dropped `deploy-preview` lands: records which group was full. */
-export const skipPreview = codeStep({
+export const skipPreview = defineCodeStep({
   key: "skip-preview",
   name: "Skip the preview",
   inputSchema: z.object({ errorName: z.string(), message: z.string() }),
@@ -92,7 +92,7 @@ export const skipPreview = codeStep({
 });
 
 /** Joins the named, project-wide `inventory` group through its own step. */
-export const syncInventory = codeStep({
+export const syncInventory = defineCodeStep({
   key: "sync-inventory",
   name: "Sync inventory",
   inputSchema: hold,
@@ -105,7 +105,7 @@ export const syncInventory = codeStep({
  * No limit of its own: the `audit-stock` schedule rule adds it to
  * `inventory`, so only its scheduled Tasks share that group.
  */
-export const auditStock = codeStep({
+export const auditStock = defineCodeStep({
   key: "audit-stock",
   name: "Audit stock",
   inputSchema: hold,

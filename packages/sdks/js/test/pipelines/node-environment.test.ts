@@ -5,9 +5,10 @@
 import { describe, expect, test } from "bun:test";
 import { z } from "zod";
 import { stepNodeSchema } from "@scarn/sdk/contracts/pipeline-document";
-import { defineEnvironment } from "@scarn/sdk/definitions/environments";
-import { Env, Runtime, defineStep } from "@scarn/sdk/definitions/steps";
+import { defineEnvironment } from "@scarn/sdk/environments";
+import { Env, Runtime, defineStep } from "@scarn/sdk/steps";
 import { definePipeline, succeed } from "@scarn/sdk/pipelines";
+import { authoringError } from "../test-support";
 
 const browser = defineEnvironment({
   name: "browser",
@@ -163,10 +164,12 @@ describe("node environment overrides", () => {
   });
 
   test("an inline override is refused", () => {
-    expect(() =>
-      // @ts-expect-error a node can only choose a named environment
-      byName.settings({ environment: { runtime: Runtime.host() } }),
-    ).toThrow('"by-name" sets environment to an inline environment.');
+    expect(
+      authoringError(() =>
+        // @ts-expect-error a node can only choose a named environment
+        byName.settings({ environment: { runtime: Runtime.host() } }),
+      ).code,
+    ).toBe("PIPELINE_ENVIRONMENT_INLINE");
   });
 
   test("a handle with a required input unbound is refused", () => {
@@ -177,17 +180,19 @@ describe("node environment overrides", () => {
   });
 
   test("a binding that reads a field the step's input lacks is refused", () => {
-    expect(() =>
-      smoke.settings({
-        environment: browser.with(({ input }) => ({ appUrl: input["nope"] })),
-      }),
-    ).toThrow('uses {{input.nope}}, but the step\'s input has no field "nope"');
+    expect(
+      authoringError(() =>
+        smoke.settings({
+          environment: browser.with(({ input }) => ({ appUrl: input["nope"] })),
+        }),
+      ).code,
+    ).toBe("ENVIRONMENT_INPUT_FIELD_UNKNOWN");
   });
 
   test("a bad environment name is refused", () => {
-    expect(() => byName.settings({ environment: "Not A Name" })).toThrow(
-      '"by-name" sets environment:',
-    );
+    expect(
+      authoringError(() => byName.settings({ environment: "Not A Name" })).code,
+    ).toBe("PIPELINE_ENVIRONMENT_INVALID");
   });
 
   test("a handle's vars aren't checked against the prompt; the worker checks them", () => {

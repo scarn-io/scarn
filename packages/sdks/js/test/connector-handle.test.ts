@@ -7,13 +7,9 @@ import {
   Mcp,
   resolveConnectorChecks,
 } from "../src/connectors";
-import {
-  defineStep,
-  mcpTool,
-  mcpToolCatalog,
-  toStepSpec,
-} from "../src/definitions/steps";
+import { defineStep, mcpTool, mcpToolCatalog, toStepSpec } from "../src/steps";
 import { notionTools } from "./mcp-tool-step-fixtures";
+import { authoringError } from "./test-support";
 
 const base = {
   label: "Acme",
@@ -116,15 +112,17 @@ describe("check methods", () => {
   });
 
   test("rejects an unknown check, a duplicate addCheck and a bad patch", () => {
-    expect(() => local.disableCheck("nope")).toThrow(
-      'defineConnector "ops".disableCheck: unknown health check "nope"',
+    expect(authoringError(() => local.disableCheck("nope")).code).toBe(
+      "CONNECTOR_CHECK_UNKNOWN",
     );
-    expect(() => local.addCheck("ping", { tool: "ping" })).toThrow(
-      "already exists",
-    );
-    expect(() =>
-      local.overrideCheck("ping", { enabled: false } as never),
-    ).toThrow('defineConnector "ops".overrideCheck("ping")');
+    expect(
+      authoringError(() => local.addCheck("ping", { tool: "ping" })).code,
+    ).toBe("CONNECTOR_CHECK_DUPLICATE");
+    expect(
+      authoringError(() =>
+        local.overrideCheck("ping", { enabled: false } as never),
+      ).code,
+    ).toBe("CONNECTOR_CHECK_INVALID");
   });
 
   test("keeps the catalog and rebinds the tool references", () => {
@@ -173,11 +171,11 @@ describe("withTools", () => {
   });
 
   test("rejects a non-catalog and a connector with nothing to serve tools", () => {
-    expect(() => local.withTools({ tools: {} } as never)).toThrow(
-      "expected a catalog from mcpToolCatalog()",
-    );
-    expect(() => library.withTools(pingTools)).toThrow(
-      "the connector has no backend to serve tools",
+    expect(
+      authoringError(() => local.withTools({ tools: {} } as never)).code,
+    ).toBe("CONNECTOR_CATALOG_INVALID");
+    expect(authoringError(() => library.withTools(pingTools)).code).toBe(
+      "CONNECTOR_TOOLS_NO_BACKEND",
     );
   });
 });

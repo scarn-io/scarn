@@ -1,6 +1,6 @@
 import { stat } from "node:fs/promises";
 import path from "node:path";
-import { BrokenDevcontainerReference } from "@scarn/sdk/environment";
+import { BrokenDevcontainerReferenceError } from "@scarn/sdk/environment";
 import {
   resolveEnvironmentDefinition,
   type EnvironmentDefinition,
@@ -75,7 +75,7 @@ export async function resolveLaunchEnvironment(
     definition,
   );
   if (resolvedEnvironment instanceof Error) {
-    if (resolvedEnvironment instanceof BrokenDevcontainerReference) {
+    if (resolvedEnvironment instanceof BrokenDevcontainerReferenceError) {
       resolvedEnvironment.message += ` (branch "${lookupBranch}")`;
     }
     throw resolvedEnvironment;

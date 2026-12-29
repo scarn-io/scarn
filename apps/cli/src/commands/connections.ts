@@ -88,8 +88,7 @@ const withCommonOptions = <T>(argv: Argv<T>) =>
       describe:
         'The project, as owner/slug (defaults to "project" in .scarn/scarn.jsonc)',
     })
-    .option("baseUrl", {
-      alias: "base-url",
+    .option("base-url", {
       type: "string",
       describe: "Scarn app base URL",
     });

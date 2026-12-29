@@ -1,8 +1,8 @@
 import type { ArgumentsCamelCase, Argv, CommandModule } from "yargs";
 import {
   createPipelineDefinitionsClient,
-  PipelineDefinitionsApiError,
-} from "@scarn/sdk/definitions/pipelines";
+  ScarnApiError,
+} from "@scarn/sdk/client";
 import { describeApiError } from "../lib/cli-api-client";
 import { withReporter } from "../lib/command-output";
 import { CliError } from "../lib/cli-error";
@@ -155,7 +155,7 @@ const runPublish = (args: ArgumentsCamelCase<PublishArguments>) =>
           : `"${key}" is unchanged since version ${String(result.version.version)}; nothing published.`,
       );
     } catch (error) {
-      if (error instanceof PipelineDefinitionsApiError) {
+      if (error instanceof ScarnApiError) {
         if (error.issues.length > 0) {
           reportIssues(reporter, args.file, error.issues);
         }
@@ -300,8 +300,7 @@ export const runCommand: CommandModule<object, RunArguments> = {
           type: "string",
           demandOption: true,
         })
-        .option("workItemId", {
-          alias: "work-item-id",
+        .option("work-item-id", {
           type: "string",
           describe: "The work item to run the pipeline against (optional)",
         })

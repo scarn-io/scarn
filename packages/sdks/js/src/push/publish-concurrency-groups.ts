@@ -1,8 +1,6 @@
+import { ScarnApiError } from "../errors";
 import type { CollectedConcurrencyGroup } from "./collect-definitions";
-import {
-  ConcurrencyGroupsApiError,
-  type ConcurrencyGroupsClient,
-} from "../definitions/concurrency-groups/concurrency-groups-client";
+import { type ConcurrencyGroupsClient } from "../concurrency-groups/concurrency-groups-client";
 
 /**
  * Upserts each group whose settings differ from the server's. Lists the
@@ -61,7 +59,7 @@ async function withConcurrencyGroupError<T>(
   try {
     return await request();
   } catch (error) {
-    if (!(error instanceof ConcurrencyGroupsApiError)) throw error;
+    if (!(error instanceof ScarnApiError)) throw error;
     throw new Error(`${context}: ${error.message}`, { cause: error });
   }
 }

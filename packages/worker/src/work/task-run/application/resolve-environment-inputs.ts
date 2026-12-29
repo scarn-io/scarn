@@ -15,7 +15,7 @@ import Ajv2020, {
 } from "ajv/dist/2020";
 import addFormats from "ajv-formats";
 import type { ResolvedEnvironmentRefInput } from "@scarn/sdk/environment";
-import { renderPromptTemplate } from "@scarn/sdk/definitions/steps";
+import { renderPromptTemplate } from "@scarn/sdk/steps";
 
 export const ENVIRONMENT_INPUT_MISSING = "ENVIRONMENT_INPUT_MISSING";
 export const ENVIRONMENT_INPUT_UNKNOWN = "ENVIRONMENT_INPUT_UNKNOWN";

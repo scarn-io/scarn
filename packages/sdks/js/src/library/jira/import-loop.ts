@@ -12,8 +12,8 @@ import { MAX_WORK_ITEM_UPSERTS } from "../../contracts/step-bridge";
 import type {
   WorkItemsLatestSourceUpdate,
   WorkItemsUpsert,
-} from "../../definitions/steps/code-step-work-items-client";
-import { StepError } from "../../definitions/steps/step-error";
+} from "../../steps/code-step-work-items-client";
+import { StepError } from "../../steps/step-error";
 import { mapJiraIssue, type JiraIssue } from "./map-jira-issue";
 import type { JiraSourceClient } from "./source-client";
 

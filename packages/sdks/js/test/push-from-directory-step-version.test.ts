@@ -15,7 +15,7 @@ import {
 describe("pushFromDirectory with the deprecated step version", () => {
   const previousFetch = globalThis.fetch;
   const stepsEntry = JSON.stringify(
-    new URL("../src/definitions/steps/index.ts", import.meta.url).href,
+    new URL("../src/steps/index.ts", import.meta.url).href,
   );
 
   afterAll(() => {

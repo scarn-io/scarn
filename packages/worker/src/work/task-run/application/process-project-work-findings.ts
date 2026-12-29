@@ -2,7 +2,7 @@ import Ajv from "ajv/dist/2020";
 import { endOfRunBranchFields } from "./decide-pushed-chat-branch";
 import { access, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { Grant } from "@scarn/sdk";
+import type { Grant } from "@scarn/sdk/steps";
 import {
   ARTIFACT_SCHEMA_KEYWORD,
   describeArtifactFieldProblem,

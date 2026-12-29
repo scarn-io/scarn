@@ -1,9 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import {
-  createFakeConnectorClients,
-  McpOutputInvalidError,
-  McpUnavailableError,
-} from "../src/definitions/steps";
+import { McpOutputInvalidError, McpUnavailableError } from "../src/steps";
+import { createFakeConnectorClients } from "../src/testing";
 import {
   atlassianServerFor,
   buildJiraSearchJql,

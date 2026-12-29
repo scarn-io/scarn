@@ -16,7 +16,7 @@ import {
   type AutomationTargetJson,
 } from "@scarn/sdk/contracts/automation-document";
 import type { StepSummaryBody } from "@scarn/sdk/contracts/pipeline-document";
-import type { Grant } from "@scarn/sdk/definitions/steps";
+import type { Grant } from "@scarn/sdk/steps";
 import {
   parseAutomationDocument,
   type AutomationGraphInput,

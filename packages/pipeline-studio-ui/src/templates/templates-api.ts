@@ -1,4 +1,4 @@
-import type { Grant } from "@scarn/sdk/definitions/steps";
+import type { Grant } from "@scarn/sdk/steps";
 import type { EnvVarSpec } from "@scarn/sdk/env-vars";
 import type { PipelineGraphSnapshot } from "../graph/studio-graph-types";
 

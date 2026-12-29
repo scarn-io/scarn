@@ -6,8 +6,8 @@ import {
   defineConnector,
   Mcp,
 } from "../src/connectors";
-import { mcpToolCatalog } from "../src/definitions/steps";
-import { compileConnector } from "../src/definitions/steps/compile-connectors";
+import { mcpToolCatalog } from "../src/steps";
+import { compileConnector } from "../src/steps/compile-connectors";
 
 const tools = mcpToolCatalog({ source: { server: "acme" }, tools: {} });
 

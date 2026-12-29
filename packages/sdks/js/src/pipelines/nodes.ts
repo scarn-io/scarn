@@ -2,6 +2,7 @@
  * Nodes that aren't step definitions: `decision` and `reply` waits, the
  * `succeed` / `fail` terminals, and `stepRef` for server-only steps.
  */
+import { TAG } from "../brands";
 import { toJSONSchema, type $ZodType } from "zod/v4/core";
 import {
   decisionResultSchema,
@@ -101,7 +102,7 @@ export function reply(id: string): WaitHandle<ReplyInput, ReplyResult> {
 let terminalSeq = 0;
 
 function terminal(node: Parameters<typeof registerNode>[1]): Terminal {
-  const value = Object.freeze({ _tag: "pipeline_target", to: node.id });
+  const value = Object.freeze({ [TAG]: "pipeline_target", to: node.id });
   registerNode(value, node);
   return registerTarget(value, {
     node,

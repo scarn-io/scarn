@@ -2,6 +2,7 @@
  * `defineAutomation` compiles rules to the automation document format, and
  * every document it writes passes `automationDocumentSchema`.
  */
+import { TAG } from "../../src/brands";
 import { describe, expect, test } from "bun:test";
 import { z } from "zod";
 import {
@@ -51,7 +52,7 @@ function untyped(config: object): AutomationDefinition {
 
 describe("defineAutomation", () => {
   test("compiles a work-item automation", () => {
-    expect(wayfinder._tag).toBe("automation_document");
+    expect(wayfinder[TAG]).toBe("automation_document");
     expect(wayfinder.key).toBe("wayfinder");
     expect(wayfinder.document).toEqual({
       kind: "automation",

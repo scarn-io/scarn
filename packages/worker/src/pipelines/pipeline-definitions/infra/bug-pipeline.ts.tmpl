@@ -2,14 +2,14 @@ import { defineConnector, Mcp } from "@scarn/sdk/connectors";
 import {
   Artifact,
   ArtifactTypes,
-  codeStep,
+  defineCodeStep,
   defineStep,
   Features,
   Notify,
   Repo,
   Runtime,
   z,
-} from "@scarn/sdk/definitions/steps";
+} from "@scarn/sdk/steps";
 import {
   all,
   decision,
@@ -141,7 +141,7 @@ or what is affected).
 // A code step, not an agent: it only turns `missingDetails` into a comment.
 // Suggesting `work_item_platform_comment` creates a draft a human approves
 // before it is posted to the work item.
-export const requestDetails = codeStep({
+export const requestDetails = defineCodeStep({
   key: "request-details",
   name: "Request Details",
   description: "Ask the reporter for the details the report is missing.",
@@ -281,7 +281,7 @@ The next step turns this into a failing test, so be specific.
 // A code step that drafts a comment showing the recording on the work item.
 // The marker is replaced by the video where the platform can play it, and by
 // a link to it otherwise.
-export const reportReproduction = codeStep({
+export const reportReproduction = defineCodeStep({
   key: "report-reproduction",
   name: "Report Reproduction",
   description: "Show the reporter the recording of the reproduced failure.",

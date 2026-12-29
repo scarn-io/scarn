@@ -1,9 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import {
-  createFakeFiles,
-  Features,
-  FilesError,
-} from "../src/definitions/steps";
+import { Features, FilesError } from "../src/steps";
+import { createFakeFiles } from "../src/testing";
 
 async function failure(promise: Promise<unknown>): Promise<FilesError> {
   try {

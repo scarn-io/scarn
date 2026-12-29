@@ -8,7 +8,7 @@
  *   whether a step started by hand or a schedule rule, runs alone and none
  *   waits. A schedule can only join a `per: "project"` group.
  */
-import { defineConcurrencyGroup } from "@scarn/sdk/definitions/concurrency-groups";
+import { defineConcurrencyGroup } from "@scarn/sdk/concurrency-groups";
 
 export const branch = defineConcurrencyGroup({
   key: "branch",

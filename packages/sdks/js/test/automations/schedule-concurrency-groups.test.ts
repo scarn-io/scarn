@@ -10,7 +10,7 @@ import {
   automationDocumentSchema,
   schedulesOf,
 } from "@scarn/sdk/contracts/automation-document";
-import { defineConcurrencyGroup } from "../../src/definitions/concurrency-groups/define-concurrency-group";
+import { defineConcurrencyGroup } from "../../src/concurrency-groups/define-concurrency-group";
 import { reachedConcurrencyGroupHandles } from "../../src/push/collect-concurrency-groups";
 import { plan } from "./fixtures/wayfinder";
 

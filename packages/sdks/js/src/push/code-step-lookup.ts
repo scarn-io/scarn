@@ -7,12 +7,14 @@
  * the collector could find it. Discovery works from the shape of a module's
  * exports, never from shared module instances.
  *
- * Takes type-only imports so it carries no runtime dependency on the rest of
- * the SDK and can be imported on its own (`@scarn/sdk/code-step-lookup`).
+ * Takes type-only imports, plus the dependency-free `isEnvironmentHandle` it
+ * re-exports, so it carries no runtime dependency on the rest of the SDK and
+ * can be imported on its own (`@scarn/sdk/code-step-lookup`).
  */
 
-import type { AnyEnvironmentHandle } from "../definitions/environments/define-environment";
-import type { StepDefinitionSpec } from "../definitions/steps";
+import type { StepDefinitionSpec } from "../steps";
+
+export { isEnvironmentHandle } from "../environments/is-environment-handle";
 
 type CodeStepFn = NonNullable<StepDefinitionSpec["entrypoint"]>["fn"];
 
@@ -23,7 +25,7 @@ const STEP_DEFINITION_SPEC_KINDS: Record<StepDefinitionSpec["kind"], true> = {
 };
 
 /**
- * A step spec, or a step handle: `defineStep` and `codeStep` return a function
+ * A step spec, or a step handle: `defineStep` and `defineCodeStep` return a function
  * carrying the spec's fields.
  */
 export function isStepDefinitionSpec(
@@ -38,24 +40,6 @@ export function isStepDefinitionSpec(
     typeof obj["name"] === "string" &&
     typeof obj["kind"] === "string" &&
     Object.hasOwn(STEP_DEFINITION_SPEC_KINDS, obj["kind"])
-  );
-}
-
-/**
- * An environment handle from `defineEnvironment`. Checks the shape only, like
- * `isStepDefinitionSpec`, so a handle from another copy of the SDK counts.
- */
-export function isEnvironmentHandle(
-  // eslint-disable-next-line local/no-unknown-parameter-type
-  value: unknown,
-): value is AnyEnvironmentHandle {
-  if (typeof value !== "object" || value === null) return false;
-  const obj = value as Record<string, unknown>;
-  return (
-    obj["kind"] === "environment" &&
-    typeof obj["name"] === "string" &&
-    typeof obj["content"] === "object" &&
-    obj["content"] !== null
   );
 }
 

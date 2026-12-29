@@ -21,7 +21,7 @@ export function goldenCases() {
   return fixtures.map(([server, tools]) => {
     const lock = buildMcpToolLock({ server, listedAt: LISTED_AT, tools });
     const generated = generateMcpToolCatalogSource(lock, {
-      importFrom: "../../../src/definitions/steps",
+      importFrom: "../../../src/steps",
     });
     return {
       server,

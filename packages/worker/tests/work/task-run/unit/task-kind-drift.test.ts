@@ -5,7 +5,7 @@
  * so pinning the worker types to them fails typecheck if either side drifts.
  */
 import { describe, expect, test } from "bun:test";
-import type { PostApiTaskRunsByTaskRunIdWorkerContextResponses } from "@scarn/sdk";
+import type { PostApiTaskRunsByTaskRunIdWorkerContextResponses } from "@scarn/sdk/client";
 import type {
   TaskKind,
   TaskRunWorkerContextContract,

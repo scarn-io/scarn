@@ -14,7 +14,7 @@ import {
   STEP_BRIDGE_FILES_STAT_PATH,
   STEP_BRIDGE_FILES_WRITE_PATH,
 } from "@scarn/sdk/contracts/step-bridge";
-import { FilesError } from "@scarn/sdk/definitions/steps";
+import { FilesError } from "@scarn/sdk/steps";
 import {
   CLAIM_TOKEN,
   CURSOR,

@@ -88,13 +88,13 @@ export type {
   WaitHandle,
   WaitSettings,
 } from "./types";
-export type { StepRef } from "../definitions/steps/step-ref";
+export type { StepRef } from "../steps/step-ref";
 export {
   failStep,
   isStepError,
   StepError,
   type StepErrorOptions,
-} from "../definitions/steps/step-error";
+} from "../steps/step-error";
 export {
   McpArgsError,
   McpOutputInvalidError,
@@ -102,17 +102,13 @@ export {
   McpToolError,
   McpUnavailableError,
   type McpUnavailableReason,
-} from "../definitions/steps/mcp-errors";
+} from "../steps/mcp-errors";
 export {
   createCodeStepMcpClient,
   type McpCallOptions,
   type ConnectorClient,
   type ConnectorClients,
-} from "../definitions/steps/code-step-mcp-client";
-export {
-  createFakeConnectorClients,
-  type FakeConnectorClients,
-} from "../definitions/steps/fake-mcp-clients";
+} from "../steps/code-step-mcp-client";
 export type {
   Catch,
   Condition as ConditionJson,

@@ -9,7 +9,7 @@ import {
   resolveConnectorUrl,
 } from "../src/connectors";
 import { connectorCatalog } from "../src/connectors/connector-handle";
-import { compileConnector } from "../src/definitions/steps/compile-connectors";
+import { compileConnector } from "../src/steps/compile-connectors";
 import {
   buildHttpOperationsLock,
   generateMcpToolCatalogSource,

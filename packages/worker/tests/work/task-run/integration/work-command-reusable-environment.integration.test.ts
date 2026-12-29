@@ -8,7 +8,7 @@ import { cp, mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { codeStep, Repo } from "@scarn/sdk/definitions/steps";
+import { defineCodeStep, Repo } from "@scarn/sdk/steps";
 import type { ResolvedEnvironmentRef } from "@scarn/sdk/environment";
 import { createUuidV7 } from "../../../../src/common/contracts/uuid-v7";
 import { readLocalEnvVars } from "../../../../src/project/local-env/read-local-env-vars";
@@ -186,7 +186,7 @@ describe.skipIf(!enabled)("reusable environments isolated runtime flow", () => {
         path.join(workerProject, ".scarn/.env"),
         `REUSABLE_E2E_WORKER_VALUE=${secret}\n`,
       );
-      const compiled = codeStep({
+      const compiled = defineCodeStep({
         key: "integration-step",
         name: "Integration Step",
         environment: "e2e",

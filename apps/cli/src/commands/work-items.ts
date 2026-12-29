@@ -155,8 +155,7 @@ const listCommand = (
         type: "string",
         describe: "me, none, or a user id",
       })
-      .option("updatedAfter", {
-        alias: "updated-after",
+      .option("updated-after", {
         type: "string",
         describe: "Updated within <N>h or <N>d, or since YYYY-MM-DD",
       })

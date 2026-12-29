@@ -10,12 +10,12 @@ import { Auth } from "../../connectors/auth";
 import { Mcp } from "../../connectors/backend";
 import { markBuiltInConnector } from "../../connectors/connector-handle";
 import { defineConnector } from "../../connectors/define-connector";
-import { Env } from "../../definitions/steps/env";
-import type { ConnectorClient } from "../../definitions/steps/code-step-mcp-client";
+import { Env } from "../../steps/env";
+import type { ConnectorClient } from "../../steps/code-step-mcp-client";
 import {
   McpOutputInvalidError,
   McpUnavailableError,
-} from "../../definitions/steps/mcp-errors";
+} from "../../steps/mcp-errors";
 import type { GitHubAuth, GitHubSecretRef } from "./auth";
 import { githubTools } from "./github-tools";
 import { gitHubIssueSchema } from "./map-github-issue";

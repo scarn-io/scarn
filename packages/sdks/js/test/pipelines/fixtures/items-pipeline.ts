@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { codeStep } from "@scarn/sdk/definitions/steps";
+import { defineCodeStep } from "@scarn/sdk/steps";
 import {
   decision,
   definePipeline,
@@ -19,7 +19,7 @@ const reviewResult = z.object({
   notes: z.string(),
 });
 
-export const planChanges = codeStep({
+export const planChanges = defineCodeStep({
   key: "plan-changes",
   name: "Plan changes",
   inputSchema: z.object({ request: z.string() }),
@@ -31,7 +31,7 @@ export const planChanges = codeStep({
   fn: notRun,
 });
 
-export const editFile = codeStep({
+export const editFile = defineCodeStep({
   key: "edit-file",
   name: "Edit file",
   inputSchema: z.object({ file: z.string(), planSummary: z.string() }),
@@ -39,7 +39,7 @@ export const editFile = codeStep({
   fn: notRun,
 });
 
-export const reviewEdit = codeStep({
+export const reviewEdit = defineCodeStep({
   key: "review-edit",
   name: "Review edit",
   inputSchema: z.object({ path: z.string(), diff: z.string() }),
@@ -47,7 +47,7 @@ export const reviewEdit = codeStep({
   fn: notRun,
 });
 
-export const openPr = codeStep({
+export const openPr = defineCodeStep({
   key: "open-pr",
   name: "Open PR",
   inputSchema: z.object({

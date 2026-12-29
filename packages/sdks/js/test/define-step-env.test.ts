@@ -1,12 +1,12 @@
 import { inlineEnvironment } from "./inline-environment";
 import { describe, expect, test } from "bun:test";
 import { z } from "zod";
-import { Env, Runtime, codeStep, defineStep } from "../src";
+import { Env, Runtime, defineCodeStep, defineStep } from "../src";
 import {
   normalizeEnv,
   type EnvValue,
   type PromptEnv,
-} from "../src/definitions/steps/env";
+} from "../src/steps/env";
 
 describe("defineStep — environment.vars type inference", () => {
   test("vars declared before agentPrompt types the prompt's env strictly", () => {
@@ -128,8 +128,8 @@ describe("defineStep — environment.vars type inference", () => {
     Env.inherit({ secret: true, optional: true });
   });
 
-  test("codeStep accepts environment.vars and normalizes it", () => {
-    const spec = codeStep({
+  test("defineCodeStep accepts environment.vars and normalizes it", () => {
+    const spec = defineCodeStep({
       key: "code",
       name: "Code",
       inputSchema: z.object({ accountId: z.string() }),
@@ -158,8 +158,8 @@ describe("defineStep — environment.vars type inference", () => {
     ]);
   });
 
-  test("codeStep rejects the removed top-level env option", () => {
-    codeStep({
+  test("defineCodeStep rejects the removed top-level env option", () => {
+    defineCodeStep({
       key: "code",
       name: "Code",
       // @ts-expect-error `env` moved to environment.vars
@@ -168,10 +168,10 @@ describe("defineStep — environment.vars type inference", () => {
     });
   });
 
-  test("codeStep and defineStep differ only in the default runtime", () => {
+  test("defineCodeStep and defineStep differ only in the default runtime", () => {
     expect(
       inlineEnvironment(
-        codeStep({ key: "code", name: "Code", fn: () => ({}) }).environment,
+        defineCodeStep({ key: "code", name: "Code", fn: () => ({}) }).environment,
       )?.runtime,
     ).toEqual({ kind: "managed", id: "bun1" });
     expect(
@@ -179,8 +179,8 @@ describe("defineStep — environment.vars type inference", () => {
     ).toBeNull();
   });
 
-  test("codeStep emits null envJson when vars is not declared", () => {
-    const spec = codeStep({ key: "code", name: "Code", fn: () => ({}) });
+  test("defineCodeStep emits null envJson when vars is not declared", () => {
+    const spec = defineCodeStep({ key: "code", name: "Code", fn: () => ({}) });
     expect(inlineEnvironment(spec.environment)?.envJson).toBeNull();
   });
 });

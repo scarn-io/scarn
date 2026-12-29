@@ -7,6 +7,7 @@
  */
 import type { ScarnClientOptions } from "../client";
 import { createApiClient } from "../create-api-client";
+import { ScarnApiError } from "../errors";
 import { Connections } from "../generated/sdk.gen";
 import type { PutApiProjectsByProjectIdConnectorsResponses } from "../generated/types.gen";
 import type { ProjectConnectorDefinition } from "./project-connector-definition";
@@ -17,26 +18,6 @@ export type PutProjectConnectorsBody = {
 
 export type PutProjectConnectorsResult =
   PutApiProjectsByProjectIdConnectorsResponses[200];
-
-type ApiError = {
-  title?: string;
-  detail?: string;
-  code?: string;
-  status?: number;
-};
-
-/** Thrown when the API rejects a project-connectors request. */
-export class ProjectConnectorsApiError extends Error {
-  readonly code: string | undefined;
-  readonly status: number | undefined;
-
-  constructor(error: ApiError, status: number | undefined) {
-    super(error.detail ?? error.title ?? JSON.stringify(error));
-    this.name = "ProjectConnectorsApiError";
-    this.code = error.code;
-    this.status = error.status ?? status;
-  }
-}
 
 export type ProjectConnectorsClient = {
   put(
@@ -61,10 +42,10 @@ export function createProjectConnectorsClient(
         },
       });
       if (result.error !== undefined) {
-        throw new ProjectConnectorsApiError(
-          result.error,
-          result.response.status,
-        );
+        throw new ScarnApiError({
+          body: result.error,
+          status: result.response.status,
+        });
       }
       return result.data;
     },

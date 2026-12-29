@@ -2,9 +2,9 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, test } from "bun:test";
 import {
-  BrokenDevcontainerReference,
-  EnvironmentInvalid,
-  EnvironmentNotFound,
+  BrokenDevcontainerReferenceError,
+  EnvironmentInvalidError,
+  EnvironmentNotFoundError,
 } from "@scarn/sdk/environment";
 import { buildTaskRunFailurePayload } from "../../../../src/work/task-run/application/build-task-run-failure-payload";
 import { buildRunningMetadata } from "../../../../src/work/task-run/application/process-claimed-task-run-helpers";
@@ -35,13 +35,13 @@ import {
 
 describe("environment failure identities", () => {
   for (const [error, code] of [
-    [new EnvironmentNotFound("local"), "SCARN_ENVIRONMENT_NOT_FOUND"],
+    [new EnvironmentNotFoundError("local"), "SCARN_ENVIRONMENT_NOT_FOUND"],
     [
-      new EnvironmentInvalid("environment local v1", []),
+      new EnvironmentInvalidError("environment local v1", []),
       "SCARN_ENVIRONMENT_INVALID",
     ],
     [
-      new BrokenDevcontainerReference(".devcontainer/missing.json"),
+      new BrokenDevcontainerReferenceError(".devcontainer/missing.json"),
       "SCARN_DEVCONTAINER_REFERENCE_BROKEN",
     ],
     [new RepoBranchNotFoundError("gone"), "SCARN_REPO_BRANCH_NOT_FOUND"],
@@ -396,7 +396,7 @@ describe("launch environment diagnostics", () => {
         }),
       }),
     );
-    expect(error).toBeInstanceOf(EnvironmentInvalid);
+    expect(error).toBeInstanceOf(EnvironmentInvalidError);
     const message = buildTaskRunFailurePayload(error as Error).errorJson
       .message;
     expect(message).not.toContain("fixed-private-value");

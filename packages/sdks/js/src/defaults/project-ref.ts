@@ -1,5 +1,6 @@
 import type { ScarnClient } from "../generated";
 import { parseProjectRef } from "./project-config";
+import { ScarnError } from "../errors";
 
 export interface ResolvedProjectRef {
   id: string;
@@ -10,17 +11,25 @@ export interface ResolvedProjectRef {
 export type ProjectRefErrorKind =
   "invalid" | "not_found" | "forbidden" | "unauthenticated" | "failed";
 
+const PROJECT_REF_ERROR_CODES: Record<ProjectRefErrorKind, string> = {
+  invalid: "PROJECT_REF_INVALID",
+  not_found: "PROJECT_REF_NOT_FOUND",
+  forbidden: "PROJECT_REF_FORBIDDEN",
+  unauthenticated: "PROJECT_REF_UNAUTHENTICATED",
+  failed: "PROJECT_REF_FAILED",
+};
+
 /**
  * A failure to turn `owner/slug` into a project. The message names the ref and
  * the denied action, never a UUID, so it can be shown as-is.
  */
-export class ProjectRefError extends Error {
+export class ProjectRefError extends ScarnError {
   public constructor(
     public readonly kind: ProjectRefErrorKind,
     public readonly ref: string,
     message: string,
   ) {
-    super(message);
+    super(PROJECT_REF_ERROR_CODES[kind], message);
     this.name = "ProjectRefError";
   }
 }

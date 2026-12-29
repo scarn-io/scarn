@@ -6,7 +6,7 @@ import {
   skip,
 } from "@scarn/sdk/automations";
 import { automationDocumentSchema } from "@scarn/sdk/contracts/automation-document";
-import { defineConcurrencyGroup } from "@scarn/sdk/definitions/concurrency-groups";
+import { defineConcurrencyGroup } from "@scarn/sdk/concurrency-groups";
 import { plan, triage } from "./fixtures/wayfinder";
 
 describe("integration rule concurrency keys", () => {

@@ -9,7 +9,7 @@
  * Slack MCP connection; Scarn posts nothing itself, so a run that fails
  * before `post` is silent in Slack.
  */
-import { defineStep } from "@scarn/sdk/definitions/steps";
+import { defineStep } from "@scarn/sdk/steps";
 import { definePipeline, equal, succeed } from "@scarn/sdk/pipelines";
 import { z } from "zod";
 import { readOnly, SHOP_CONTEXT } from "./shop";

@@ -1,8 +1,8 @@
+import { GRANT } from "../src/brands";
 import { describe, expect, expectTypeOf, test } from "bun:test";
 import { z } from "zod";
 import {
-  codeStep,
-  createFakeWorkItems,
+  defineCodeStep,
   defineStep,
   Features,
   failStep,
@@ -12,7 +12,8 @@ import {
   type WorkItemsCreate,
   type WorkItemsLatestSourceUpdate,
   type WorkItemsUpsert,
-} from "../src/definitions/steps";
+} from "../src/steps";
+import { createFakeWorkItems } from "../src/testing";
 
 const source = { platform: "custom", keyPrefix: "acme:" } as const;
 
@@ -33,7 +34,7 @@ describe("Features.workItems on project", () => {
         scope: "project",
         keyPrefix: "acme:",
         labels: ["acme"],
-      })._grant,
+      })[GRANT],
     ).toEqual({
       resource: "workItem",
       action: "update",
@@ -41,7 +42,7 @@ describe("Features.workItems on project", () => {
       keyPrefix: "acme:",
       labels: ["acme"],
     });
-    expect(Features.workItems.update({ scope: "project" })._grant).toEqual({
+    expect(Features.workItems.update({ scope: "project" })[GRANT]).toEqual({
       resource: "workItem",
       action: "update",
       scope: "project",
@@ -54,7 +55,7 @@ describe("Features.workItems on project", () => {
         scope: "project",
         labels: ["acme"],
         keyPrefix: "acme:",
-      })._grant,
+      })[GRANT],
     ).toEqual({
       resource: "workItem",
       action: "create",
@@ -76,9 +77,9 @@ describe("Features.workItems on project", () => {
   });
 });
 
-describe("codeStep with work item features", () => {
+describe("defineCodeStep with work item features", () => {
   test("accepts read, create and update on project and pushes their grants", () => {
-    const step = codeStep({
+    const step = defineCodeStep({
       key: "import-acme",
       name: "Import Acme tickets",
       features: [...importFeatures],
@@ -105,7 +106,7 @@ describe("codeStep with work item features", () => {
 
   test("allows one grant per keyPrefix, and rejects a repeat", () => {
     expect(() =>
-      codeStep({
+      defineCodeStep({
         key: "two-sources",
         name: "Two sources",
         features: [
@@ -116,7 +117,7 @@ describe("codeStep with work item features", () => {
       }),
     ).not.toThrow();
     expect(() =>
-      codeStep({
+      defineCodeStep({
         key: "repeat",
         name: "Repeat",
         features: [
@@ -141,7 +142,7 @@ describe("codeStep with work item features", () => {
     ],
   ] as const)("rejects %s at define time", (_name, feature) => {
     expect(() =>
-      codeStep({
+      defineCodeStep({
         key: "bad",
         name: "Bad",
         // @ts-expect-error only project read, create and update fit a code step
@@ -164,7 +165,7 @@ describe("codeStep with work item features", () => {
 
   test("the entrypoint adds workItems to the runner's context", async () => {
     let seen: unknown;
-    const step = codeStep({
+    const step = defineCodeStep({
       key: "peek",
       name: "Peek",
       features: [Features.workItems.read({ scope: "project" })],
@@ -184,14 +185,14 @@ describe("codeStep with work item features", () => {
 
   test("the entrypoint is fn itself without project grants or connectors", () => {
     const fn = () => ({});
-    const step = codeStep({ key: "plain", name: "Plain", fn });
+    const step = defineCodeStep({ key: "plain", name: "Plain", fn });
     expect(step.entrypoint?.fn === fn).toBe(true);
   });
 });
 
 describe("context.workItems types", () => {
   test("each method is present only with its grant", () => {
-    codeStep({
+    defineCodeStep({
       key: "all",
       name: "All",
       features: [...importFeatures],
@@ -205,7 +206,7 @@ describe("context.workItems types", () => {
       },
     });
 
-    codeStep({
+    defineCodeStep({
       key: "update-only",
       name: "Update only",
       features: [Features.workItems.update({ scope: "project" })],
@@ -219,7 +220,7 @@ describe("context.workItems types", () => {
       },
     });
 
-    codeStep({
+    defineCodeStep({
       key: "read-only",
       name: "Read only",
       features: [Features.workItems.read({ scope: "project" })],
@@ -230,7 +231,7 @@ describe("context.workItems types", () => {
       },
     });
 
-    codeStep({
+    defineCodeStep({
       key: "none",
       name: "None",
       features: [Features.notifications()],
@@ -243,7 +244,7 @@ describe("context.workItems types", () => {
   });
 
   test("CodeStepContext takes the grants as its third parameter", () => {
-    type Grants = NonNullable<(typeof importFeatures)[number]["_grant"]>;
+    type Grants = NonNullable<(typeof importFeatures)[number][typeof GRANT]>;
     expectTypeOf<
       CodeStepContext<Record<never, never>, never, Grants>["workItems"]
     >().toEqualTypeOf<WorkItemsClient<Grants>>();
@@ -273,7 +274,7 @@ describe("context.workItems types", () => {
       ]);
       return { upserted: saved.length };
     };
-    codeStep({
+    defineCodeStep({
       key: "import-acme",
       name: "Import Acme tickets",
       features: [...importFeatures],

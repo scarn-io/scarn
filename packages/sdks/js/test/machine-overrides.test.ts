@@ -8,7 +8,7 @@ import {
   MachineOverrideOptionError,
   Mcp,
 } from "../src/connectors";
-import { mcpToolCatalog } from "../src/definitions/steps";
+import { mcpToolCatalog } from "../src/steps";
 
 describe("machineOverrideFor", () => {
   test("DD_API_KEY and DD_APPLICATION_KEY pick the keys method with its headers", () => {

@@ -16,7 +16,12 @@ const PIPELINE_ID = "0196a000-0000-7000-8000-0000000000d1";
 
 const ok = <T>(data: T) => Promise.resolve({ data, error: undefined });
 
-type Calls = { listQuery?: unknown; threadPath?: unknown; refs: string[] };
+type Calls = {
+  listQuery?: unknown;
+  threadPath?: unknown;
+  refs: string[];
+  baseUrl?: string | undefined;
+};
 
 function fakeDependencies(calls: Calls): RunReadDependencies {
   const client: RunReadClient = {
@@ -92,7 +97,10 @@ function fakeDependencies(calls: Calls): RunReadDependencies {
   };
   return {
     connect: () => Promise.resolve({ client }),
-    connectProject: () => Promise.resolve({ client, projectId: PROJECT_ID }),
+    connectProject: (args) => {
+      calls.baseUrl = args.baseUrl;
+      return Promise.resolve({ client, projectId: PROJECT_ID });
+    },
     resolveRef: (ref) => {
       calls.refs.push(ref);
       return Promise.resolve({
@@ -174,6 +182,19 @@ describe("scarn runs list / get / thread", () => {
       pageSize: 5,
     });
     expect(stdout).toContain(`→ scarn runs thread ${RUN_ID}`);
+  });
+
+  test("still parses the camelCase spelling of a kebab-case flag", async () => {
+    const { calls } = await runRuns([
+      "list",
+      "--baseUrl",
+      "http://scarn.test",
+      "--workItem",
+      "acme/app#7",
+    ]);
+
+    expect(calls.baseUrl).toBe("http://scarn.test");
+    expect(calls.refs).toEqual(["acme/app#7"]);
   });
 
   test("list --json prints only the API page", async () => {

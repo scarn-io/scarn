@@ -1,9 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import {
-  createFakeStore,
-  Features,
-  StoreError,
-} from "../src/definitions/steps";
+import { Features, StoreError } from "../src/steps";
+import { createFakeStore } from "../src/testing";
 
 async function failure(promise: Promise<unknown>): Promise<StoreError> {
   try {

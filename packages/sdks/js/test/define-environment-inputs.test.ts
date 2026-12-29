@@ -6,13 +6,14 @@ import {
   assertStringInputs,
   defineEnvironment,
   environmentContentSchema,
-} from "../src/definitions/environments";
-import { codeStep, defineStep, toStepSpec } from "../src/definitions/steps";
+} from "../src/environments";
+import { defineCodeStep, defineStep, toStepSpec } from "../src/steps";
 import {
   environmentRefReadSchema,
   environmentRefSchema,
   storedEnvironmentContentSchema,
 } from "../src/environment";
+import { authoringError } from "./test-support";
 
 const browser = defineEnvironment({
   name: "browser",
@@ -96,9 +97,9 @@ describe("assertStringInputs", () => {
   });
 
   test("rejects a non-object schema", () => {
-    expect(() => assertStringInputs(z.string(), "Env")).toThrow(
-      "Env: inputs must be a z.object",
-    );
+    expect(
+      authoringError(() => assertStringInputs(z.string(), "Env")).code,
+    ).toBe("ENVIRONMENT_INPUT_INVALID");
   });
 
   test("a field with a default isn't required in the stored schema", () => {
@@ -170,34 +171,38 @@ describe("defineEnvironment with inputs", () => {
   });
 
   test("{{input.…}} tokens are still rejected in vars", () => {
-    expect(() =>
-      defineEnvironment({
-        name: "tok",
-        inputs: z.object({ appUrl: z.string() }),
-        vars: { TICKET: "{{input.ticket}}" },
-      }),
-    ).toThrow(
-      'Environment "tok" env "TICKET": an environment is shared across steps with different inputs, so it cannot use {{input.…}} tokens',
-    );
+    expect(
+      authoringError(() =>
+        defineEnvironment({
+          name: "tok",
+          inputs: z.object({ appUrl: z.string() }),
+          vars: { TICKET: "{{input.ticket}}" },
+        }),
+      ).code,
+    ).toBe("ENVIRONMENT_INPUT_TOKEN_UNSUPPORTED");
   });
 
   test("a bad inputs field fails defineEnvironment, naming the environment", () => {
-    expect(() =>
-      defineEnvironment({
-        name: "bad",
-        inputs: z.object({ port: z.number() }),
-      }),
-    ).toThrow('Environment "bad" input "port" is a z.number()');
+    expect(
+      authoringError(() =>
+        defineEnvironment({
+          name: "bad",
+          inputs: z.object({ port: z.number() }),
+        }),
+      ).code,
+    ).toBe("ENVIRONMENT_INPUT_INVALID");
   });
 
   test("the function form of vars needs inputs", () => {
-    expect(() =>
-      defineEnvironment({
-        name: "fn",
-        // @ts-expect-error an environment without inputs takes a vars record
-        vars: () => ({ A: "1" }),
-      }),
-    ).toThrow('Environment "fn": vars must be a record');
+    expect(
+      authoringError(() =>
+        defineEnvironment({
+          name: "fn",
+          // @ts-expect-error an environment without inputs takes a vars record
+          vars: () => ({ A: "1" }),
+        }),
+      ).code,
+    ).toBe("ENVIRONMENT_VARS_INVALID");
   });
 
   test("the content write schema rejects a non-string inputs schema", () => {
@@ -225,24 +230,30 @@ describe("binding inputs with handle.with()", () => {
   test("literal values are parsed now", () => {
     const bound = browser.with({ appUrl: "https://staging.example.com" });
     expect(bound.bindings).toEqual({ appUrl: "https://staging.example.com" });
-    expect(() => browser.with({ appUrl: "nope" })).toThrow(
-      'Environment "browser".with(): input "appUrl" "nope" is invalid',
+    expect(authoringError(() => browser.with({ appUrl: "nope" })).code).toBe(
+      "ENVIRONMENT_INPUT_INVALID",
     );
-    expect(() =>
-      // @ts-expect-error not one of the enum's values
-      browser.with({ appUrl: "https://x.example", locale: "fr-FR" }),
-    ).toThrow('input "locale" "fr-FR" is invalid');
+    expect(
+      authoringError(() =>
+        // @ts-expect-error not one of the enum's values
+        browser.with({ appUrl: "https://x.example", locale: "fr-FR" }),
+      ).code,
+    ).toBe("ENVIRONMENT_INPUT_INVALID");
   });
 
   test("an unknown key and a missing required input throw", () => {
-    expect(() =>
-      // @ts-expect-error unknown input
-      browser.with({ appUrl: "https://x.example", other: "1" }),
-    ).toThrow('Environment "browser".with(): unknown input "other"');
-    expect(() =>
-      // @ts-expect-error appUrl is required
-      browser.with({ locale: "en-GB" }),
-    ).toThrow('input "appUrl" is required and not bound');
+    expect(
+      authoringError(() =>
+        // @ts-expect-error unknown input
+        browser.with({ appUrl: "https://x.example", other: "1" }),
+      ).code,
+    ).toBe("ENVIRONMENT_INPUT_UNKNOWN");
+    expect(
+      authoringError(() =>
+        // @ts-expect-error appUrl is required
+        browser.with({ locale: "en-GB" }),
+      ).code,
+    ).toBe("ENVIRONMENT_INPUT_UNBOUND");
   });
 
   test("the function form compiles step input references to {{input.…}} templates", () => {
@@ -270,26 +281,26 @@ describe("binding inputs with handle.with()", () => {
   });
 
   test("a template naming a field the step's input lacks is rejected", () => {
-    expect(() =>
-      defineStep({
-        key: "smoke-test",
-        name: "Smoke test",
-        input: z.object({ previewUrl: z.url() }),
-        environment: browser.with(({ input }) => ({ appUrl: input.typo })),
-        agentPrompt: "go",
-      }),
-    ).toThrow(
-      'Step "smoke-test" environment "browser": input "appUrl" uses {{input.typo}}, but the step\'s input has no field "typo"; fields: previewUrl.',
-    );
+    expect(
+      authoringError(() =>
+        defineStep({
+          key: "smoke-test",
+          name: "Smoke test",
+          input: z.object({ previewUrl: z.url() }),
+          environment: browser.with(({ input }) => ({ appUrl: input.typo })),
+          agentPrompt: "go",
+        }),
+      ).code,
+    ).toBe("ENVIRONMENT_INPUT_FIELD_UNKNOWN");
   });
 
   test("a template is not parsed at define time; other token roots are rejected", () => {
     expect(browser.with({ appUrl: "{{input.previewUrl}}" }).bindings).toEqual({
       appUrl: "{{input.previewUrl}}",
     });
-    expect(() => browser.with({ appUrl: "{{env.APP_URL}}" })).toThrow(
-      'input "appUrl" uses {{env.APP_URL}}',
-    );
+    expect(
+      authoringError(() => browser.with({ appUrl: "{{env.APP_URL}}" })).code,
+    ).toBe("ENVIRONMENT_INPUT_TOKEN_UNSUPPORTED");
   });
 
   test("the compiled environment carries bindings without defaults", () => {
@@ -313,7 +324,7 @@ describe("binding inputs with handle.with()", () => {
       inputs: z.object({ target: z.string() }),
       vars: ({ inputs }) => ({ TARGET: inputs.target }),
     });
-    const step = codeStep({
+    const step = defineCodeStep({
       key: "c",
       name: "C",
       inputSchema: z.object({ target: z.string() }),
@@ -330,17 +341,17 @@ describe("binding inputs with handle.with()", () => {
 
 describe("a handle passed without bindings", () => {
   test("is a type error and a define-time error when an input is required", () => {
-    expect(() =>
-      defineStep({
-        key: "s",
-        name: "S",
-        // @ts-expect-error appUrl is required, so bind it with browser.with()
-        environment: browser,
-        agentPrompt: "go",
-      }),
-    ).toThrow(
-      'Step "s" environment "browser": input "appUrl" is required; bind it with browser.with({ … }).',
-    );
+    expect(
+      authoringError(() =>
+        defineStep({
+          key: "s",
+          name: "S",
+          // @ts-expect-error appUrl is required, so bind it with browser.with()
+          environment: browser,
+          agentPrompt: "go",
+        }),
+      ).code,
+    ).toBe("ENVIRONMENT_INPUT_UNBOUND");
   });
 
   test("is allowed when every input is optional or defaulted", () => {

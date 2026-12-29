@@ -7,10 +7,10 @@ import { collectDefinitionsFromDirectory } from "../src/push/collect-definitions
 
 describe("push", () => {
   const ENVIRONMENTS_ENTRY = JSON.stringify(
-    new URL("../src/definitions/environments/index.ts", import.meta.url).href,
+    new URL("../src/environments/index.ts", import.meta.url).href,
   );
   const STEPS_ENTRY = JSON.stringify(
-    new URL("../src/definitions/steps/index.ts", import.meta.url).href,
+    new URL("../src/steps/index.ts", import.meta.url).href,
   );
   const ZOD_ENTRY = JSON.stringify(
     pathToFileURL(Bun.resolveSync("zod", import.meta.dir)).href,

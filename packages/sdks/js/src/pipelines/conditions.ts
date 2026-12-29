@@ -46,7 +46,10 @@ function right(value: unknown): RightNode {
     return { kind: "ref", ref: data };
   }
   if (value === undefined) {
-    throw new AuthoringError("a condition's right side can't be undefined");
+    throw new AuthoringError(
+      "PIPELINE_CONDITION_UNDEFINED",
+      "a condition's right side can't be undefined",
+    );
   }
   return { kind: "value", value: value as JsonValue };
 }
@@ -271,6 +274,7 @@ function reduce(
   const data = requireRef(source, `the list of "${fn}"`);
   if (field === undefined) {
     throw new AuthoringError(
+      "PIPELINE_CONDITION_SELECTOR_MISSING",
       `"${fn}" over a list needs a field selector, for example (x) => x.score`,
     );
   }

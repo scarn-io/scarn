@@ -138,8 +138,7 @@ export const mcpPullCommand: CommandModule<object, McpPullArguments> = {
         describe:
           'For a managed connection: the project, as owner/slug (defaults to "project" in .scarn/scarn.jsonc)',
       })
-      .option("baseUrl", {
-        alias: "base-url",
+      .option("base-url", {
         type: "string",
         describe: "Scarn app base URL",
       })

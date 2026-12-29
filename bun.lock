@@ -284,6 +284,7 @@
         "@hey-api/openapi-ts": "^0.90.10",
         "@opencode/client": "2.1.4",
         "bun-types": "catalog:",
+        "typescript": "^5.9.3",
         "zod": "catalog:",
       },
       "peerDependencies": {

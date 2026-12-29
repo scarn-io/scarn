@@ -4,7 +4,7 @@ import {
   FILES_ERROR_CODES,
   filesGrantsCover,
   type FilesAction,
-} from "@scarn/sdk/definitions/steps/files-limits";
+} from "@scarn/sdk/steps/files-limits";
 import {
   loadCurrentExecutionInfo,
   type CurrentExecutionApi,

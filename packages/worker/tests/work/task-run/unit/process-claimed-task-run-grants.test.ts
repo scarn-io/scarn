@@ -2,7 +2,7 @@ import { mkdtemp } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, test, vi } from "bun:test";
-import type { Grant } from "@scarn/sdk";
+import type { Grant } from "@scarn/sdk/steps";
 import {
   createRecordingOrchestrator,
   createRoutingDeps,

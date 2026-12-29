@@ -5,6 +5,7 @@
  * it reports what only the TS source can show, and throws
  * `PipelineBuildError` when anything is wrong.
  */
+import { TAG } from "../brands";
 import { toJSONSchema, type $ZodType } from "zod/v4/core";
 import { pipelineCall, pipelineOn } from "../automations/targets";
 import type {
@@ -67,7 +68,7 @@ export interface PipelineConfig<
 
 /** What `definePipeline` returns: the compiled document and what the build needs. */
 export interface PipelineDefinition {
-  readonly _tag: "pipeline_document";
+  readonly [TAG]: "pipeline_document";
   readonly key: string;
   readonly document: PipelineDocument;
   /** TS source sites by JSON pointer (`/nodes/fix/next/routes/0`), for error messages. */
@@ -238,7 +239,7 @@ function compile<I, O>(
     nodes,
   } as PipelineDocument;
   const definition = Object.assign(pipelineCall(config.key), {
-    _tag: "pipeline_document",
+    [TAG]: "pipeline_document",
     key: config.key,
     document,
     sourceMap: {

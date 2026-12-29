@@ -3,6 +3,7 @@
  * run-time data. The public types carry only brands, so the data lives in
  * these maps, keyed by the value's identity.
  */
+import { TAG } from "../brands";
 import { AuthoringError } from "./errors";
 import type { ChainData, EachData, NodeDef, TargetData } from "./model";
 
@@ -88,14 +89,14 @@ const PIPELINE_VALUE_TAGS = new Set([
 
 /**
  * True for a target or chain built by another copy of `@scarn/sdk`: it
- * carries a pipeline `_tag` but isn't in this copy's maps. That happens
+ * carries a pipeline `TAG` brand but isn't in this copy's maps. That happens
  * when a package's steps resolve their own `@scarn/sdk` instead of the
  * builder directory's.
  */
 // eslint-disable-next-line local/no-unknown-parameter-type -- inspects author values
 export function isForeignPipelineValue(value: unknown): boolean {
   if (!isObject(value)) return false;
-  const tag = (value as { _tag?: unknown })._tag;
+  const tag = (value as { [TAG]?: unknown })[TAG];
   return (
     typeof tag === "string" &&
     PIPELINE_VALUE_TAGS.has(tag) &&
@@ -112,6 +113,7 @@ export function requireNode(value: unknown, what: string): NodeDef {
   const node = nodeOf(value);
   if (node === undefined) {
     throw new AuthoringError(
+      "PIPELINE_HANDLE_INVALID",
       `${what} must be a step, decision or reply handle`,
     );
   }

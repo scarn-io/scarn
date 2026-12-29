@@ -8,7 +8,7 @@ export {
   buildScarnOverrideConfig,
   TASK_AGENT,
 } from "./build-task-opencode-config";
-export { default as BobodydPlugin } from "./plugin";
+export { default as ScarnOpencodePlugin } from "./plugin";
 export {
   SCARN_LIST_TOOLS_METHOD,
   SCARN_RPC_ID,

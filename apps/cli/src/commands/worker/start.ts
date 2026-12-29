@@ -180,14 +180,12 @@ export function createWorkerStartCommand(
           type: "boolean",
           default: false,
         })
-        .option("maxConcurrency", {
-          alias: "max-concurrency",
+        .option("max-concurrency", {
           describe:
             "Machine-wide limit on concurrent runs (saved for the instance)",
           type: "number",
         })
-        .option("baseUrl", {
-          alias: "base-url",
+        .option("base-url", {
           describe: "Scarn API URL; bound to the instance on its first start",
           type: "string",
         })
@@ -202,15 +200,14 @@ export function createWorkerStartCommand(
           describe: "With --once: maximum number of concurrently active jobs",
           type: "number",
         })
-        .option("preserveRuntimeOnComplete", {
-          alias: ["k", "preserve-runtime-on-complete"],
+        .option("preserve-runtime-on-complete", {
+          alias: "k",
           describe:
             "With --once: keep runtime containers and workspace after task completion",
           type: "boolean",
           default: false,
         })
-        .option("workItemId", {
-          alias: "work-item-id",
+        .option("work-item-id", {
           describe: "With --once: only process tasks for this work item ID",
           type: "string",
         }),

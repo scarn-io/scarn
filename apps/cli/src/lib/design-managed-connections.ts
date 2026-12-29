@@ -5,7 +5,7 @@ import {
 import type {
   GetApiProjectsByProjectIdMcpConnectionsResponse,
   GetApiProjectsByProjectIdMcpConnectionsByConnectionIdToolsResponse,
-} from "@scarn/sdk";
+} from "@scarn/sdk/client";
 import type {
   DiscoveredMcpServer,
   ListedMcpTool,

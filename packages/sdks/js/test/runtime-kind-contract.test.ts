@@ -1,13 +1,13 @@
 import { inlineEnvironment } from "./inline-environment";
 import { describe, expect, test } from "bun:test";
-import { Repo, Runtime, codeStep, defineStep } from "../src";
+import { Repo, Runtime, defineCodeStep, defineStep } from "../src";
 import {
   compileEnvironment,
   type RuntimeSpec,
-} from "../src/definitions/steps/runtime";
-import type { StepDefinitionSpec } from "../src/definitions/steps/define-step";
-import { compileRepo, type RepoSpec } from "../src/definitions/steps/repo";
-import { checkRuntime } from "../src/definitions/validation/validate-runtime";
+} from "../src/steps/runtime";
+import type { StepDefinitionSpec } from "../src/steps/define-step";
+import { compileRepo, type RepoSpec } from "../src/steps/repo";
+import { checkRuntime } from "../src/validation/validate-runtime";
 import { repoConfigInputSchema, resolveRepoConfig } from "../src/repo-config";
 
 describe("runtime-kind contract", () => {
@@ -43,8 +43,8 @@ describe("runtime-kind contract", () => {
     }
   });
 
-  test("codeStep still defaults to managed bun1", () => {
-    const step = codeStep({ key: "code", name: "Code", fn: () => ({}) });
+  test("defineCodeStep still defaults to managed bun1", () => {
+    const step = defineCodeStep({ key: "code", name: "Code", fn: () => ({}) });
     expect(inlineEnvironment(step.environment)?.runtime).toEqual({
       kind: "managed",
       id: "bun1",

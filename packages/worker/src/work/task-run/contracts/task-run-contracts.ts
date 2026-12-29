@@ -1,4 +1,4 @@
-import type { Grant } from "@scarn/sdk";
+import type { Grant } from "@scarn/sdk/steps";
 import type { ResolvedEnvironmentRef } from "@scarn/sdk/environment";
 import type { HealthCheck } from "@scarn/sdk/health-checks";
 import type { PackageEntrypoint } from "@scarn/sdk/contracts/package-entrypoint";

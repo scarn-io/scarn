@@ -153,7 +153,7 @@ const buildLogsCommand = (
         describe: "Print the selected lines as a single JSON document",
         type: "boolean",
         default: false,
-      }) as unknown as Argv<LogsArguments>,
+      }),
   handler: (args: ArgumentsCamelCase<LogsArguments>) =>
     withReporter("logs", async ({ reporter }) => {
       checkUsage(args);

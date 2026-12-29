@@ -8,8 +8,8 @@
 import { readFile, rm } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
-import { isProjectFolderPath } from "../definitions/steps/files-limits";
-import type { FilesGrant, Grant } from "../definitions/steps/step-features";
+import { isProjectFolderPath } from "../steps/files-limits";
+import type { FilesGrant, Grant } from "../steps/step-features";
 
 export const GRANT_REQUEST_RELATIVE_PATH = ".scarn/grant-request.json";
 

@@ -4,7 +4,7 @@ import { CONNECTORS, type Connector } from "../src/connectors";
 import {
   compileConnector,
   compileConnectors,
-} from "../src/definitions/steps/compile-connectors";
+} from "../src/steps/compile-connectors";
 
 const FIXTURE = new URL("./fixtures/catalog-compiled.json", import.meta.url);
 

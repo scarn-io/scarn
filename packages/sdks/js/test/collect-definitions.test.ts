@@ -24,7 +24,7 @@ function makeTempDir(): string {
 // into an arbitrary temp directory).
 const CODE_STEP_MODULE_PATH = join(
   import.meta.dir,
-  "../src/definitions/steps/define-code-step",
+  "../src/steps/define-code-step",
 );
 
 function codeStepImportSpecifier(fromDir: string): string {
@@ -48,13 +48,13 @@ describe("collectDefinitionsFromDirectory — code steps", () => {
       writeFileSync(
         join(dir, "review-file-step.ts"),
         `
-import { codeStep } from "${codeStepImportSpecifier(dir)}";
+import { defineCodeStep } from "${codeStepImportSpecifier(dir)}";
 
 export function doReview(input) {
   return { ok: true };
 }
 
-export const reviewFileStep = codeStep({
+export const reviewFileStep = defineCodeStep({
   key: "review-file",
   name: "Review File",
   fn: doReview,
@@ -89,13 +89,13 @@ export const reviewFileStep = codeStep({
       writeFileSync(
         join(dir, "review-file-step.ts"),
         `
-import { codeStep } from "${codeStepImportSpecifier(dir)}";
+import { defineCodeStep } from "${codeStepImportSpecifier(dir)}";
 
 export function doReview(input) {
   return { ok: true };
 }
 
-export const reviewFileStep = codeStep({
+export const reviewFileStep = defineCodeStep({
   key: "review-file",
   name: "Review File",
   fn: doReview,
@@ -122,9 +122,9 @@ export const reviewFileStep = codeStep({
       writeFileSync(
         join(dir, "inline-step.ts"),
         `
-import { codeStep } from "${codeStepImportSpecifier(dir)}";
+import { defineCodeStep } from "${codeStepImportSpecifier(dir)}";
 
-export const inlineStep = codeStep({
+export const inlineStep = defineCodeStep({
   key: "inline-step",
   name: "Inline Step",
   fn: (input) => input,
@@ -151,9 +151,9 @@ export const inlineStep = codeStep({
         writeFileSync(
           join(dir, file),
           `
-import { codeStep } from "${codeStepImportSpecifier(dir)}";
+import { defineCodeStep } from "${codeStepImportSpecifier(dir)}";
 
-export const step = codeStep({ key: "shared", name: "Shared", fn: () => "${file}" });
+export const step = defineCodeStep({ key: "shared", name: "Shared", fn: () => "${file}" });
 `,
         );
       }
@@ -172,9 +172,9 @@ export const step = codeStep({ key: "shared", name: "Shared", fn: () => "${file}
       writeFileSync(
         join(dir, "original.ts"),
         `
-import { codeStep } from "${codeStepImportSpecifier(dir)}";
+import { defineCodeStep } from "${codeStepImportSpecifier(dir)}";
 
-export const step = codeStep({ key: "shared", name: "Shared", fn: () => 1 });
+export const step = defineCodeStep({ key: "shared", name: "Shared", fn: () => 1 });
 `,
       );
       writeFileSync(
@@ -198,9 +198,9 @@ describe("collectDefinitionsFromDirectoryTolerant", () => {
       writeFileSync(
         join(dir, "good-step.ts"),
         `
-import { codeStep } from "${codeStepImportSpecifier(dir)}";
+import { defineCodeStep } from "${codeStepImportSpecifier(dir)}";
 
-export const goodStep = codeStep({ key: "good-step", name: "Good", fn: () => 1 });
+export const goodStep = defineCodeStep({ key: "good-step", name: "Good", fn: () => 1 });
 `,
       );
       writeFileSync(
@@ -236,10 +236,10 @@ export const goodStep = codeStep({ key: "good-step", name: "Good", fn: () => 1 }
 });
 
 const ENVIRONMENTS_ENTRY = JSON.stringify(
-  new URL("../src/definitions/environments/index.ts", import.meta.url).href,
+  new URL("../src/environments/index.ts", import.meta.url).href,
 );
 const STEPS_ENTRY = JSON.stringify(
-  new URL("../src/definitions/steps/index.ts", import.meta.url).href,
+  new URL("../src/steps/index.ts", import.meta.url).href,
 );
 
 describe("collectDefinitionsFromDirectory — environments", () => {
@@ -344,7 +344,7 @@ export const shared = defineEnvironment({ name: "shared" });
 
 const STEPS_INDEX_PATH = join(
   import.meta.dir,
-  "../src/definitions/steps/index",
+  "../src/steps/index",
 );
 
 const CONNECTORS_INDEX_PATH = join(import.meta.dir, "../src/connectors/index");

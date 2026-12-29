@@ -10,13 +10,13 @@
  */
 import { onEvent } from "../../automations/define-automation";
 import type { Rule } from "../../automations/types";
-import { codeStep } from "../../definitions/steps/define-code-step";
-import type { StepLogs } from "../../definitions/steps/define-step";
-import { workItems as workItemFeatures } from "../../definitions/steps/work-item-features";
+import { defineCodeStep } from "../../steps/define-code-step";
+import type { StepLogs } from "../../steps/define-step";
+import { workItems as workItemFeatures } from "../../steps/work-item-features";
 import { z } from "zod";
 import { tagStepPackageFactory } from "../package-factory";
 import { parseJiraAuth, type JiraAuth } from "./auth";
-import type { ConnectorClient } from "../../definitions/steps/code-step-mcp-client";
+import type { ConnectorClient } from "../../steps/code-step-mcp-client";
 import {
   DEFAULT_FIRST_SYNC_HORIZON_DAYS,
   jiraKeyPrefix,
@@ -29,6 +29,7 @@ import {
   createJiraMcpSourceClient,
   type AtlassianConnector,
 } from "./mcp-adapter";
+import { AuthoringError } from "../../pipelines/errors";
 
 export const DEFAULT_JIRA_IMPORT_LABELS = ["jira"] as const;
 export const DEFAULT_JIRA_IMPORT_CRON = "*/5 * * * *";
@@ -76,7 +77,10 @@ const resultSchema = z.object({
 
 function assertOptions(options: JiraIssueImportOptions): void {
   const fail = (message: string): never => {
-    throw new Error(`jiraIssueImport "${options.key}": ${message}`);
+    throw new AuthoringError(
+      "LIBRARY_OPTIONS_INVALID",
+      `jiraIssueImport "${options.key}": ${message}`,
+    );
   };
   if (options.projectKeys.length === 0) fail("projectKeys must not be empty.");
   for (const projectKey of options.projectKeys) {
@@ -109,7 +113,7 @@ type ImportContext = {
   readonly workItems: JiraImportOptions["workItems"];
 };
 
-/** The step's `fn`, before `codeStep` wraps it with the run's clients. */
+/** The step's `fn`, before `defineCodeStep` wraps it with the run's clients. */
 export function jiraImportFn(
   options: Pick<
     JiraIssueImportOptions,
@@ -155,7 +159,7 @@ function buildStep(options: JiraIssueImportOptions) {
     ]),
   ];
   const run = jiraImportFn({ ...options, labels });
-  const step = codeStep({
+  const step = defineCodeStep({
     key: options.key,
     name:
       options.name ?? `Import Jira issues (${options.projectKeys.join(", ")})`,

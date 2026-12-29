@@ -8,7 +8,7 @@ import {
   defineEnvironment,
   Env,
   Runtime,
-} from "@scarn/sdk/definitions/environments";
+} from "@scarn/sdk/environments";
 
 export const localSecrets = defineEnvironment({
   name: "local-secrets",

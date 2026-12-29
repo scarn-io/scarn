@@ -1,10 +1,11 @@
+import { GRANT } from "../src/brands";
 import { describe, expect, test } from "bun:test";
 import { defineAutomation } from "../src/automations";
+import { Env } from "../src/steps";
 import {
   createFakeConnectorClients,
   createFakeWorkItems,
-  Env,
-} from "../src/definitions/steps";
+} from "../src/testing";
 import { findCodeStepInModule } from "../src/push/code-step-lookup";
 import { githubIssueImport, type GitHubIssue } from "../src/library/github";
 import { githubImportFn } from "../src/library/github/github-issue-import";
@@ -37,7 +38,7 @@ type ImportStep = typeof importGitHub | typeof importJira;
 type ScheduleOptions = Parameters<typeof githubIssueImport.schedule>[1];
 
 function fakeWorkItemsFor(step: ImportStep) {
-  const features = step.grants?.map((grant) => ({ _grant: grant })) ?? [];
+  const features = step.grants?.map((grant) => ({ [GRANT]: grant })) ?? [];
   return createFakeWorkItems(features as never) as unknown as ReturnType<
     typeof createFakeWorkItems
   > &

@@ -11,12 +11,12 @@ import {
   isReservedEnvVarName,
   type EnvVarSpecInput,
 } from "../env-vars";
-import { normalizeEnv } from "../definitions/steps/env";
+import { normalizeEnv } from "../steps/env";
 import {
   parseMcpServer,
   type McpServerConfig,
   type McpServerDefinition,
-} from "../definitions/steps/mcp-server-config";
+} from "../steps/mcp-server-config";
 import type { ConnectorBackend } from "./backend";
 import {
   compileEnvironment,
@@ -28,6 +28,7 @@ import {
   fillConnectorTemplate,
 } from "./connector-urls";
 import type { ConnectorAuth, ConnectorOption } from "./define-connector";
+import { AuthoringError } from "../pipelines/errors";
 
 /** What a connector's server is built from. */
 export type ConnectorServerSource = {
@@ -138,12 +139,16 @@ export function connectorServerDefinition(
   const vars = normalizeEnv(collector.vars) ?? [];
   for (const { name } of vars) {
     if (!ENV_VAR_NAME_PATTERN.test(name)) {
-      throw new Error(
+      throw new AuthoringError(
+        "CONNECTOR_VAR_NAME_INVALID",
         `${label}: variable "${name}" must match ${String(ENV_VAR_NAME_PATTERN)}.`,
       );
     }
     if (isReservedEnvVarName(name)) {
-      throw new Error(`${label}: variable "${name}" is reserved for Scarn.`);
+      throw new AuthoringError(
+        "CONNECTOR_VAR_NAME_RESERVED",
+        `${label}: variable "${name}" is reserved for Scarn.`,
+      );
     }
   }
   return { ...definition, vars };

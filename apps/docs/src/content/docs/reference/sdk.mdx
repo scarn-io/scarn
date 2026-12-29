@@ -151,16 +151,16 @@ Runtime.image(ref: string): ImageRuntimeSpec; // { kind: "image", ref }
 - Repo-relative: no leading `/`, no drive letter, no backslashes, no `..` segment. A leading `./` is stripped. At most 255 characters.
 - There is no fallback search for an explicit path. If it is missing on the branch the step is based on, the step fails with `Devcontainer config not found: <path> (branch "<branch>")`. The work branch of the nearest earlier step that produced one can change the config a later step finds (see [Base branch](/scarn/guides/workers/#base-branch)).
 
-`codeStep()` accepts a name, a handle or inline `environment`, but `Runtime.host()` and `Runtime.image()` are type errors there. A handle whose runtime is host or an image throws when the step is defined, and a name that resolves to one is rejected at launch: code steps require a devcontainer or managed runtime. The container a code step's `config` selects must provide a JavaScript runtime for the runner script.
+`defineCodeStep()` accepts a name, a handle or inline `environment`, but `Runtime.host()` and `Runtime.image()` are type errors there. A handle whose runtime is host or an image throws when the step is defined, and a name that resolves to one is rejected at launch: code steps require a devcontainer or managed runtime. The container a code step's `config` selects must provide a JavaScript runtime for the runner script.
 
 #### `Runtime.managed`
 
 `Runtime.managed.<id>()` is a container the worker supplies (image, config and, for code steps, dependency install), so the step does not boot your project's devcontainer. Use `Runtime.devcontainer()` to run a code step in your project's devcontainer instead. Agent steps also support managed runtimes; the agent runs inside the container against the clone, and no dependencies are installed (see [Managed runtimes for agent steps](/scarn/guides/steps/#managed-runtimes-for-agent-steps)). Automatic selection follows the [defaults table](/scarn/guides/environments/#defaults).
 
 ```typescript
-import { codeStep, Runtime } from "@scarn/sdk/definitions/steps";
+import { defineCodeStep, Runtime } from "@scarn/sdk/steps";
 
-codeStep({
+defineCodeStep({
   key: "lookup-criteria",
   name: "Lookup Criteria",
   environment: { runtime: Runtime.managed.node24() },
@@ -176,7 +176,7 @@ Runtime.managed: { [K in ManagedRuntimeId]: () => ManagedRuntimeSpec<K> };
 
 | Constructor                | Image                   | Behaviour                                                                                                                                                                                               |
 | -------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Runtime.managed.bun1()`   | `oven/bun:1.4.4-debian` | The default for `codeStep()`. Runs `bun install --production` in `.scarn/pipeline-builder`, then runs the step with Bun. Skips dependency `postinstall` scripts unless listed in `trustedDependencies`. |
+| `Runtime.managed.bun1()`   | `oven/bun:1.4.4-debian` | The default for `defineCodeStep()`. Runs `bun install --production` in `.scarn/pipeline-builder`, then runs the step with Bun. Skips dependency `postinstall` scripts unless listed in `trustedDependencies`. |
 | `Runtime.managed.node24()` | `node:24-bookworm-slim` | Runs `npm install --omit=dev` (or `corepack pnpm install --prod` for `pnpm-lock.yaml`), then runs the step with Node 24. Runs `postinstall` scripts. Does not resolve extensionless relative imports.   |
 
 The install and the runner apply to code steps only. `Runtime.managed.nope` is a type error: the identifiers come from `MANAGED_RUNTIME_IDS` in `@scarn/sdk/managed-runtimes`. A managed step has no `config`. See [Runtime for code steps](/scarn/guides/steps/#runtime-for-code-steps) for the lockfile handling and runtime differences, and [Running Workers](/scarn/guides/workers/#managed-runtimes) for the worker side.
@@ -307,7 +307,7 @@ WorkBranch.base(): RepoWorkBranch;   // { kind: "base" }: commit onto the branch
 
 `gitCredentials` (on `readOnly` or `readWrite`) defaults to `"auto"`: when the worker has git credentials enabled, git inside the container can fetch private repositories, such as submodules or git dependencies, with the worker's git credentials. That credential may be able to push and the agent can read it; `git push` from the container is blocked as a guardrail only. Set `"none"` to opt a step out. See [Git credentials](/scarn/guides/steps/#git-credentials).
 
-Every runtime accepts `readWrite` and `readOnly`. There is no no-repository mode. `codeStep()` accepts the same top-level `repo`.
+Every runtime accepts `readWrite` and `readOnly`. There is no no-repository mode. `defineCodeStep()` accepts the same top-level `repo`.
 
 `repo` can be a function of `{ input, result, env }`, run once at definition time against the same proxies `agentPrompt` uses, so a template literal built from them becomes a `{{result.…}}`, `{{input.…}}` or `{{env.…}}` token that the worker renders. `env` is typed as `agentPrompt`'s is: from an environment handle's or inline `vars`' keys, or any string for an environment named by string. Declare `environment` before `repo` when inline `vars` is a function. Start the string with a prefix (`` `fix: ${result.summary}` ``): a bare `` `${result.summary}` `` trips a lint rule. A static `message` string with the tokens written out works too.
 
@@ -334,10 +334,10 @@ See [Repo access](/scarn/guides/steps/#repo-access) for the guide.
 
 ### `z`
 
-`z` from `@scarn/sdk` (and `@scarn/sdk/definitions/steps`) is the whole of Zod plus `z.artifact`. Import it instead of `zod` in pipeline code.
+`z` from `@scarn/sdk` (and `@scarn/sdk/steps`) is the whole of Zod plus `z.artifact`. Import it instead of `zod` in pipeline code.
 
 ```typescript
-import { z } from "@scarn/sdk/definitions/steps";
+import { z } from "@scarn/sdk/steps";
 ```
 
 ### `z.artifact(options?)`
@@ -570,10 +570,10 @@ See [Health checks](/scarn/guides/steps/#health-checks) for a full example and t
 
 ### `Features`
 
-`features` accepts built-in feature plugins from the `Features` namespace (imported from `@scarn/sdk/definitions/steps`). A feature extends the step's `result` schema and injects prompt text.
+`features` accepts built-in feature plugins from the `Features` namespace (imported from `@scarn/sdk/steps`). A feature extends the step's `result` schema and injects prompt text.
 
 ```typescript
-import { defineStep, Features } from "@scarn/sdk/definitions/steps";
+import { defineStep, Features } from "@scarn/sdk/steps";
 
 const step = defineStep({
   key: "repro",
@@ -624,7 +624,7 @@ type NotificationItem = {
 
 ### `Notify`
 
-A flat namespace of builder functions for constructing a notification result value at runtime without hand-writing the object shape. Most useful inside a `codeStep()`'s `fn`, where there's no agent to follow the prompt instructions.
+A flat namespace of builder functions for constructing a notification result value at runtime without hand-writing the object shape. Most useful inside a `defineCodeStep()`'s `fn`, where there's no agent to follow the prompt instructions.
 
 ```typescript
 Notify.create(item: NotificationItem);
@@ -645,14 +645,14 @@ See [Features](/scarn/guides/steps/#features) for the guide.
 
 ## `defineEnvironment(options)`
 
-Define a named environment that steps share. Import it from `@scarn/sdk/definitions/environments`, which also re-exports [`Runtime`](#runtime) and [`Env`](#env). Export it from any `.ts` file in `.scarn/pipeline-builder/`; [`scarn pipelines push`](/scarn/reference/cli/#scarn-pipelines-push-project) uploads it as a new version.
+Define a named environment that steps share. Import it from `@scarn/sdk/environments`, which also re-exports [`Runtime`](#runtime) and [`Env`](#env). Export it from any `.ts` file in `.scarn/pipeline-builder/`; [`scarn pipelines push`](/scarn/reference/cli/#scarn-pipelines-push-project) uploads it as a new version.
 
 ```typescript
 import {
   defineEnvironment,
   Env,
   Runtime,
-} from "@scarn/sdk/definitions/environments";
+} from "@scarn/sdk/environments";
 
 export const frontend = defineEnvironment({
   name: "frontend",
@@ -674,7 +674,7 @@ export const frontend = defineEnvironment({
 | `runtime`     | `RuntimeSpec`              | No       | Where steps run; see [`Runtime`](#runtime). Omitted means [repository discovery](/scarn/guides/environments/#defaults) |
 | `vars`        | `Record<string, EnvEntry>` | No       | Variables, as [`Env`](#env) entries. A record only: no function form and no `{{input.…}}` templates                    |
 
-It returns an `EnvironmentHandle`. Pass it as a step's `environment` instead of the name: the stored step is the same, but the prompt's `env` is typed from the handle's non-secret `vars`, and a host runtime on a `codeStep()` throws when the step is defined. An environment has no `branch`; set the step's [`repo` `baseBranch`](#repo) instead. `defineEnvironment` itself throws on an invalid name, a static secret, `setup` variables on `Runtime.host()`, or `connectors`, which environments no longer take (mount a [connector](#defineconnector) in the step's `connectors` instead).
+It returns an `EnvironmentHandle`. Pass it as a step's `environment` instead of the name: the stored step is the same, but the prompt's `env` is typed from the handle's non-secret `vars`, and a host runtime on a `defineCodeStep()` throws when the step is defined. An environment has no `branch`; set the step's [`repo` `baseBranch`](#repo) instead. `defineEnvironment` itself throws on an invalid name, a static secret, `setup` variables on `Runtime.host()`, or `connectors`, which environments no longer take (mount a [connector](#defineconnector) in the step's `connectors` instead).
 
 See [Environments](/scarn/guides/environments/#use-a-named-environment) for the guide.
 
@@ -682,10 +682,10 @@ See [Environments](/scarn/guides/environments/#use-a-named-environment) for the 
 
 ## `defineConcurrencyGroup(options)`
 
-Define a named concurrency group that steps and schedules share. Import it from `@scarn/sdk/definitions/concurrency-groups`. [`scarn pipelines push`](/scarn/reference/cli/#scarn-pipelines-push-project) publishes every group a step or automation uses, exported or not.
+Define a named concurrency group that steps and schedules share. Import it from `@scarn/sdk/concurrency-groups`. [`scarn pipelines push`](/scarn/reference/cli/#scarn-pipelines-push-project) publishes every group a step or automation uses, exported or not.
 
 ```typescript
-import { defineConcurrencyGroup } from "@scarn/sdk/definitions/concurrency-groups";
+import { defineConcurrencyGroup } from "@scarn/sdk/concurrency-groups";
 
 export const jira = defineConcurrencyGroup({
   key: "jira",
@@ -709,15 +709,15 @@ See [Limiting concurrency](/scarn/guides/steps/#limiting-concurrency) for the gu
 
 ---
 
-## `codeStep(options)`
+## `defineCodeStep(options)`
 
 Defines a `kind: "code"` step: a plain function instead of an LLM prompt. Produces the same callable step handle `defineStep()` does, so a pipeline uses it the same way.
 
 ```typescript
-import { codeStep } from "@scarn/sdk/definitions/steps";
+import { defineCodeStep } from "@scarn/sdk/steps";
 import { z } from "zod";
 
-export const sumScores = codeStep({
+export const sumScores = defineCodeStep({
   key: "sum-scores",
   name: "Sum Scores",
   inputSchema: z.object({ scores: z.array(z.number()) }),
@@ -769,11 +769,13 @@ export const sumScores = codeStep({
 
 `options` is `McpCallOptions`: `{ timeoutMs?: number; signal?: AbortSignal }`. The worker also applies the server's `timeout.execution` and a 10-minute cap.
 
-`createCodeStepMcpClient(connectors, { env?, fetch? })` builds the real clients; `codeStep` calls it for you. Outside a run every call throws `McpUnavailableError` (`no_bridge`).
+`createCodeStepMcpClient(connectors, { env?, fetch? })` builds the real clients; `defineCodeStep` calls it for you. Outside a run every call throws `McpUnavailableError` (`no_bridge`).
 
 ### `createFakeConnectorClients(connectors, fakes?)`
 
 Returns `ConnectorClients` for unit-testing `fn`, typed from the connectors' catalogs. `fakes` is `FakeConnectorClients<typeof connectors>`: per key, a function per catalog tool that gets the parsed arguments and returns the tool's result, plus an optional `call(toolName, args)` fake for the untyped call. Arguments and results are validated as by the real client. A tool with no fake throws `McpUnavailableError` (`no_fake`). See [Testing with fake clients](/scarn/guides/steps/#testing-with-fake-clients).
+
+`createFakeConnectorClients` and its types (`FakeConnectorClients`, `FakeConnectorClient`, `FakeMcpTool`, `FakeMcpCall`) are exported from `@scarn/sdk/testing`.
 
 ### `WorkItemsClient`
 
@@ -797,7 +799,7 @@ Returns `ConnectorClients` for unit-testing `fn`, typed from the connectors' cat
 
 Returns a `WorkItemsClient` for unit-testing `fn`, typed from the same `features` array the step uses, with the project's items kept in memory. It applies the server's rules: argument validation, `create`/`update` grants by `keyPrefix` (longest wins) and `labels`, refusal of the whole call with `WorkItemsRefusedError`, and newer-only writes. `options.items` seeds items the project already has, without a grant check. `.items()` returns the project's items as `FakeWorkItem[]`, in the order first written.
 
-`WorkItemsClient`, `createFakeWorkItems`, the three error classes and the item types are exported from `@scarn/sdk/definitions/steps`.
+`WorkItemsClient`, the three error classes and the item types are exported from `@scarn/sdk/steps`; `createFakeWorkItems` and its types from `@scarn/sdk/testing`.
 
 ### `StoreClient`
 
@@ -834,13 +836,13 @@ Every refusal throws `StoreError`, a [`StepError`](#steperror) named `Scarn.Step
 | `STORE_INVALID_ARGUMENTS`       | The SDK rejected the arguments before sending                                                |
 | `STORE_UNAVAILABLE`             | Not inside a Scarn run, or the bridge or API couldn't be reached                             |
 
-`createCodeStepStoreClient(grants, { env?, fetch? })` builds the real client; `codeStep` calls it for you.
+`createCodeStepStoreClient(grants, { env?, fetch? })` builds the real client; `defineCodeStep` calls it for you.
 
 ### `createFakeStore(features, options?)`
 
 Returns a `StoreClient` for unit-testing `fn`, typed from the same `features` array the step uses, with entries kept in memory. It applies the store's rules: grants per namespace, versions and `ifVersion`, all-or-nothing `apply` listing each failing key, TTL expiry, the value size, the secret-prefix check and 100 writes per `apply`. `options.entries` seeds entries the project already has (`{ namespace, key, value, version?, ttlSeconds? }`), without a grant check; `options.now` is the clock, so a test can move time forward. `.entries()` returns the live entries as `FakeStoreEntry[]`. See [Testing with a fake store](/scarn/guides/steps/#testing-with-a-fake-store).
 
-`StoreClient`, `StoreReader`, `StoreWriter`, `StoreError`, `createFakeStore` and the entry types are exported from `@scarn/sdk/definitions/steps`.
+`StoreClient`, `StoreReader`, `StoreWriter`, `StoreError` and the entry types are exported from `@scarn/sdk/steps`; `createFakeStore` and its types from `@scarn/sdk/testing`.
 
 ### `FilesClient`
 
@@ -877,13 +879,13 @@ Every refusal throws `FilesError`, a [`StepError`](#steperror) named `Scarn.Step
 | `FILES_INVALID_ARGUMENTS`      | The SDK rejected the arguments before sending, or `readJson` failed        |
 | `FILES_UNAVAILABLE`            | Not inside a Scarn run, or the bridge or API couldn't be reached           |
 
-`createCodeStepFilesClient(grants, { env?, fetch? })` builds the real client; `codeStep` calls it for you.
+`createCodeStepFilesClient(grants, { env?, fetch? })` builds the real client; `defineCodeStep` calls it for you.
 
 ### `createFakeFiles(features, options?)`
 
 Returns a `FilesClient` for unit-testing `fn`, typed from the same `features` array the step uses, with files kept in memory. It applies the real rules: grants by folder, create-only writes without `overwrite`, revisions and `ifRevision`, path rules, `/runs` being read-only and the file size limit. `options.files` seeds files the project already has (`{ path, data, contentType?, revision? }`), without a grant check; `options.now` is the clock. `.files()` returns every stored file as `FakeFile[]` (a `ProjectFile` with its `data`), and `.text(path)` one file's text or `null`. See [Testing with fake files](/scarn/guides/steps/#testing-with-fake-files).
 
-`FilesClient`, `FilesReader`, `FilesWriter`, `FilesDeleter`, `FilesError`, `createFakeFiles` and the file types are exported from `@scarn/sdk/definitions/steps`.
+`FilesClient`, `FilesReader`, `FilesWriter`, `FilesDeleter`, `FilesError` and the file types are exported from `@scarn/sdk/steps`; `createFakeFiles` and its types from `@scarn/sdk/testing`.
 
 ### `StepError`
 
@@ -905,7 +907,7 @@ The errors `context.connectors` calls throw are `StepError`s with built-in names
 | `McpOutputInvalidError` | `Scarn.McpOutputInvalid` |                                                                                                                                                                             |
 | `McpTimeoutError`       | `Scarn.Timeout`          |                                                                                                                                                                             |
 
-The classes and functions in this section are exported from both `@scarn/sdk/definitions/steps` and `@scarn/sdk/pipelines`. The fake-client types other than `FakeConnectorClients` (`FakeConnectorClient`, `FakeMcpTool`, `FakeMcpCall`) and `McpToolMethod`/`McpUntypedCall` are exported from `@scarn/sdk/definitions/steps` only.
+The classes and functions in this section are exported from both `@scarn/sdk/steps` and `@scarn/sdk/pipelines`. `McpToolMethod` and `McpUntypedCall` are exported from `@scarn/sdk/steps` only.
 
 ---
 
@@ -975,7 +977,7 @@ A pipeline handle is callable from an [automation rule](#defineautomationconfig)
 
 | API                                      | Compiles to                                                          | Notes                                                                                                                                                                                                                                                                                                      |
 | ---------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `step(args)` / bare `step`               | A transition's `to` and `args`                                       | A step handle from `defineStep`/`codeStep` is callable. Bare only when its input has no required fields. The node id is the step's `key`                                                                                                                                                                   |
+| `step(args)` / bare `step`               | A transition's `to` and `args`                                       | A step handle from `defineStep`/`defineCodeStep` is callable. Bare only when its input has no required fields. The node id is the step's `key`                                                                                                                                                                   |
 | `step.as("id")`                          | A second node for the same step                                      | The only way to use a step twice                                                                                                                                                                                                                                                                           |
 | `decision("id", { input?, actions })`    | `{ kind: "wait", for: "decision", actions: [{ key, label, body }] }` | Waits for a person in the dashboard to pick one of `actions`, each `{ label, body?: "optional" \| "required" }` (buttons in key order). Result is `{ action, body }`: `action` is one of the keys, `body` the trimmed text or `null`. `input` is a Zod schema typing the args shown to the person deciding |
 | `succeed("id", args?, { title? })`       | A `succeed` node; `args` go on every transition into it              | No chain. `args` are the run's output: an object, or `(r) => ({ ... })` over each transition's `r`. Only with `output`                                                                                                                                                                                     |
@@ -1174,7 +1176,7 @@ explicit bot and branch exclusions.
 
 ## Issue import libraries
 
-Ready-made [import steps](/scarn/guides/automations/#importing-work-items) for Jira and GitHub. Each factory returns a `codeStep` with its features, MCP server and `fn` filled in, and `.schedule(step, options?)` returns the schedule rule that runs it.
+Ready-made [import steps](/scarn/guides/automations/#importing-work-items) for Jira and GitHub. Each factory returns a `defineCodeStep` with its features, MCP server and `fn` filled in, and `.schedule(step, options?)` returns the schedule rule that runs it.
 
 :::caution[Export the step from your own file]
 Call the factory in a `.ts` file in `.scarn/pipeline-builder/` and export the result by name. The worker re-imports that file and finds the step by `key`; a step that isn't exported from your own file can't run.
@@ -1262,13 +1264,60 @@ import { createScarnClient } from "@scarn/sdk";
 const client = createScarnClient("https://api.scarn.io");
 ```
 
-Use `createStepDefinitionsClient` for CRUD operations on step definitions:
+`@scarn/sdk/client` also exports a client for each resource you push:
+`createStepDefinitionsClient`, `createPipelineDefinitionsClient`,
+`createAutomationsClient`, `createEnvironmentsClient` and
+`createConcurrencyGroupsClient`. Each takes the same `baseUrl` and options as
+`createScarnClient`:
 
 ```typescript
-import { createStepDefinitionsClient } from "@scarn/sdk";
+import {
+  createPipelineDefinitionsClient,
+  createStepDefinitionsClient,
+  type PipelineDefinitionRecord,
+} from "@scarn/sdk/client";
 
 const stepClient = createStepDefinitionsClient("https://api.scarn.io");
+const pipelineClient = createPipelineDefinitionsClient("https://api.scarn.io");
 ```
+
+`PipelineDefinitionRecord` is the pipeline definition the API returns. It is a
+different type from `PipelineDefinition` in `@scarn/sdk/pipelines`, which is
+what you write in a pipeline file.
+
+When the API rejects a request, these clients throw `ScarnApiError` (exported
+from `@scarn/sdk` and `@scarn/sdk/client`). Its `code` is the code the API
+sent (`API_ERROR` when it sent none), `status` is the HTTP status, `issues`
+lists each `{ path, message, code?, hint? }` validation error of a rejected
+document, and `meta` holds any other details the API sent.
+
+### Errors
+
+Every error the SDK throws on purpose extends `ScarnError`, which has a
+`message` and a string `code`. A plain `Error` from the SDK means a bug. All
+of these are exported from `@scarn/sdk`:
+
+| Class            | Thrown when                                                                                                |
+| ---------------- | ---------------------------------------------------------------------------------------------------------- |
+| `ScarnError`     | The base class. Check `instanceof ScarnError` to tell an SDK error from a bug                              |
+| `AuthoringError` | Defining a step, pipeline, automation or environment goes wrong. Its `site` is the source line, when known |
+| `StepError`      | A code step fails with a named error. See [`StepError`](#steperror)                                        |
+| `ScarnApiError`  | The API rejects a request                                                                                  |
+
+`AuthoringError.code` is `<KIND>_<RULE>`, for example `STEP_GRANT_DUPLICATE`.
+The `AuthoringErrorCode` type lists every code. Branch on the code, not the
+message: messages may change.
+
+| Prefix               | Raised by                                                          | Rules                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| -------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `STEP_`              | `defineStep`, `defineCodeStep`, MCP tool steps, `Features`, `Repo` | `ARGS_ASYNC`, `ARGS_ENV_INVALID`, `ARGS_NEED_INPUT_SCHEMA`, `ARGS_NOT_JSON`, `ARGS_TEMPLATE_INVALID`, `ARGS_TOKEN_MISUSED`, `ARGS_UNDEFINED`, `ARTIFACT_INVALID`, `CONCURRENCY_GROUP_DUPLICATE`, `CONCURRENCY_INVALID`, `CONNECTOR_BASIC_UNSUPPORTED`, `CONNECTOR_CHECKS_UNSUPPORTED`, `CONNECTOR_INVALID`, `ERROR_NAME_DUPLICATE`, `ERROR_NAME_EMPTY`, `FIELD_UNSUPPORTED`, `FILES_GRANT_MISSING`, `FILES_PATH_INVALID`, `GRANT_DUPLICATE`, `GRANT_REQUESTS_UNSUPPORTED`, `GRANT_UNSUPPORTED`, `HEALTH_CHECKS_UNSUPPORTED`, `INPUT_SCHEMA_NEEDS_ARGS`, `KEY_INVALID`, `KEY_TOO_LONG`, `LOGS_INVALID`, `REPO_BASE_BRANCH_INVALID`, `REPO_INVALID`, `RETRY_ERROR_UNKNOWN`, `RETRY_INVALID`, `RUNTIME_UNSUPPORTED`, `STORE_NAMESPACE_INVALID`, `TOOL_SCHEMA_INVALID`, `TURNS_INVALID`, `TURNS_REQUIRED` |
+| `PIPELINE_`          | `definePipeline` and its chains, refs and conditions               | `ARGS_ELEMENT_REF`, `ARGS_MIXED_REF`, `ARGS_NOT_JSON`, `ARGS_NOT_OBJECT`, `CHAIN_FINISHED`, `CONDITION_ELEMENT_UNSUPPORTED`, `CONDITION_INVALID`, `CONDITION_NOT_REF`, `CONDITION_SCOPE_INVALID`, `CONDITION_SELECTOR_MISSING`, `CONDITION_UNDEFINED`, `CONVERSATION_KEY_INVALID`, `EACH_OVER_INVALID`, `EACH_START_INVALID`, `EACH_START_MISSING`, `ENVIRONMENT_INLINE`, `ENVIRONMENT_INVALID`, `ENVIRONMENT_UNSUPPORTED`, `HANDLE_INVALID`, `KEY_MISSING`, `MAX_TURNS_UNSUPPORTED`, `NEXT_MATCH_INVALID`, `NEXT_OVERRIDABLE_INVALID`, `NEXT_ROUTES_EMPTY`, `NEXT_ROUTE_INVALID`, `REF_ASSIGNED`, `REF_COERCED`, `REF_FOREIGN`, `REF_NODE_INVALID`, `REF_SPREAD_UNKNOWN`, `RETRY_UNSUPPORTED`, `STEP_INVALID`, `SUCCEED_ARGS_INVALID`, `TARGET_FOREIGN`, `TARGET_INVALID`                            |
+| `AUTOMATION_`        | `defineAutomation`                                                 | `ARGS_NOT_OBJECT`, `ATTACH_INVALID`, `CONVERSATION_INVALID`, `KEY_MISSING`, `SCOPE_INVALID`, `TARGET_INVALID`, `WORK_ITEM_INVALID`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `ENVIRONMENT_`       | `defineEnvironment`, `Runtime`, environment inputs                 | `BRANCH_UNSUPPORTED`, `CONNECTORS_REMOVED`, `INPUT_FIELD_UNKNOWN`, `INPUT_INVALID`, `INPUT_TOKEN_UNSUPPORTED`, `INPUT_UNBOUND`, `INPUT_UNKNOWN`, `NAME_INVALID`, `RUNTIME_INVALID`, `SETUP_VAR_UNSUPPORTED`, `VARS_INVALID`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `ENV_`               | `Env.*`                                                            | `HEADER_ONLY`, `PART_INVALID`, `SECRET_STATIC`, `TEMPLATE_INVALID`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `CONNECTOR_`         | `defineConnector`, `Mcp.*`, `Http.*`, `Auth.*`, `mcpTool`          | `AUTH_INVALID`, `BACKEND_INVALID`, `CATALOG_INVALID`, `CATALOG_TOOL_DUPLICATE`, `CHECK_DUPLICATE`, `CHECK_INVALID`, `CHECK_UNKNOWN`, `INVALID`, `SECRET_PLAINTEXT`, `SERVER_INVALID`, `TOOLS_NO_BACKEND`, `TOOL_INVALID`, `VAR_CONFLICT`, `VAR_NAME_INVALID`, `VAR_NAME_RESERVED`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `CONCURRENCY_GROUP_` | `defineConcurrencyGroup`                                           | `INVALID`, `KEY_INVALID`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `LIBRARY_`           | Library entries                                                    | `AUTH_INVALID`, `ENTRY_INVALID`, `KEY_INVALID`, `OPTIONS_INVALID`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 ---
 
@@ -1279,7 +1328,7 @@ const stepClient = createStepDefinitionsClient("https://api.scarn.io");
 Parse `.scarn/scarn.jsonc` files (JSON with comments):
 
 ```typescript
-import { parseJsonc } from "@scarn/sdk";
+import { parseJsonc } from "@scarn/sdk/jsonc";
 
 const config = parseJsonc(rawString);
 ```

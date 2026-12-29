@@ -2,9 +2,9 @@ import { inlineEnvironment } from "./inline-environment";
 import { describe, expect, test } from "bun:test";
 import { z } from "zod";
 import { Env, Repo, Runtime, defineStep } from "../src";
-import { compileRepo, type RepoSpec } from "../src/definitions/steps/repo";
-import { compileEnvironment } from "../src/definitions/steps/runtime";
-import { validateDefinitionSpecs } from "../src/definitions/validation";
+import { compileRepo, type RepoSpec } from "../src/steps/repo";
+import { compileEnvironment } from "../src/steps/runtime";
+import { validateDefinitionSpecs } from "../src/validation";
 
 describe("Repo constructors", () => {
   test("only read policies are exposed and readOnly() takes no message", () => {

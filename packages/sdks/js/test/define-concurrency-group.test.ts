@@ -1,13 +1,15 @@
+import { TAG } from "../src/brands";
 import { describe, expect, test } from "bun:test";
 import {
   defineConcurrencyGroup,
   isConcurrencyGroupHandle,
-} from "../src/definitions/concurrency-groups";
+} from "../src/concurrency-groups";
 import {
   attachConcurrencyGroupHandles,
   concurrencyGroupHandlesInModule,
   reachedConcurrencyGroupHandles,
 } from "../src/push/collect-concurrency-groups";
+import { authoringError } from "./test-support";
 
 describe("defineConcurrencyGroup", () => {
   test("defaults per to workItem", () => {
@@ -53,9 +55,11 @@ describe("defineConcurrencyGroup", () => {
   });
 
   test("names the group in errors", () => {
-    expect(() =>
-      defineConcurrencyGroup({ key: "branch", max: 0, waiting: 0 }),
-    ).toThrow('Concurrency group "branch": max:');
+    expect(
+      authoringError(() =>
+        defineConcurrencyGroup({ key: "branch", max: 0, waiting: 0 }),
+      ).code,
+    ).toBe("CONCURRENCY_GROUP_INVALID");
   });
 });
 
@@ -73,7 +77,7 @@ describe("concurrency-group collection helpers", () => {
   test("finds exported handles, then ones steps and the default export reach", () => {
     const step = attachConcurrencyGroupHandles({ key: "s" }, [branch, jira]);
     const automation = attachConcurrencyGroupHandles(
-      { _tag: "automation_document" },
+      { [TAG]: "automation_document" },
       [jira],
     );
     const found = concurrencyGroupHandlesInModule(

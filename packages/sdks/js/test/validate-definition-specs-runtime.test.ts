@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { validateDefinitionSpecs } from "../src/definitions/validation";
+import { validateDefinitionSpecs } from "../src/validation";
 import { stepSpecWithOverrides } from "./definition-spec-fixtures";
-import type { RuntimeSpec } from "../src/definitions/steps/runtime";
+import type { RuntimeSpec } from "../src/steps/runtime";
 
 /**
  * `validateDefinitionSpecs — runtime`: the `runtime` check runs the shared
@@ -146,7 +146,7 @@ describe("validateDefinitionSpecs — runtime", () => {
     expect(issues[0]?.severity).toBe("error");
     expect(issues[0]?.message).toContain('Step "host-code"');
     expect(issues[0]?.message).toContain("Runtime.host()");
-    expect(issues[0]?.message).toContain("codeStep");
+    expect(issues[0]?.message).toContain("defineCodeStep");
   });
 
   test.concurrent("rejects a code step on an image runtime", () => {
@@ -161,7 +161,9 @@ describe("validateDefinitionSpecs — runtime", () => {
       }),
     ]);
     const codeIssue = issues.find((issue) =>
-      issue.message.includes("image runtime is not supported for codeStep"),
+      issue.message.includes(
+        "image runtime is not supported for defineCodeStep",
+      ),
     );
     expect(codeIssue?.check).toBe("runtime");
     expect(codeIssue?.severity).toBe("error");

@@ -10,7 +10,7 @@ import {
   Mcp,
   resolveMachineKey,
 } from "../src/connectors";
-import { compileConnector } from "../src/definitions/steps/compile-connectors";
+import { compileConnector } from "../src/steps/compile-connectors";
 import { openCodeMcpServerConfigSchema } from "../src/opencode-mcp";
 import { ACME_BILLING_OPERATIONS } from "./fixtures/http-connector";
 

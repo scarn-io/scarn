@@ -3,8 +3,7 @@ import { z } from "zod";
 import { CONNECTORS, defineConnector, Mcp } from "../src/connectors";
 import { summarizeStep } from "../src/contracts/pipeline-document";
 import {
-  codeStep,
-  createFakeConnectorClients,
+  defineCodeStep,
   defineStep,
   Env,
   failStep,
@@ -14,8 +13,9 @@ import {
   toStepSpec,
   type ConnectorClients,
   type StepDefinitionSpec,
-} from "../src/definitions/steps";
-import { validateDefinitionSpecs } from "../src/definitions/validation";
+} from "../src/steps";
+import { createFakeConnectorClients } from "../src/testing";
+import { validateDefinitionSpecs } from "../src/validation";
 
 const tools = mcpToolCatalog({
   source: { server: "svc" },
@@ -101,9 +101,9 @@ describe("defineStep — connectors", () => {
   });
 });
 
-describe("codeStep — connectors", () => {
+describe("defineCodeStep — connectors", () => {
   test("context.connectors is typed from the connector's catalog", () => {
-    codeStep({
+    defineCodeStep({
       key: "typed",
       name: "Typed",
       connectors: { docs: svc },
@@ -127,7 +127,7 @@ describe("codeStep — connectors", () => {
   });
 
   test("a step without connectors has no context.connectors", () => {
-    codeStep({
+    defineCodeStep({
       key: "plain",
       name: "Plain",
       fn: (_input, context) => {
@@ -140,7 +140,7 @@ describe("codeStep — connectors", () => {
 
   test("a library connector is a type error and a definition-time error", () => {
     expect(() =>
-      codeStep({
+      defineCodeStep({
         key: "lib",
         name: "Lib",
         // @ts-expect-error a library connector has no backend
@@ -165,7 +165,7 @@ describe("codeStep — connectors", () => {
   test("the entrypoint adds connectors to the worker's context", async () => {
     let seen: { artifactsDir: string; hasClient: boolean } | undefined;
     const spec = toStepSpec(
-      codeStep({
+      defineCodeStep({
         key: "ctx",
         name: "Ctx",
         connectors: { docs: svc },
@@ -188,7 +188,7 @@ describe("codeStep — connectors", () => {
 
   test("compiles the connectors into the step's servers and checks", () => {
     const spec = toStepSpec(
-      codeStep({
+      defineCodeStep({
         key: "sync",
         name: "Sync",
         connectors: { docs: svc },
@@ -206,7 +206,7 @@ describe("codeStep — connectors", () => {
 
   test("the removed mcps field is refused", () => {
     expect(() =>
-      codeStep({
+      defineCodeStep({
         key: "sync",
         name: "Sync",
         ...({ mcps: { docs: svc } } as object),

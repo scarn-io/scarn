@@ -1,9 +1,10 @@
 import { describe, expect, expectTypeOf, test } from "bun:test";
 import { z } from "zod";
-import { codeStep, defineStep, Env, Runtime, toStepSpec } from "../src";
+import { defineCodeStep, defineStep, Env, Runtime } from "../src";
+import { toStepSpec } from "../src/steps";
 import { defineConnector, Mcp } from "../src/connectors";
-import { compileEnvironment } from "../src/definitions/steps/runtime";
-import { validateDefinitionSpecs } from "../src/definitions/validation";
+import { compileEnvironment } from "../src/steps/runtime";
+import { validateDefinitionSpecs } from "../src/validation";
 
 describe("named environment authoring", () => {
   test("compiles exactly a named ref, including with a code runtime default", () => {
@@ -17,7 +18,7 @@ describe("named environment authoring", () => {
       kind: "named",
       name: "build",
     });
-    const step = codeStep({
+    const step = defineCodeStep({
       key: "build",
       name: "Build",
       environment: "build",
@@ -26,7 +27,8 @@ describe("named environment authoring", () => {
     expect(step.environment).toEqual({ kind: "named", name: "build" });
     expect(validateDefinitionSpecs([step])).toEqual([]);
     expect(
-      codeStep({ key: "default", name: "Default", fn: () => ({}) }).environment,
+      defineCodeStep({ key: "default", name: "Default", fn: () => ({}) })
+        .environment,
     ).toEqual({
       kind: "inline",
       runtime: { kind: "managed", id: "bun1" },
@@ -47,7 +49,7 @@ describe("named environment authoring", () => {
         }),
       ).toThrow();
       expect(() =>
-        codeStep({
+        defineCodeStep({
           key: "bad",
           name: "Bad",
           environment: name,
@@ -134,7 +136,7 @@ describe("named environment authoring", () => {
   });
 
   test("offline validation checks named names without resolving their runtime", () => {
-    const step = codeStep({
+    const step = defineCodeStep({
       key: "code",
       name: "Code",
       environment: "unknown-locally",

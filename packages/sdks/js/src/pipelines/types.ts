@@ -14,9 +14,9 @@ import type {
   ToleratedFailures,
   WAIT_ERRORS,
 } from "../contracts/pipeline-document";
-import type { EnvironmentHandleBase } from "../definitions/environments/define-environment";
-import type { EnvRecord } from "../definitions/steps/env";
-import type { StepRef } from "../definitions/steps/step-ref";
+import type { EnvironmentHandleBase } from "../environments/define-environment";
+import type { EnvRecord } from "../steps/env";
+import type { StepRef } from "../steps/step-ref";
 import type { Condition } from "./condition-data";
 import type {
   Args,

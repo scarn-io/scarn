@@ -19,11 +19,8 @@ import {
   PROJECT_ACTIONS,
   resolveCliProjectRef,
 } from "../lib/resolve-project-ref";
-import {
-  captureMilestone,
-  shutdownTelemetry,
-  syncIdentityFromDisk,
-} from "../lib/telemetry";
+import { captureMilestone, syncIdentityFromDisk } from "../lib/telemetry";
+import { CliError } from "../lib/cli-error";
 
 export type WorkDryRunOptions = {
   /** The project as `owner/slug`; defaults to `"project"` in `.scarn/scarn.jsonc`. */
@@ -70,9 +67,7 @@ export async function runWorkDryRun(
 
   if (!projectRef) {
     reporter.error(NO_PROJECT_MESSAGE);
-    logger.error(NO_PROJECT_MESSAGE);
-    await shutdownTelemetry();
-    process.exit(1);
+    throw new CliError("no_project_id", NO_PROJECT_MESSAGE);
   }
 
   reporter.start("Scarn worker (dry run)");
@@ -91,8 +86,7 @@ export async function runWorkDryRun(
       { err: error, project: projectRef },
       "Failed to resolve the project",
     );
-    await shutdownTelemetry();
-    process.exit(1);
+    throw error;
   }
 
   logger.info(

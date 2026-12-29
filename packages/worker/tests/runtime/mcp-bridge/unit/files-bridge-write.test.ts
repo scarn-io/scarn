@@ -12,7 +12,7 @@ import {
   STEP_BRIDGE_FILES_PATH_HEADER,
   STEP_BRIDGE_FILES_WRITE_PATH,
 } from "@scarn/sdk/contracts/step-bridge";
-import { PROJECT_FILE_LIMITS } from "@scarn/sdk/definitions/steps/files-limits";
+import { PROJECT_FILE_LIMITS } from "@scarn/sdk/steps/files-limits";
 import {
   CLAIM_TOKEN,
   expectLogLines,

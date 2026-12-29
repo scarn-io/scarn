@@ -8,10 +8,17 @@ import { fileURLToPath } from "node:url";
 const projectRoot = fileURLToPath(new URL("..", import.meta.url));
 process.chdir(projectRoot);
 
-const distDir = resolve(projectRoot, "dist");
+const distDir = resolve(projectRoot, process.argv[2] ?? "dist");
 const pkg = (await Bun.file(resolve(projectRoot, "package.json")).json()) as {
   exports: Record<string, string>;
+  dependencies?: Record<string, string>;
+  peerDependencies?: Record<string, string>;
 };
+
+const external = [
+  ...Object.keys(pkg.dependencies ?? {}),
+  ...Object.keys(pkg.peerDependencies ?? {}),
+].flatMap((name) => [name, `${name}/*`]);
 
 const entrypoints = [
   ...new Set(
@@ -19,7 +26,7 @@ const entrypoints = [
   ),
 ];
 
-await $`rm -rf dist`;
+await rm(distDir, { recursive: true, force: true });
 
 const result = await Bun.build({
   entrypoints,
@@ -34,8 +41,11 @@ const result = await Bun.build({
   target: "bun",
   // Entrypoints share module-level state (the pipelines registry WeakMaps):
   // without splitting each entrypoint inlines its own copy, so steps defined
-  // via `definitions/steps` are invisible to `definePipeline`.
+  // via `@scarn/sdk/steps` are invisible to `definePipeline`.
   splitting: true,
+  // Users install dependencies and peers themselves; inlining them would give
+  // the SDK its own copy (a user's `zod` and the SDK's `z` would differ).
+  external,
 });
 
 if (!result.success) {
@@ -45,7 +55,7 @@ if (!result.success) {
   process.exit(1);
 }
 
-await $`bunx tsc --project tsconfig.build.json`;
+await $`bunx tsc --project tsconfig.build.json --declarationDir ${distDir}`;
 
 // Flatten tsc output after monorepo path resolution widens rootDir.
 const nestedSrcDir = resolve(distDir, "packages/sdks/js/src");

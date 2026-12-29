@@ -1,3 +1,4 @@
+import { GRANT } from "../src/brands";
 import { describe, expect, test } from "bun:test";
 import {
   STEP_BRIDGE_TOKEN_ENV,
@@ -16,7 +17,7 @@ import {
   WorkItemsUnavailableError,
   type Grant,
   type WorkItemsBridgeFetch,
-} from "../src/definitions/steps";
+} from "../src/steps";
 
 async function failure(promise: Promise<unknown>): Promise<Error> {
   try {
@@ -50,8 +51,8 @@ function fakeFetch(respond: () => Response): {
 }
 
 const grants = [
-  Features.workItems.read({ scope: "project" })._grant,
-  Features.workItems.create({ scope: "project", labels: ["acme"] })._grant,
+  Features.workItems.read({ scope: "project" })[GRANT],
+  Features.workItems.create({ scope: "project", labels: ["acme"] })[GRANT],
 ] as const;
 
 function sentBody(call: Recorded | undefined): unknown {

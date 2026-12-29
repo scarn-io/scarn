@@ -11,14 +11,14 @@ const projectRoot = resolve(__dirname, "..");
 const distDirectory = process.env.SCARN_DIST_DIR ?? resolve(projectRoot, "dist");
 const platform = process.env.SCARN_PLATFORM ?? process.platform;
 const arch = process.env.SCARN_ARCH ?? process.arch;
-const transport = process.stdout.isTTY
+const transport = process.stderr.isTTY
   ? PinoPretty({
       colorize: true,
       translateTime: "SYS:standard",
-      destination: 1,
+      destination: 2,
       ignore: "pid,hostname",
     })
-  : undefined;
+  : pino.destination(2);
 const logger = pino(
   {
     name: "@scarn/cli-wrapper",

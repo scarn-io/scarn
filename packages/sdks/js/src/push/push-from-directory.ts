@@ -1,22 +1,16 @@
+import { ScarnApiError } from "../errors";
 import type { FetchLike } from "../auth";
-import {
-  AutomationsApiError,
-  createAutomationsClient,
-} from "../definitions/automations";
-import {
-  createPipelineDefinitionsClient,
-  PipelineDefinitionsApiError,
-} from "../definitions/pipelines";
+import { createAutomationsClient } from "../clients/automations";
+import { createPipelineDefinitionsClient } from "../clients/pipelines";
 import {
   createEnvironmentsClient,
-  EnvironmentsApiError,
   type EnvironmentsClient,
-} from "../definitions/environments/environments-client";
-import { createConcurrencyGroupsClient } from "../definitions/concurrency-groups/concurrency-groups-client";
+} from "../environments/environments-client";
+import { createConcurrencyGroupsClient } from "../concurrency-groups/concurrency-groups-client";
 import { createProjectConnectorsClient } from "../connectors/project-connectors-client";
-import { createStepDefinitionsClient } from "../definitions/steps";
-import type { StepDefinitionSpec } from "../definitions/steps";
-import { assertValidDefinitionSpecs } from "../definitions/validation";
+import { createStepDefinitionsClient } from "../steps/step-definitions-client";
+import type { StepDefinitionSpec } from "../steps";
+import { assertValidDefinitionSpecs } from "../validation";
 import { z } from "zod";
 import {
   collectDefinitionsFromDirectory,
@@ -328,7 +322,7 @@ async function publishEnvironment(
     );
     return result.published;
   } catch (error) {
-    if (!(error instanceof EnvironmentsApiError)) throw error;
+    if (!(error instanceof ScarnApiError)) throw error;
     const issues = error.issues.map(
       (issue) => `  ${issue.path || "/"}: ${issue.message}`,
     );
@@ -423,12 +417,7 @@ function rethrowPublishError(
   // eslint-disable-next-line local/no-unknown-parameter-type -- a caught error
   error: unknown,
 ): never {
-  if (
-    !(error instanceof PipelineDefinitionsApiError) &&
-    !(error instanceof AutomationsApiError)
-  ) {
-    throw error;
-  }
+  if (!(error instanceof ScarnApiError)) throw error;
   const issues = error.issues.map((issue) =>
     issue.hint === undefined
       ? `  ${issue.path || "/"}: ${issue.message}`

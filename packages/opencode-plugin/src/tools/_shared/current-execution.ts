@@ -1,7 +1,12 @@
 import { access, readFile } from "node:fs/promises";
 import path from "node:path";
-import type { FilesGrant, Grant, GrantAction, GrantScope } from "@scarn/sdk";
-import { isProjectFolderPath } from "@scarn/sdk/definitions/steps/files-limits";
+import type {
+  FilesGrant,
+  Grant,
+  GrantAction,
+  GrantScope,
+} from "@scarn/sdk/steps";
+import { isProjectFolderPath } from "@scarn/sdk/steps/files-limits";
 
 export const CURRENT_EXECUTION_INFO_RELATIVE_PATH =
   ".scarn/current-execution/execution.json";

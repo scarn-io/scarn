@@ -7,7 +7,7 @@ import {
   type RoundStepNode,
 } from "@scarn/pipeline-studio-ui";
 import type { StepSummaryBody } from "@scarn/sdk/contracts/pipeline-document";
-import type { Grant } from "@scarn/sdk/definitions/steps";
+import type { Grant } from "@scarn/sdk/steps";
 import { installDom } from "@/tests/support/install-dom";
 
 const footerText = (footer: RoundStepNode["footer"]) =>

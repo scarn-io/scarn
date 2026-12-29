@@ -8,7 +8,7 @@ import {
 import {
   FILES_ERROR_CODES,
   PROJECT_FILE_LIMITS,
-} from "@scarn/sdk/definitions/steps/files-limits";
+} from "@scarn/sdk/steps/files-limits";
 import type { FilesBridge } from "../application/files-bridge";
 import {
   parseJson,

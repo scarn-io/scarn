@@ -15,7 +15,7 @@ import {
 import {
   isConcurrencyGroupHandle,
   type ConcurrencyGroupHandle,
-} from "../definitions/concurrency-groups/define-concurrency-group";
+} from "../concurrency-groups/define-concurrency-group";
 import {
   issue,
   type CompileState,

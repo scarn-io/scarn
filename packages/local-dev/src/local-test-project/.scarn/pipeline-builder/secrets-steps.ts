@@ -5,7 +5,7 @@
  * value, which the worker masks in the task log, and returns only its length
  * and last four characters so you can match it against the settings page.
  */
-import { codeStep } from "@scarn/sdk/definitions/steps";
+import { defineCodeStep } from "@scarn/sdk/steps";
 import { z } from "zod";
 
 import { localSecrets } from "./secrets-environment";
@@ -14,7 +14,7 @@ const VAR_NAME = "LOCAL_DEV_API_KEY";
 
 type ProcessLike = { env: Record<string, string | undefined> };
 
-export const checkSecret = codeStep({
+export const checkSecret = defineCodeStep({
   key: "check-secret",
   name: "Check the secret",
   environment: localSecrets,

@@ -3,15 +3,15 @@ import { z } from "zod";
 
 import {
   McpUnavailableError,
-  codeStep,
-  createFakeConnectorClients,
+  defineCodeStep,
   failStep,
   toStepSpec,
   type ConnectorClients,
   type StepDefinitionSpec,
-} from "../src/definitions/steps";
+} from "../src/steps";
+import { createFakeConnectorClients } from "../src/testing";
 import type { McpToolContentResult } from "../src/pipelines/types";
-import { validateDefinitionSpecs } from "../src/definitions/validation";
+import { validateDefinitionSpecs } from "../src/validation";
 import { defineConnector, Mcp } from "../src/connectors";
 import { notion } from "./mcp-tool-step-fixtures";
 
@@ -26,9 +26,9 @@ const postgres = defineConnector({
   },
 });
 
-describe("codeStep — connectors typing", () => {
+describe("defineCodeStep — connectors typing", () => {
   test("context.connectors has a typed method per catalog tool plus call", () => {
-    codeStep({
+    defineCodeStep({
       key: "typed",
       name: "Typed",
       connectors: { docs: notion, db: postgres },
@@ -66,7 +66,7 @@ describe("codeStep — connectors typing", () => {
   });
 
   test("a step without connectors has no context.connectors", () => {
-    codeStep({
+    defineCodeStep({
       key: "plain",
       name: "Plain",
       fn: (_input, context) => {
@@ -79,9 +79,9 @@ describe("codeStep — connectors typing", () => {
   });
 });
 
-describe("codeStep — connectors compile", () => {
+describe("defineCodeStep — connectors compile", () => {
   test("servers and their enabled health checks compile under the step's keys", () => {
-    const spec = codeStep({
+    const spec = defineCodeStep({
       key: "sync",
       name: "Sync",
       connectors: { docs: notion, db: postgres },
@@ -116,14 +116,14 @@ describe("codeStep — connectors compile", () => {
 
   test("a step without connectors compiles no servers and keeps fn as its entrypoint", () => {
     const fn = () => ({});
-    const spec = codeStep({ key: "plain", name: "Plain", fn });
+    const spec = defineCodeStep({ key: "plain", name: "Plain", fn });
     expect(spec.opencodeMcpJson).toBeNull();
     expect(spec.healthChecksJson).toBeNull();
     expect(spec.entrypoint?.fn).toBe(fn);
   });
 
   test("empty connectors compile like no connectors", () => {
-    const spec = codeStep({
+    const spec = defineCodeStep({
       key: "plain",
       name: "Plain",
       connectors: {},
@@ -135,7 +135,7 @@ describe("codeStep — connectors compile", () => {
 
   test("the entrypoint adds connectors to the worker's context and keeps the rest", async () => {
     let seen: { artifactsDir: string; hasClient: boolean } | undefined;
-    const spec = codeStep({
+    const spec = defineCodeStep({
       key: "ctx",
       name: "Ctx",
       connectors: { docs: notion },
@@ -156,7 +156,7 @@ describe("codeStep — connectors compile", () => {
   });
 
   test("outside a run, a call through the entrypoint throws McpUnavailableError", async () => {
-    const spec = codeStep({
+    const spec = defineCodeStep({
       key: "find-page",
       name: "Find page",
       connectors: { docs: notion },
@@ -200,7 +200,7 @@ describe("codeStep — connectors compile", () => {
       const found = await connectors.docs.search({ query: input.title });
       return { count: found.results.length };
     };
-    codeStep({
+    defineCodeStep({
       key: "find-page",
       name: "Find page",
       connectors: mounted,
@@ -217,7 +217,7 @@ describe("codeStep — connectors compile", () => {
 
   test("a value under connectors that isn't a connector throws", () => {
     expect(() =>
-      codeStep({
+      defineCodeStep({
         key: "s",
         name: "S",
         connectors: {
@@ -231,7 +231,7 @@ describe("codeStep — connectors compile", () => {
 
 describe("validateDefinitionSpecs — code steps with MCP servers", () => {
   const base = toStepSpec(
-    codeStep({
+    defineCodeStep({
       key: "sync",
       name: "Sync",
       connectors: { db: postgres },

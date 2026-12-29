@@ -5,12 +5,13 @@
  * setups use it, since there is no compiler from a document back to
  * `definePipeline` code.
  */
+import { TAG } from "../brands";
 import type { PipelineDocument } from "../contracts/pipeline-document";
 import {
   stepHasSideEffects,
   type StepContract,
 } from "../contracts/pipeline-document/step-contract";
-import type { StepDefinitionSpec } from "../definitions/steps/define-step";
+import type { StepDefinitionSpec } from "../steps/define-step";
 import { isStepDefinitionSpec } from "../push/code-step-lookup";
 import { pipelineCall, pipelineOn } from "../automations/targets";
 import { AuthoringError } from "./errors";
@@ -42,13 +43,17 @@ export function pipelineFromDocument(
 ): PipelineDefinition {
   const key = (document as { key?: unknown }).key;
   if (typeof key !== "string") {
-    throw new AuthoringError("pipelineFromDocument: the document has no key");
+    throw new AuthoringError(
+      "PIPELINE_KEY_MISSING",
+      "pipelineFromDocument: the document has no key",
+    );
   }
   const steps = options.steps ?? [];
   const catalog: Record<string, StepContract> = {};
   for (const step of steps) {
     if (!isStepDefinitionSpec(step)) {
       throw new AuthoringError(
+        "PIPELINE_STEP_INVALID",
         `pipelineFromDocument "${key}": steps only take step handles`,
       );
     }
@@ -56,7 +61,7 @@ export function pipelineFromDocument(
   }
   const site = captureSite();
   const definition = Object.assign(pipelineCall(key), {
-    _tag: "pipeline_document",
+    [TAG]: "pipeline_document",
     key,
     document: structuredClone(document),
     sourceMap: { "": site ?? { file: "<unknown>", line: 0, column: 0 } },

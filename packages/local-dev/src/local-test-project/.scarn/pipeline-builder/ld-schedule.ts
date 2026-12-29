@@ -8,7 +8,7 @@
  * keys and creates nothing.
  */
 import { defineAutomation, onEvent } from "@scarn/sdk/automations";
-import { defineStep, Features } from "@scarn/sdk/definitions/steps";
+import { defineStep, Features } from "@scarn/sdk/steps";
 import { z } from "zod";
 import { readOnly, SHOP_CONTEXT } from "./shop";
 

@@ -10,7 +10,7 @@ Update the documentation whenever you make changes in these areas:
 | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | New CLI command or flag                                                      | `src/content/docs/reference/cli.md`                                                                                                                                   |
 | Changed CLI command name, flag, or default                                   | `src/content/docs/reference/cli.md`                                                                                                                                   |
-| New `defineStep`/`codeStep` option or `definePipeline` node kind             | `src/content/docs/reference/sdk.mdx` + relevant guide                                                                                                                 |
+| New `defineStep`/`defineCodeStep` option or `definePipeline` node kind       | `src/content/docs/reference/sdk.mdx` + relevant guide                                                                                                                 |
 | New SDK export or helper                                                     | `src/content/docs/reference/sdk.mdx`                                                                                                                                  |
 | New auth flow or credential storage behavior                                 | `src/content/docs/getting-started/installation.md`                                                                                                                    |
 | Product pitch, the loop, or who Scarn is for                                 | `src/content/docs/index.mdx`                                                                                                                                          |
@@ -98,7 +98,7 @@ apps/docs/
 │       │   │   ├── create-a-project.md     ← URL-first project creation, issue tracker choice, saving tokens
 │       │   │   └── integrations.md         ← connecting GitHub (App/token), Bitbucket, Jira, sync cadence, field mapping
 │       │   ├── guides/                     ← the "SDK" sidebar group
-│       │   │   ├── steps.md                ← defineStep()/codeStep() deep dive
+│       │   │   ├── steps.md                ← defineStep()/defineCodeStep() deep dive
 │       │   │   ├── pipelines.mdx           ← definePipeline() node graph and its JSON format
 │       │   │   ├── automations.md          ← project automations, default.ts routing
 │       │   │   └── workers.md              ← the background worker, scarn work and worker options

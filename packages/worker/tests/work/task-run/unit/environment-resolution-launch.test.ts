@@ -2,9 +2,9 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, test } from "bun:test";
 import {
-  BrokenDevcontainerReference,
-  EnvironmentNotFound,
-  EnvironmentInvalid,
+  BrokenDevcontainerReferenceError,
+  EnvironmentNotFoundError,
+  EnvironmentInvalidError,
 } from "@scarn/sdk/environment";
 import { GitCliRepoContext } from "../../../../src/work/task-run/infra/git-cli-repo-context";
 import { imageRuntimeConfigPath } from "../../../../src/runtime/runtime-service/infra/managed-runtime-config";
@@ -150,7 +150,7 @@ describe("post-checkout environment resolution", () => {
         environment: { kind: "inline", runtime: { kind: "devcontainer" } },
       }),
     );
-    expect(error).toBeInstanceOf(BrokenDevcontainerReference);
+    expect(error).toBeInstanceOf(BrokenDevcontainerReferenceError);
     expect(deps.devcontainerLauncher.launchInputs).toEqual([]);
   });
 
@@ -283,8 +283,8 @@ describe("post-checkout environment resolution", () => {
         environment: { kind: "named", name: "gone", notFound: true },
       }),
     );
-    expect(error).toBeInstanceOf(EnvironmentNotFound);
-    expect((error as EnvironmentNotFound).code).toBe(
+    expect(error).toBeInstanceOf(EnvironmentNotFoundError);
+    expect((error as EnvironmentNotFoundError).code).toBe(
       "SCARN_ENVIRONMENT_NOT_FOUND",
     );
     expect(git.checkoutBaseCalls).toEqual([]);
@@ -408,7 +408,7 @@ describe("post-checkout environment resolution", () => {
         ),
       }),
     );
-    expect(error).toBeInstanceOf(EnvironmentInvalid);
+    expect(error).toBeInstanceOf(EnvironmentInvalidError);
     expect((error as Error).message).toContain("environment local v4");
     expect(git.checkoutBaseCalls).toEqual([]);
   });

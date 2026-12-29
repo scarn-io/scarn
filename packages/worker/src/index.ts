@@ -213,6 +213,17 @@ export type {
   PipelineBuilderLockfileName,
 } from "./runtime/runtime-service/domain/pipeline-builder-lockfiles";
 export { detectPipelineRuntime } from "./pipelines/pipeline-definitions/infra/detect-pipeline-runtime";
+export {
+  checkInstalledSdkVersion,
+  findInstalledSdk,
+  SDK_VERSION_UNSUPPORTED,
+  SdkVersionUnsupportedError,
+} from "./pipelines/pipeline-definitions/infra/check-installed-sdk-version";
+export type { InstalledSdk } from "./pipelines/pipeline-definitions/infra/check-installed-sdk-version";
+export {
+  SDK_VERSION_MAX_EXCLUSIVE,
+  SDK_VERSION_MIN,
+} from "./pipelines/pipeline-definitions/domain/sdk-version-range";
 export type { PipelineRuntime } from "./pipelines/pipeline-definitions/infra/detect-pipeline-runtime";
 export {
   buildPipelineDocuments,

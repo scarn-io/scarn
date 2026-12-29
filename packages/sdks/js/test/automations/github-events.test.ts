@@ -13,19 +13,19 @@ import {
   type EventContext,
 } from "@scarn/sdk/automations";
 import { automationDocumentSchema } from "@scarn/sdk/contracts/automation-document";
-import { defineConcurrencyGroup } from "@scarn/sdk/definitions/concurrency-groups";
-import { codeStep } from "@scarn/sdk/definitions/steps";
+import { defineConcurrencyGroup } from "@scarn/sdk/concurrency-groups";
+import { defineCodeStep } from "@scarn/sdk/steps";
 import {
   definePipeline,
   PipelineBuildError,
   succeed,
   type Placeholder,
 } from "@scarn/sdk/pipelines";
-import { reachedConcurrencyGroupHandles } from "../../src/definitions/concurrency-groups/define-concurrency-group";
+import { reachedConcurrencyGroupHandles } from "../../src/concurrency-groups/define-concurrency-group";
 import { eventContext } from "../../src/automations/event-context";
 import { plan, research, triage, wayfinder } from "./fixtures/wayfinder";
 
-const receive = codeStep({
+const receive = defineCodeStep({
   key: "receive-github",
   name: "Receive GitHub",
   inputSchema: z.object({ title: z.string(), repo: z.string() }),

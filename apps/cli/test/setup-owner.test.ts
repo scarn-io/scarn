@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { formatAutomationList } from "../src/commands/automations";
 import { formatSetupOwner } from "../src/lib/setup-owner";
-import type { AutomationListItem } from "@scarn/sdk/definitions/automations";
+import type { AutomationListItem } from "@scarn/sdk/client";
 
 describe("formatSetupOwner", () => {
   test("names git, a library setup or a custom one", () => {

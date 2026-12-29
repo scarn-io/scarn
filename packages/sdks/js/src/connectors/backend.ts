@@ -32,9 +32,10 @@ import {
   type EnvRef,
   type EnvSecret,
   type EnvValue,
-} from "../definitions/steps/env";
-import { mcpBackendFieldProblems } from "../definitions/steps/mcp-server-config";
+} from "../steps/env";
+import { mcpBackendFieldProblems } from "../steps/mcp-server-config";
 import { httpOperationsProblems, type HttpOperation } from "./http-operations";
+import { AuthoringError } from "../pipelines/errors";
 
 type McpSharedOptions = {
   readonly timeout?: z.input<typeof openCodeMcpTimeoutSchema>;
@@ -436,7 +437,8 @@ export function connectorBackendProblems(
 
 function checked<T extends ConnectorBackend>(builder: string, backend: T): T {
   const problems = connectorBackendProblems(backend, builder);
-  if (problems.length > 0) throw new Error(problems.join("; "));
+  if (problems.length > 0)
+    throw new AuthoringError("CONNECTOR_BACKEND_INVALID", problems.join("; "));
   return backend;
 }
 

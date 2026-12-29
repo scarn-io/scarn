@@ -16,7 +16,7 @@ import {
 import { MANAGED_RUNTIME_INSTALL_ARTIFACT_PATHS } from "../../../../src/runtime/runtime-service/domain/managed-runtimes";
 import { DefaultLocalProjectRuntimeEnvironmentOrchestrator } from "../../../../src/work/task-run/infra/local-project-runtime-environment";
 import { WORK_BRANCH_EXCLUDE_PATHS } from "../../../../src/work/task-run/infra/work-branch-manager";
-import { BrokenDevcontainerReference } from "@scarn/sdk/environment";
+import { BrokenDevcontainerReferenceError } from "@scarn/sdk/environment";
 import {
   buildLaunchInput,
   buildOrchestratorFakeDeps,
@@ -203,7 +203,7 @@ describe("Repo default launch runtime", () => {
           environment: { kind: "inline", runtime: { kind: "devcontainer" } },
         }),
       ),
-    ).toBeInstanceOf(BrokenDevcontainerReference);
+    ).toBeInstanceOf(BrokenDevcontainerReferenceError);
     expect(deps.devcontainerLauncher.launchInputs).toEqual([]);
   });
 

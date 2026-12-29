@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
 import type { ResolvedEnvironmentRef } from "@scarn/sdk/environment";
 import type { OpenCodeMcpServers } from "../../../../src/common/contracts/opencode-mcp";
 import { ConfigurationError } from "../../../../src/lib/errors";
-import type { Grant } from "@scarn/sdk";
+import type { Grant } from "@scarn/sdk/steps";
 import { HOST_GATEWAY_RUN_ARGS } from "../../../../src/runtime/runtime-service/infra/devcontainer-mount-injection";
 import { taskKindResolvesMcpServers } from "../../../../src/work/task-run/application/task-kind-runtime";
 import type {

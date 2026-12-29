@@ -1,8 +1,8 @@
 import type { ArgumentsCamelCase, Argv, CommandModule } from "yargs";
 import {
   createPipelineDefinitionsClient,
-  PipelineDefinitionsApiError,
-} from "@scarn/sdk/definitions/pipelines";
+  ScarnApiError,
+} from "@scarn/sdk/client";
 import { CliError } from "../lib/cli-error";
 import { withReporter } from "../lib/command-output";
 import {
@@ -67,7 +67,7 @@ export const listCommand: CommandModule<object, ListArguments> = {
           fetch,
         }).listByProjectId(projectId);
       } catch (error) {
-        if (error instanceof PipelineDefinitionsApiError) {
+        if (error instanceof ScarnApiError) {
           throw new CliError(
             "pipeline_list_failed",
             `Could not list pipelines: ${error.message}`,

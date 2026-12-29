@@ -12,6 +12,7 @@ import {
   type OAuthClient,
   type OAuthSignInMethod,
 } from "./define-connector";
+import { AuthoringError } from "../pipelines/errors";
 
 export type OAuthOptions = {
   readonly label?: string;
@@ -32,7 +33,8 @@ function checked<T extends OAuthSignInMethod | ApiKeySignInMethod>(
   method: T,
 ): T {
   const problems = signInMethodProblems(method, builder);
-  if (problems.length > 0) throw new Error(problems.join("; "));
+  if (problems.length > 0)
+    throw new AuthoringError("CONNECTOR_AUTH_INVALID", problems.join("; "));
   return method;
 }
 

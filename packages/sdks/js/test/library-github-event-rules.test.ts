@@ -2,10 +2,10 @@ import { expect, expectTypeOf, test } from "bun:test";
 import type { WebhookEventMap } from "@octokit/webhooks-types";
 import { concat, defineAutomation, onEvent, all, equal, skip } from "@scarn/sdk/automations";
 import { automationDocumentSchema } from "@scarn/sdk/contracts/automation-document";
-import { defineConcurrencyGroup } from "@scarn/sdk/definitions/concurrency-groups";
+import { defineConcurrencyGroup } from "@scarn/sdk/concurrency-groups";
 import { onWorkflowFailed } from "@scarn/sdk/library/github";
 import { endsWith, not, startsWith, type Placeholder } from "@scarn/sdk/pipelines";
-import { reachedConcurrencyGroupHandles } from "../src/definitions/concurrency-groups/define-concurrency-group";
+import { reachedConcurrencyGroupHandles } from "../src/concurrency-groups/define-concurrency-group";
 import { research } from "./automations/fixtures/wayfinder";
 
 test("workflow helper compiles exactly like an ordinary GitHub rule", () => {

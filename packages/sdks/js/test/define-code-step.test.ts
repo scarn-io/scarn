@@ -1,16 +1,16 @@
 import { inlineEnvironment } from "./inline-environment";
 import { describe, expect, test } from "bun:test";
 import { z } from "zod";
-import { Runtime } from "../src/definitions/steps/runtime";
-import { codeStep } from "../src/definitions/steps/define-code-step";
-import { Features, Notify } from "../src/definitions/steps/step-features";
+import { Runtime } from "../src/steps/runtime";
+import { defineCodeStep } from "../src/steps/define-code-step";
+import { Features, Notify } from "../src/steps/step-features";
 
-describe("codeStep", () => {
+describe("defineCodeStep", () => {
   test.concurrent(
     "produces a kind: 'code' spec with no prompt and a live entrypoint.fn",
     () => {
       const fn = (input: { path: string }) => ({ ok: true, path: input.path });
-      const spec = codeStep({
+      const spec = defineCodeStep({
         key: "read-file",
         name: "Read File",
         version: 2,
@@ -31,18 +31,18 @@ describe("codeStep", () => {
 
   test.concurrent("leaves logs out unless it skips succeeded runs", () => {
     const base = { key: "noop", name: "Noop", fn: () => ({}) };
-    expect("logs" in codeStep(base)).toBe(false);
-    expect("logs" in codeStep({ ...base, logs: { archive: "always" } })).toBe(
-      false,
-    );
-    expect(codeStep({ ...base, logs: { archive: "on-failure" } }).logs).toEqual(
-      { archive: "on-failure" },
-    );
+    expect("logs" in defineCodeStep(base)).toBe(false);
+    expect(
+      "logs" in defineCodeStep({ ...base, logs: { archive: "always" } }),
+    ).toBe(false);
+    expect(
+      defineCodeStep({ ...base, logs: { archive: "on-failure" } }).logs,
+    ).toEqual({ archive: "on-failure" });
   });
 
   test.concurrent("refuses an unknown logs.archive", () => {
     expect(() =>
-      codeStep({
+      defineCodeStep({
         key: "noop",
         name: "Noop",
         fn: () => ({}),
@@ -52,7 +52,7 @@ describe("codeStep", () => {
   });
 
   test.concurrent("leaves version unset and defaults status to active", () => {
-    const spec = codeStep({
+    const spec = defineCodeStep({
       key: "noop",
       name: "Noop",
       fn: () => ({}),
@@ -64,7 +64,11 @@ describe("codeStep", () => {
   test.concurrent(
     "an omitted runtime compiles to the default managed identifier",
     () => {
-      const spec = codeStep({ key: "noop", name: "Noop", fn: () => ({}) });
+      const spec = defineCodeStep({
+        key: "noop",
+        name: "Noop",
+        fn: () => ({}),
+      });
       expect(spec.environment).toEqual({
         kind: "inline",
         runtime: { kind: "managed", id: "bun1" },
@@ -76,7 +80,7 @@ describe("codeStep", () => {
   test.concurrent(
     "an explicit devcontainer runtime replaces the managed default",
     () => {
-      const spec = codeStep({
+      const spec = defineCodeStep({
         key: "noop",
         name: "Noop",
         environment: { runtime: Runtime.devcontainer() },
@@ -92,7 +96,7 @@ describe("codeStep", () => {
     test.concurrent(
       "features: [Features.notifications()] wires the result field without a prompt",
       () => {
-        const spec = codeStep({
+        const spec = defineCodeStep({
           key: "notify",
           name: "Notify",
           features: [Features.notifications()],
@@ -192,7 +196,7 @@ describe("codeStep", () => {
     test.concurrent(
       "a resultSchema declared alongside features merges into one JSON schema",
       () => {
-        const spec = codeStep({
+        const spec = defineCodeStep({
           key: "notify-with-status",
           name: "Notify With Status",
           resultSchema: z.object({ status: z.literal("completed") }),
@@ -217,7 +221,7 @@ describe("codeStep", () => {
     "rejects work item features off project at the type level and at define time",
     () => {
       expect(() =>
-        codeStep({
+        defineCodeStep({
           key: "code-step",
           name: "Code Step",
           fn: () => ({}),

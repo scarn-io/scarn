@@ -1,14 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { z } from "zod";
-import {
-  defaultMcpToolStepKey,
-  Env,
-  toStepSpec,
-} from "../src/definitions/steps";
-import { defineEnvironment } from "../src/definitions/environments/define-environment";
-import { validateDefinitionSpecs } from "../src/definitions/validation";
+import { defaultMcpToolStepKey, Env, toStepSpec } from "../src/steps";
+import { defineEnvironment } from "../src/environments/define-environment";
+import { validateDefinitionSpecs } from "../src/validation";
 import { Mcp } from "../src/connectors";
 import { notion, notionToolsConnector } from "./mcp-tool-step-fixtures";
+import { authoringError } from "./test-support";
 
 describe("default keys", () => {
   test("kebab-cases the handle and tool names", () => {
@@ -22,9 +19,10 @@ describe("default keys", () => {
 
   test("rejects a default key that is empty after normalising or too long", () => {
     expect(() => defaultMcpToolStepKey("—", "…")).toThrow(/\.step\(\{ key/);
-    expect(() => defaultMcpToolStepKey("server", "x".repeat(80))).toThrow(
-      /longer than 64 characters.*\.step\(\{ key/,
-    );
+    expect(
+      authoringError(() => defaultMcpToolStepKey("server", "x".repeat(80)))
+        .code,
+    ).toBe("STEP_KEY_TOO_LONG");
   });
 
   test("an explicit key skips the default", () => {
@@ -40,53 +38,61 @@ describe("define-time rejections", () => {
     const checked = notionToolsConnector("checked", Mcp.ref("checked"), {
       ping: { tool: "ping" },
     });
-    expect(() => checked.tools.search.step()).toThrow(
-      /run no health checks.*"ping"/,
+    expect(authoringError(() => checked.tools.search.step()).code).toBe(
+      "STEP_CONNECTOR_CHECKS_UNSUPPORTED",
     );
     expect(() => checked.disableAllChecks().tools.search.step()).not.toThrow();
   });
 
   test("a secret env token in args", () => {
-    expect(() =>
-      notion.tools.createPages.step({
-        key: "secret-args",
-        inputSchema: z.object({}),
-        args: ({ env }) => ({
-          parent: {
-            page_id: (env as Record<string, string>).NOTION_TOKEN as string,
-          },
-          pages: [],
+    expect(
+      authoringError(() =>
+        notion.tools.createPages.step({
+          key: "secret-args",
+          inputSchema: z.object({}),
+          args: ({ env }) => ({
+            parent: {
+              page_id: (env as Record<string, string>).NOTION_TOKEN as string,
+            },
+            pages: [],
+          }),
+          environment: { vars: { NOTION_TOKEN: Env.secret("NOTION_TOKEN") } },
         }),
-        environment: { vars: { NOTION_TOKEN: Env.secret("NOTION_TOKEN") } },
-      }),
-    ).toThrow(/secret var/);
+      ).code,
+    ).toBe("STEP_ARGS_ENV_INVALID");
   });
 
   test("an undeclared env token in args", () => {
-    expect(() =>
-      notion.tools.createPages.step({
-        key: "undeclared-args",
-        inputSchema: z.object({}),
-        args: () => ({
-          parent: { page_id: "{{env.MISSING}}" },
-          pages: [],
+    expect(
+      authoringError(() =>
+        notion.tools.createPages.step({
+          key: "undeclared-args",
+          inputSchema: z.object({}),
+          args: () => ({
+            parent: { page_id: "{{env.MISSING}}" },
+            pages: [],
+          }),
         }),
-      }),
-    ).toThrow(/does not declare/);
+      ).code,
+    ).toBe("STEP_ARGS_ENV_INVALID");
   });
 
   test("inputSchema without args", () => {
-    expect(() =>
-      // @ts-expect-error inputSchema needs args
-      notion.tools.search.step({ inputSchema: z.object({ q: z.string() }) }),
-    ).toThrow(/inputSchema needs args/);
+    expect(
+      authoringError(() =>
+        // @ts-expect-error inputSchema needs args
+        notion.tools.search.step({ inputSchema: z.object({ q: z.string() }) }),
+      ).code,
+    ).toBe("STEP_INPUT_SCHEMA_NEEDS_ARGS");
   });
 
   test("args without inputSchema", () => {
-    expect(() =>
-      // @ts-expect-error args needs inputSchema
-      notion.tools.search.step({ args: () => ({ query: "x" }) }),
-    ).toThrow(/args needs an inputSchema/);
+    expect(
+      authoringError(() =>
+        // @ts-expect-error args needs inputSchema
+        notion.tools.search.step({ args: () => ({ query: "x" }) }),
+      ).code,
+    ).toBe("STEP_ARGS_NEED_INPUT_SCHEMA");
   });
 
   test("args that transform a value", () => {
@@ -96,7 +102,7 @@ describe("define-time rejections", () => {
         inputSchema: z.object({ q: z.string() }),
         args: ({ input }) => ({ query: input.q.toUpperCase() }),
       }),
-    ).toThrow(/codeStep/);
+    ).toThrow(/defineCodeStep/);
   });
 
   test("an environment handle's secret var in args", () => {
@@ -104,19 +110,21 @@ describe("define-time rejections", () => {
       name: "notion-env",
       vars: { NOTION_SECRET: Env.secret("NOTION_SECRET") },
     });
-    expect(() =>
-      notion.tools.createPages.step({
-        key: "handle-secret-args",
-        inputSchema: z.object({}),
-        args: ({ env }) => ({
-          parent: {
-            page_id: (env as Record<string, string>).NOTION_SECRET as string,
-          },
-          pages: [],
+    expect(
+      authoringError(() =>
+        notion.tools.createPages.step({
+          key: "handle-secret-args",
+          inputSchema: z.object({}),
+          args: ({ env }) => ({
+            parent: {
+              page_id: (env as Record<string, string>).NOTION_SECRET as string,
+            },
+            pages: [],
+          }),
+          environment,
         }),
-        environment,
-      }),
-    ).toThrow(/secret var/);
+      ).code,
+    ).toBe("STEP_ARGS_ENV_INVALID");
   });
 });
 

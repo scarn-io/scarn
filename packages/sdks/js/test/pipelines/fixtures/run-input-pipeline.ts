@@ -1,12 +1,12 @@
 import { z } from "zod";
-import { codeStep } from "@scarn/sdk/definitions/steps";
+import { defineCodeStep } from "@scarn/sdk/steps";
 import { definePipeline, succeed } from "@scarn/sdk/pipelines";
 
 const notRun = (): never => {
   throw new Error("fixture steps never run");
 };
 
-export const fix = codeStep({
+export const fix = defineCodeStep({
   key: "fix-ticket",
   name: "Fix ticket",
   inputSchema: z.object({ ticket: z.string(), summary: z.string() }),
@@ -14,7 +14,7 @@ export const fix = codeStep({
   fn: notRun,
 });
 
-export const report = codeStep({
+export const report = defineCodeStep({
   key: "report-fix",
   name: "Report fix",
   inputSchema: z.object({ ticket: z.string(), branch: z.string() }),

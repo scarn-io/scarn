@@ -158,7 +158,7 @@ describe("environmentSnippet", () => {
       }),
     ).toBe(
       [
-        'import { defineEnvironment, Env, Runtime } from "@scarn/sdk/definitions/environments";',
+        'import { defineEnvironment, Env, Runtime } from "@scarn/sdk/environments";',
         "",
         "export const reviewTools = defineEnvironment({",
         '  name: "review-tools",',
@@ -176,7 +176,7 @@ describe("environmentSnippet", () => {
   test("leaves out the runtime and vars when there are none", () => {
     expect(environmentSnippet({ name: "plain", content: {} })).toBe(
       [
-        'import { defineEnvironment } from "@scarn/sdk/definitions/environments";',
+        'import { defineEnvironment } from "@scarn/sdk/environments";',
         "",
         "export const plain = defineEnvironment({",
         '  name: "plain",',

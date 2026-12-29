@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { validateDefinitionSpecs } from "../src/definitions/validation";
+import { validateDefinitionSpecs } from "../src/validation";
 import { stepSpecWithOverrides } from "./definition-spec-fixtures";
 
 /**

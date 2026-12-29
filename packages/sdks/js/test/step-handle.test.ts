@@ -1,3 +1,4 @@
+import { TAG } from "../src/brands";
 import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -5,24 +6,22 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
 import {
-  codeStep,
+  defineCodeStep,
   defineStep,
   Features,
   toStepSpec,
   type StepDefinitionSpec,
   type StepRef,
-} from "../src/definitions/steps";
+} from "../src/steps";
 import { findCodeStepInModule } from "../src/push/code-step-lookup";
 import { collectDefinitionsFromDirectory } from "../src/push/collect-definitions";
 import { pushFromDirectory } from "../src/push/push-from-directory";
+import { authoringError } from "./test-support";
 
 type Equal<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 type Assert<T extends true> = T;
 
-const STEPS_MODULE_PATH = join(
-  import.meta.dir,
-  "../src/definitions/steps/index.ts",
-);
+const STEPS_MODULE_PATH = join(import.meta.dir, "../src/steps/index.ts");
 
 const plan = defineStep({
   key: "plan",
@@ -33,7 +32,7 @@ const plan = defineStep({
   errors: ["NoPlan", "TooBig"],
 });
 
-const shout = codeStep({
+const shout = defineCodeStep({
   key: "shout",
   name: "Shout",
   inputSchema: z.object({ text: z.string() }),
@@ -43,7 +42,7 @@ const shout = codeStep({
 });
 
 describe("step handles", () => {
-  test("defineStep and codeStep return callable handles carrying the spec fields", () => {
+  test("defineStep and defineCodeStep return callable handles carrying the spec fields", () => {
     expect(typeof plan).toBe("function");
     expect(typeof shout).toBe("function");
     expect(plan.key).toBe("plan");
@@ -58,11 +57,11 @@ describe("step handles", () => {
 
   test("calling a handle records a pipeline target and runs nothing", () => {
     expect<object>(plan({ issue: "#1" })).toEqual({
-      _tag: "pipeline_target",
+      [TAG]: "pipeline_target",
       to: "plan",
     });
     expect<object>(shout({ text: "hi" })).toEqual({
-      _tag: "pipeline_target",
+      [TAG]: "pipeline_target",
       to: "shout",
     });
   });
@@ -79,12 +78,21 @@ describe("step handles", () => {
   });
 
   test("rejects empty and duplicate error names", () => {
-    expect(() =>
-      defineStep({ key: "s", name: "S", agentPrompt: "p", errors: ["A", "A"] }),
-    ).toThrow('Step "s": error "A" is declared more than once.');
-    expect(() =>
-      codeStep({ key: "c", name: "C", fn: () => ({}), errors: [" "] }),
-    ).toThrow('Step "c": error names must not be empty.');
+    expect(
+      authoringError(() =>
+        defineStep({
+          key: "s",
+          name: "S",
+          agentPrompt: "p",
+          errors: ["A", "A"],
+        }),
+      ).code,
+    ).toBe("STEP_ERROR_NAME_DUPLICATE");
+    expect(
+      authoringError(() =>
+        defineCodeStep({ key: "c", name: "C", fn: () => ({}), errors: [" "] }),
+      ).code,
+    ).toBe("STEP_ERROR_NAME_EMPTY");
   });
 
   test("retry compiles to retryJson, leaving the retry chain method alone", () => {
@@ -133,31 +141,27 @@ describe("step handles", () => {
         agentPrompt: "p",
         turns: { until: "finished", max },
       });
-    expect(withMax(0)).toThrow(
-      'Step "s": turns.max must be a positive integer.',
-    );
-    expect(withMax(1.5)).toThrow(
-      'Step "s": turns.max must be a positive integer.',
-    );
+    expect(authoringError(withMax(0)).code).toBe("STEP_TURNS_INVALID");
+    expect(authoringError(withMax(1.5)).code).toBe("STEP_TURNS_INVALID");
   });
 
   test("Features.grantRequests() without turns is refused", () => {
-    expect(() =>
-      defineStep({
-        key: "prototype",
-        name: "Prototype",
-        agentPrompt: "p",
-        features: [Features.grantRequests()],
-      }),
-    ).toThrow(
-      'Step "prototype": Features.grantRequests() needs turns: { until: "finished", max: N }. Asking for access pauses the Task until a person decides, and only a step with turns can pause.',
-    );
+    expect(
+      authoringError(() =>
+        defineStep({
+          key: "prototype",
+          name: "Prototype",
+          agentPrompt: "p",
+          features: [Features.grantRequests()],
+        }),
+      ).code,
+    ).toBe("STEP_TURNS_REQUIRED");
   });
 
   test("a node's maxTurns on a step without turns is an authoring error", () => {
     const plain = defineStep({ key: "plain", name: "P", agentPrompt: "p" });
-    expect(() => plain.settings({ maxTurns: 3 })).toThrow(
-      '"plain" sets maxTurns, but step "plain" has no turns.',
+    expect(authoringError(() => plain.settings({ maxTurns: 3 })).code).toBe(
+      "PIPELINE_MAX_TURNS_UNSUPPORTED",
     );
     const talky = defineStep({
       key: "talky",
@@ -168,7 +172,7 @@ describe("step handles", () => {
     expect(() => talky.settings({ maxTurns: 3 })).not.toThrow();
   });
 
-  test("concurrency compiles onto defineStep and codeStep specs", () => {
+  test("concurrency compiles onto defineStep and defineCodeStep specs", () => {
     const step = defineStep({
       key: "s",
       name: "S",
@@ -177,7 +181,7 @@ describe("step handles", () => {
     });
     expect(toStepSpec(step).concurrency).toEqual({ max: 1, waiting: 1 });
 
-    const code = codeStep({
+    const code = defineCodeStep({
       key: "c",
       name: "C",
       fn: () => ({}),
@@ -204,7 +208,7 @@ describe("step handles", () => {
       per: "project",
     });
 
-    const code = codeStep({
+    const code = defineCodeStep({
       key: "c",
       name: "C",
       fn: () => ({}),
@@ -214,66 +218,76 @@ describe("step handles", () => {
   });
 
   test("rejects a concurrency with an unknown per", () => {
-    expect(() =>
-      defineStep({
-        key: "s",
-        name: "S",
-        agentPrompt: "p",
-        concurrency: {
-          max: 1,
-          waiting: 0,
-          per: "repo" as unknown as "project",
-        },
-      }),
-    ).toThrow('Step "s": concurrency per must be "workItem" or "project".');
+    expect(
+      authoringError(() =>
+        defineStep({
+          key: "s",
+          name: "S",
+          agentPrompt: "p",
+          concurrency: {
+            max: 1,
+            waiting: 0,
+            per: "repo" as unknown as "project",
+          },
+        }),
+      ).code,
+    ).toBe("STEP_CONCURRENCY_INVALID");
   });
 
   test("rejects a concurrency with a bad max or waiting", () => {
-    expect(() =>
-      defineStep({
-        key: "s",
-        name: "S",
-        agentPrompt: "p",
-        concurrency: { max: 0, waiting: 1 },
-      }),
-    ).toThrow('Step "s": concurrency max must be an integer of at least 1.');
-    expect(() =>
-      codeStep({
-        key: "c",
-        name: "C",
-        fn: () => ({}),
-        concurrency: { max: 1.5, waiting: 1 },
-      }),
-    ).toThrow('Step "c": concurrency max must be an integer of at least 1.');
-    expect(() =>
-      defineStep({
-        key: "s",
-        name: "S",
-        agentPrompt: "p",
-        concurrency: { max: 1, waiting: -1 },
-      }),
-    ).toThrow('Step "s": concurrency waiting must be a non-negative integer.');
+    expect(
+      authoringError(() =>
+        defineStep({
+          key: "s",
+          name: "S",
+          agentPrompt: "p",
+          concurrency: { max: 0, waiting: 1 },
+        }),
+      ).code,
+    ).toBe("STEP_CONCURRENCY_INVALID");
+    expect(
+      authoringError(() =>
+        defineCodeStep({
+          key: "c",
+          name: "C",
+          fn: () => ({}),
+          concurrency: { max: 1.5, waiting: 1 },
+        }),
+      ).code,
+    ).toBe("STEP_CONCURRENCY_INVALID");
+    expect(
+      authoringError(() =>
+        defineStep({
+          key: "s",
+          name: "S",
+          agentPrompt: "p",
+          concurrency: { max: 1, waiting: -1 },
+        }),
+      ).code,
+    ).toBe("STEP_CONCURRENCY_INVALID");
   });
 
   test("rejects a retry on an undeclared error or with a bad maxAttempts", () => {
-    expect(() =>
-      defineStep({
-        key: "s",
-        name: "S",
-        agentPrompt: "p",
-        retry: [{ on: ["MergeConflict" as never], maxAttempts: 1 }],
-      }),
-    ).toThrow(
-      'Step "s": retry names "MergeConflict", which is neither a built-in error nor one the step declares.',
-    );
-    expect(() =>
-      codeStep({
-        key: "c",
-        name: "C",
-        fn: () => ({}),
-        retry: [{ on: ["Scarn.All"], maxAttempts: 0 }],
-      }),
-    ).toThrow('Step "c": retry maxAttempts must be a positive integer.');
+    expect(
+      authoringError(() =>
+        defineStep({
+          key: "s",
+          name: "S",
+          agentPrompt: "p",
+          retry: [{ on: ["MergeConflict" as never], maxAttempts: 1 }],
+        }),
+      ).code,
+    ).toBe("STEP_RETRY_ERROR_UNKNOWN");
+    expect(
+      authoringError(() =>
+        defineCodeStep({
+          key: "c",
+          name: "C",
+          fn: () => ({}),
+          retry: [{ on: ["Scarn.All"], maxAttempts: 0 }],
+        }),
+      ).code,
+    ).toBe("STEP_RETRY_INVALID");
   });
 
   test("toStepSpec returns a plain object with every spec field", () => {
@@ -337,7 +351,7 @@ describe("step handles through collect and push", () => {
     dir = mkdtempSync(join(tmpdir(), "scarn-step-handle-test-"));
     writeFileSync(
       join(dir, "steps.ts"),
-      `import { codeStep, defineStep } from "${pathToFileURL(STEPS_MODULE_PATH).href}";
+      `import { defineCodeStep, defineStep } from "${pathToFileURL(STEPS_MODULE_PATH).href}";
 
 export const plan = defineStep({
   key: "plan",
@@ -346,7 +360,7 @@ export const plan = defineStep({
   errors: ["NoPlan", "TooBig"],
 });
 
-export const shout = codeStep({
+export const shout = defineCodeStep({
   key: "shout",
   name: "Shout",
   fn: (input) => ({ loud: String(input).toUpperCase() }),

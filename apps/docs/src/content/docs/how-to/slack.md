@@ -33,12 +33,12 @@ The steps are code steps that call Slack's MCP server through the connection:
 
 ```typescript
 import { slack } from "@scarn/sdk/connectors";
-import { codeStep, Runtime, z } from "@scarn/sdk/definitions/steps";
+import { defineCodeStep, Runtime, z } from "@scarn/sdk/steps";
 
 const connectors = { slack };
 const environment = { runtime: Runtime.managed.bun1() };
 
-export const ack = codeStep({
+export const ack = defineCodeStep({
   key: "slack-ack",
   name: "Ack the mention",
   environment,
@@ -55,7 +55,7 @@ export const ack = codeStep({
   },
 });
 
-export const post = codeStep({
+export const post = defineCodeStep({
   key: "slack-post",
   name: "Post in the thread",
   environment,

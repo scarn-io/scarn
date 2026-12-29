@@ -4,6 +4,7 @@
  * rows only the validator can see (dominance, server-only steps) are tested
  * in shared-core's `sdk-golden.test.ts`.
  */
+import { TAG } from "../../src/brands";
 import { describe, expect, test } from "bun:test";
 import {
   decision,
@@ -239,11 +240,11 @@ describe("build errors", () => {
 
   test("a target or chain from another copy of @scarn/sdk", () => {
     const foreignTarget = Object.freeze({
-      _tag: "pipeline_target",
+      [TAG]: "pipeline_target",
       to: "intake-step",
     });
     const foreignChain = Object.freeze({
-      _tag: "pipeline_chain",
+      [TAG]: "pipeline_chain",
       node: "intake-step",
     });
     const errors = buildErrors({

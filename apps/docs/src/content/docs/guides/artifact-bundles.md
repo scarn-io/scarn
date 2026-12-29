@@ -40,7 +40,7 @@ Links stay up until they are revoked or the bundle expires, 30 days after upload
 The step declares a bundle field that is shared automatically, and tells the agent what to put in it.
 
 ```typescript
-import { defineStep, z } from "@scarn/sdk/definitions/steps";
+import { defineStep, z } from "@scarn/sdk/steps";
 
 export const reproduceBug = defineStep({
   key: "reproduce-bug",

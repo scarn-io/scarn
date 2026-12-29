@@ -1,5 +1,5 @@
 import type { RequestedGrant } from "@scarn/sdk/contracts/grant-request";
-import { grantSentence } from "@scarn/sdk/definitions/steps/work-item-features";
+import { grantSentence } from "@scarn/sdk/steps/work-item-features";
 import type { GatheredTaskView } from "./gather-tasks";
 import { ActionError, unwrapAction } from "./lib/action-error";
 import type { TaskAccessClient } from "./lib/action-clients";

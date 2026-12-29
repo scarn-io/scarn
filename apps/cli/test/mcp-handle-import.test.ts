@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { importConnectorsViaSubprocess } from "../src/lib/mcp-handle-import";
 import { MCP_HANDLES_SCRIPT_FILENAME } from "../src/templates/mcp-handles-script";
@@ -18,7 +24,7 @@ beforeEach(() => {
   writeFileSync(
     join(builderDir, "connectors.ts"),
     `import { Auth, defineConnector, Http, Mcp } from "@scarn/sdk/connectors";
-import { Env, mcpTool, mcpToolCatalog, z } from "@scarn/sdk/definitions/steps";
+import { Env, mcpTool, mcpToolCatalog, z } from "@scarn/sdk/steps";
 
 const docsTools = mcpToolCatalog({
   source: { server: "docs" },
@@ -123,5 +129,24 @@ describe("importConnectorsViaSubprocess", () => {
     expect(imported.handles.map((handle) => handle.exportName)).toEqual([
       "local",
     ]);
+  });
+
+  test("rejects an installed @scarn/sdk older than the supported range", async () => {
+    const sdkDir = join(builderDir, "node_modules", "@scarn", "sdk");
+    mkdirSync(sdkDir, { recursive: true });
+    writeFileSync(
+      join(sdkDir, "package.json"),
+      JSON.stringify({ name: "@scarn/sdk", version: "0.8.0" }),
+    );
+    let caught: unknown;
+    try {
+      await importConnectorsViaSubprocess({ builderDir });
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toMatchObject({ code: "SDK_VERSION_UNSUPPORTED" });
+    expect(existsSync(join(builderDir, MCP_HANDLES_SCRIPT_FILENAME))).toBe(
+      false,
+    );
   });
 });

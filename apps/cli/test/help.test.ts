@@ -58,3 +58,38 @@ describe("scarn --help", () => {
     expect(result.stdout).toMatchSnapshot();
   });
 });
+
+function subcommandPaths(help: string): string[][] {
+  const commandsSection = help.split(/\n(?:Positionals|Options):\n/)[0] ?? "";
+  return [...commandsSection.matchAll(/^ {2}scarn ((?:[a-z][\w-]* ?)+)/gm)].map(
+    (match) => (match[1] ?? "").trim().split(" "),
+  );
+}
+
+describe("scarn flags", () => {
+  test("every command's help shows only kebab-case flags", async () => {
+    const pending: string[][] = [[]];
+    const seen = new Set<string>();
+    const camelCaseFlags: string[] = [];
+
+    for (let path = pending.pop(); path !== undefined; path = pending.pop()) {
+      const key = path.join(" ");
+      if (seen.has(key)) continue;
+      seen.add(key);
+
+      const result = await runCliInProcess([...path, "--help"]);
+      expect(result.exitCode).toBe(0);
+      for (const flag of result.stdout.match(/--[a-z]+[A-Z][\w-]*/g) ?? []) {
+        camelCaseFlags.push(`scarn ${key}: ${flag}`);
+      }
+      pending.push(
+        ...subcommandPaths(result.stdout).filter(
+          (child) => child.length > path.length,
+        ),
+      );
+    }
+
+    expect(seen.size).toBeGreaterThan(60);
+    expect(camelCaseFlags).toEqual([]);
+  });
+});

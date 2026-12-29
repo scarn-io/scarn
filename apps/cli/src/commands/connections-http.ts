@@ -74,8 +74,7 @@ const withCommonOptions = <T>(argv: Argv<T>) =>
       describe:
         'The project, as owner/slug (defaults to "project" in .scarn/scarn.jsonc)',
     })
-    .option("baseUrl", {
-      alias: "base-url",
+    .option("base-url", {
       type: "string",
       describe: "Scarn app base URL",
     })
@@ -109,8 +108,7 @@ const saveCommand = (
         demandOption: true,
         describe: "The connection's JSON definition, such as acme.http.json",
       })
-      .option("allowWrites", {
-        alias: "allow-writes",
+      .option("allow-writes", {
         type: "boolean",
         default: false,
         describe:

@@ -22,8 +22,7 @@ export interface ProjectArguments {
 
 /** Adds `--base-url`, for commands that need no project. */
 export const withBaseUrlOption = <T>(argv: Argv<T>) =>
-  argv.option("baseUrl", {
-    alias: "base-url",
+  argv.option("base-url", {
     type: "string",
     describe: "Scarn API URL",
   });

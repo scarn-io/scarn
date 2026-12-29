@@ -12,11 +12,11 @@
  * `string | null` (`anyOf`) input.
  */
 import {
-  codeStep,
+  defineCodeStep,
   defineStep,
   Repo,
   Runtime,
-} from "@scarn/sdk/definitions/steps";
+} from "@scarn/sdk/steps";
 import { z } from "zod";
 import { description, readOnly, SHOP_CONTEXT } from "./shop";
 
@@ -278,7 +278,7 @@ next step for whoever picks it up.
 
 const attemptResult = z.object({ attempt: z.number(), passed: z.boolean() });
 
-export const attempt = codeStep({
+export const attempt = defineCodeStep({
   key: "attempt",
   name: "Attempt",
   inputSchema: z.object({
@@ -294,7 +294,7 @@ export const attempt = codeStep({
 
 const FLAKY_SLEEP_SECONDS = 300;
 
-export const flaky = codeStep({
+export const flaky = defineCodeStep({
   key: "flaky",
   name: "Flaky",
   inputSchema: z.object({
@@ -313,7 +313,7 @@ export const flaky = codeStep({
   },
 });
 
-export const recover = codeStep({
+export const recover = defineCodeStep({
   key: "recover",
   name: "Recover",
   inputSchema: z.object({ errorName: z.string(), message: z.string() }),
@@ -355,7 +355,7 @@ judgment:
   result: z.object({ lanes: z.array(lane), summary: z.string() }),
 });
 
-export const editFile = codeStep({
+export const editFile = defineCodeStep({
   key: "edit-file",
   name: "Edit a file",
   inputSchema: lane,
@@ -368,7 +368,7 @@ export const editFile = codeStep({
   },
 });
 
-export const collectEdits = codeStep({
+export const collectEdits = defineCodeStep({
   key: "collect-edits",
   name: "Collect edits",
   inputSchema: z.object({ edits: z.array(edit) }),
@@ -391,7 +391,7 @@ lists each edited file with a one-line note, and says how to verify it.
   result: z.object({ title: z.string(), body: z.string() }),
 });
 
-export const grillStopped = codeStep({
+export const grillStopped = defineCodeStep({
   key: "grill-stopped",
   name: "Grill stopped",
   inputSchema: z.object({ topic: z.string(), reason: z.string() }),

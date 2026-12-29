@@ -7,7 +7,7 @@ import {
   projectConnectorConfig,
   serializeProjectConnector,
 } from "../src/connectors";
-import { Env } from "../src/definitions/steps";
+import { Env } from "../src/steps";
 
 const keyMethod = Auth.apiKey({
   label: "API key",

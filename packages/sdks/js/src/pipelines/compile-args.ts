@@ -13,6 +13,7 @@ import { refData, useRef, type RefData } from "./refs";
 function literal(value: unknown, path: string): JsonValue {
   if (refData(value) !== undefined) {
     throw new AuthoringError(
+      "PIPELINE_ARGS_MIXED_REF",
       `"${path}" is a literal containing a reference; an arg is either a reference or a plain JSON value. Pass the reference as its own arg, or a reference to the whole object`,
     );
   }
@@ -26,6 +27,7 @@ function literal(value: unknown, path: string): JsonValue {
   if (typeof value === "number") {
     if (!Number.isFinite(value)) {
       throw new AuthoringError(
+        "PIPELINE_ARGS_NOT_JSON",
         `"${path}" is ${String(value)}, which isn't JSON`,
       );
     }
@@ -49,6 +51,7 @@ function literal(value: unknown, path: string): JsonValue {
     return out;
   }
   throw new AuthoringError(
+    "PIPELINE_ARGS_NOT_JSON",
     `"${path}" is a ${typeof value}, which isn't a JSON value`,
   );
 }
@@ -56,6 +59,7 @@ function literal(value: unknown, path: string): JsonValue {
 function refArg(name: string, data: RefData): string {
   if (data.scope === "element") {
     throw new AuthoringError(
+      "PIPELINE_ARGS_ELEMENT_REF",
       `"${name}" is a list element from some / every / none / count; those exist only inside the condition`,
       data.record?.site ?? null,
     );

@@ -20,11 +20,11 @@ import {
   Repo,
   Runtime,
   z,
-} from "../src/definitions/steps/index";
+} from "../src/steps/index";
 import {
   stepSpecToUpsertBody,
   type StepSpecUpsertBody,
-} from "../src/definitions/steps/step-spec-body";
+} from "../src/steps/step-spec-body";
 import {
   buildLibraryEntry,
   libraryCatalog,

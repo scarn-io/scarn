@@ -28,7 +28,7 @@ async function collectionError(dir: string): Promise<string> {
 }
 
 const STEPS_URL = JSON.stringify(
-  new URL("../src/definitions/steps/index.ts", import.meta.url).href,
+  new URL("../src/steps/index.ts", import.meta.url).href,
 );
 const CONNECTORS_URL = JSON.stringify(
   new URL("../src/connectors/index.ts", import.meta.url).href,
@@ -38,7 +38,7 @@ const PIPELINES_URL = JSON.stringify(
 );
 
 const CONCURRENCY_GROUPS_URL = JSON.stringify(
-  new URL("../src/definitions/concurrency-groups/index.ts", import.meta.url)
+  new URL("../src/concurrency-groups/index.ts", import.meta.url)
     .href,
 );
 
@@ -219,8 +219,8 @@ describe("collectDefinitionsFromDirectory — steps referenced by pipelines", ()
         join(dir, "shout.ts"),
         searchPipelineSource(
           "shout",
-          `codeStep({ key: "shout", name: "Shout", fn: (input) => input })`,
-          `import { codeStep } from ${STEPS_URL};`,
+          `defineCodeStep({ key: "shout", name: "Shout", fn: (input) => input })`,
+          `import { defineCodeStep } from ${STEPS_URL};`,
         ),
       );
 
@@ -279,9 +279,9 @@ export default definePipeline({ key: "fix", start: fix({}), flow: [] });
         join(dir, "shout.ts"),
         `
 import { definePipeline } from ${PIPELINES_URL};
-import { codeStep } from ${STEPS_URL};
+import { defineCodeStep } from ${STEPS_URL};
 
-export const shout = codeStep({ key: "shout", name: "Shout", fn: (input) => input });
+export const shout = defineCodeStep({ key: "shout", name: "Shout", fn: (input) => input });
 
 export default definePipeline({ key: "shout", start: shout({}), flow: [] });
 `,

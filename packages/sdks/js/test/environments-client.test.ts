@@ -1,8 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import {
-  createEnvironmentsClient,
-  EnvironmentsApiError,
-} from "../src/definitions/environments";
+import { createEnvironmentsClient, ScarnApiError } from "../src/client";
 import {
   readRequest,
   type CapturedRequest,
@@ -85,8 +82,8 @@ describe("createEnvironmentsClient", () => {
       caught = error;
     }
 
-    expect(caught).toBeInstanceOf(EnvironmentsApiError);
-    const error = caught as EnvironmentsApiError;
+    expect(caught).toBeInstanceOf(ScarnApiError);
+    const error = caught as ScarnApiError;
     expect(error.code).toBe("VALIDATION");
     expect(error.status).toBe(422);
     expect(error.issues).toEqual([
