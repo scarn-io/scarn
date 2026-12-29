@@ -31,7 +31,7 @@ export const resolveScarnApiBaseUrl = ({
   }
 
   if (process.env.NODE_ENV !== "production") {
-    return "http://127.0.0.1:3000";
+    return `http://127.0.0.1:${process.env["PORT"] ?? "3000"}`;
   }
 
   throw new Error(

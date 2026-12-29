@@ -16,7 +16,10 @@ try {
   process.exit(1);
 }
 
-const configuredPort = Number(process.env["PORT"] ?? "3001");
+// API_PORT lets one .env give Next (PORT) and the API different ports.
+const configuredPort = Number(
+  process.env["API_PORT"] ?? process.env["PORT"] ?? "3001",
+);
 
 // Long-lived process: drain any queued events on shutdown.
 // Flush on shutdown so in-flight timing events aren't lost when the process

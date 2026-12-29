@@ -239,6 +239,7 @@ const startApiServer = async (): Promise<number> => {
       ...nextServerEnv,
       ...runtimeEnv,
       PORT: e2eApiPort,
+      API_PORT: e2eApiPort,
     },
     stdout: "ignore",
     stderr: "inherit",
