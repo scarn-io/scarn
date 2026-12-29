@@ -246,7 +246,7 @@ const rebuildLibrarySetup = async (
       );
       const published = await publishPipelineGraphVersion(
         handle,
-        built.pipeline.document as unknown as AnyJsonObject,
+        built.pipeline.document,
         provenance,
         deps,
         tx,
@@ -267,7 +267,7 @@ const rebuildLibrarySetup = async (
       const published = await publishAutomationDocument(
         projectId,
         key,
-        built.automation.document as unknown as AnyJsonObject,
+        built.automation.document,
         provenance,
         deps,
         tx,

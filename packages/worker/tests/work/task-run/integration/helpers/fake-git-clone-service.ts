@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
-import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
+import { cp, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
@@ -27,11 +27,27 @@ const CODE_STEP_LOOKUP_SOURCE = path.resolve(
   "../../../../../../sdks/js/src/push/code-step-lookup.ts",
 );
 
+let bundledCodeStepLookup: Promise<string> | undefined;
+
+async function bundleCodeStepLookup(): Promise<string> {
+  const result = await Bun.build({
+    entrypoints: [CODE_STEP_LOOKUP_SOURCE],
+    format: "esm",
+    target: "node",
+  });
+  const [output] = result.outputs;
+  if (!result.success || !output) {
+    throw new AggregateError(result.logs, "bundling code-step-lookup failed");
+  }
+  return output.text();
+}
+
 /**
  * Stands in for the `@scarn/sdk` a real repo has installed under
  * `.scarn/pipeline-builder/node_modules`: just the `code-step-lookup`
- * subpath the code-step runner imports, transpiled from the real source so the
- * container (which sees only the workspace) runs the real lookup.
+ * subpath the code-step runner imports, bundled from the real source (with
+ * the SDK modules it imports) so the container, which sees only the
+ * workspace, runs the real lookup.
  */
 async function installCodeStepLookup(workspacePath: string): Promise<void> {
   const sdkDir = path.join(
@@ -42,9 +58,8 @@ async function installCodeStepLookup(workspacePath: string): Promise<void> {
     "@scarn",
     "sdk",
   );
-  const transpiled = new Bun.Transpiler({ loader: "ts" }).transformSync(
-    await readFile(CODE_STEP_LOOKUP_SOURCE, "utf8"),
-  );
+  bundledCodeStepLookup ??= bundleCodeStepLookup();
+  const transpiled = await bundledCodeStepLookup;
   await mkdir(sdkDir, { recursive: true });
   await writeFile(
     path.join(sdkDir, "package.json"),

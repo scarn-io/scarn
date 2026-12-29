@@ -5,7 +5,7 @@ import {
   findUnresolvedRefs,
   fixSpec,
   type OpenApiSpec,
-} from "../../../../scripts/openapi_generate/fix-spec";
+} from "./openapi-fix-spec";
 import { createOpenApiPlugin } from "./openapi";
 
 interface TestCondition {
