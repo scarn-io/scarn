@@ -3,7 +3,7 @@ import {
   createUuidV7,
   type UuidV7,
 } from "@scarn/core/common/contracts/uuid-v7";
-import type { TaskStatus } from "@/tasks/task/domain/task-entity";
+import type { TaskStatus } from "@/tasks/task/contracts/task-status";
 import { serialTest } from "tests/utils";
 import {
   childIn,

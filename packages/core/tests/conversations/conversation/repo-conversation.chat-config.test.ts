@@ -6,7 +6,7 @@
 import { afterEach, describe, expect } from "bun:test";
 import { eq } from "drizzle-orm";
 import { parseUuidV7 } from "@/common/contracts/uuid-v7";
-import type { ChatConfigLayer } from "@/conversations/chat-config/domain/chat-config";
+import type { ChatConfigLayer } from "@/conversations/chat-config/contracts/chat-config";
 import { BUILT_IN_CHAT_CONFIG } from "@/conversations/chat-config/domain/chat-config";
 import { REPO_ASK_PROMPT } from "@/conversations/conversation/domain/repo-ask-prompt";
 import { getDb } from "@/lib/db";

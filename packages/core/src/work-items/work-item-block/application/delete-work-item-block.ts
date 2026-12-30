@@ -8,7 +8,7 @@ import {
   deleteWorkItemBlockInputSchema,
   type DeleteWorkItemBlockInput,
 } from "../contracts/work-item-block-contracts";
-import { parseWorkItemBlockId } from "../domain/work-item-block-id";
+import { parseWorkItemBlockId } from "../contracts/work-item-block-id";
 
 type DeleteWorkItemBlockDeps = {
   userAuthz: UserAuthorizationService;

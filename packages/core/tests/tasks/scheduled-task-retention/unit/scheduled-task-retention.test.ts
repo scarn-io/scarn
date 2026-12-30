@@ -7,7 +7,7 @@ import {
   selectPrunableScheduledTasks,
   type ScheduledTaskSnapshot,
 } from "@/tasks/scheduled-task-retention/domain/scheduled-task-retention";
-import type { TaskStatus } from "@/tasks/task/domain/task-entity";
+import type { TaskStatus } from "@/tasks/task/contracts/task-status";
 import { concurrentTest } from "tests/utils";
 
 const NOW = new Date("2026-11-25T12:00:00.000Z");

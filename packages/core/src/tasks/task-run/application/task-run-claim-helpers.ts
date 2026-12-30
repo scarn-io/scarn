@@ -7,7 +7,7 @@ import {
   InvariantViolationError,
   ResourceOwnershipError,
 } from "@scarn/core/lib/errors";
-import type { ProjectPermission } from "@scarn/core/projects/project/domain/project-permission";
+import type { ProjectPermission } from "@scarn/core/projects/project/contracts/project-permission";
 import type { TaskRunEntity } from "../domain/task-run-entity";
 
 export type ClaimingUserDeps = {

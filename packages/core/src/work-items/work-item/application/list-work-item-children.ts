@@ -19,7 +19,7 @@ import type {
   ChildWorkItemLatestTaskContract,
 } from "../contracts/child-work-item-contracts";
 import { childWorkItemStatus } from "../domain/child-work-item-status";
-import { parseWorkItemId } from "../domain/work-item-id";
+import { parseWorkItemId } from "../contracts/work-item-id";
 
 type ListWorkItemChildrenDeps = {
   userAuthz: UserAuthorizationService;

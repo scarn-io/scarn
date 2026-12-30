@@ -1,11 +1,7 @@
 import { z } from "zod";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import { artifactKindSchema } from "@scarn/core/tasks/task-artifact/contracts/task-artifact-contracts";
-import type { ProjectFolderEntry } from "../application/project-file-repo";
-import {
-  PROJECT_FILE_LIMITS,
-  type ProjectFileEntity,
-} from "../domain/project-file";
+import { PROJECT_FILE_LIMITS } from "./project-file-limits";
 
 const pathSchema = z.string().max(PROJECT_FILE_LIMITS.maxPathLength);
 const ifRevisionSchema = z.number().int().min(0).optional();
@@ -53,22 +49,6 @@ export const projectFileSchema = z.object({
 
 export type ProjectFileContract = z.infer<typeof projectFileSchema>;
 
-export const projectFileToContract = (
-  file: ProjectFileEntity,
-): ProjectFileContract => ({
-  id: file.id,
-  path: file.path,
-  name: file.path.slice(file.path.lastIndexOf("/") + 1),
-  revision: file.revision,
-  sizeBytes: file.sizeBytes,
-  contentType: file.contentType,
-  kind: file.kind,
-  createdAt: file.createdAt.toISOString(),
-  updatedAt: file.updatedAt.toISOString(),
-  updatedByUserId: file.updatedByUserId,
-  updatedByTaskRunId: file.updatedByTaskRunId,
-});
-
 export const projectFileListSortSchema = z.enum(["name", "modified"]);
 
 /** Where a page ends; pass a page's `nextAfter` back unchanged. */
@@ -112,13 +92,6 @@ export const projectFolderEntrySchema = z.discriminatedUnion("type", [
 export type ProjectFolderEntryContract = z.infer<
   typeof projectFolderEntrySchema
 >;
-
-export const projectFolderEntryToContract = (
-  entry: ProjectFolderEntry,
-): ProjectFolderEntryContract =>
-  entry.type === "folder"
-    ? { ...entry, updatedAt: entry.updatedAt.toISOString() }
-    : { type: "file", ...projectFileToContract(entry.file) };
 
 export const projectFolderPageSchema = z.object({
   folder: z.string(),

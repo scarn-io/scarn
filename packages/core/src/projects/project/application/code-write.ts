@@ -3,7 +3,7 @@ import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import { CoreError } from "@scarn/core/lib/errors";
 import type { ProjectPermissionGrant } from "@scarn/core/access/authorization/application/user-authorization-service";
 import type { ProjectMembership } from "../domain/project-membership";
-import { hasProjectPermission } from "../domain/project-permission";
+import { hasProjectPermission } from "../contracts/project-permission";
 import type { ProjectRepo } from "./project-repo";
 
 /**

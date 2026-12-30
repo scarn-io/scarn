@@ -7,7 +7,7 @@ import {
   parentFolders,
   parseProjectFilePath,
   parseProjectFolderPath,
-} from "@/files/project-file/domain/project-file-path";
+} from "@/files/project-file/contracts/project-file-path";
 import { concurrentTest } from "tests/utils";
 
 const codeOf = (run: () => unknown): string | null => {

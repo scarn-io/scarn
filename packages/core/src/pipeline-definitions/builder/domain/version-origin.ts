@@ -5,6 +5,10 @@ import {
 import { ANONYMOUS_ACTOR_ID } from "@scarn/core/access/authorization/anonymous-actor";
 import { SYSTEM_ACTOR_ID } from "@scarn/core/access/authorization/system-actor";
 import { CoreValidationError } from "@scarn/core/lib/errors";
+import {
+  GIT_BRANCH_MAX_LENGTH,
+  isGitCommit,
+} from "../contracts/git-provenance";
 
 /**
  * Where a step, pipeline or automation version came from (plan decision 8):
@@ -15,8 +19,6 @@ export type VersionOrigin =
   "push" | "builder" | `library:${string}/${string}@${string}`;
 
 const LIBRARY_ORIGIN = /^library:[^/@\s]+\/[^/@\s]+@[^/@\s]+$/;
-const GIT_COMMIT = /^[0-9a-f]{7,64}$/i;
-export const GIT_BRANCH_MAX_LENGTH = 255;
 
 export const isVersionOrigin = (value: string): value is VersionOrigin =>
   value === "push" || value === "builder" || LIBRARY_ORIGIN.test(value);
@@ -37,9 +39,6 @@ export const libraryOrigin = (
   version: string,
 ): VersionOrigin =>
   parseVersionOrigin(`library:${publisher}/${key}@${version}`);
-
-/** The git commit a push was made from: 7 to 64 hex characters. */
-export const isGitCommit = (value: string): boolean => GIT_COMMIT.test(value);
 
 /**
  * The user to record as a version's author: the acting user, or null when

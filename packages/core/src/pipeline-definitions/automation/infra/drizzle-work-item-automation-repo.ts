@@ -7,7 +7,7 @@ import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import {
   parseWorkItemId,
   type WorkItemId,
-} from "@scarn/core/work-items/work-item/domain/work-item-id";
+} from "@scarn/core/work-items/work-item/contracts/work-item-id";
 import type {
   ResolvedWorkItemAutomation,
   WorkItemAutomationRepo,

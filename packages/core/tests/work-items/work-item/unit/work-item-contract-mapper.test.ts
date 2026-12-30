@@ -4,7 +4,7 @@ import {
   upsertWorkItemInputToCreateWorkItemProps,
 } from "@/work-items/work-item/application/work-item-contract-mapper";
 import { WorkItemEntity } from "@/work-items/work-item/domain/work-item-entity";
-import { parseWorkItemId } from "@/work-items/work-item/domain/work-item-id";
+import { parseWorkItemId } from "@/work-items/work-item/contracts/work-item-id";
 import { parseUuidV7 } from "@/common/contracts/uuid-v7";
 
 const projectId = parseUuidV7("0196917c-532c-75aa-b7d5-0a84b71a1f02");

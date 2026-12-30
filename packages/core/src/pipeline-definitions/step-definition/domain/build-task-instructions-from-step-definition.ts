@@ -2,16 +2,14 @@ import type { AnyJsonObject } from "@scarn/core/common/contracts/json";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { assertNever } from "@scarn/core/lib/assert-never";
 import { CoreValidationError } from "@scarn/core/lib/errors";
+import type { TaskRunEntity } from "@scarn/core/tasks/task-run/domain/task-run-entity";
 import type {
-  TaskRunEntity,
   TaskEntrypoint,
-  TaskKind,
   TaskToolCall,
-} from "@scarn/core/tasks/task-run/domain/task-run-entity";
-import type {
-  StepDefinitionEntity,
-  StepDefinitionKind,
-} from "./step-definition-entity";
+  TaskKind,
+} from "@scarn/core/tasks/task-run/contracts/task-run-terms";
+import type { StepDefinitionEntity } from "./step-definition-entity";
+import type { StepDefinitionKind } from "../contracts/step-definition-terms";
 
 type SharedTaskInstructions = {
   resultSchemaJson: AnyJsonObject | null;

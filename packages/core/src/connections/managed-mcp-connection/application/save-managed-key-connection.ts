@@ -20,12 +20,12 @@ import { createManagedConnectionEvent } from "../domain/managed-connection-event
 import {
   projectSecretNamesOf,
   type ManagedConnectionKeyFields,
-} from "../domain/managed-connection-key-fields";
+} from "../contracts/managed-connection-key-fields";
 import {
   isHttpConnectionServer,
-  type ManagedConnectionOptionChoices,
   type ManagedConnectionServer,
 } from "../domain/managed-connection-server";
+import { type ManagedConnectionOptionChoices } from "../contracts/managed-connection-terms";
 import {
   managedConnectionNameTaken,
   managedConnectionResourceTaken,

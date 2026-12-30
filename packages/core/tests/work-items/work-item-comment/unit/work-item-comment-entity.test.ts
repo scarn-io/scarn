@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { WorkItemCommentEntity } from "@/work-items/work-item-comment/domain/work-item-comment-entity";
 import { CoreValidationError } from "@/lib/errors";
 import { createUuidV7, parseUuidV7 } from "@/common/contracts/uuid-v7";
-import { createWorkItemCommentId } from "@/work-items/work-item-comment/domain/work-item-comment-id";
+import { createWorkItemCommentId } from "@/work-items/work-item-comment/contracts/work-item-comment-id";
 
 const projectId = parseUuidV7("0196917c-532c-75aa-b7d5-0a84b71a1f02");
 const workItemId = parseUuidV7("0196917c-532c-75aa-b7d5-0a84b71a1f03");

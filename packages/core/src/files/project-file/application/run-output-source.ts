@@ -10,7 +10,7 @@ import {
   FilesSourceExpiredError,
   FilesSourceNotReadyError,
 } from "../domain/project-file";
-import type { ProjectFilePath } from "../domain/project-file-path";
+import type { ProjectFilePath } from "../contracts/project-file-path";
 import {
   artifactSavePath,
   bundleMemberSavePath,

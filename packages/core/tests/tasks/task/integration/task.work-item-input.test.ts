@@ -4,7 +4,7 @@ import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { createScarnTreaty } from "tests/treaty";
 import { createAppContext } from "@/lib/di";
 import type { ProjectContract } from "@/projects/project/contracts/project-contracts";
-import { parseWorkItemId } from "@/work-items/work-item/domain/work-item-id";
+import { parseWorkItemId } from "@/work-items/work-item/contracts/work-item-id";
 import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import { seedWorkItem } from "tests/lib/db/seed-task-prerequisites";

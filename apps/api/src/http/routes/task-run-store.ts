@@ -14,10 +14,10 @@ import {
   taskRunStoreListInputSchema,
 } from "@scarn/core/store/store-entry/contracts/store-entry-contracts";
 import {
-  STORE_LIST_PAGE_SIZE,
   STORE_MAX_WRITES_PER_APPLY,
   STORE_RUN_CALL_LIMIT,
 } from "@scarn/core/store/store-entry/domain/store-entry";
+import { STORE_LIST_PAGE_SIZE } from "@scarn/core/store/store-entry/contracts/store-entry-limits";
 import { apiErrorResponseSchema } from "../../contracts";
 import { responseSchemas } from "../response-schemas";
 import { stdErrors, taskRunIdParamsSchema } from "./task-run-route-helpers";

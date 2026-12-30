@@ -9,7 +9,7 @@ import { parseUuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { saveBuilderDraftsBodySchema } from "@scarn/core/pipeline-definitions/builder/contracts/builder-bundle-contracts";
 import { createStepDefinitionInputSchema } from "@scarn/core/pipeline-definitions/step-definition/contracts/step-definition-contracts";
 import { scheduledStepGrantErrors } from "@scarn/core/pipeline-definitions/automation/application/no-work-item-target-grants";
-import type { Grant } from "@scarn/core/tasks/task/domain/grants";
+import type { Grant } from "@scarn/core/tasks/task/contracts/grants";
 import {
   automationDocumentSchema,
   type AutomationDocument,

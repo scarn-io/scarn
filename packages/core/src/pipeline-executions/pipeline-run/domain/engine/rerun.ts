@@ -32,7 +32,8 @@ import {
   type EngineContext,
 } from "./state";
 import { routeFor, tryResolveArgs } from "./transitions";
-import { DecideError, type EngineError, type Visit } from "./types";
+import { DecideError, type Visit } from "./types";
+import { type EngineError } from "../../contracts/pipeline-run-routing";
 
 function transitionInto(
   ctx: EngineContext,

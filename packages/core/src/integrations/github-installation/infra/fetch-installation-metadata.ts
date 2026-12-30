@@ -1,7 +1,7 @@
 import { signGitHubAppJwt } from "./github-app-jwt";
 import { mintGitHubInstallationToken } from "./mint-installation-token";
 import { z } from "zod";
-import type { GitHubInstallationGrants } from "../domain/github-installation-grants";
+import type { GitHubInstallationGrants } from "../contracts/github-installation-grants";
 
 export type FetchInstallationMetadataInput = {
   appId: string;

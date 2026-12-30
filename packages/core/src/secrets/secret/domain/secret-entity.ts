@@ -51,18 +51,20 @@ import type {
 
 export {
   secretKindValues,
-  secretStatusValues,
   secretValueKindValues,
   SECRET_KIND_OWNER_TYPE,
-  SECRET_NAME_MAX_LENGTH,
   SecretEntityBase,
   secretExpiredError,
   type SecretKind,
-  type SecretStatus,
   type SecretValueKind,
   type SecretEntityBaseProps,
   type SecretRowProps,
 } from "../entities/secret-entity-base";
+export {
+  secretStatusValues,
+  SECRET_NAME_MAX_LENGTH,
+  type SecretStatus,
+} from "../contracts/secret-terms";
 export {
   JiraApiKeySecretEntity,
   type JiraApiKeySecretMetadata,

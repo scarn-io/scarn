@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { createUuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { InboundEventReceiveAdapter } from "../../inbound-events/application/receive-inbound-event";
-import { GITHUB_EVENT_REQUIRED_PERMISSIONS } from "../../github-installation/domain/github-installation-grants";
+import { GITHUB_EVENT_REQUIRED_PERMISSIONS } from "../../github-installation/contracts/github-installation-grants";
 import {
   CURRENT_GITHUB_EVENT_PAYLOAD_SCHEMA_VERSION,
   type StoredGitHubEventPayload,

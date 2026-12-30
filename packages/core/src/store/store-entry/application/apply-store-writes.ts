@@ -5,10 +5,10 @@ import { CoreValidationError } from "@scarn/core/lib/errors";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import {
   applyStoreWritesInputSchema,
-  storeEntryToContract,
   type AppliedStoreWritesContract,
   type ApplyStoreWritesInput,
 } from "../contracts/store-entry-contracts";
+import { storeEntryToContract } from "./store-entry-contract-mapper";
 import type { StoreActor } from "../domain/store-actor";
 import {
   isStoreKey,

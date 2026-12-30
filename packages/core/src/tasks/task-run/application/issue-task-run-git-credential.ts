@@ -13,7 +13,7 @@ import type { GitHubInstallationRepo } from "@scarn/core/integrations/github-ins
 import {
   installationGrantsContents,
   type GitHubContentsAccess,
-} from "@scarn/core/integrations/github-installation/domain/github-installation-grants";
+} from "@scarn/core/integrations/github-installation/contracts/github-installation-grants";
 import {
   GitHubInstallationTokenError,
   mintGitHubInstallationToken,

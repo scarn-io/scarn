@@ -8,7 +8,8 @@ import type { EnvironmentRepo } from "@scarn/core/pipeline-definitions/environme
 import type { CoreValidationError } from "@scarn/core/lib/errors";
 import type { TaskExecutionConfigEntity } from "@scarn/core/tasks/task-execution-config/domain/task-execution-config-entity";
 import { environmentFitsStep } from "@scarn/core/tasks/task/domain/environment-fits-step";
-import type { TaskKind, TaskRunEntity } from "../domain/task-run-entity";
+import type { TaskRunEntity } from "../domain/task-run-entity";
+import type { TaskKind } from "../contracts/task-run-terms";
 import type { MachineRepo } from "@scarn/core/machines/machine/application/machine-repo";
 import {
   imageRuntimeRef,

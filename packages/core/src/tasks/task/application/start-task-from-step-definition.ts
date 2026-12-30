@@ -1,6 +1,6 @@
 import type { ChatConcurrencyDeclarer } from "@scarn/core/conversations/chat-config/domain/chat-concurrency";
 import { lockEventRuleAdmission } from "@scarn/core/pipeline-executions/pipeline-run/infra/event-rule-admission-queries";
-import type { ChatConfig } from "@scarn/core/conversations/chat-config/domain/chat-config";
+import type { ChatConfig } from "@scarn/core/conversations/chat-config/contracts/chat-config";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type { AnyJsonValue } from "@scarn/core/common/contracts/json";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
@@ -13,20 +13,20 @@ import {
   buildTaskInstructionsFromStepDefinition,
   type TaskInstructions,
 } from "@scarn/core/pipeline-definitions/step-definition/domain/build-task-instructions-from-step-definition";
-import type {
-  StepConcurrency,
-  StepDefinitionEntity,
-} from "@scarn/core/pipeline-definitions/step-definition/domain/step-definition-entity";
+import type { StepDefinitionEntity } from "@scarn/core/pipeline-definitions/step-definition/domain/step-definition-entity";
+import type { StepConcurrency } from "@scarn/core/pipeline-definitions/step-definition/contracts/step-definition-terms";
 import { TaskExecutionConfigEntity } from "@scarn/core/tasks/task-execution-config/domain/task-execution-config-entity";
-import type { LogArchive } from "@scarn/core/tasks/task/domain/log-archive";
+import type { LogArchive } from "@scarn/core/tasks/task/contracts/log-archive";
 import type { TaskRunRepo } from "@scarn/core/tasks/task-run/application/task-run-repo";
 import type { WorkNotifier } from "@scarn/core/tasks/task-run/application/work-notifier";
 import type { TaskRunEntity } from "@scarn/core/tasks/task-run/domain/task-run-entity";
 import type { WorkItemBlockRepo } from "@scarn/core/work-items/work-item-block/application/work-item-block-repo";
 import type { ScheduleConcurrency } from "@scarn/shared-core/automations";
-import { TaskEntity, type TaskStatus } from "../domain/task-entity";
+import { TaskEntity } from "../domain/task-entity";
+import { type TaskStatus } from "../contracts/task-status";
 import { taskMaxTurns } from "../domain/task-turns";
-import { withRepoWrite, type Grant } from "../domain/grants";
+import { withRepoWrite } from "../domain/grants";
+import { type Grant } from "../contracts/grants";
 import { ConcurrencyGroupFullError, type TaskGroup } from "./task-group";
 import type { TaskRepo } from "./task-repo";
 import { followUpRunBase } from "./follow-up";

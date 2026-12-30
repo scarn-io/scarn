@@ -1,11 +1,11 @@
 import { beforeAll, describe, expect } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import { createAppContext } from "@/lib/di";
-import { parseWorkItemId } from "@/work-items/work-item/domain/work-item-id";
+import { parseWorkItemId } from "@/work-items/work-item/contracts/work-item-id";
 import {
   createWorkItemCommentId,
   parseWorkItemCommentId,
-} from "@/work-items/work-item-comment/domain/work-item-comment-id";
+} from "@/work-items/work-item-comment/contracts/work-item-comment-id";
 import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createScarnTreaty } from "tests/treaty";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";

@@ -8,7 +8,7 @@ import {
   type GrantRequest,
 } from "@/tasks/grant-request/domain/grant-request";
 import { DrizzleGrantRequestRepo } from "@/tasks/grant-request/infra/drizzle-grant-request-repo";
-import type { Grant } from "@/tasks/task/domain/grants";
+import type { Grant } from "@/tasks/task/contracts/grants";
 import { concurrentTest } from "tests/utils";
 import v1Decided from "../fixtures/v1-decided.json";
 import {

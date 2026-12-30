@@ -1,4 +1,4 @@
-import type { ProjectRole } from "@/projects/project/domain/project-role";
+import type { ProjectRole } from "@/projects/project/contracts/project-role";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { unwrapAsync } from "tests/utils";
 import {

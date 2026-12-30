@@ -7,7 +7,7 @@ import type {
 import type { WorkItemEventsPort } from "@/work-items/work-item/application/work-item-events-port";
 import type { WorkItemRepo } from "@/work-items/work-item/application/work-item-repo";
 import { WorkItemEntity } from "@/work-items/work-item/domain/work-item-entity";
-import type { WorkItemId } from "@/work-items/work-item/domain/work-item-id";
+import type { WorkItemId } from "@/work-items/work-item/contracts/work-item-id";
 import type { WorkItemBlockRepo } from "@/work-items/work-item-block/application/work-item-block-repo";
 import type { WorkItemBlockEntity } from "@/work-items/work-item-block/domain/work-item-block-entity";
 import type { UserAuthorizationService } from "@/access/authorization/application/user-authorization-service";

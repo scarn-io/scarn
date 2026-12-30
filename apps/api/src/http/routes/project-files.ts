@@ -29,7 +29,7 @@ import {
   savedRunOutputSchema,
 } from "@scarn/core/files/project-file/contracts/project-file-contracts";
 import type { FilesActor } from "@scarn/core/files/project-file/domain/files-actor";
-import { PROJECT_FILE_LIMITS } from "@scarn/core/files/project-file/domain/project-file";
+import { PROJECT_FILE_LIMITS } from "@scarn/core/files/project-file/contracts/project-file-limits";
 import { listRunOutputs } from "@scarn/core/files/run-outputs/application/list-run-outputs";
 import {
   RUN_OUTPUTS_OTHER,

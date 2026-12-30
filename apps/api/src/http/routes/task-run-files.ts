@@ -27,7 +27,7 @@ import {
   taskRunOutputDownloadUrlSchema,
   taskRunOutputInputSchema,
 } from "@scarn/core/files/project-file/contracts/project-file-contracts";
-import { PROJECT_FILE_LIMITS } from "@scarn/core/files/project-file/domain/project-file";
+import { PROJECT_FILE_LIMITS } from "@scarn/core/files/project-file/contracts/project-file-limits";
 import { artifactKindSchema } from "@scarn/core/tasks/task-artifact/contracts/task-artifact-contracts";
 import { apiErrorResponseSchema } from "../../contracts";
 import { responseSchemas } from "../response-schemas";

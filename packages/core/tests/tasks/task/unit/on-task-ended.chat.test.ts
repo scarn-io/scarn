@@ -7,7 +7,8 @@ import {
   type OnTaskEndedDeps,
 } from "@/tasks/task/application/on-task-ended";
 import type { TaskRepo } from "@/tasks/task/application/task-repo";
-import { TaskEntity, type TaskStatus } from "@/tasks/task/domain/task-entity";
+import { TaskEntity } from "@/tasks/task/domain/task-entity";
+import { type TaskStatus } from "@/tasks/task/contracts/task-status";
 import { fixedTimeProvider } from "tests/utils";
 import { LATER, NOW, tx } from "./on-run-ended-fixtures";
 

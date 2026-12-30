@@ -2,15 +2,14 @@ import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import type { WorkItemRepo } from "@scarn/core/work-items/work-item/application/work-item-repo";
 import type { WorkItemEntity } from "@scarn/core/work-items/work-item/domain/work-item-entity";
-import { parseWorkItemId } from "@scarn/core/work-items/work-item/domain/work-item-id";
+import { parseWorkItemId } from "@scarn/core/work-items/work-item/contracts/work-item-id";
 import type { WorkItemChange } from "../contracts/work-item-change-contracts";
+import { findGrant, grantLabelsRefusal } from "../domain/grants";
 import {
-  findGrant,
-  grantLabelsRefusal,
   type Grant,
   type GrantAction,
   type ChangeGrantScope,
-} from "../domain/grants";
+} from "../contracts/grants";
 import type { TaskEntity } from "../domain/task-entity";
 
 export const WORK_ITEM_CHANGES_INVALID = "WORK_ITEM_CHANGES_INVALID";

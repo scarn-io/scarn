@@ -1,14 +1,6 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 
 /**
- * A pipeline graph or automation version's status (ADR 0029): a `draft` was
- * saved by a builder session and never runs; an `active` version is live.
- */
-export const versionStatusValues = ["draft", "active"] as const;
-
-export type VersionStatus = (typeof versionStatusValues)[number];
-
-/**
  * A draft a designer chat saved (ADR 0029); it never runs live. A step's
  * `draft` status alone isn't enough: hand-authored drafts have no session.
  */

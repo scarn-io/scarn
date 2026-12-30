@@ -1,6 +1,6 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import type { ArtifactShareCreatedVia } from "../domain/artifact-share";
+import type { ArtifactShareCreatedVia } from "../contracts/artifact-share-terms";
 
 /** A stored share link for a bundle. Active while `revokedAt` is null. */
 export type ArtifactShareRecord = {

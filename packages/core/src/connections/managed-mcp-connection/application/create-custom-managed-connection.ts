@@ -8,7 +8,7 @@ import type {
   ProbeManagedMcpServerInput,
 } from "../contracts/custom-managed-connection-contracts";
 import { parseLoopbackRedirectUri } from "../domain/loopback-redirect";
-import { managedDiscoveryOverridesOf } from "../domain/managed-connection-discovery";
+import { managedDiscoveryOverridesOf } from "../contracts/managed-connection-discovery";
 import type {
   ManagedConnectionDefinition,
   ManagedMcpConnectionServer,

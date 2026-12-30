@@ -1,14 +1,14 @@
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
-import type { PipelineRunStatus } from "@scarn/core/pipeline-executions/pipeline-run/domain/pipeline-run-entity";
+import type { PipelineRunStatus } from "@scarn/core/pipeline-executions/pipeline-run/contracts/pipeline-run-status";
 import type {
   WorkItemAgentFilter,
   WorkItemTaskStatusCounts,
   WorkItemTimeBound,
 } from "../contracts/work-item-contracts";
 import type { WorkItemEntity } from "../domain/work-item-entity";
-import type { WorkItemId } from "../domain/work-item-id";
-import type { WorkItemPlatform } from "../domain/work-item-platform";
+import type { WorkItemId } from "../contracts/work-item-id";
+import type { WorkItemPlatform } from "../contracts/work-item-platform";
 import type { WorkItemProjectionFingerprintEntity } from "../domain/work-item-projection-fingerprint-entity";
 import type {
   SavedWorkItemSummary,

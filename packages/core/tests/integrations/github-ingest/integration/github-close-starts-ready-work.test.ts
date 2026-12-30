@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createHmac } from "node:crypto";
 import { runWithBackgroundTaskHost } from "@/lib/background-tasks";
 import { createUuidV7, parseUuidV7 } from "@/common/contracts/uuid-v7";
-import { parseWorkItemId } from "@/work-items/work-item/domain/work-item-id";
+import { parseWorkItemId } from "@/work-items/work-item/contracts/work-item-id";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import { unwrapAsync } from "tests/utils";
 import {

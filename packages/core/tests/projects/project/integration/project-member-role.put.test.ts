@@ -3,7 +3,7 @@ import { createApp } from "@scarn/api/app";
 import { createScarnTreaty } from "tests/treaty";
 import { describe, expect } from "bun:test";
 import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
-import { permissionsForRole } from "@scarn/core/projects/project/domain/project-role";
+import { permissionsForRole } from "@scarn/core/projects/project/contracts/project-role";
 import { createTestUserAndSession } from "./auth-test-utils";
 
 describe("project member role endpoint", () => {

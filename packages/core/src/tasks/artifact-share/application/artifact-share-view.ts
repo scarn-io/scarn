@@ -5,7 +5,7 @@ import type {
   ProjectPermissionGrant,
   UserAuthorizationService,
 } from "@scarn/core/access/authorization/application/user-authorization-service";
-import type { ProjectPermission } from "@scarn/core/projects/project/domain/project-permission";
+import type { ProjectPermission } from "@scarn/core/projects/project/contracts/project-permission";
 import type {
   ArtifactBundleRecord,
   ArtifactBundleRepo,
@@ -17,7 +17,7 @@ import {
 import { findBundleField } from "@scarn/core/tasks/task-artifact/domain/bundle-field";
 import type { TaskRunRepo } from "@scarn/core/tasks/task-run/application/task-run-repo";
 import type { ArtifactShareContract } from "../contracts/artifact-share-contracts";
-import type { ArtifactShareStatus } from "../domain/artifact-share";
+import type { ArtifactShareStatus } from "../contracts/artifact-share-terms";
 import {
   artifactShareUrl,
   type ArtifactSharingConfig,

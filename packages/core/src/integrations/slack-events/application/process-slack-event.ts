@@ -17,7 +17,7 @@ import type {
   InboundEventRepo,
 } from "../../inbound-events/application/inbound-event-repo";
 import { processInboundEvent } from "../../inbound-events/application/process-inbound-event";
-import { slackInboundEventFromRow } from "../contracts/slack-inbound-event-projection";
+import { slackInboundEventFromRow } from "./slack-inbound-event-projection";
 import { handleSlackLifecycleEvent } from "./handle-slack-lifecycle-event";
 import {
   ignored,

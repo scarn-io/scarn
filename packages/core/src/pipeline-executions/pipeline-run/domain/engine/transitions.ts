@@ -19,13 +19,12 @@ import {
   type Route,
   routeAt,
 } from "@scarn/shared-core/pipelines";
+import { ENGINE_ERRORS, type ToleratedFailures } from "./types";
 import {
-  ENGINE_ERRORS,
   type CheckedTransition,
   type EngineError,
-  type ToleratedFailures,
   type VisitTransition,
-} from "./types";
+} from "../../contracts/pipeline-run-routing";
 
 export type Outcome<T> =
   { ok: true; value: T } | { ok: false; error: EngineError };

@@ -15,7 +15,7 @@ import {
   isProjectInviteRestriction,
   type ProjectInviteRestriction,
 } from "../domain/project-invite-restriction";
-import { isProjectRole } from "@scarn/core/projects/project/domain/project-role";
+import { isProjectRole } from "@scarn/core/projects/project/contracts/project-role";
 import { isProjectInviteStatus } from "../domain/project-invite-status";
 
 const toRow = (invite: ProjectInviteEntity) => ({

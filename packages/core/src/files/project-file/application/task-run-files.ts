@@ -37,11 +37,9 @@ import {
   type TaskRunOutputInput,
 } from "../contracts/project-file-contracts";
 import { isOwnRunOutput, type FilesActor } from "../domain/files-actor";
-import {
-  FilesRunCallLimitError,
-  PROJECT_FILE_LIMITS,
-} from "../domain/project-file";
-import { PROJECT_FILES_RUNS_ROOT } from "../domain/project-file-path";
+import { FilesRunCallLimitError } from "../domain/project-file";
+import { PROJECT_FILE_LIMITS } from "../contracts/project-file-limits";
+import { PROJECT_FILES_RUNS_ROOT } from "../contracts/project-file-path";
 import {
   createFileUpload,
   type CreateFileUploadDeps,

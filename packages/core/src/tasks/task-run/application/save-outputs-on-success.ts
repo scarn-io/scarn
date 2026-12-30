@@ -4,7 +4,7 @@ import type { AnyJsonValue } from "@scarn/core/common/contracts/json";
 import type { UsageMeterRepo } from "@scarn/core/billing/usage-meter/application/usage-meter-repo";
 import type { ProjectFileRepo } from "@scarn/core/files/project-file/application/project-file-repo";
 import { saveStepOutputs } from "@scarn/core/files/project-file/application/save-step-outputs";
-import { FILES_ERROR_CODES } from "@scarn/core/files/project-file/domain/project-file";
+import { FILES_ERROR_CODES } from "@scarn/core/files/project-file/contracts/project-file-limits";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type { InMemoryDomainEventDispatcher } from "@scarn/core/lib/domain-events/in-memory-domain-event-dispatcher";
 import { CoreError, InvariantViolationError } from "@scarn/core/lib/errors";

@@ -4,11 +4,8 @@ import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type { ConcurrencyGroupRepo } from "@scarn/core/pipeline-definitions/concurrency-group/application/concurrency-group-repo";
 import { ConcurrencyGroupNotFoundError } from "@scarn/core/pipeline-definitions/concurrency-group/domain/concurrency-group-not-found-error";
 import type { EnvironmentRepo } from "@scarn/core/pipeline-definitions/environment/application/environment-repo";
-import {
-  chatGrantRefusals,
-  resolveChatConfig,
-  type ChatConfigLayer,
-} from "../domain/chat-config";
+import { chatGrantRefusals, resolveChatConfig } from "../domain/chat-config";
+import { type ChatConfigLayer } from "../contracts/chat-config";
 import {
   ChatConfigBaseBranchInvalidError,
   ChatConfigEnvironmentNotFoundError,

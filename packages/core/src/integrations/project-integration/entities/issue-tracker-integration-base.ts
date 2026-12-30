@@ -1,6 +1,6 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { CoreValidationError } from "@scarn/core/lib/errors";
-import type { WorkItemPlatform } from "@scarn/core/work-items/work-item/domain/work-item-platform";
+import type { WorkItemPlatform } from "@scarn/core/work-items/work-item/contracts/work-item-platform";
 import {
   createSharedProps,
   ProjectIntegrationEntityBase,

@@ -1,5 +1,5 @@
 import { CoreError } from "@scarn/core/lib/errors";
-import type { SetupDefinitionKind } from "./setup-entity";
+import type { SetupDefinitionKind } from "../contracts/setup-terms";
 
 /** Who holds a key an install wants: definitions pushed from git, or a setup. */
 export type SetupKeyClashOwner = { kind: "git" } | { kind: "setup"; key: string };

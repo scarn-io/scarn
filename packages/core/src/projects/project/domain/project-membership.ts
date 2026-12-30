@@ -1,6 +1,6 @@
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
-import type { ProjectPermission } from "./project-permission";
-import { permissionsForRole } from "./project-role";
+import type { ProjectPermission } from "../contracts/project-permission";
+import { permissionsForRole } from "../contracts/project-role";
 
 export type ProjectMembershipProps = {
   projectId: UuidV7;

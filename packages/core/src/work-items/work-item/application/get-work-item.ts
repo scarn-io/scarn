@@ -10,7 +10,7 @@ import {
   type GetWorkItemInput,
   type WorkItemContract,
 } from "../contracts/work-item-contracts";
-import { parseWorkItemId } from "../domain/work-item-id";
+import { parseWorkItemId } from "../contracts/work-item-id";
 
 type GetWorkItemDeps = {
   userAuthz: UserAuthorizationService;

@@ -7,10 +7,8 @@ import {
   type AutomationEvent,
 } from "@scarn/shared-core/automations";
 import type { ValidationError } from "@scarn/shared-core/pipelines";
-import {
-  workItemScopedGrants,
-  type Grant,
-} from "@scarn/core/tasks/task/domain/grants";
+import { workItemScopedGrants } from "@scarn/core/tasks/task/domain/grants";
+import { type Grant } from "@scarn/core/tasks/task/contracts/grants";
 
 /** How a warning names a run started by `event`. */
 const runOf = (event: AutomationEvent) =>

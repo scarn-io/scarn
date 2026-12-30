@@ -19,7 +19,7 @@ import type {
   ChildWorkItemLatestTaskRecord,
   ChildWorkItemReader,
 } from "../application/child-work-item-reader";
-import { parseWorkItemId, type WorkItemId } from "../domain/work-item-id";
+import { parseWorkItemId, type WorkItemId } from "../contracts/work-item-id";
 
 const firstRunStartedAt = sql<
   string | null

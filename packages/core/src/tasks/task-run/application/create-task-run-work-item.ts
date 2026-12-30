@@ -20,7 +20,7 @@ import {
 import { DeferredWorkItemEvents } from "@scarn/core/work-items/work-item/application/deferred-work-item-events";
 import type { WorkItemEventsPort } from "@scarn/core/work-items/work-item/application/work-item-events-port";
 import type { WorkItemRepo } from "@scarn/core/work-items/work-item/application/work-item-repo";
-import { parseWorkItemId } from "@scarn/core/work-items/work-item/domain/work-item-id";
+import { parseWorkItemId } from "@scarn/core/work-items/work-item/contracts/work-item-id";
 import type { WorkItemBlockRepo } from "@scarn/core/work-items/work-item-block/application/work-item-block-repo";
 import {
   getTaskRunInputSchema,

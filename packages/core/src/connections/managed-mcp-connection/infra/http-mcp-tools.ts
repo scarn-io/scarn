@@ -10,7 +10,7 @@ import {
   type HttpOperationTool,
 } from "@scarn/sdk/connectors";
 import type { JsonSchema } from "@scarn/shared-core/pipelines";
-import type { HttpConnectionDefinition } from "../domain/http-connection-definition";
+import type { HttpConnectionDefinition } from "../contracts/http-connection-definition";
 
 /**
  * The tools an HTTP connection serves (ADR 0040, decisions 3 to 5 and 17):

@@ -1,5 +1,5 @@
 import { CoreError } from "@scarn/core/lib/errors";
-import type { ArtifactBundleStatus } from "./artifact-bundle";
+import type { ArtifactBundleStatus } from "../contracts/artifact-bundle-status";
 
 /**
  * The bundle has already been finalized (or failed), so it no longer accepts

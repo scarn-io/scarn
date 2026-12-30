@@ -11,13 +11,13 @@ import type {
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { assertNever } from "@scarn/core/lib/assert-never";
 import { CoreValidationError } from "@scarn/core/lib/errors";
+import { TaskRunEntity } from "@scarn/core/tasks/task-run/domain/task-run-entity";
 import {
-  TaskRunEntity,
   type TaskEntrypoint,
+  type TaskToolCall,
   type TaskKind,
   type TaskRunStatus,
-  type TaskToolCall,
-} from "@scarn/core/tasks/task-run/domain/task-run-entity";
+} from "@scarn/core/tasks/task-run/contracts/task-run-terms";
 
 type TaskInstructionFields = {
   kind: TaskKind;

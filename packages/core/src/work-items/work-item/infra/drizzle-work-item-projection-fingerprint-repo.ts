@@ -5,7 +5,7 @@ import { PersistenceError } from "@scarn/core/lib/errors";
 import { workItemProjectionFingerprints } from "@scarn/core/lib/db/schema";
 import type { WorkItemProjectionFingerprintRepo } from "../application/work-item-repo";
 import { WorkItemProjectionFingerprintEntity } from "../domain/work-item-projection-fingerprint-entity";
-import { parseWorkItemId, type WorkItemId } from "../domain/work-item-id";
+import { parseWorkItemId, type WorkItemId } from "../contracts/work-item-id";
 
 export class DrizzleWorkItemProjectionFingerprintRepo
   implements WorkItemProjectionFingerprintRepo

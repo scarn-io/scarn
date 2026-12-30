@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { AnyJsonObject } from "@scarn/core/common/contracts/json";
 import { createTolerantReader } from "@scarn/core/lib/db/stored-json";
-import type { StoredArtifactMarkerOutcome } from "../domain/comment-artifact-types";
+import type { StoredArtifactMarkerOutcome } from "./comment-artifact-types";
 
 /**
  * Read-side schema for `notification_deliveries.artifact_resolution_json`.

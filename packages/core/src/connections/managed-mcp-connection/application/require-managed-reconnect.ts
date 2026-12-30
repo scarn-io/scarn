@@ -5,9 +5,9 @@ import type { CoreError } from "@scarn/core/lib/errors";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import {
   isServingManagedConnection,
-  type ManagedConnectionReasonCode,
   type ServingManagedConnectionEntity,
 } from "../domain/managed-connection-entity";
+import { type ManagedConnectionReasonCode } from "../contracts/managed-connection-terms";
 import {
   createManagedConnectionEvent,
   type ManagedConnectionEventType,

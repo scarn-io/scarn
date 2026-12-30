@@ -10,7 +10,8 @@ import type { HandOverDeps } from "@/tasks/task/application/hand-over";
 import type { RunHandOver } from "@/tasks/task/application/on-run-ended";
 import type { TaskOutcomePort } from "@/tasks/task/application/task-outcome-port";
 import type { TaskRepo } from "@/tasks/task/application/task-repo";
-import { TaskEntity, type TaskStatus } from "@/tasks/task/domain/task-entity";
+import { TaskEntity } from "@/tasks/task/domain/task-entity";
+import { type TaskStatus } from "@/tasks/task/contracts/task-status";
 import { isLaterRun } from "@/tasks/task/domain/task-run-place";
 import type { TaskRunEntity } from "@/tasks/task-run/domain/task-run-entity";
 

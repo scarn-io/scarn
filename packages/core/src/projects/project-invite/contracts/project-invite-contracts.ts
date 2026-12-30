@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { projectRoleSchema } from "@scarn/core/projects/project/domain/project-role";
+import { projectRoleSchema } from "@scarn/core/projects/project/contracts/project-role";
 
 export const projectInviteRoleSchema = projectRoleSchema;
 export const projectInviteStatusSchema = z.enum([

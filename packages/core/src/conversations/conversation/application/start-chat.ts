@@ -31,8 +31,8 @@ import {
   chatStartsWithRepoWrite,
   chatTaskGrants,
   resolveChatConfig,
-  type ChatConfig,
 } from "@scarn/core/conversations/chat-config/domain/chat-config";
+import { type ChatConfig } from "@scarn/core/conversations/chat-config/contracts/chat-config";
 import {
   createRepoConversationInputSchema,
   type CreateRepoConversationInput,

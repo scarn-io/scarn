@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, test } from "bun:test";
 import { createAppContext } from "@/lib/di";
 import { createApp } from "@scarn/api/app";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
-import { parseWorkItemId } from "@/work-items/work-item/domain/work-item-id";
+import { parseWorkItemId } from "@/work-items/work-item/contracts/work-item-id";
 import { createScarnTreaty } from "tests/treaty";
 import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { v7 as uuidv7 } from "uuid";

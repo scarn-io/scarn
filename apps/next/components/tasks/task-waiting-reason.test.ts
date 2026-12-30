@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { Grant } from "@scarn/core/tasks/task/domain/grants";
+import type { Grant } from "@scarn/core/tasks/task/contracts/grants";
 import {
   REPO_WRITE_WAIT_THRESHOLD_MS,
   REPO_WRITE_WAITING_TEXT,

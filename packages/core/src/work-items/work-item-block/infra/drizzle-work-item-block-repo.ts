@@ -12,7 +12,7 @@ import {
 import {
   parseWorkItemBlockId,
   type WorkItemBlockId,
-} from "../domain/work-item-block-id";
+} from "../contracts/work-item-block-id";
 import { isWorkItemReachableViaBlocks } from "./work-item-block-reachability-subquery";
 
 const toWorkItemBlockRow = (block: WorkItemBlockEntity) => ({

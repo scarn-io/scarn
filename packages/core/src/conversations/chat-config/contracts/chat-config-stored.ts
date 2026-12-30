@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { createStoredReader } from "@scarn/core/lib/db/stored-json";
 import { storedGrantsV1 } from "@scarn/core/pipeline-definitions/step-definition/contracts/step-definition-stored";
-import type { Grant } from "@scarn/core/tasks/task/domain/grants";
-import type { ChatConfig, ChatConfigLayer } from "../domain/chat-config";
+import type { Grant } from "@scarn/core/tasks/task/contracts/grants";
+import type { ChatConfig, ChatConfigLayer } from "./chat-config";
 
 /**
  * Read-side schemas for stored chat config, one per `schema_version`:

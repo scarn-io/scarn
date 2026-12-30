@@ -1,6 +1,6 @@
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import type { WorkItemPlatform } from "../domain/work-item-platform";
+import type { WorkItemPlatform } from "../contracts/work-item-platform";
 import { sourceIdentityKeyOf } from "./upsert-work-item-candidates";
 import type { WorkItemEventsPort } from "./work-item-events-port";
 

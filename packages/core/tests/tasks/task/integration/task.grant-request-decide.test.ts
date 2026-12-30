@@ -5,7 +5,7 @@ import { conversations, taskGrantRequests, taskRuns } from "@/lib/db/schema";
 import { CoreError } from "@/lib/errors";
 import { decideGrantRequest } from "@/tasks/task/application/decide-grant-request";
 import { noopTaskOutcomePort } from "@/tasks/task/application/task-outcome-port";
-import type { Grant } from "@/tasks/task/domain/grants";
+import type { Grant } from "@/tasks/task/contracts/grants";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { concurrentTest, unwrapAsync } from "tests/utils";
 import { grant } from "tests/tasks/task/grants-test-support";

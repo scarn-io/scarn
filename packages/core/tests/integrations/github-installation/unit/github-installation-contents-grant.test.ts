@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { generateKeyPairSync } from "node:crypto";
 import { readStoredGitHubInstallationGrants } from "@/integrations/github-installation/contracts/github-installation-grants-stored";
-import { installationGrantsContents } from "@/integrations/github-installation/domain/github-installation-grants";
+import { installationGrantsContents } from "@/integrations/github-installation/contracts/github-installation-grants";
 import { mintGitHubInstallationToken } from "@/integrations/github-installation/infra/mint-installation-token";
 import current from "../fixtures/grants-v1.json";
 import withContents from "../fixtures/grants-v1-contents.json";

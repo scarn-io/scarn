@@ -1,8 +1,9 @@
 import type { ArtifactRepo } from "@scarn/core/tasks/task-artifact/application/artifact-repo";
 import type { SavedRunOutputContract } from "../contracts/project-file-contracts";
 import type { FilesActor } from "../domain/files-actor";
-import type { ProjectFilePath } from "../domain/project-file-path";
-import { saveOutputsPath, type SaveOutputsRule } from "../domain/save-outputs";
+import type { ProjectFilePath } from "../contracts/project-file-path";
+import { saveOutputsPath } from "../domain/save-outputs";
+import { type SaveOutputsRule } from "../contracts/save-outputs-rules";
 import { requireFilesAccess } from "./files-access";
 import type { RunOutputCopy } from "./run-output-source";
 import {

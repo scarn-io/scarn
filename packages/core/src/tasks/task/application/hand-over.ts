@@ -9,7 +9,7 @@ import {
 } from "@scarn/core/notifications/user-notification/application/notify-waiting-for-person";
 import { agentMessageBody } from "@scarn/core/conversations/conversation/domain/agent-message-body";
 import type { WorkItemRepo } from "@scarn/core/work-items/work-item/application/work-item-repo";
-import { parseWorkItemId } from "@scarn/core/work-items/work-item/domain/work-item-id";
+import { parseWorkItemId } from "@scarn/core/work-items/work-item/contracts/work-item-id";
 import { loadWorkItemWaitingOnUserIds } from "@scarn/core/work-items/work-item/application/load-work-item-waiting-on";
 import type { TaskRunEntity } from "@scarn/core/tasks/task-run/domain/task-run-entity";
 import type { TaskEntity } from "../domain/task-entity";
@@ -18,7 +18,8 @@ import type { TaskRepo } from "./task-repo";
 import { findOrOpenTaskConversation } from "./task-conversation";
 import type { GrantRequestRepo } from "@scarn/core/tasks/grant-request/application/grant-request-repo";
 import { newGrantRequest } from "@scarn/core/tasks/grant-request/domain/grant-request";
-import { grantsNotHeld, type Grant } from "../domain/grants";
+import { grantsNotHeld } from "../domain/grants";
+import { type Grant } from "../contracts/grants";
 
 /** The agent asking for more work item grants with its hand-over. */
 export type AgentGrantRequest = { reason: string; grants: Grant[] };

@@ -2,7 +2,7 @@ import { and, eq, ilike, isNull, or, sql, type SQL } from "drizzle-orm";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { workItems } from "@scarn/core/lib/db/schema";
-import type { PipelineRunStatus } from "@scarn/core/pipeline-executions/pipeline-run/domain/pipeline-run-entity";
+import type { PipelineRunStatus } from "@scarn/core/pipeline-executions/pipeline-run/contracts/pipeline-run-status";
 import {
   MAX_FIELD_OPTION_KEYS,
   MAX_FIELD_OPTION_VALUES,

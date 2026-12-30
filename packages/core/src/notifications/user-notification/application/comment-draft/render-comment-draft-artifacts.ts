@@ -9,7 +9,7 @@ import type {
   ArtifactMarkerWarning,
   ResolvedArtifactMarker,
   StoredArtifactMarkerOutcome,
-} from "@scarn/core/notifications/comment-artifacts/domain/comment-artifact-types";
+} from "@scarn/core/notifications/comment-artifacts/contracts/comment-artifact-types";
 import {
   resolveArtifactMarkers,
   type ResolveArtifactMarkersDeps,

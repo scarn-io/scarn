@@ -3,7 +3,7 @@ import type {
   ArtifactMarker,
   ArtifactMarkerWarning,
   ParsedArtifactMarkers,
-} from "./comment-artifact-types";
+} from "../contracts/comment-artifact-types";
 
 export type ParagraphBounds = { start: number; end: number };
 

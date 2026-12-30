@@ -1,7 +1,7 @@
 import { describe, expect } from "bun:test";
 import { ProjectEntity } from "@/projects/project/domain/project-entity";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
-import { permissionsForRole } from "@/projects/project/domain/project-role";
+import { permissionsForRole } from "@/projects/project/contracts/project-role";
 import { concurrentTest } from "tests/utils";
 
 describe("project entity", () => {

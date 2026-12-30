@@ -6,7 +6,7 @@ import type {
   ProjectChatDefaults,
   UpdateProjectChatDefaultsBody,
 } from "@scarn/core/conversations/chat-config/contracts/chat-defaults-contracts";
-import type { Grant } from "@scarn/core/tasks/task/domain/grants";
+import type { Grant } from "@scarn/core/tasks/task/contracts/grants";
 
 type ChatConfig = ProjectChatDefaults["effective"];
 type ChatDefaultsLayer = NonNullable<

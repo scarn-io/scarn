@@ -6,7 +6,7 @@ import {
   deleteWorkItemCommentInputSchema,
   type DeleteWorkItemCommentInput,
 } from "../contracts/work-item-comment-contracts";
-import { parseWorkItemCommentId } from "../domain/work-item-comment-id";
+import { parseWorkItemCommentId } from "../contracts/work-item-comment-id";
 
 export type DeleteWorkItemCommentDeps = {
   userAuthz: UserAuthorizationService;

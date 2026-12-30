@@ -5,11 +5,11 @@ import type { ProjectRepo } from "@scarn/core/projects/project/application/proje
 import type { OrgRepo } from "@scarn/core/organizations/organization/application/org-repo";
 import type { UsernameReader } from "@scarn/core/organizations/organization/application/username-reader";
 import { resolveProjectOwnerUsernames } from "@scarn/core/projects/project/application/resolve-project-owner-usernames";
-import type { ProjectRole } from "@scarn/core/projects/project/domain/project-role";
+import type { ProjectRole } from "@scarn/core/projects/project/contracts/project-role";
 import type { ProjectInviteRestriction } from "../domain/project-invite-restriction";
 import type { ProjectInviteStatus } from "../domain/project-invite-status";
 import type { ProjectInviteRepo } from "./project-invite-repo";
-import type { ProjectPermission } from "@scarn/core/projects/project/domain/project-permission";
+import type { ProjectPermission } from "@scarn/core/projects/project/contracts/project-permission";
 
 export type PublicInviteDetails = {
   inviteId: string;

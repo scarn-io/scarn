@@ -8,10 +8,10 @@ import { ConnectingManagedConnectionEntity } from "./connecting-managed-connecti
 import {
   ManagedConnectionEntityBase,
   type ManagedConnectionEntityBaseProps,
-  type ManagedConnectionReasonCode,
   type ManagedConnectionRowProps,
   type UseKeyInput,
 } from "./managed-connection-entity-base";
+import { type ManagedConnectionReasonCode } from "../contracts/managed-connection-terms";
 import { ReadyManagedConnectionEntity } from "./ready-managed-connection-entity";
 
 export type DisconnectedManagedConnectionEntityProps =

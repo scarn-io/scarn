@@ -3,7 +3,7 @@ import type { GitHubInstallationEntity } from "@scarn/core/integrations/github-i
 import {
   githubInstallationSettingsUrl,
   installationContentsAccess,
-} from "@scarn/core/integrations/github-installation/domain/github-installation-grants";
+} from "@scarn/core/integrations/github-installation/contracts/github-installation-grants";
 import type {
   IssueTrackerProjectIntegration,
   ProjectIntegrationEntity,

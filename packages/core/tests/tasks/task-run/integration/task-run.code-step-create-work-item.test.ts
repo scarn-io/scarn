@@ -8,7 +8,7 @@ import {
 import { createScarnTreaty } from "tests/treaty";
 import { createAppContext } from "@/lib/di";
 import { MAX_PROJECT_WORK_ITEMS_CREATED_PER_TASK } from "@/tasks/task-run/contracts/task-run-work-item-contracts";
-import type { Grant } from "@/tasks/task/domain/grants";
+import type { Grant } from "@/tasks/task/contracts/grants";
 import { DrizzleWorkItemRepo } from "@/work-items/work-item/infra/drizzle-work-item-repo";
 import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";

@@ -1,10 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import {
-  createGrantFor,
-  grantKindRefusals,
-  updateGrantFor,
-  type Grant,
-} from "@/tasks/task/domain/grants";
+import { createGrantFor, updateGrantFor } from "@/tasks/task/domain/grants";
+import { grantKindRefusals, type Grant } from "@/tasks/task/contracts/grants";
 
 const READ_SELF: Grant = {
   resource: "workItem",

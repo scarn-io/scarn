@@ -5,7 +5,7 @@ import { createFileUpload } from "@/files/project-file/application/create-file-u
 import { deleteProjectFiles } from "@/files/project-file/application/delete-project-files";
 import { getProjectFilesUsage } from "@/files/project-file/application/get-project-files-usage";
 import { recordFileUpload } from "@/files/project-file/application/record-file-upload";
-import { PROJECT_FILE_LIMITS } from "@/files/project-file/domain/project-file";
+import { PROJECT_FILE_LIMITS } from "@/files/project-file/contracts/project-file-limits";
 import { getDb } from "@/lib/db";
 import { projectFiles } from "@/lib/db/schema";
 import { UsageLimitExceededError } from "@/lib/errors";

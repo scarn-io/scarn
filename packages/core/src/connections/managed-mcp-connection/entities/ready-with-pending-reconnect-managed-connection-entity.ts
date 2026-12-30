@@ -5,9 +5,9 @@ import {
   ManagedConnectionEntityBase,
   type ConfirmCandidateInput,
   type ManagedConnectionEntityBaseProps,
-  type ManagedConnectionReasonCode,
   type ManagedConnectionRowProps,
 } from "./managed-connection-entity-base";
+import { type ManagedConnectionReasonCode } from "../contracts/managed-connection-terms";
 import { ReadyManagedConnectionEntity } from "./ready-managed-connection-entity";
 import { ReconnectRequiredManagedConnectionEntity } from "./reconnect-required-managed-connection-entity";
 

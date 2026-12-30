@@ -5,8 +5,8 @@ import { Result } from "@scarn/core/lib/result";
 import {
   createGrantFor,
   updateGrantFor,
-  type Grant,
 } from "@scarn/core/tasks/task/domain/grants";
+import { type Grant } from "@scarn/core/tasks/task/contracts/grants";
 import type { TaskEntity } from "@scarn/core/tasks/task/domain/task-entity";
 import { DeferredWorkItemEvents } from "@scarn/core/work-items/work-item/application/deferred-work-item-events";
 import {

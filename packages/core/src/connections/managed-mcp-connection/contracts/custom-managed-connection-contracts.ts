@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { managedConnectionNameSchema } from "@scarn/shared-core/connections";
-import { managedConnectionDiscoverySchema } from "../domain/managed-connection-discovery";
+import { managedConnectionDiscoverySchema } from "./managed-connection-discovery";
 
 /**
  * Custom MCP servers from the user's MCP config (decision 12): the CLI

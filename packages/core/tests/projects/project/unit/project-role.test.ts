@@ -1,6 +1,6 @@
 import { describe, expect } from "bun:test";
 import { concurrentTest } from "tests/utils";
-import { PROJECT_PERMISSIONS } from "@/projects/project/domain/project-permission";
+import { PROJECT_PERMISSIONS } from "@/projects/project/contracts/project-permission";
 import {
   PROJECT_ROLES,
   PUBLIC_PROJECT_PERMISSIONS,
@@ -8,7 +8,7 @@ import {
   permissionsForRole,
   projectRoleSchema,
   rolesGrantingPermission,
-} from "@/projects/project/domain/project-role";
+} from "@/projects/project/contracts/project-role";
 
 const READ_ROLE_PERMISSIONS = [
   "code:read",

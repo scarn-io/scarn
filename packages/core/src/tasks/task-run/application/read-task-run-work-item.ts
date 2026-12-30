@@ -13,11 +13,9 @@ import { workItemCommentPageToAgentContract } from "@scarn/core/work-items/work-
 import type { WorkItemCommentRepo } from "@scarn/core/work-items/work-item-comment/application/work-item-comment-repo";
 import type { WorkItemRepo } from "@scarn/core/work-items/work-item/application/work-item-repo";
 import type { WorkItemEntity } from "@scarn/core/work-items/work-item/domain/work-item-entity";
-import { parseWorkItemId } from "@scarn/core/work-items/work-item/domain/work-item-id";
-import {
-  findGrant,
-  type GrantScope,
-} from "@scarn/core/tasks/task/domain/grants";
+import { parseWorkItemId } from "@scarn/core/work-items/work-item/contracts/work-item-id";
+import { findGrant } from "@scarn/core/tasks/task/domain/grants";
+import { type GrantScope } from "@scarn/core/tasks/task/contracts/grants";
 import { WORK_ITEM_CHANGES_INVALID } from "@scarn/core/tasks/task/application/validate-work-item-changes";
 import {
   getTaskRunInputSchema,

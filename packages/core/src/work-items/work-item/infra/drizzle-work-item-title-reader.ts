@@ -3,7 +3,7 @@ import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import { workItems } from "@scarn/core/lib/db/schema";
 import type { WorkItemTitleReader } from "../application/work-item-title-reader";
-import type { WorkItemId } from "../domain/work-item-id";
+import type { WorkItemId } from "../contracts/work-item-id";
 
 /**
  * Resolves work item titles with a single `WHERE id IN (...)` selecting only

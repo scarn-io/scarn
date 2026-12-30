@@ -5,7 +5,7 @@ import {
   parseUuidV7,
   type UuidV7,
 } from "@scarn/core/common/contracts/uuid-v7";
-import { parseWorkItemId } from "@/work-items/work-item/domain/work-item-id";
+import { parseWorkItemId } from "@/work-items/work-item/contracts/work-item-id";
 import { createAppContext } from "@/lib/di";
 import { fixedTimeProvider, serialTest, unwrapAsync } from "tests/utils";
 import { createScarnTreaty } from "tests/treaty";

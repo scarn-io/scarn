@@ -6,7 +6,7 @@ import type {
   AnyJsonObject,
   AnyJsonValue,
 } from "@scarn/core/common/contracts/json";
-import type { HttpConnectionDefinition } from "../domain/http-connection-definition";
+import type { HttpConnectionDefinition } from "../contracts/http-connection-definition";
 import {
   GUARDED_FETCH_TIMEOUT_MS,
   OutboundRequestError,

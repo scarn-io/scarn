@@ -45,7 +45,7 @@ import {
 import type { ConversationEntity } from "../domain/conversation-entity";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { markGrantRequestUnanswered } from "@scarn/core/tasks/grant-request/domain/grant-request";
-import type { Grant } from "@scarn/core/tasks/task/domain/grants";
+import type { Grant } from "@scarn/core/tasks/task/contracts/grants";
 import { ConversationMessageEntity } from "../domain/conversation-message-entity";
 
 export type SendMessageDeps = ActOnTaskDeps & {

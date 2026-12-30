@@ -1,4 +1,4 @@
-import type { TaskKind } from "@scarn/core/tasks/task-run/domain/task-run-entity";
+import type { TaskKind } from "@scarn/core/tasks/task-run/contracts/task-run-terms";
 
 /** What a new Task is, as far as whether its agent may ask for grants. */
 export type GrantRequestsSubject = {

@@ -1,4 +1,4 @@
-import { managedConnectionDiscoveryKey } from "../domain/managed-connection-discovery";
+import { managedConnectionDiscoveryKey } from "../contracts/managed-connection-discovery";
 import type {
   ManagedHttpConnectionServer,
   ManagedMcpConnectionServer,

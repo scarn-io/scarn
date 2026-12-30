@@ -11,7 +11,7 @@ import { getDb } from "@/lib/db";
 import { stepDefinitions, taskRuns, tasks, workItems } from "@/lib/db/schema";
 import type { ProjectContract } from "@/projects/project/contracts/project-contracts";
 import type { WorkItemChange } from "@/tasks/task/contracts/work-item-change-contracts";
-import { parseWorkItemId } from "@/work-items/work-item/domain/work-item-id";
+import { parseWorkItemId } from "@/work-items/work-item/contracts/work-item-id";
 import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import { trackingObjectStore } from "tests/tasks/task/integration/hand-over-test-support";

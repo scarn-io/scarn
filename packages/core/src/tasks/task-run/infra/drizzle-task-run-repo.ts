@@ -36,8 +36,8 @@ import {
 } from "@scarn/core/lib/db/stored-json";
 import { noopLogger, type Logger } from "@scarn/observability/logging";
 import { readStoredTaskInstructions } from "@scarn/core/tasks/task/contracts/task-stored";
-import type { ProjectPermission } from "@scarn/core/projects/project/domain/project-permission";
-import { rolesGrantingPermission } from "@scarn/core/projects/project/domain/project-role";
+import type { ProjectPermission } from "@scarn/core/projects/project/contracts/project-permission";
+import { rolesGrantingPermission } from "@scarn/core/projects/project/contracts/project-role";
 import {
   TASK_RUN_SUMMARY_LIMIT,
   type ExpiredTaskRun,

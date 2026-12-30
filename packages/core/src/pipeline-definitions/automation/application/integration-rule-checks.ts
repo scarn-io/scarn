@@ -9,7 +9,7 @@ import {
   githubInstallationSettingsUrl,
   missingGitHubEventGrants,
   type GitHubGrantEventInput,
-} from "@scarn/core/integrations/github-installation/domain/github-installation-grants";
+} from "@scarn/core/integrations/github-installation/contracts/github-installation-grants";
 
 export type AutomationIntegrationKind = "github_app" | "slack";
 

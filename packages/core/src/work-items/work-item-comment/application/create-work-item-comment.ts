@@ -3,7 +3,7 @@ import { ResourceNotFoundError } from "@scarn/core/lib/errors";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import type { WorkItemRepo } from "@scarn/core/work-items/work-item/application/work-item-repo";
-import { parseWorkItemId } from "@scarn/core/work-items/work-item/domain/work-item-id";
+import { parseWorkItemId } from "@scarn/core/work-items/work-item/contracts/work-item-id";
 import type { UsernameReader } from "@scarn/core/organizations/organization/application/username-reader";
 import {
   createWorkItemCommentInputToProps,

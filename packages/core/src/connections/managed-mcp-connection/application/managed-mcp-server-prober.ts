@@ -1,5 +1,5 @@
 import { CoreError, CoreValidationError } from "@scarn/core/lib/errors";
-import type { ManagedConnectionDiscovery } from "../domain/managed-connection-discovery";
+import type { ManagedConnectionDiscovery } from "../contracts/managed-connection-discovery";
 
 /** What probing an MCP URL found, before anything is stored. */
 export type ManagedMcpServerProbe = {

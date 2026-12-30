@@ -5,11 +5,11 @@ import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type { ResourceNotFoundError } from "@scarn/core/lib/errors";
 import { Result } from "@scarn/core/lib/result";
 import {
-  toProjectChatDefaults,
   updateProjectChatDefaultsBodySchema,
   type ProjectChatDefaults,
   type UpdateProjectChatDefaultsBody,
 } from "../contracts/chat-defaults-contracts";
+import { toProjectChatDefaults } from "./chat-defaults-contract-mapper";
 import {
   saveProjectChatDefaults,
   type SaveProjectChatDefaultsDeps,

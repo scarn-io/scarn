@@ -35,7 +35,7 @@ export type WorkItemTopLevelField = (typeof WORK_ITEM_TOP_LEVEL_FIELDS)[number];
  * OpenAPI response type (`GetApiWorkItemsByWorkItemIdResponses[200]["platform"]`)
  * rather than hand-duplicated, so it cannot drift from the API contract. It
  * must mirror `WorkItemPlatform` in
- * `packages/core/src/work-items/work-item/domain/work-item-platform.ts`.
+ * `packages/core/src/work-items/work-item/contracts/work-item-platform.ts`.
  */
 type WorkItemPlatformLiteral =
   GetApiWorkItemsByWorkItemIdResponses[200]["platform"];

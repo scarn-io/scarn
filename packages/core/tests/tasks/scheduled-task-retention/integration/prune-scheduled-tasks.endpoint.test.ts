@@ -17,7 +17,8 @@ import { DrizzleInboundEventRepo } from "@/integrations/inbound-events/infra/dri
 import { DrizzleSlackInstallStateNonceStore } from "@/integrations/slack-installation/infra/drizzle-slack-installation-repo";
 import { DrizzleSecretDeliveryRepo } from "@/secrets/secret-delivery/infra/drizzle-secret-delivery-repo";
 import { AutomationScheduleEntity } from "@/pipeline-definitions/automation/domain/automation-schedule-entity";
-import { TaskEntity, type TaskStatus } from "@/tasks/task/domain/task-entity";
+import { TaskEntity } from "@/tasks/task/domain/task-entity";
+import { type TaskStatus } from "@/tasks/task/contracts/task-status";
 import {
   agentTaskInstructionColumns,
   seedTaskPrerequisites,

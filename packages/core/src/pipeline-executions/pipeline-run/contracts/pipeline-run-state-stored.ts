@@ -9,7 +9,7 @@ import type {
   EngineError,
   Routing,
   VisitTransition,
-} from "../domain/engine/types";
+} from "./pipeline-run-routing";
 
 /**
  * Read-side schemas for the pipeline-run engine state: the JSON columns of

@@ -20,7 +20,7 @@ import {
   type ProjectEntityProps,
 } from "../domain/project-entity";
 import { ProjectMembership } from "../domain/project-membership";
-import { parseProjectVisibility } from "../domain/project-visibility";
+import { parseProjectVisibility } from "../contracts/project-visibility";
 
 type ProjectRow = typeof projects.$inferSelect;
 type ProjectMembershipRow = typeof projectMemberships.$inferSelect;

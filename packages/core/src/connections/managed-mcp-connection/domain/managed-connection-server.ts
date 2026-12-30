@@ -4,8 +4,9 @@ import { z } from "zod";
 import type {
   HttpConnectionDefinition,
   HttpConnectionOAuth,
-} from "./http-connection-definition";
-import type { ManagedConnectionDiscovery } from "./managed-connection-discovery";
+} from "../contracts/http-connection-definition";
+import type { ManagedConnectionDiscovery } from "../contracts/managed-connection-discovery";
+import { type ManagedConnectionOptionChoices } from "../contracts/managed-connection-terms";
 
 export const managedConnectionClientRegistrationValues = [
   "cimd",
@@ -148,14 +149,6 @@ export type SuppliedManagedConnectionServer = Extract<
   ManagedMcpConnectionServer,
   { clientRegistration: "supplied" }
 >;
-
-/**
- * The choice a connection made for each of its connector's options (option
- * name → choice), such as `{ site: "us5.datadoghq.com" }`. Empty for a
- * connection whose connector has no options, a custom connection, and every
- * row written before options existed.
- */
-export type ManagedConnectionOptionChoices = Readonly<Record<string, string>>;
 
 /** What a new connection is created with: its server plus how it is named and shown. */
 export type ManagedConnectionDefinition<

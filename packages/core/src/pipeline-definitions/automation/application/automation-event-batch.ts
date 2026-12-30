@@ -9,7 +9,7 @@ import type { WorkItemEntity } from "@scarn/core/work-items/work-item/domain/wor
 import {
   parseWorkItemId,
   type WorkItemId,
-} from "@scarn/core/work-items/work-item/domain/work-item-id";
+} from "@scarn/core/work-items/work-item/contracts/work-item-id";
 import { noopLogger } from "@scarn/observability/logging";
 import type { AutomationEntity } from "../domain/automation-entity";
 import type { AutomationVersionEntity } from "../domain/automation-version-entity";

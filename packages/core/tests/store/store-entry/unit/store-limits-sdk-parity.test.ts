@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import * as sdk from "@scarn/sdk/steps/store-limits";
 import type { AnyJsonValue } from "@scarn/core/common/contracts/json";
 import * as core from "@scarn/core/store/store-entry/domain/store-entry";
+import { STORE_LIST_PAGE_SIZE } from "@scarn/core/store/store-entry/contracts/store-entry-limits";
 import { storeGrantsOf } from "@scarn/core/tasks/task/domain/grants";
 
 describe("the SDK's copy of the store limits", () => {
@@ -9,7 +10,7 @@ describe("the SDK's copy of the store limits", () => {
     expect(sdk.STORE_VALUE_MAX_BYTES).toBe(core.STORE_VALUE_MAX_BYTES);
     expect(sdk.STORE_MAX_WRITES_PER_APPLY).toBe(core.STORE_MAX_WRITES_PER_APPLY);
     expect(sdk.STORE_RUN_CALL_LIMIT).toBe(core.STORE_RUN_CALL_LIMIT);
-    expect(sdk.STORE_LIST_PAGE_SIZE).toBe(core.STORE_LIST_PAGE_SIZE);
+    expect(sdk.STORE_LIST_PAGE_SIZE).toBe(STORE_LIST_PAGE_SIZE);
     expect(sdk.STORE_TTL_MIN_SECONDS).toBe(core.STORE_TTL_MIN_SECONDS);
     expect(sdk.STORE_TTL_MAX_SECONDS).toBe(core.STORE_TTL_MAX_SECONDS);
     expect(sdk.STORE_NAMESPACE_MAX_LENGTH).toBe(core.STORE_NAMESPACE_MAX_LENGTH);

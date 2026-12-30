@@ -1,4 +1,4 @@
-import type { ProjectRole } from "@/projects/project/domain/project-role";
+import type { ProjectRole } from "@/projects/project/contracts/project-role";
 /**
  * Shared setup for the repo conversation (chat) suites: a project, and calls
  * to create, answer, fail, reply to, retry, stop and delete a chat, all through

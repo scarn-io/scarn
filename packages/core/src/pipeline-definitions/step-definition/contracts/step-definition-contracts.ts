@@ -21,18 +21,18 @@ import { taskExecutionConfigMcpServersSchema } from "@scarn/core/tasks/task-exec
 import {
   grantKindRefusals,
   grantsSchema,
-} from "@scarn/core/tasks/task/domain/grants";
+} from "@scarn/core/tasks/task/contracts/grants";
 import {
   pushGitInputSchema,
   versionProvenanceSchema,
 } from "@scarn/core/pipeline-definitions/builder/contracts/version-origin-contracts";
-import { logArchiveValues } from "@scarn/core/tasks/task/domain/log-archive";
-import { saveOutputsRulesSchema } from "@scarn/core/files/project-file/domain/save-outputs";
+import { logArchiveValues } from "@scarn/core/tasks/task/contracts/log-archive";
+import { saveOutputsRulesSchema } from "@scarn/core/files/project-file/contracts/save-outputs-rules";
 import { takenOverFromSchema } from "@scarn/core/pipeline-definitions/setup/contracts/setup-contracts";
 import {
   stepDefinitionKindValues,
   stepDefinitionStatusValues,
-} from "../domain/step-definition-entity";
+} from "./step-definition-terms";
 
 const nonEmptyStringSchema = z.string().trim().min(1);
 

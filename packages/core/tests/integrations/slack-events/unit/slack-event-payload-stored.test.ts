@@ -5,7 +5,7 @@ import {
   readStoredSlackEventPayload,
 } from "@/integrations/slack-events/contracts/slack-event-payload-stored";
 import { parseSlackEventBody } from "@/integrations/slack-events/contracts/slack-event-envelope";
-import { slackInboundEventFromRow } from "@/integrations/slack-events/contracts/slack-inbound-event-projection";
+import { slackInboundEventFromRow } from "@/integrations/slack-events/application/slack-inbound-event-projection";
 import type { inboundEvents } from "@/lib/db/schema";
 import v1AppMention from "../fixtures/v1-app-mention.json";
 import v2AppMention from "../fixtures/v2-app-mention.json";

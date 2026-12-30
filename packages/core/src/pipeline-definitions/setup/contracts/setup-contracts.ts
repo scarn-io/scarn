@@ -1,10 +1,7 @@
 import { z } from "zod";
 import { anyJsonValueSchema } from "@scarn/core/common/contracts/json";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
-import {
-  setupDefinitionKinds,
-  setupStates,
-} from "../domain/setup-entity";
+import { setupDefinitionKinds, setupStates } from "./setup-terms";
 
 /** A key a setup owns or owned; `ownedUntil` is when a push took it over. */
 export const setupKeySchema = z.object({

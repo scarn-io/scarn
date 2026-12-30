@@ -8,7 +8,7 @@ import { ConcurrencyGroupEntity } from "@scarn/core/pipeline-definitions/concurr
 import type { ProjectRepo } from "@scarn/core/projects/project/application/project-repo";
 import type { ProjectEntity } from "@scarn/core/projects/project/domain/project-entity";
 import { PROJECT_CHAT_CONFIG_SOURCE } from "../domain/chat-concurrency";
-import type { ChatConfigLayer } from "../domain/chat-config";
+import type { ChatConfigLayer } from "../contracts/chat-config";
 import {
   validateChatConfig,
   type ValidateChatConfigDeps,

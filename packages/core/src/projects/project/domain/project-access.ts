@@ -1,6 +1,6 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { ProjectMembership } from "./project-membership";
-import type { ProjectVisibility } from "./project-visibility";
+import type { ProjectVisibility } from "../contracts/project-visibility";
 
 /**
  * The slice of a project a permission check needs: its owning org, its

@@ -1,7 +1,7 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import type { StartManagedConnectionFromPresetInput } from "../contracts/managed-connection-contracts";
-import type { ManagedConnectionOptionChoices } from "../domain/managed-connection-server";
+import type { ManagedConnectionOptionChoices } from "../contracts/managed-connection-terms";
 import {
   managedConnectionDefinitionOf,
   type ManagedConnectionPresets,

@@ -9,7 +9,7 @@
 
 import { useEffect, useState } from "react";
 import { Box, Stack, Typography } from "@mui/material";
-import { grantKey, type Grant } from "@scarn/core/tasks/task/domain/grants";
+import { grantKey, type Grant } from "@scarn/core/tasks/task/contracts/grants";
 import { formatDateTime } from "@/components/executions/format-datetime";
 import { useIsProjectMember } from "@/components/project-route-context";
 import { useProjectMembers } from "@/components/work-items/use-project-members";

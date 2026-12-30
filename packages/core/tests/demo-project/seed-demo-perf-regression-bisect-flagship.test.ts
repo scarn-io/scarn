@@ -12,7 +12,7 @@
  */
 import { beforeAll, describe, expect } from "bun:test";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
-import type { WorkItemId } from "@/work-items/work-item/domain/work-item-id";
+import type { WorkItemId } from "@/work-items/work-item/contracts/work-item-id";
 import { createAppContext, type AppContext } from "@/lib/di";
 import { Result } from "@/lib/result";
 import { createProject } from "@/projects/project/application/create-project";

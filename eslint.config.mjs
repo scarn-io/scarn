@@ -178,6 +178,35 @@ export default defineConfig(
     },
   },
   {
+    // Contracts are the published language: the domain may import their
+    // terms, never the other way round (docs/ddd.md).
+    files: ["packages/core/src/**/contracts/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [
+                "**/domain",
+                "**/domain/**",
+                "**/entities",
+                "**/entities/**",
+                "**/application",
+                "**/application/**",
+                "**/infra",
+                "**/infra/**",
+              ],
+              message:
+                "contracts/ must not import domain/, entities/, application/ or infra/. Move the shared term into contracts/ and import it from the domain instead; entity-to-contract mappers live in application/.",
+            },
+            ...hostedImportPatterns,
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Stored readers freeze the shapes they read (docs/persistence/json-columns.md).
     files: ["**/contracts/*-stored.ts"],
     rules: {

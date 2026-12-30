@@ -10,7 +10,8 @@ import {
 } from "@scarn/core/common/contracts/uuid-v7";
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import type { TaskRunEntity } from "@scarn/core/tasks/task-run/domain/task-run-entity";
-import { TaskEntity, type TaskStatus } from "./task-entity";
+import { TaskEntity } from "./task-entity";
+import { type TaskStatus } from "../contracts/task-status";
 import type { NewTaskRunProps } from "./task-instructions";
 import { taskMayRequestGrants } from "./task-grant-requests";
 

@@ -11,7 +11,7 @@ import {
   tasks,
 } from "@/lib/db/schema";
 import { AutomationScheduleEntity } from "@/pipeline-definitions/automation/domain/automation-schedule-entity";
-import type { TaskStatus } from "@/tasks/task/domain/task-entity";
+import type { TaskStatus } from "@/tasks/task/contracts/task-status";
 import { findMigrationStatement } from "tests/lib/db/core-migrations";
 import { agentTaskInstructionColumns } from "tests/lib/db/seed-task-prerequisites";
 import { concurrentTest } from "tests/utils";

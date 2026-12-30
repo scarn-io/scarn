@@ -21,18 +21,18 @@ import { logLineSchema } from "@scarn/core/tasks/task-log/contracts/task-log-con
 import {
   conversationMessageAuthorKindValues,
   conversationMessageKindValues,
-} from "@scarn/core/conversations/conversation/domain/conversation-message-entity";
-import { taskStatusValues } from "@scarn/core/tasks/task/domain/task-entity-props";
+} from "@scarn/core/conversations/conversation/contracts/conversation-message-terms";
+import { taskStatusValues } from "@scarn/core/tasks/task/contracts/task-status";
 import {
   grantSchema,
   grantsSchema,
-} from "@scarn/core/tasks/task/domain/grants";
+} from "@scarn/core/tasks/task/contracts/grants";
 import {
   taskKindValues,
   taskRunResultStatusValues,
   taskRunStatusValues,
-} from "../domain/task-run-entity";
-import { managedAuthorityLossReasonValues } from "@scarn/core/connections/managed-mcp-connection/domain/managed-launch-connection-entity";
+} from "./task-run-terms";
+import { managedAuthorityLossReasonValues } from "@scarn/core/connections/managed-mcp-connection/contracts/managed-connection-terms";
 
 const nonEmptyStringSchema = z.string().trim().min(1);
 

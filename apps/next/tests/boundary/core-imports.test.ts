@@ -18,12 +18,8 @@ import { describe, expect, test } from "bun:test";
 const REPO_ROOT = path.resolve(import.meta.dir, "../../../..");
 
 const ALLOWLIST: Record<string, string> = {
-  "@scarn/core/conversations/chat-config/domain/chat-config":
-    "PersonChatChoice type for the chat composer.",
   "@scarn/core/conversations/conversation/domain/agent-message-body":
     "Agent message cut-off rule and suffix shown in threads.",
-  "@scarn/core/conversations/conversation/domain/conversation-message-entity":
-    "Message and quote length limits for the composer.",
   "@scarn/core/conversations/conversation/domain/repo-conversation-state":
     "Repo conversation states and preview lengths.",
   "@scarn/core/demo-project/demo-account":
@@ -31,26 +27,10 @@ const ALLOWLIST: Record<string, string> = {
   "@scarn/core/lib/assert-never": "Exhaustiveness helper.",
   "@scarn/core/pipeline-definitions/library/domain/library-bundle":
     "defaultLibraryBundle in builder tests and fixtures.",
-  "@scarn/core/pipeline-definitions/step-definition/domain/step-definition-entity":
-    "StepDefinitionKind type.",
-  "@scarn/core/pipeline-executions/pipeline-run/domain/pipeline-run-entity":
-    "PipelineRunStatus type.",
-  "@scarn/core/projects/project/domain/project-permission-labels":
-    "Permission labels for project settings.",
-  "@scarn/core/projects/project/domain/project-role":
-    "Project roles for membership settings.",
-  "@scarn/core/tasks/artifact-share/domain/artifact-share":
-    "Artifact share status types.",
-  "@scarn/core/tasks/task-artifact/domain/artifact-bundle":
-    "ArtifactBundleStatus type.",
+  "@scarn/core/pipeline-definitions/library/application/library-entry-contract-mapper":
+    "Builder and setup test fixtures list library entries as the API does.",
   "@scarn/core/tasks/task/domain/grants":
     "Grant type and helpers for the grant request UI.",
-  "@scarn/core/work-items/work-item-comment/domain/work-item-comment-id":
-    "Work item comment ID parser.",
-  "@scarn/core/work-items/work-item/domain/child-work-item-status":
-    "Child work item statuses.",
-  "@scarn/core/work-items/work-item/domain/work-item-id":
-    "Work item ID parser and factory.",
 };
 
 const SCANNED = [

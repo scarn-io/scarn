@@ -1,7 +1,7 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type { ArtifactContract } from "../contracts/task-artifact-contracts";
-import type { ArtifactBundleStatus } from "../domain/artifact-bundle";
+import type { ArtifactBundleStatus } from "../contracts/artifact-bundle-status";
 
 /**
  * A stored artifact bundle. `rootPath` is run-relative; `entryPath` is

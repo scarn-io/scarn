@@ -4,7 +4,7 @@ import type {
   ProjectSecretUsageContract,
   ProjectSecretUserContract,
 } from "../contracts/project-secret-usage-contracts";
-import { projectSecretNamesOf } from "../domain/managed-connection-key-fields";
+import { projectSecretNamesOf } from "../contracts/managed-connection-key-fields";
 import type { ManagedConnectionRepo } from "./managed-connection-repo";
 
 type ListProjectSecretUsagesDeps = {

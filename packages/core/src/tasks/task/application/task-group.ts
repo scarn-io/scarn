@@ -51,7 +51,7 @@ import {
   stepConcurrencyLimit,
   stepConcurrencyPer,
 } from "@scarn/core/pipeline-definitions/step-definition/domain/step-concurrency";
-import type { StepConcurrency } from "@scarn/core/pipeline-definitions/step-definition/domain/step-definition-entity";
+import type { StepConcurrency } from "@scarn/core/pipeline-definitions/step-definition/contracts/step-definition-terms";
 import type { TaskRunRepo } from "@scarn/core/tasks/task-run/application/task-run-repo";
 import type { WorkNotifier } from "@scarn/core/tasks/task-run/application/work-notifier";
 import type { WorkItemBlockRepo } from "@scarn/core/work-items/work-item-block/application/work-item-block-repo";

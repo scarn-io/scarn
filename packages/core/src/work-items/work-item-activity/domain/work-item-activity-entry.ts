@@ -3,10 +3,8 @@ import {
   type UuidV7,
 } from "@scarn/core/common/contracts/uuid-v7";
 import { CoreValidationError } from "@scarn/core/lib/errors";
-import type { WorkItemId } from "@scarn/core/work-items/work-item/domain/work-item-id";
-
-export const WORK_ITEM_ACTIVITY_KINDS = ["automation"] as const;
-export type WorkItemActivityKind = (typeof WORK_ITEM_ACTIVITY_KINDS)[number];
+import type { WorkItemId } from "@scarn/core/work-items/work-item/contracts/work-item-id";
+import { type WorkItemActivityKind } from "../contracts/work-item-activity-kind";
 
 export type WorkItemActivityEntryProps = {
   id: UuidV7;

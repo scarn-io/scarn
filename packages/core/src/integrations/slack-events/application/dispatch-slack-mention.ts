@@ -14,10 +14,8 @@ import type {
   InboundEventDispatch,
 } from "../../inbound-events/application/inbound-event-repo";
 import { slackEnvelopeOf } from "../domain/slack-envelope";
-import type {
-  SlackEventPayload,
-  SlackInboundEvent,
-} from "../domain/slack-inbound-event";
+import type { SlackInboundEvent } from "../domain/slack-inbound-event";
+import type { SlackEventPayload } from "../contracts/slack-event-payload";
 
 export type DispatchSlackMentionDeps = DispatchIntegrationRulesDeps & {
   projectIntegrationRepo: Pick<

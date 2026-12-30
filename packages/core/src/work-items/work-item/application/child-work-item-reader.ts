@@ -1,7 +1,7 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import type { TaskStatus } from "@scarn/core/tasks/task/domain/task-entity";
-import type { WorkItemId } from "../domain/work-item-id";
+import type { TaskStatus } from "@scarn/core/tasks/task/contracts/task-status";
+import type { WorkItemId } from "../contracts/work-item-id";
 
 /** A work item's newest Task, with what the children section shows of it. */
 export type ChildWorkItemLatestTaskRecord = {

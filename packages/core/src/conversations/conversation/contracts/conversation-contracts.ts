@@ -1,15 +1,15 @@
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import { z } from "zod";
-import { personChatChoiceInputSchema } from "@scarn/core/conversations/chat-config/domain/chat-config";
-import { taskRunStatusValues } from "@scarn/core/tasks/task-run/domain/task-run-entity";
-import { taskStatusValues } from "@scarn/core/tasks/task/domain/task-entity-props";
-import { conversationStatusValues } from "../domain/conversation-entity";
-import { repoConversationStateValues } from "../domain/repo-conversation-state";
+import { personChatChoiceInputSchema } from "@scarn/core/conversations/chat-config/contracts/chat-config";
+import { taskRunStatusValues } from "@scarn/core/tasks/task-run/contracts/task-run-terms";
+import { taskStatusValues } from "@scarn/core/tasks/task/contracts/task-status";
+import { conversationStatusValues } from "./conversation-status";
+import { repoConversationStateValues } from "./repo-conversation-state-values";
 import {
   CONVERSATION_MESSAGE_BODY_MAX_LENGTH,
   conversationMessageAuthorKindValues,
   conversationMessageKindValues,
-} from "../domain/conversation-message-entity";
+} from "./conversation-message-terms";
 
 export const conversationIdParamsSchema = z.object({
   conversationId: uuidV7Schema,

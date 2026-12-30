@@ -5,7 +5,7 @@ import {
   createWorkItemCommentId,
   parseWorkItemCommentId,
   type WorkItemCommentId,
-} from "./work-item-comment-id";
+} from "../contracts/work-item-comment-id";
 
 export type WorkItemCommentAuthorKind = "user" | "agent";
 

@@ -3,6 +3,10 @@ import type { AnyJsonValue } from "@scarn/core/common/contracts/json";
 import { CoreError, CoreValidationError } from "@scarn/core/lib/errors";
 import type { EncryptedSecretValue } from "../domain/encrypted-secret-value";
 import type { SecretOwner, SecretOwnerType } from "../domain/secret-owner";
+import {
+  type SecretStatus,
+  SECRET_NAME_MAX_LENGTH,
+} from "../contracts/secret-terms";
 
 export const secretKindValues = [
   "jira_api_key",
@@ -27,16 +31,6 @@ export const SECRET_KIND_OWNER_TYPE = {
 export const secretValueKindValues = ["static"] as const;
 
 export type SecretValueKind = (typeof secretValueKindValues)[number];
-
-export const secretStatusValues = [
-  "active",
-  "expiring_soon",
-  "expired",
-] as const;
-
-export type SecretStatus = (typeof secretStatusValues)[number];
-
-export const SECRET_NAME_MAX_LENGTH = 100;
 
 const EXPIRING_SOON_MS = 14 * 24 * 60 * 60 * 1000;
 

@@ -66,10 +66,10 @@ import {
   ConversationMessageEntity,
   type PersonAuthor,
 } from "@scarn/core/conversations/conversation/domain/conversation-message-entity";
-import { parseWorkItemId } from "@scarn/core/work-items/work-item/domain/work-item-id";
+import { parseWorkItemId } from "@scarn/core/work-items/work-item/contracts/work-item-id";
 import { loadWorkItemWaitingOnUserIds } from "@scarn/core/work-items/work-item/application/load-work-item-waiting-on";
 import { WorkItemCommentEntity } from "@scarn/core/work-items/work-item-comment/domain/work-item-comment-entity";
-import { parseWorkItemCommentId } from "@scarn/core/work-items/work-item-comment/domain/work-item-comment-id";
+import { parseWorkItemCommentId } from "@scarn/core/work-items/work-item-comment/contracts/work-item-comment-id";
 import { taskMaxTurns } from "@scarn/core/tasks/task/domain/task-turns";
 import { withRepoWrite } from "@scarn/core/tasks/task/domain/grants";
 import { stepWritesRepo } from "@scarn/core/tasks/task/application/start-task-from-step-definition";
@@ -82,7 +82,6 @@ import {
   DecideError,
   ENGINE_ERRORS,
   type Command,
-  type EngineError,
   type EngineEvent,
   type Ignored,
   type QueuedTask,
@@ -90,6 +89,7 @@ import {
   type TaskInfo,
   type VisitStatus,
 } from "../domain/engine/types";
+import { type EngineError } from "../contracts/pipeline-run-routing";
 import type { PipelineRunEntity } from "../domain/pipeline-run-entity";
 import {
   NodeVisitEntity,

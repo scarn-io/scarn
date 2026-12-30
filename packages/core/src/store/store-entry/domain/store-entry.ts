@@ -15,8 +15,6 @@ export const STORE_VALUE_MAX_BYTES = 64 * 1024;
 export const STORE_MAX_WRITES_PER_APPLY = 100;
 /** Most store calls (get, list, apply) one Task run attempt may make. */
 export const STORE_RUN_CALL_LIMIT = 1000;
-/** Most entries one list page returns. */
-export const STORE_LIST_PAGE_SIZE = 100;
 export const STORE_TTL_MIN_SECONDS = 60;
 export const STORE_TTL_MAX_SECONDS = 90 * 24 * 60 * 60;
 

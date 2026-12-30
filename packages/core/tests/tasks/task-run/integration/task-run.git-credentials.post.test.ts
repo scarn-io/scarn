@@ -6,7 +6,8 @@ import { createTaskRunGitCredentialRoutes } from "@scarn/api/http/routes/task-ru
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { createScarnTreaty } from "tests/treaty";
 import { createAppContext } from "@/lib/di";
-import { REPO_WRITE_GRANT, type Grant } from "@/tasks/task/domain/grants";
+import { REPO_WRITE_GRANT } from "@/tasks/task/domain/grants";
+import { type Grant } from "@/tasks/task/contracts/grants";
 import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import {

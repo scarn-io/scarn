@@ -12,7 +12,7 @@ import {
   type WorkItemContract,
 } from "../contracts/work-item-contracts";
 import type { WorkItemEntity } from "../domain/work-item-entity";
-import { parseWorkItemId } from "../domain/work-item-id";
+import { parseWorkItemId } from "../contracts/work-item-id";
 
 type SetWorkItemParentDeps = {
   userAuthz: UserAuthorizationService;

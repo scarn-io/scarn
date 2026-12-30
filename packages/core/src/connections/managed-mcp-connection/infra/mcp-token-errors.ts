@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { slackOkFalseError } from "@scarn/core/lib/slack-ok-error";
 import type { ManagedOAuthRefreshResult } from "../application/oauth-provider";
-import type { ManagedConnectionDiscovery } from "../domain/managed-connection-discovery";
-import type { ManagedOAuthAttemptFailureCode } from "../domain/managed-oauth-attempt-entity";
+import type { ManagedConnectionDiscovery } from "../contracts/managed-connection-discovery";
+import type { ManagedOAuthAttemptFailureCode } from "../contracts/managed-connection-terms";
 
 /**
  * How a token endpoint's failures are read. A standard server answers with a

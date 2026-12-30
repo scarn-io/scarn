@@ -3,11 +3,8 @@ import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import {
   grantSchema,
   grantsSchema,
-} from "@scarn/core/tasks/task/domain/grants";
-import {
-  grantRequestStatusValues,
-  type GrantRequest,
-} from "../domain/grant-request";
+} from "@scarn/core/tasks/task/contracts/grants";
+import { grantRequestStatusValues } from "./grant-request-status";
 
 export const grantRequestIdParamsSchema = z.object({
   grantRequestId: uuidV7Schema,
@@ -50,19 +47,3 @@ export const grantRequestSchema = z.object({
 export type GrantRequestContract = z.infer<typeof grantRequestSchema>;
 
 export const grantRequestListSchema = z.array(grantRequestSchema);
-
-export const grantRequestToContract = (
-  request: GrantRequest,
-): GrantRequestContract => ({
-  id: request.id,
-  taskId: request.taskId,
-  taskRunId: request.taskRunId,
-  reason: request.reason,
-  requested: request.requested,
-  status: request.status,
-  approved: request.approved,
-  note: request.note,
-  decidedByUserId: request.decidedByUserId,
-  decidedAt: request.decidedAt?.toISOString() ?? null,
-  createdAt: request.createdAt.toISOString(),
-});

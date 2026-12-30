@@ -7,7 +7,7 @@ import { createAppContext } from "@/lib/di";
 import { getDb } from "@/lib/db";
 import { projectMemberships, taskRuns } from "@/lib/db/schema";
 import { STORE_RUN_CALL_LIMIT } from "@/store/store-entry/domain/store-entry";
-import type { Grant } from "@/tasks/task/domain/grants";
+import type { Grant } from "@/tasks/task/contracts/grants";
 import type { AnyJsonValue } from "@/common/contracts/json";
 import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";

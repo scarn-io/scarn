@@ -2,8 +2,9 @@ import { describe, expect, test } from "bun:test";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import { CoreValidationError } from "@/lib/errors";
 import { retryTaskAttempt } from "@/tasks/task/domain/retry-task-attempt";
-import { TaskEntity, type TaskStatus } from "@/tasks/task/domain/task-entity";
-import type { TaskRunStatus } from "@/tasks/task-run/domain/task-run-entity";
+import { TaskEntity } from "@/tasks/task/domain/task-entity";
+import { type TaskStatus } from "@/tasks/task/contracts/task-status";
+import type { TaskRunStatus } from "@/tasks/task-run/contracts/task-run-terms";
 import { retryTaskInputSchema } from "@/tasks/task/contracts/task-contracts";
 import { buildTask, LATER, NOW } from "./on-run-ended-fixtures";
 

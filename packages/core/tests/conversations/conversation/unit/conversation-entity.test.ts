@@ -1,13 +1,9 @@
 import { describe, expect } from "bun:test";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
-import {
-  ConversationEntity,
-  type ConversationStatus,
-} from "@/conversations/conversation/domain/conversation-entity";
-import {
-  CONVERSATION_MESSAGE_BODY_MAX_LENGTH,
-  ConversationMessageEntity,
-} from "@/conversations/conversation/domain/conversation-message-entity";
+import { ConversationEntity } from "@/conversations/conversation/domain/conversation-entity";
+import { type ConversationStatus } from "@/conversations/conversation/contracts/conversation-status";
+import { ConversationMessageEntity } from "@/conversations/conversation/domain/conversation-message-entity";
+import { CONVERSATION_MESSAGE_BODY_MAX_LENGTH } from "@/conversations/conversation/contracts/conversation-message-terms";
 import { CoreValidationError } from "@/lib/errors";
 import { concurrentTest } from "tests/utils";
 

@@ -29,7 +29,7 @@ import {
   discardFeed,
   finalizeTaskLog,
 } from "@scarn/core/tasks/task-log/application/finalize-task-log";
-import { shouldArchiveRunLog } from "@scarn/core/tasks/task/domain/log-archive";
+import { shouldArchiveRunLog } from "@scarn/core/tasks/task/contracts/log-archive";
 import type { NamedError } from "@scarn/core/tasks/task/domain/run-error";
 import type { TaskEntity } from "@scarn/core/tasks/task/domain/task-entity";
 import {

@@ -2,7 +2,7 @@ import { CoreValidationError } from "@scarn/core/lib/errors";
 import {
   FILES_ERROR_CODES,
   PROJECT_FILE_LIMITS,
-} from "@scarn/core/files/project-file/domain/project-file";
+} from "@scarn/core/files/project-file/contracts/project-file-limits";
 
 /**
  * Paths in a project's Files area (ADR 0037 decision 1). A path is absolute

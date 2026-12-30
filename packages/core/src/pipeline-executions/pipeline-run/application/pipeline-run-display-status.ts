@@ -4,7 +4,7 @@ import type {
   WaitFor,
 } from "../contracts/pipeline-run-contracts";
 import type { NodeKind, VisitStatus } from "../domain/engine/types";
-import type { PipelineRunStatus } from "../domain/pipeline-run-entity";
+import type { PipelineRunStatus } from "../contracts/pipeline-run-status";
 
 /**
  * The run-level derivations the detail view (`GET /pipeline-executions/:id`)

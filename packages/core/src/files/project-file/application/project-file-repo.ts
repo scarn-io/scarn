@@ -5,7 +5,7 @@ import type { ProjectFileEntity } from "../domain/project-file";
 import type {
   ProjectFilePath,
   ProjectFolderPath,
-} from "../domain/project-file-path";
+} from "../contracts/project-file-path";
 
 /**
  * `name`: folders first, then by name in byte order. `modified`: folders

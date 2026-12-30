@@ -7,16 +7,18 @@ import {
 } from "@/tasks/grant-request/domain/grant-request";
 import {
   filesGrantsOf,
-  grantKey,
-  grantKindRefusals,
-  grantSchema,
   grantsNotHeld,
   mergeGrants,
   requestedGrantRefusals,
   taskGrants,
   workItemScopedGrants,
-  type Grant,
 } from "@/tasks/task/domain/grants";
+import {
+  grantKey,
+  grantKindRefusals,
+  grantSchema,
+  type Grant,
+} from "@/tasks/task/contracts/grants";
 
 const writeReports: Grant = {
   resource: "files",

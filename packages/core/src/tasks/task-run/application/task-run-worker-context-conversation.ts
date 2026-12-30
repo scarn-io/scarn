@@ -7,9 +7,9 @@ import type { ConversationRepo } from "@scarn/core/conversations/conversation/ap
 import { deliverPendingMessages } from "@scarn/core/conversations/conversation/application/conversation-messages";
 import {
   messageAuthorName,
-  type ConversationMessageAuthorKind,
   type ConversationMessageEntity,
 } from "@scarn/core/conversations/conversation/domain/conversation-message-entity";
+import { type ConversationMessageAuthorKind } from "@scarn/core/conversations/conversation/contracts/conversation-message-terms";
 import type { TaskRepo } from "@scarn/core/tasks/task/application/task-repo";
 import type { TaskRunEntity } from "../domain/task-run-entity";
 import type { StepSteering } from "./task-run-worker-context-steering";

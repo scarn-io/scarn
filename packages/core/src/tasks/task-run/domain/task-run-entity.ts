@@ -26,21 +26,23 @@ import {
 import type { TaskRunRowProps } from "../entities/task-run-entity-base";
 
 export {
-  taskRunStatusValues,
-  taskKindValues,
   taskRunStatusForResult,
-  taskRunResultStatusValues,
   TaskRunEntityBase,
-  type TaskRunResultStatus,
   type TaskRunCompletion,
-  type TaskRunStatus,
-  type TaskKind,
   type TaskEntrypoint,
   type TaskToolCall,
   type TaskRunEntityBaseProps,
   type CreateTaskRunEntityBaseProps,
   type TaskRunRowProps,
 } from "../entities/task-run-entity-base";
+export {
+  taskRunStatusValues,
+  taskKindValues,
+  taskRunResultStatusValues,
+  type TaskRunResultStatus,
+  type TaskRunStatus,
+  type TaskKind,
+} from "../contracts/task-run-terms";
 export { effectiveTaskRunStatus } from "../entities/effective-task-run-status";
 export {
   AgentTaskRunEntity,

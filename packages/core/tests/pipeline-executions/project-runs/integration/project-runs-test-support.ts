@@ -30,8 +30,8 @@ import {
   workItemComments,
   workItems,
 } from "@/lib/db/schema";
-import type { TaskStatus } from "@/tasks/task/domain/task-entity";
-import type { ChatConfig } from "@/conversations/chat-config/domain/chat-config";
+import type { TaskStatus } from "@/tasks/task/contracts/task-status";
+import type { ChatConfig } from "@/conversations/chat-config/contracts/chat-config";
 import { unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 

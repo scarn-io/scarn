@@ -15,11 +15,11 @@ import {
   recordTaskRunFileUpload,
 } from "@/files/project-file/application/task-run-files";
 import type { FilesActor } from "@/files/project-file/domain/files-actor";
-import { PROJECT_FILE_LIMITS } from "@/files/project-file/domain/project-file";
-import { parseProjectFilePath } from "@/files/project-file/domain/project-file-path";
+import { PROJECT_FILE_LIMITS } from "@/files/project-file/contracts/project-file-limits";
+import { parseProjectFilePath } from "@/files/project-file/contracts/project-file-path";
 import { getDb } from "@/lib/db";
 import { projectMemberships, taskArtifacts, taskRuns } from "@/lib/db/schema";
-import type { Grant } from "@/tasks/task/domain/grants";
+import type { Grant } from "@/tasks/task/contracts/grants";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import {
   CODE_STEP_NOW,

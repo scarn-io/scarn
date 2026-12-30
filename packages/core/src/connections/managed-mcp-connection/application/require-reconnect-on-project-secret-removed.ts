@@ -5,7 +5,7 @@ import type {
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import type { ProjectSecretRemovedDomainEvent } from "@scarn/core/secrets/secret/domain/project-secret-removed.domain-event";
 import { createManagedConnectionEvent } from "../domain/managed-connection-event";
-import { keyFieldsReadProjectSecret } from "../domain/managed-connection-key-fields";
+import { keyFieldsReadProjectSecret } from "../contracts/managed-connection-key-fields";
 import { managedConnectionVersionConflict } from "./managed-connection-access";
 import type { ManagedConnectionEventRepo } from "./managed-connection-event-repo";
 import type { ManagedConnectionRepo } from "./managed-connection-repo";

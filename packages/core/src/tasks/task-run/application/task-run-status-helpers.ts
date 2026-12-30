@@ -1,4 +1,4 @@
-import type { TaskRunStatus } from "../domain/task-run-entity";
+import type { TaskRunStatus } from "../contracts/task-run-terms";
 
 const TERMINAL_STATUSES: ReadonlySet<TaskRunStatus> = new Set([
   "succeeded",

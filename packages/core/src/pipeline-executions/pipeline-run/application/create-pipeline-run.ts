@@ -13,7 +13,7 @@ import type {
   UserAuthorizationService,
 } from "@scarn/core/access/authorization/application/user-authorization-service";
 import type { PipelineGraphRepo } from "@scarn/core/pipeline-definitions/pipeline-graph/application/pipeline-graph-repo";
-import { parseWorkItemId } from "@scarn/core/work-items/work-item/domain/work-item-id";
+import { parseWorkItemId } from "@scarn/core/work-items/work-item/contracts/work-item-id";
 import { validateRunInput } from "@scarn/shared-core/pipelines";
 import type { PipelineExecutionContract } from "../contracts/pipeline-run-contracts";
 import { PipelineRunEntity } from "../domain/pipeline-run-entity";

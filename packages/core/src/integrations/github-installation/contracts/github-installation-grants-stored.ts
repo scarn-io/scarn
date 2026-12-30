@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createStoredReader } from "@scarn/core/lib/db/stored-json";
-import type { GitHubInstallationGrants } from "../domain/github-installation-grants";
+import type { GitHubInstallationGrants } from "./github-installation-grants";
 
 /** Frozen v1 shape for github_installations; null grants mean not yet observed. */
 export const storedGitHubInstallationGrantsV1Schema = z

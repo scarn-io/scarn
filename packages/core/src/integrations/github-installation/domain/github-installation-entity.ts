@@ -4,7 +4,8 @@ import {
   type UuidV7,
 } from "@scarn/core/common/contracts/uuid-v7";
 import { CoreValidationError } from "@scarn/core/lib/errors";
-import type { GitHubInstallationGrants } from "./github-installation-grants";
+import type { GitHubInstallationGrants } from "../contracts/github-installation-grants";
+import { type GitHubInstallationRepository } from "../contracts/github-installation-repository";
 
 export const GITHUB_INSTALLATION_ACCOUNT_TYPES = [
   "User",
@@ -16,11 +17,6 @@ export type GitHubInstallationAccountType =
 export const GITHUB_INSTALLATION_TARGET_TYPES = ["all", "selected"] as const;
 export type GitHubInstallationTargetType =
   (typeof GITHUB_INSTALLATION_TARGET_TYPES)[number];
-
-export type GitHubInstallationRepository = {
-  id: number;
-  fullName: string;
-};
 
 export type GitHubInstallationEntityProps = {
   id: UuidV7;

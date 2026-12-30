@@ -34,8 +34,8 @@ import type {
   SavedWorkItemSummary,
   WorkItemSourceState,
 } from "../application/work-item-source-state";
-import type { WorkItemId } from "../domain/work-item-id";
-import type { WorkItemPlatform } from "../domain/work-item-platform";
+import type { WorkItemId } from "../contracts/work-item-id";
+import type { WorkItemPlatform } from "../contracts/work-item-platform";
 
 export class DrizzleWorkItemRepo implements WorkItemRepo {
   constructor(private readonly logger: Logger = noopLogger) {}

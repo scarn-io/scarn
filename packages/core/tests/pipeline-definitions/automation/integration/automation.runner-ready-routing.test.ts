@@ -1,6 +1,6 @@
 import { describe, expect } from "bun:test";
 import type { UuidV7 } from "@/common/contracts/uuid-v7";
-import { parseWorkItemId } from "@/work-items/work-item/domain/work-item-id";
+import { parseWorkItemId } from "@/work-items/work-item/contracts/work-item-id";
 import { concurrentTest, unwrapAsync } from "tests/utils";
 import {
   createRunnerHarness,

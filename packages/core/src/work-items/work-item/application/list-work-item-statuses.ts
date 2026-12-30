@@ -14,7 +14,7 @@ import {
   type WorkItemStatusSummaryContract,
 } from "../contracts/child-work-item-contracts";
 import { childWorkItemStatus } from "../domain/child-work-item-status";
-import { isWorkItemId, type WorkItemId } from "../domain/work-item-id";
+import { isWorkItemId, type WorkItemId } from "../contracts/work-item-id";
 
 type ListWorkItemStatusesDeps = {
   userAuthz: UserAuthorizationService;

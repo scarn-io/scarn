@@ -1,11 +1,11 @@
 import { z } from "zod";
-import { isWorkItemId, type WorkItemId } from "../domain/work-item-id";
-import { WORK_ITEM_STATES } from "../domain/work-item-state";
-import { WORK_ITEM_CLOSE_REASONS } from "../domain/work-item-close-reason";
-import { WORK_ITEM_PLATFORMS } from "../domain/work-item-platform";
+import { isWorkItemId, type WorkItemId } from "./work-item-id";
+import { WORK_ITEM_STATES } from "./work-item-state";
+import { WORK_ITEM_CLOSE_REASONS } from "./work-item-close-reason";
+import { WORK_ITEM_PLATFORMS } from "./work-item-platform";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import { anyJsonObjectSchema } from "@scarn/core/common/contracts/json";
-import { pipelineRunStatusValues } from "@scarn/core/pipeline-executions/pipeline-run/domain/pipeline-run-entity";
+import { pipelineRunStatusValues } from "@scarn/core/pipeline-executions/pipeline-run/contracts/pipeline-run-status";
 
 export const workItemIdSchema = z.string().trim().refine(isWorkItemId, {
   message: "Work item id must be a UUID v7",

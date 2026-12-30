@@ -1,5 +1,6 @@
 import { CoreError } from "@scarn/core/lib/errors";
-import type { SetupDefinitionKind, SetupEntity, SetupState } from "./setup-entity";
+import type { SetupEntity } from "./setup-entity";
+import type { SetupDefinitionKind, SetupState } from "../contracts/setup-terms";
 import type { SetupKeyClashOwner } from "./setup-install-errors";
 
 type SetupRef = Pick<SetupEntity, "id" | "key" | "kind">;

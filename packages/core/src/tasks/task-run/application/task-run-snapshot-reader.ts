@@ -1,7 +1,7 @@
 import type { AnyJsonValue } from "@scarn/core/common/contracts/json";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import type { TaskRunStatus } from "../domain/task-run-entity";
+import type { TaskRunStatus } from "../contracts/task-run-terms";
 
 /** What read models show of a Task run, without its Task's instructions. */
 export type TaskRunSnapshot = {

@@ -17,7 +17,7 @@ import { ProjectFileEntity } from "../domain/project-file";
 import type {
   ProjectFilePath,
   ProjectFolderPath,
-} from "../domain/project-file-path";
+} from "../contracts/project-file-path";
 
 /**
  * One folder of a project's Files area in a single query: every file under

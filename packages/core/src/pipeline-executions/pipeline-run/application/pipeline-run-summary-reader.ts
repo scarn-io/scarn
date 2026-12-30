@@ -1,16 +1,13 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import type { TaskRunStatus } from "@scarn/core/tasks/task-run/domain/task-run-entity";
+import type { TaskRunStatus } from "@scarn/core/tasks/task-run/contracts/task-run-terms";
 import type {
   PipelineExecutionDisplayStatus,
   PipelineExecutionSort,
 } from "../contracts/pipeline-run-contracts";
-import type {
-  EngineError,
-  NodeKind,
-  VisitStatus,
-} from "../domain/engine/types";
-import type { PipelineRunStatus } from "../domain/pipeline-run-entity";
+import type { NodeKind, VisitStatus } from "../domain/engine/types";
+import type { EngineError } from "../contracts/pipeline-run-routing";
+import type { PipelineRunStatus } from "../contracts/pipeline-run-status";
 
 /** A stored error's `name` and `message`; either is "" when it isn't a string. */
 export type PipelineRunSummaryError = { name: string; message: string };

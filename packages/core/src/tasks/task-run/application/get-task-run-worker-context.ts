@@ -9,7 +9,7 @@ import type { ProjectRepo } from "@scarn/core/projects/project/application/proje
 import { inlineConfigFieldsFromTaskExecutionConfig } from "@scarn/core/pipeline-definitions/step-definition/application/step-definition-contract-mapper";
 import type { TaskExecutionConfigRepo } from "@scarn/core/tasks/task-execution-config/application/task-execution-config-repo";
 import type { WorkItemRepo } from "@scarn/core/work-items/work-item/application/work-item-repo";
-import { parseWorkItemId } from "@scarn/core/work-items/work-item/domain/work-item-id";
+import { parseWorkItemId } from "@scarn/core/work-items/work-item/contracts/work-item-id";
 import {
   getTaskRunInputSchema,
   getTaskRunWorkerContextInputSchema,
@@ -63,10 +63,8 @@ import {
 } from "./task-run-worker-context-designer-catalog";
 import type { StepDefinitionRepo } from "@scarn/core/pipeline-definitions/step-definition/application/step-definition-repo";
 import type { GrantRequestRepo } from "@scarn/core/tasks/grant-request/application/grant-request-repo";
-import {
-  holdsRepoWrite,
-  type Grant,
-} from "@scarn/core/tasks/task/domain/grants";
+import { holdsRepoWrite } from "@scarn/core/tasks/task/domain/grants";
+import { type Grant } from "@scarn/core/tasks/task/contracts/grants";
 import {
   buildGrantsAddedPromptLines,
   buildRequestAccessPromptLines,

@@ -3,7 +3,7 @@ import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { createAppContext } from "@/lib/di";
 import { RecordingAnalytics } from "@/lib/analytics/recording-analytics";
 import { FetchSlackWebApi } from "@/integrations/slack-api/infra/slack-web-api";
-import type { ProjectRole } from "@/projects/project/domain/project-role";
+import type { ProjectRole } from "@/projects/project/contracts/project-role";
 import { createScarnTreaty } from "tests/treaty";
 import { unwrapAsync } from "tests/utils";
 import {

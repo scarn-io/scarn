@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { grantsNotHeld, type Grant } from "@/tasks/task/domain/grants";
+import { grantsNotHeld } from "@/tasks/task/domain/grants";
+import { type Grant } from "@/tasks/task/contracts/grants";
 import { grant } from "tests/tasks/task/grants-test-support";
 
 const projectUpdate = (labels?: string[], keyPrefix?: string): Grant => ({

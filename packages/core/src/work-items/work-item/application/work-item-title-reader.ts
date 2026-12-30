@@ -1,5 +1,5 @@
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import type { WorkItemId } from "../domain/work-item-id";
+import type { WorkItemId } from "../contracts/work-item-id";
 
 /**
  * Read-time resolver from a work item's id to its display `title`. Mirrors the

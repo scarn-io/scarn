@@ -6,12 +6,13 @@ import { createScarnTreaty } from "tests/treaty";
 import { createAppContext } from "@/lib/di";
 import { getDb } from "@/lib/db";
 import { projectMemberships } from "@/lib/db/schema";
-import type { GitHubInstallationGrants } from "@/integrations/github-installation/domain/github-installation-grants";
+import type { GitHubInstallationGrants } from "@/integrations/github-installation/contracts/github-installation-grants";
 import {
   issueTaskRunGitCredential,
   type IssueTaskRunGitCredentialDeps,
 } from "@/tasks/task-run/application/issue-task-run-git-credential";
-import { REPO_WRITE_GRANT, type Grant } from "@/tasks/task/domain/grants";
+import { REPO_WRITE_GRANT } from "@/tasks/task/domain/grants";
+import { type Grant } from "@/tasks/task/contracts/grants";
 import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import {

@@ -6,8 +6,8 @@ import {
   WorkItemEntity,
   type WorkItemEntityProps,
 } from "../domain/work-item-entity";
-import type { WorkItemFields } from "../domain/work-item-field-value";
-import { parseWorkItemId } from "../domain/work-item-id";
+import type { WorkItemFields } from "../contracts/work-item-field-value";
+import { parseWorkItemId } from "../contracts/work-item-id";
 
 type WorkItemRow = typeof workItems.$inferSelect;
 

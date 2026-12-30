@@ -4,7 +4,7 @@ import {
 } from "@scarn/core/lib/errors";
 import { assertNever } from "@scarn/core/lib/assert-never";
 import { Result } from "@scarn/core/lib/result";
-import type { StepDefinitionKind } from "@scarn/core/pipeline-definitions/step-definition/domain/step-definition-entity";
+import type { StepDefinitionKind } from "@scarn/core/pipeline-definitions/step-definition/contracts/step-definition-terms";
 import {
   sendVisitMessageInputSchema,
   type SendVisitMessageInput,

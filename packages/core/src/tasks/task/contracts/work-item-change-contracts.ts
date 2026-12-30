@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
-import { labelsSchema } from "@scarn/core/tasks/task/domain/grants";
-import { WORK_ITEM_CLOSE_REASONS } from "@scarn/core/work-items/work-item/domain/work-item-close-reason";
+import { labelsSchema } from "@scarn/core/tasks/task/contracts/grants";
+import { WORK_ITEM_CLOSE_REASONS } from "@scarn/core/work-items/work-item/contracts/work-item-close-reason";
 
 const textSchema = z.string().trim().min(1).max(50_000);
 

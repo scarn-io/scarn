@@ -7,7 +7,7 @@ import type { UsernameReader } from "@scarn/core/organizations/organization/appl
 import type { PipelineGraphVersionRepo } from "@scarn/core/pipeline-definitions/pipeline-graph/application/pipeline-graph-version-repo";
 import type { StepDefinitionRepo } from "@scarn/core/pipeline-definitions/step-definition/application/step-definition-repo";
 import type { WorkItemRepo } from "@scarn/core/work-items/work-item/application/work-item-repo";
-import { parseWorkItemId } from "@scarn/core/work-items/work-item/domain/work-item-id";
+import { parseWorkItemId } from "@scarn/core/work-items/work-item/contracts/work-item-id";
 import type { ConversationRepo } from "@scarn/core/conversations/conversation/application/conversation-repo";
 import {
   conversationIdParamsSchema,

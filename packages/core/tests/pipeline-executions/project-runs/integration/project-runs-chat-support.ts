@@ -7,7 +7,7 @@ import {
 import { BUILT_IN_CHAT_CONFIG } from "@/conversations/chat-config/domain/chat-config";
 import { getDb } from "@/lib/db";
 import { conversationMessages, conversations } from "@/lib/db/schema";
-import type { TaskStatus } from "@/tasks/task/domain/task-entity";
+import type { TaskStatus } from "@/tasks/task/contracts/task-status";
 import { at, seedTask } from "./project-runs-test-support";
 
 /** A chat: a Task marked with the built-in chat config, with its conversation and messages. */

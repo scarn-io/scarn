@@ -5,11 +5,11 @@ import {
   parseUuidV7,
   type UuidV7,
 } from "@/common/contracts/uuid-v7";
-import { PROJECT_FILE_LIMITS } from "@/files/project-file/domain/project-file";
-import { parseProjectFilePath } from "@/files/project-file/domain/project-file-path";
+import { PROJECT_FILE_LIMITS } from "@/files/project-file/contracts/project-file-limits";
+import { parseProjectFilePath } from "@/files/project-file/contracts/project-file-path";
 import { getDb } from "@/lib/db";
 import { taskArtifacts, taskRuns } from "@/lib/db/schema";
-import type { Grant } from "@/tasks/task/domain/grants";
+import type { Grant } from "@/tasks/task/contracts/grants";
 import {
   CODE_STEP_NOW,
   startClaimedScheduledRun,

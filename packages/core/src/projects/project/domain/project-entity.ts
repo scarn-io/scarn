@@ -4,10 +4,10 @@ import {
   type UuidV7,
 } from "@scarn/core/common/contracts/uuid-v7";
 import { CoreValidationError } from "@scarn/core/lib/errors";
-import type { ChatConfigLayer } from "@scarn/core/conversations/chat-config/domain/chat-config";
+import type { ChatConfigLayer } from "@scarn/core/conversations/chat-config/contracts/chat-config";
 import type { ProjectAccess } from "./project-access";
-import { parseProjectGitUrl } from "./project-git-url";
-import { parseProjectSlug, type ProjectSlug } from "./project-slug";
+import { parseProjectGitUrl } from "../contracts/project-git-url";
+import { parseProjectSlug, type ProjectSlug } from "../contracts/project-slug";
 import {
   ProjectMembership,
   type ProjectMembershipProps,
@@ -15,7 +15,7 @@ import {
 import {
   parseProjectVisibility,
   type ProjectVisibility,
-} from "./project-visibility";
+} from "../contracts/project-visibility";
 
 export type ProjectEntityProps = {
   id: UuidV7;

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
-import type { ManagedOAuthAttemptFailureCode } from "../domain/managed-oauth-attempt-entity";
+import type { ManagedOAuthAttemptFailureCode } from "../contracts/managed-connection-terms";
 import {
   isHttpConnectionServer,
   type ManagedOAuthServer,

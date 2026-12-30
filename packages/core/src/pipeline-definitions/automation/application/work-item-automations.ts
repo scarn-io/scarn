@@ -9,8 +9,8 @@ import type { WorkItemEntity } from "@scarn/core/work-items/work-item/domain/wor
 import {
   parseWorkItemId,
   type WorkItemId,
-} from "@scarn/core/work-items/work-item/domain/work-item-id";
-import type { ProjectPermission } from "@scarn/core/projects/project/domain/project-permission";
+} from "@scarn/core/work-items/work-item/contracts/work-item-id";
+import type { ProjectPermission } from "@scarn/core/projects/project/contracts/project-permission";
 import {
   workItemAutomationRefInputSchema,
   type WorkItemAutomationContract,

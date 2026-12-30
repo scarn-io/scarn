@@ -5,7 +5,7 @@ import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
 import type { WorkItemRepo } from "@scarn/core/work-items/work-item/application/work-item-repo";
 import { validateAndSetWorkItemParent } from "@scarn/core/work-items/work-item/application/validate-work-item-parent";
-import type { WorkItemId } from "@scarn/core/work-items/work-item/domain/work-item-id";
+import type { WorkItemId } from "@scarn/core/work-items/work-item/contracts/work-item-id";
 import type { WorkItemEntity } from "@scarn/core/work-items/work-item/domain/work-item-entity";
 import type { WorkItemBlockRepo } from "@scarn/core/work-items/work-item-block/application/work-item-block-repo";
 import { createWorkItemBlock } from "@scarn/core/work-items/work-item-block/application/create-work-item-block";

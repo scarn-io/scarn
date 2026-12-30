@@ -1,4 +1,4 @@
-import type { TaskRunStatus } from "./task-run-entity-base";
+import type { TaskRunStatus } from "../contracts/task-run-terms";
 
 /**
  * A run's caller-facing status: `timeout` or `abandoned` for a `running` run

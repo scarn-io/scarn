@@ -9,7 +9,8 @@ import {
 } from "@/pipeline-definitions/concurrency-group/domain/concurrency-group-entity";
 import type { Arrival } from "@/tasks/task/application/task-group";
 import type { TaskMembership } from "@/tasks/task/application/task-repo";
-import { TaskEntity, type TaskStatus } from "@/tasks/task/domain/task-entity";
+import { TaskEntity } from "@/tasks/task/domain/task-entity";
+import { type TaskStatus } from "@/tasks/task/contracts/task-status";
 import { concurrentTest, unwrapAsync } from "tests/utils";
 import { createConcurrencyGroupHarness } from "./concurrency-group-test-support";
 

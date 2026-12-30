@@ -10,15 +10,17 @@ import type {
   ProjectFolderEntry,
 } from "@/files/project-file/application/project-file-repo";
 import {
-  FILES_ERROR_CODES,
-  PROJECT_FILE_LIMITS,
   inferKind,
   projectFileObjectKey,
 } from "@/files/project-file/domain/project-file";
 import {
+  FILES_ERROR_CODES,
+  PROJECT_FILE_LIMITS,
+} from "@/files/project-file/contracts/project-file-limits";
+import {
   parseProjectFilePath,
   parseProjectFolderPath,
-} from "@/files/project-file/domain/project-file-path";
+} from "@/files/project-file/contracts/project-file-path";
 import { DrizzleProjectFileRepo } from "@/files/project-file/infra/drizzle-project-file-repo";
 import { getDb } from "@/lib/db";
 import { createAppContext } from "@/lib/di";

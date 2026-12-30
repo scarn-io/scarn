@@ -5,13 +5,16 @@ import {
   type FilesAction,
   type FilesGrant,
 } from "@scarn/core/files/project-file/domain/files-actor";
-import * as core from "@scarn/core/files/project-file/domain/project-file";
-import * as corePath from "@scarn/core/files/project-file/domain/project-file-path";
+import {
+  FILES_ERROR_CODES,
+  PROJECT_FILE_LIMITS,
+} from "@scarn/core/files/project-file/contracts/project-file-limits";
+import * as corePath from "@scarn/core/files/project-file/contracts/project-file-path";
 
 describe("the SDK's copy of the files limits", () => {
   test("matches the server's", () => {
-    expect(sdk.PROJECT_FILE_LIMITS).toEqual(core.PROJECT_FILE_LIMITS);
-    expect(sdk.FILES_ERROR_CODES).toEqual(core.FILES_ERROR_CODES);
+    expect(sdk.PROJECT_FILE_LIMITS).toEqual(PROJECT_FILE_LIMITS);
+    expect(sdk.FILES_ERROR_CODES).toEqual(FILES_ERROR_CODES);
     expect(sdk.PROJECT_FILES_RUNS_ROOT).toBe(corePath.PROJECT_FILES_RUNS_ROOT);
   });
 

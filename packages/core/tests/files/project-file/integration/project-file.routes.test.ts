@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { PLAN_LIMITS_CONFIG } from "@/billing/plan/domain/plan-limits";
 import type { UuidV7 } from "@/common/contracts/uuid-v7";
-import { PROJECT_FILE_LIMITS } from "@/files/project-file/domain/project-file";
+import { PROJECT_FILE_LIMITS } from "@/files/project-file/contracts/project-file-limits";
 import { getDb } from "@/lib/db";
 import { projectMemberships } from "@/lib/db/schema";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";

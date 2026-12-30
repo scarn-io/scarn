@@ -3,48 +3,23 @@ import { CoreValidationError } from "@scarn/core/lib/errors";
 import { normalizeDate } from "@scarn/core/work-items/work-item/domain/date-utils";
 import { assertPositiveIntegers } from "./assert-positive-integers";
 import { effectiveTaskRunStatus } from "./effective-task-run-status";
-import type { TaskEntrypoint } from "./task-entrypoint";
-import type { TaskRunYield, TaskToolCall } from "./task-run-value-types";
+import type {
+  TaskEntrypoint,
+  TaskKind,
+  TaskRunResultStatus,
+  TaskRunStatus,
+  TaskToolCall,
+} from "../contracts/task-run-terms";
+import type { TaskRunYield } from "./task-run-value-types";
 import type {
   AnyJsonObject,
   AnyJsonValue,
 } from "@scarn/core/common/contracts/json";
 
-export {
-  type TaskEntrypoint,
-  taskEntrypointIsComplete,
-} from "./task-entrypoint";
-export type { TaskRunYield, TaskToolCall } from "./task-run-value-types";
-
-// `pending` mirrors `taskStatusEnum`'s own schema-level addition
-// (see schema.ts) — added here purely so this TS union stays a superset of
-// the DB enum (`DrizzleTaskRunRepo` assigns `row.status` directly).
-// Nothing in this entity or its callers assigns/interprets `"pending"` yet
-// — the `maxConcurrency` promotion mechanism that ever produces it is a
-// later phase's job.
-export const taskRunStatusValues = [
-  "pending",
-  "queued",
-  "running",
-  "succeeded",
-  "failed",
-  "timeout",
-  "abandoned",
-  "cancelled",
-  "skipped",
-  "yielded",
-] as const;
-
-export type TaskRunStatus = (typeof taskRunStatusValues)[number];
-
-export const taskKindValues = ["agent", "code", "mcp_tool"] as const;
-
-export type TaskKind = (typeof taskKindValues)[number];
-
-/** The outcome a worker reports when it completes a Task. */
-export const taskRunResultStatusValues = ["succeeded", "failed"] as const;
-
-export type TaskRunResultStatus = (typeof taskRunResultStatusValues)[number];
+export { taskEntrypointIsComplete } from "./task-entrypoint";
+export { type TaskEntrypoint } from "../contracts/task-run-terms";
+export type { TaskRunYield } from "./task-run-value-types";
+export type { TaskToolCall } from "../contracts/task-run-terms";
 
 /** What a worker reports alongside the outcome when it completes a Task. */
 export type TaskRunCompletion = {

@@ -11,7 +11,7 @@ import { slackEventToStored } from "@/integrations/slack-events/application/slac
 import { DrizzleInboundEventRepo } from "@/integrations/inbound-events/infra/drizzle-inbound-event-repo";
 import type { SlackInboundEvent } from "@/integrations/slack-events/domain/slack-inbound-event";
 
-import { slackInboundEventFromRow } from "@/integrations/slack-events/contracts/slack-inbound-event-projection";
+import { slackInboundEventFromRow } from "@/integrations/slack-events/application/slack-inbound-event-projection";
 
 const slackSource = eq(inboundEvents.source, "slack");
 /** Compatibility fixture insertion and legacy reads; production uses InboundEventRepo. */

@@ -1,6 +1,6 @@
 import { anyJsonObjectSchema } from "@scarn/core/common/contracts/json";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
-import { taskStatusValues } from "@scarn/core/tasks/task/domain/task-entity";
+import { taskStatusValues } from "@scarn/core/tasks/task/contracts/task-status";
 import { workItemIdSchema } from "@scarn/core/work-items/work-item/contracts/work-item-contracts";
 import {
   AUTOMATION_SCOPES,

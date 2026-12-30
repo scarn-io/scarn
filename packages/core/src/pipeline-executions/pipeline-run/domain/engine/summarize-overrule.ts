@@ -9,14 +9,8 @@ import {
   routeAt,
 } from "@scarn/shared-core/pipelines";
 import { applyCommands } from "./state";
-import type {
-  Command,
-  Lane,
-  RunState,
-  Visit,
-  VisitStatus,
-  VisitTransition,
-} from "./types";
+import type { Command, Lane, RunState, Visit, VisitStatus } from "./types";
+import type { VisitTransition } from "../../contracts/pipeline-run-routing";
 
 export interface OverrulePreviewLane {
   route: VisitTransition;

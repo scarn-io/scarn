@@ -1,8 +1,8 @@
-import type { ProjectRole } from "@/projects/project/domain/project-role";
+import type { ProjectRole } from "@/projects/project/contracts/project-role";
 import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
-import { parseWorkItemCommentId } from "@/work-items/work-item-comment/domain/work-item-comment-id";
-import { parseWorkItemId } from "@/work-items/work-item/domain/work-item-id";
+import { parseWorkItemCommentId } from "@/work-items/work-item-comment/contracts/work-item-comment-id";
+import { parseWorkItemId } from "@/work-items/work-item/contracts/work-item-id";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import { unwrapAsync } from "tests/utils";
 import { createPipelineRunHarness } from "./pipeline-run-test-support";

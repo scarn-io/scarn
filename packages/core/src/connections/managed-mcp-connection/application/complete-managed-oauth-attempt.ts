@@ -6,10 +6,8 @@ import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import type { ManagedOAuthCallbackError } from "../contracts/managed-connection-contracts";
 import type { ManagedConnectionEntity } from "../domain/managed-connection-entity";
 import { createManagedConnectionEvent } from "../domain/managed-connection-event";
-import type {
-  ManagedOAuthAttemptEntity,
-  ManagedOAuthAttemptFailureCode,
-} from "../domain/managed-oauth-attempt-entity";
+import type { ManagedOAuthAttemptEntity } from "../domain/managed-oauth-attempt-entity";
+import type { ManagedOAuthAttemptFailureCode } from "../contracts/managed-connection-terms";
 import {
   ManagedOAuthGrantEntity,
   newManagedOAuthGrantId,

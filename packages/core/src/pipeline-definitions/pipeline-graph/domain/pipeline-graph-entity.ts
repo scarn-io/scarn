@@ -6,7 +6,7 @@ import {
 } from "@scarn/core/common/contracts/uuid-v7";
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import { normalizeDate } from "@scarn/core/work-items/work-item/domain/date-utils";
-import type { VersionStatus } from "@scarn/core/pipeline-definitions/builder/domain/version-status";
+import type { VersionStatus } from "@scarn/core/pipeline-definitions/builder/contracts/version-status";
 
 export type PipelineGraphEntityProps = {
   id: UuidV7;

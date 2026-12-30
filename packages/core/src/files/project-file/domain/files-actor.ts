@@ -1,6 +1,6 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
-import { isUnderFolder } from "@scarn/core/files/project-file/domain/project-file-path";
+import { isUnderFolder } from "@scarn/core/files/project-file/contracts/project-file-path";
 
 /**
  * What a step may do under one folder (ADR 0037 decision 5). `write`

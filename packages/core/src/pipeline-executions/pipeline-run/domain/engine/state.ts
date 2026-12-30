@@ -10,7 +10,7 @@ import {
   type PipelineNode,
   type SplitAnalysis,
 } from "@scarn/shared-core/pipelines";
-import type { TaskRunStatus } from "@scarn/core/tasks/task-run/domain/task-run-entity";
+import type { TaskRunStatus } from "@scarn/core/tasks/task-run/contracts/task-run-terms";
 import type {
   Command,
   DecideOptions,

@@ -33,13 +33,13 @@ import {
   ignore,
   type DecideOptions,
   type DecideResult,
-  type EngineError,
   type EngineEvent,
   type Ignored,
   type RunState,
   type RunStatus,
   type Visit,
 } from "./types";
+import { type EngineError } from "../../contracts/pipeline-run-routing";
 
 function start(ctx: EngineContext): void {
   if (ctx.visits.length > 0) {

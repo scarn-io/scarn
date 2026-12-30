@@ -10,8 +10,10 @@ import {
   managedRefreshFailureCodeValues,
   type ManagedConnectionEvent,
 } from "../domain/managed-connection-event";
-import { managedAuthorityLossReasonValues } from "../domain/managed-launch-connection-entity";
-import { managedOAuthAttemptFailureCodeValues } from "../domain/managed-oauth-attempt-entity";
+import {
+  managedAuthorityLossReasonValues,
+  managedOAuthAttemptFailureCodeValues,
+} from "../contracts/managed-connection-terms";
 
 type ManagedConnectionEventRow = typeof managedConnectionEvents.$inferSelect;
 

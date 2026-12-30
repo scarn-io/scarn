@@ -4,10 +4,8 @@ import {
   receiveInboundEvent,
   type ReceiveInboundEventResult,
 } from "../../inbound-events/application/receive-inbound-event";
-import {
-  receiveSlackInboundEvent,
-  type SlackEventPayload,
-} from "../domain/slack-inbound-event";
+import { receiveSlackInboundEvent } from "../domain/slack-inbound-event";
+import { type SlackEventPayload } from "../contracts/slack-event-payload";
 import { slackEventToStored, type SlackEventReceipt } from "./slack-event-receive-adapter";
 
 export type ReceiveSlackEventResult = ReceiveInboundEventResult<SlackEventReceipt>;

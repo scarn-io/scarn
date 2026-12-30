@@ -3,10 +3,8 @@ import type { UserAuthorizationService } from "@scarn/core/access/authorization/
 import { ResourceNotFoundError } from "@scarn/core/lib/errors";
 import { Result } from "@scarn/core/lib/result";
 import type { ProjectRepo } from "@scarn/core/projects/project/application/project-repo";
-import {
-  toProjectChatDefaults,
-  type ProjectChatDefaults,
-} from "../contracts/chat-defaults-contracts";
+import { type ProjectChatDefaults } from "../contracts/chat-defaults-contracts";
+import { toProjectChatDefaults } from "./chat-defaults-contract-mapper";
 
 /**
  * `GET /projects/:projectId/chat-defaults`: the project's chat defaults,

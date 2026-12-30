@@ -2,7 +2,7 @@ import { Elysia } from "elysia";
 import { z } from "zod";
 import type { AppContext } from "@scarn/core/lib/di";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
-import { PROJECT_FILE_LIMITS } from "@scarn/core/files/project-file/domain/project-file";
+import { PROJECT_FILE_LIMITS } from "@scarn/core/files/project-file/contracts/project-file-limits";
 import { searchProjectFiles } from "@scarn/core/files/search/application/search-project-files";
 import {
   FILES_SEARCH_DEFAULT_LIMIT,

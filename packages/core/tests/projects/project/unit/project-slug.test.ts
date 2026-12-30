@@ -3,7 +3,7 @@ import {
   deduplicateProjectSlug,
   isProjectSlug,
   slugify,
-} from "@/projects/project/domain/project-slug";
+} from "@/projects/project/contracts/project-slug";
 import { concurrentTest } from "tests/utils";
 
 // slugify / deduplicateProjectSlug return the branded `ProjectSlug` type;

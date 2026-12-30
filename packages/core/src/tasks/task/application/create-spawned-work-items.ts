@@ -8,8 +8,8 @@ import type { WorkItemRepo } from "@scarn/core/work-items/work-item/application/
 import {
   parseWorkItemId,
   type WorkItemId,
-} from "@scarn/core/work-items/work-item/domain/work-item-id";
-import type { WorkItemPlatform } from "@scarn/core/work-items/work-item/domain/work-item-platform";
+} from "@scarn/core/work-items/work-item/contracts/work-item-id";
+import type { WorkItemPlatform } from "@scarn/core/work-items/work-item/contracts/work-item-platform";
 import { createWorkItemBlock } from "@scarn/core/work-items/work-item-block/application/create-work-item-block";
 import type { WorkItemBlockRepo } from "@scarn/core/work-items/work-item-block/application/work-item-block-repo";
 import type { TaskEntity } from "../domain/task-entity";

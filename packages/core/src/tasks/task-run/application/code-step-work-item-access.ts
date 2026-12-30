@@ -6,7 +6,7 @@ import {
 } from "@scarn/core/lib/errors";
 import { Result } from "@scarn/core/lib/result";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
-import type { ProjectPermission } from "@scarn/core/projects/project/domain/project-permission";
+import type { ProjectPermission } from "@scarn/core/projects/project/contracts/project-permission";
 import type { TaskRunEntity } from "../domain/task-run-entity";
 import {
   assertClaimOwnership,

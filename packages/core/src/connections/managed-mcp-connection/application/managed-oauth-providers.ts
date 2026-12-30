@@ -1,12 +1,12 @@
-import { managedConnectionDiscoveryKey } from "../domain/managed-connection-discovery";
+import { managedConnectionDiscoveryKey } from "../contracts/managed-connection-discovery";
 import {
   isHttpConnectionServer,
   oauthServerOf,
-  type ManagedConnectionOptionChoices,
   type ManagedConnectionServer,
   type ManagedOAuthServer,
 } from "../domain/managed-connection-server";
-import type { HttpConnectionOAuth } from "../domain/http-connection-definition";
+import { type ManagedConnectionOptionChoices } from "../contracts/managed-connection-terms";
+import type { HttpConnectionOAuth } from "../contracts/http-connection-definition";
 import type { ManagedOAuthProvider } from "./oauth-provider";
 
 /** What a provider is built from: a connection's stored server, preset key and option choices. */

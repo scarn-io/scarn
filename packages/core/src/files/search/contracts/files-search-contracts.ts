@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import { projectFileSchema } from "../../project-file/contracts/project-file-contracts";
-import { PROJECT_FILE_LIMITS } from "../../project-file/domain/project-file";
+import { PROJECT_FILE_LIMITS } from "../../project-file/contracts/project-file-limits";
 import {
   RUN_OUTPUTS_OTHER,
   runOutputEntrySchema,

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
-import { parseWorkItemId } from "@/work-items/work-item/domain/work-item-id";
+import { parseWorkItemId } from "@/work-items/work-item/contracts/work-item-id";
 import { parseUuidV7 } from "@/common/contracts/uuid-v7";
 import {
   createRelationshipsTestHarness,

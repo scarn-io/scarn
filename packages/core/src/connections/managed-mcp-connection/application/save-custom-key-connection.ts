@@ -21,7 +21,7 @@ import {
   projectSecretNamesOf,
   type ManagedConnectionKeyFields,
   type ManagedConnectionKeyHeaders,
-} from "../domain/managed-connection-key-fields";
+} from "../contracts/managed-connection-key-fields";
 import {
   isHttpConnectionServer,
   type ManagedConnectionServer,

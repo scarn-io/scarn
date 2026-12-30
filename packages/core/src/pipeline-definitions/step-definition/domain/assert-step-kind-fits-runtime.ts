@@ -1,6 +1,6 @@
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import type { StoredRuntimeConfig } from "@scarn/core/tasks/task-execution-config/contracts/task-execution-config-stored";
-import type { StepDefinitionKind } from "./step-definition-entity";
+import type { StepDefinitionKind } from "../contracts/step-definition-terms";
 
 /**
  * The step-kind rule that spans the step definition and its runtime: a `code`

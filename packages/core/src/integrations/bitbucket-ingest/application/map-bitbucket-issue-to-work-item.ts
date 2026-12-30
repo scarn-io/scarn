@@ -1,6 +1,6 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { UpsertWorkItemInput } from "@scarn/core/work-items/work-item/contracts/work-item-contracts";
-import type { WorkItemState } from "@scarn/core/work-items/work-item/domain/work-item-state";
+import type { WorkItemState } from "@scarn/core/work-items/work-item/contracts/work-item-state";
 import type { BitbucketIssue } from "../infra/bitbucket-client";
 
 const OPEN_BITBUCKET_STATES = new Set(["new", "open", "on hold"]);

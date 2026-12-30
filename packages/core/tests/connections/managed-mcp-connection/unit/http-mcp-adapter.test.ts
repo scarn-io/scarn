@@ -1,7 +1,7 @@
 import { describe, expect } from "bun:test";
 import type { HttpOperation } from "@scarn/sdk/connectors";
 import type { AnyJsonObject, AnyJsonValue } from "@/common/contracts/json";
-import type { HttpConnectionDefinition } from "@/connections/managed-mcp-connection/domain/http-connection-definition";
+import type { HttpConnectionDefinition } from "@/connections/managed-mcp-connection/contracts/http-connection-definition";
 import { GuardedFetch } from "@/connections/managed-mcp-connection/infra/guarded-fetch";
 import {
   keyRejectedMessage,

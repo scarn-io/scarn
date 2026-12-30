@@ -5,9 +5,9 @@ import {
   FilesAlreadyExistsError,
   FilesRevisionConflictError,
   inferKind,
-  PROJECT_FILE_LIMITS,
   projectFileObjectKey,
 } from "@/files/project-file/domain/project-file";
+import { PROJECT_FILE_LIMITS } from "@/files/project-file/contracts/project-file-limits";
 import {
   filesGrantsCover,
   type FilesGrant,

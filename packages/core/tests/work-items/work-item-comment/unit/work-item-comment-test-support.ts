@@ -12,7 +12,7 @@ import type { WorkItemCommentRepo } from "@/work-items/work-item-comment/applica
 import type { UsernameReader } from "@/organizations/organization/application/username-reader";
 import type { CommentTaskNameReader } from "@/work-items/work-item-comment/application/comment-task-name-reader";
 import { WorkItemCommentEntity } from "@/work-items/work-item-comment/domain/work-item-comment-entity";
-import { createWorkItemCommentId } from "@/work-items/work-item-comment/domain/work-item-comment-id";
+import { createWorkItemCommentId } from "@/work-items/work-item-comment/contracts/work-item-comment-id";
 
 export const NOW = new Date("2026-05-01T12:00:00.000Z");
 

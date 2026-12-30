@@ -6,7 +6,7 @@ import { Result } from "@scarn/core/lib/result";
 import type { EnvironmentRepo } from "@scarn/core/pipeline-definitions/environment/application/environment-repo";
 import type { TaskExecutionConfigRepo } from "@scarn/core/tasks/task-execution-config/application/task-execution-config-repo";
 import { TaskExecutionConfigEntity } from "@scarn/core/tasks/task-execution-config/domain/task-execution-config-entity";
-import type { TaskKind } from "@scarn/core/tasks/task-run/domain/task-run-entity";
+import type { TaskKind } from "@scarn/core/tasks/task-run/contracts/task-run-terms";
 import { environmentFitsStep } from "../domain/environment-fits-step";
 
 export type ApplyEnvironmentSelectionDeps = {

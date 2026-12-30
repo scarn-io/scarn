@@ -11,7 +11,7 @@ import type {
   ChatConcurrency,
   ChatConcurrencyLimit,
   ChatConfigLayer,
-} from "./chat-config";
+} from "../contracts/chat-config";
 
 /** The source name of the project's chat defaults. */
 export const PROJECT_CHAT_CONFIG_SOURCE = "project";

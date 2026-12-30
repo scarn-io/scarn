@@ -23,7 +23,7 @@ import {
   FilesProjectFullError,
   projectFileObjectKey,
 } from "../domain/project-file";
-import { parseProjectFilePath } from "../domain/project-file-path";
+import { parseProjectFilePath } from "../contracts/project-file-path";
 import {
   FILE_UPLOAD_RECORD_WINDOW_SECONDS,
   FILE_UPLOAD_URL_EXPIRES_IN_SECONDS,

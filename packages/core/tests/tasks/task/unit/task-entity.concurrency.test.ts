@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import { CoreValidationError } from "@/lib/errors";
-import type { TaskStatus } from "@/tasks/task/domain/task-entity";
+import type { TaskStatus } from "@/tasks/task/contracts/task-status";
 import { buildTask, LATER } from "./on-run-ended-fixtures";
 
 describe("TaskEntity waiting for a concurrency slot", () => {

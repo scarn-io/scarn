@@ -4,7 +4,7 @@ import {
   isReservedEnvVarName,
 } from "@scarn/shared-core/environment";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
-import { SECRET_NAME_MAX_LENGTH } from "../domain/secret-entity";
+import { SECRET_NAME_MAX_LENGTH } from "./secret-terms";
 import { SECRET_VALUE_MAX_LENGTH } from "./secret-contracts";
 
 /**

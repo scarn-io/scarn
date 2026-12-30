@@ -1,9 +1,9 @@
 import type { AnyJsonValue } from "@scarn/core/common/contracts/json";
 import type { StartingAutomation } from "@scarn/core/common/contracts/started-by";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
-import type { ConversationStatus } from "@scarn/core/conversations/conversation/domain/conversation-entity";
+import type { ConversationStatus } from "@scarn/core/conversations/conversation/contracts/conversation-status";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import type { TaskRunStatus } from "@scarn/core/tasks/task-run/domain/task-run-entity";
+import type { TaskRunStatus } from "@scarn/core/tasks/task-run/contracts/task-run-terms";
 import type {
   ProjectRunLookupKind,
   ProjectRunsSort,

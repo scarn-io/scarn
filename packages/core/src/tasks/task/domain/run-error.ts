@@ -5,7 +5,7 @@
  * reported with, else `Scarn.StepFailed`.
  */
 import type { AnyJsonValue } from "@scarn/core/common/contracts/json";
-import type { TaskRunStatus } from "@scarn/core/tasks/task-run/domain/task-run-entity";
+import type { TaskRunStatus } from "@scarn/core/tasks/task-run/contracts/task-run-terms";
 
 export const TASK_ERROR_NAMES = {
   stepFailed: "Scarn.StepFailed",

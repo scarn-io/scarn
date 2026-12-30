@@ -8,10 +8,8 @@
 
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { StepDefinitionRepo } from "@scarn/core/pipeline-definitions/step-definition/application/step-definition-repo";
-import type {
-  StepDefinitionEntity,
-  StepDefinitionKind,
-} from "@scarn/core/pipeline-definitions/step-definition/domain/step-definition-entity";
+import type { StepDefinitionEntity } from "@scarn/core/pipeline-definitions/step-definition/domain/step-definition-entity";
+import type { StepDefinitionKind } from "@scarn/core/pipeline-definitions/step-definition/contracts/step-definition-terms";
 import type { PipelineGraphRepo } from "@scarn/core/pipeline-definitions/pipeline-graph/application/pipeline-graph-repo";
 import type { AutomationRepo } from "@scarn/core/pipeline-definitions/automation/application/automation-repo";
 import type { TaskExecutionConfigRepo } from "@scarn/core/tasks/task-execution-config/application/task-execution-config-repo";

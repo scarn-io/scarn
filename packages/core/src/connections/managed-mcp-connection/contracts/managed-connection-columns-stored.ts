@@ -5,12 +5,12 @@ import type { JsonSchema } from "@scarn/shared-core/pipelines";
 import type {
   HttpConnectionDefinition,
   HttpConnectionOAuth,
-} from "../domain/http-connection-definition";
+} from "./http-connection-definition";
 import type {
   ManagedConnectionKeyFields,
   ManagedConnectionKeyHeaders,
-} from "../domain/managed-connection-key-fields";
-import type { ManagedConnectionOptionChoices } from "../domain/managed-connection-server";
+} from "./managed-connection-key-fields";
+import type { ManagedConnectionOptionChoices } from "./managed-connection-terms";
 
 /**
  * Read-side schemas for the versioned JSON columns of

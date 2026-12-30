@@ -9,7 +9,7 @@ import {
   type DeleteWorkItemInput,
   type DeleteWorkItemsInput,
 } from "../contracts/work-item-contracts";
-import { parseWorkItemId } from "../domain/work-item-id";
+import { parseWorkItemId } from "../contracts/work-item-id";
 
 type DeleteWorkItemsDeps = {
   userAuthz: UserAuthorizationService;

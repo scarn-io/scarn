@@ -5,7 +5,7 @@ import {
   buildTaskInstructionsFromStepDefinition,
   taskKindForStepDefinitionKind,
 } from "@/pipeline-definitions/step-definition/domain/build-task-instructions-from-step-definition";
-import type { StepDefinitionKind } from "@/pipeline-definitions/step-definition/domain/step-definition-entity";
+import type { StepDefinitionKind } from "@/pipeline-definitions/step-definition/contracts/step-definition-terms";
 import { concurrentTest } from "tests/utils";
 
 const stepDefinition = (

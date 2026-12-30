@@ -3,7 +3,7 @@ import { createAppContext } from "@/lib/di";
 import { getDb } from "@/lib/db";
 import { projects } from "@/lib/db/schema";
 import { createApp } from "@scarn/api/app";
-import { parseWorkItemId } from "@/work-items/work-item/domain/work-item-id";
+import { parseWorkItemId } from "@/work-items/work-item/contracts/work-item-id";
 import { workItemSchema } from "@/work-items/work-item/contracts/work-item-contracts";
 import { createScarnTreaty } from "tests/treaty";
 import { describe, expect } from "bun:test";

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { parseProjectFolderPath } from "@scarn/core/files/project-file/domain/project-file-path";
+import { parseProjectFolderPath } from "@scarn/core/files/project-file/contracts/project-file-path";
 
 const filesGrantPathSchema = z.string().refine(
   (path) => {

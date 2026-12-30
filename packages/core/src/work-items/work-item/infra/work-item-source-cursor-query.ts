@@ -2,7 +2,7 @@ import { and, desc, eq, isNotNull, like } from "drizzle-orm";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { workItems } from "@scarn/core/lib/db/schema";
-import type { WorkItemPlatform } from "../domain/work-item-platform";
+import type { WorkItemPlatform } from "../contracts/work-item-platform";
 import { escapeLikeWildcards } from "./work-item-listing-query";
 
 /**

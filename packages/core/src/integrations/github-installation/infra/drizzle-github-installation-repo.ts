@@ -20,9 +20,9 @@ import {
   GITHUB_INSTALLATION_TARGET_TYPES,
   GitHubInstallationEntity,
   type GitHubInstallationAccountType,
-  type GitHubInstallationRepository,
   type GitHubInstallationTargetType,
 } from "../domain/github-installation-entity";
+import { type GitHubInstallationRepository } from "../contracts/github-installation-repository";
 
 const parseAccountType = (
   value: string | null,

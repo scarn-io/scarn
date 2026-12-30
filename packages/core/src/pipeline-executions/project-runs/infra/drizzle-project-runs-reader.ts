@@ -1,7 +1,7 @@
 import { sql, type SQL } from "drizzle-orm";
 import type { AnyJsonValue } from "@scarn/core/common/contracts/json";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
-import type { ConversationStatus } from "@scarn/core/conversations/conversation/domain/conversation-entity";
+import type { ConversationStatus } from "@scarn/core/conversations/conversation/contracts/conversation-status";
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import {
@@ -12,7 +12,7 @@ import {
   tasks,
   workItems,
 } from "@scarn/core/lib/db/schema";
-import type { TaskRunStatus } from "@scarn/core/tasks/task-run/domain/task-run-entity";
+import type { TaskRunStatus } from "@scarn/core/tasks/task-run/contracts/task-run-terms";
 import type {
   ProjectRunCountGroup,
   ProjectRunKeyRecord,

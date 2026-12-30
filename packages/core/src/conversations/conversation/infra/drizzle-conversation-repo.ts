@@ -25,10 +25,8 @@ import type {
   WorkItemConversationSummary,
 } from "../application/conversation-repo";
 import { ConversationEntity } from "../domain/conversation-entity";
-import {
-  ConversationMessageEntity,
-  type ConversationMessageKind,
-} from "../domain/conversation-message-entity";
+import { ConversationMessageEntity } from "../domain/conversation-message-entity";
+import { type ConversationMessageKind } from "../contracts/conversation-message-terms";
 
 type ConversationRow = typeof conversations.$inferSelect;
 type ConversationMessageRow = typeof conversationMessages.$inferSelect;

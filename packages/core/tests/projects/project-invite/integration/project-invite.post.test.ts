@@ -4,7 +4,7 @@ import { createAppContext } from "@/lib/di";
 import {
   PROJECT_ROLE_NAMES,
   permissionsForRole,
-} from "@/projects/project/domain/project-role";
+} from "@/projects/project/contracts/project-role";
 import { createScarnTreaty } from "tests/treaty";
 import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
 import {

@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import type { SetupContract } from "@scarn/api/frontend-contracts";
 import { libraryCatalog } from "@scarn/sdk/library";
-import { libraryEntryToContract } from "@scarn/core/pipeline-definitions/library/contracts/library-contracts";
+import { libraryEntryToContract } from "@scarn/core/pipeline-definitions/library/application/library-entry-contract-mapper";
 import { installDom } from "@/tests/support/install-dom";
 
 const dom = installDom({

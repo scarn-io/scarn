@@ -18,7 +18,7 @@ import {
   markdownToAdf,
   type AdfDocument,
 } from "@scarn/core/integrations/jira-ingest/infra/markdown-to-adf";
-import type { ResolvedCommentArtifact } from "@scarn/core/notifications/comment-artifacts/domain/comment-artifact-types";
+import type { ResolvedCommentArtifact } from "@scarn/core/notifications/comment-artifacts/contracts/comment-artifact-types";
 import {
   readArtifactMarkerOutcomes,
   recordArtifactMarkerOutcome,

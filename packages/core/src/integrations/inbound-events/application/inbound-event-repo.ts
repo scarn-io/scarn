@@ -1,6 +1,6 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import type { InboundEventStatus } from "../domain/inbound-event";
+import type { InboundEventStatus } from "../contracts/inbound-event";
 import type {
   ProjectDelivery,
   ProjectDeliveryQuery,

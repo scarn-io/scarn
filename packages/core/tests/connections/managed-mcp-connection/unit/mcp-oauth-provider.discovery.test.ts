@@ -1,5 +1,5 @@
 import { describe, expect } from "bun:test";
-import type { ManagedConnectionDiscovery } from "@/connections/managed-mcp-connection/domain/managed-connection-discovery";
+import type { ManagedConnectionDiscovery } from "@/connections/managed-mcp-connection/contracts/managed-connection-discovery";
 import { ManagedOAuthDiscoveryError } from "@/connections/managed-mcp-connection/infra/mcp-oauth-metadata";
 import { concurrentTest } from "tests/utils";
 import {

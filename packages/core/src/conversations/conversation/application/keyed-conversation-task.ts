@@ -5,7 +5,7 @@ import type { StepDefinitionRepo } from "@scarn/core/pipeline-definitions/step-d
 import type { StepDefinitionEntity } from "@scarn/core/pipeline-definitions/step-definition/domain/step-definition-entity";
 import type { TaskRepo } from "@scarn/core/tasks/task/application/task-repo";
 import type { TaskRunRepo } from "@scarn/core/tasks/task-run/application/task-run-repo";
-import { CONVERSATION_MESSAGE_BODY_MAX_LENGTH } from "../domain/conversation-message-entity";
+import { CONVERSATION_MESSAGE_BODY_MAX_LENGTH } from "../contracts/conversation-message-terms";
 
 export const keyedInputMessageBody = (input: AnyJsonValue | null): string => {
   const json = JSON.stringify(input, null, 2);

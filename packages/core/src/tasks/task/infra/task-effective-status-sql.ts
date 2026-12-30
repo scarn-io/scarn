@@ -9,7 +9,7 @@
 import { sql, type AnyColumn, type SQL } from "drizzle-orm";
 import { taskRuns, tasks } from "@scarn/core/lib/db/schema";
 import { namedRunError } from "../domain/run-error";
-import type { TaskStatus } from "../domain/task-entity";
+import type { TaskStatus } from "../contracts/task-status";
 
 /** The Task columns the expressions read; a table alias passes its own. */
 export type TaskStatusColumns = {

@@ -2,7 +2,7 @@ import {
   createUuidV7,
   type UuidV7,
 } from "@scarn/core/common/contracts/uuid-v7";
-import type { JsonValue } from "@scarn/shared-core/pipelines";
+import { type SlackEventPayload } from "../contracts/slack-event-payload";
 
 export const SLACK_INBOUND_EVENT_STATUSES = [
   "received",
@@ -18,26 +18,6 @@ export type SlackInboundEventFinalStatus = Exclude<
   SlackInboundEventStatus,
   "received"
 >;
-
-/**
- * The parts of a Slack event processing reads, and the verified event as
- * Slack sent it (`raw`, absent on rows stored before it was kept); the
- * envelope is not kept.
- */
-export type SlackEventPayload = {
-  type: string;
-  channel: string | null;
-  ts: string | null;
-  threadTs: string | null;
-  text: string | null;
-  user: string | null;
-  botId: string | null;
-  eventTs: string | null;
-  /** `tokens_revoked`: the bot user ids whose tokens were revoked. */
-  revokedBotUserIds: string[] | null;
-  /** `r.event.payload` of a mention rule. */
-  raw?: Record<string, JsonValue>;
-};
 
 /**
  * How processing ended for one event. `reason` is free text: a mention

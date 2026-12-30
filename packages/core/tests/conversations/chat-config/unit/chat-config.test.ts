@@ -1,14 +1,16 @@
 import { describe, expect } from "bun:test";
 import {
   BUILT_IN_CHAT_CONFIG,
-  chatConfigInputSchema,
-  chatConfigLayerInputSchema,
   chatGrantRefusals,
   resolveChatConfig,
+} from "@/conversations/chat-config/domain/chat-config";
+import {
+  chatConfigInputSchema,
+  chatConfigLayerInputSchema,
   type ChatConfig,
   type ChatConfigLayer,
-} from "@/conversations/chat-config/domain/chat-config";
-import type { Grant } from "@/tasks/task/domain/grants";
+} from "@/conversations/chat-config/contracts/chat-config";
+import type { Grant } from "@/tasks/task/contracts/grants";
 import { concurrentTest } from "tests/utils";
 
 const readProject: Grant = {

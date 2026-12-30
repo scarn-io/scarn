@@ -22,7 +22,7 @@ import {
 } from "@scarn/core/integrations/github-ingest/infra/github-comment-client";
 import { splitRepoFullName } from "@scarn/core/integrations/github-ingest/infra/github-issues-client";
 import type { WorkItemRepo } from "@scarn/core/work-items/work-item/application/work-item-repo";
-import { parseWorkItemId } from "@scarn/core/work-items/work-item/domain/work-item-id";
+import { parseWorkItemId } from "@scarn/core/work-items/work-item/contracts/work-item-id";
 import type { WorkItemCommentRepo } from "@scarn/core/work-items/work-item-comment/application/work-item-comment-repo";
 import { WorkItemCommentEntity } from "@scarn/core/work-items/work-item-comment/domain/work-item-comment-entity";
 import { workItemCommentEntityToContract } from "@scarn/core/work-items/work-item-comment/application/work-item-comment-contract-mapper";

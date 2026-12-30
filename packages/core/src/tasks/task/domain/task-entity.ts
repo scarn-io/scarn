@@ -24,12 +24,12 @@ import {
   InvariantViolationError,
 } from "@scarn/core/lib/errors";
 import { normalizeDate } from "@scarn/core/work-items/work-item/domain/date-utils";
+import type { TaskRunEntity } from "@scarn/core/tasks/task-run/domain/task-run-entity";
 import type {
-  TaskRunEntity,
   TaskEntrypoint,
-  TaskKind,
   TaskToolCall,
-} from "@scarn/core/tasks/task-run/domain/task-run-entity";
+  TaskKind,
+} from "@scarn/core/tasks/task-run/contracts/task-run-terms";
 import { taskStateForRun } from "./task-state-for-run";
 import { firstRunPlace, nextTurnPlace, retryPlace } from "./task-run-place";
 import {
@@ -41,26 +41,26 @@ import {
 import { validTaskSubject } from "./task-subject";
 import { assertFinishable } from "./task-finish";
 import { maxTurnsExceeded, turnsLeft, validMaxTurns } from "./task-turns";
-import { mergeGrants, taskGrants, type Grant } from "./grants";
+import { mergeGrants, taskGrants } from "./grants";
+import { type Grant } from "../contracts/grants";
 import { taskMayRequestGrants } from "./task-grant-requests";
 import { positiveIntegerOrNull } from "./task-limits";
 import type { WorkItemChange } from "../contracts/work-item-change-contracts";
-import { DEFAULT_LOG_ARCHIVE, type LogArchive } from "./log-archive";
-import type { ChatConfig } from "@scarn/core/conversations/chat-config/domain/chat-config";
+import { DEFAULT_LOG_ARCHIVE, type LogArchive } from "../contracts/log-archive";
+import type { ChatConfig } from "@scarn/core/conversations/chat-config/contracts/chat-config";
 import type {
   CreateTaskEntityProps,
   TaskEntityProps,
-  TaskStatus,
 } from "./task-entity-props";
+import type { TaskStatus } from "../contracts/task-status";
 
 export type { NewTaskRunProps } from "./task-instructions";
 
 export {
-  taskStatusValues,
   type CreateTaskEntityProps,
   type TaskEntityProps,
-  type TaskStatus,
 } from "./task-entity-props";
+export { taskStatusValues, type TaskStatus } from "../contracts/task-status";
 
 export class TaskEntity {
   public readonly id: UuidV7;

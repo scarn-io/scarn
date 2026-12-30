@@ -9,7 +9,8 @@ import type {
   PrunableScheduledTask,
   ScheduledTaskRetentionPolicy,
 } from "@scarn/core/tasks/scheduled-task-retention/domain/scheduled-task-retention";
-import type { TaskEntity, TaskStatus } from "../domain/task-entity";
+import type { TaskEntity } from "../domain/task-entity";
+import type { TaskStatus } from "../contracts/task-status";
 
 /**
  * One instance of a concurrency group: the group row (`groupId`, with its

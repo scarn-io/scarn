@@ -1,7 +1,7 @@
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import { artifactKindSchema } from "@scarn/sdk/contracts/artifacts";
 import { z } from "zod";
-import { ARTIFACT_BUNDLE_STATUSES } from "../domain/artifact-bundle";
+import { ARTIFACT_BUNDLE_STATUSES } from "./artifact-bundle-status";
 
 export { artifactKindSchema };
 export type { ArtifactKind } from "@scarn/sdk/contracts/artifacts";

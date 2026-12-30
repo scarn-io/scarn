@@ -18,18 +18,9 @@
  *    succeeded).
  * 5. **Blocked**: open, with open blockers.
  */
-import type { TaskStatus } from "@scarn/core/tasks/task/domain/task-entity";
-import type { WorkItemState } from "./work-item-state";
-
-export const CHILD_WORK_ITEM_STATUSES = [
-  "needs_person",
-  "running",
-  "ready",
-  "blocked",
-  "closed",
-] as const;
-
-export type ChildWorkItemStatus = (typeof CHILD_WORK_ITEM_STATUSES)[number];
+import type { TaskStatus } from "@scarn/core/tasks/task/contracts/task-status";
+import type { WorkItemState } from "../contracts/work-item-state";
+import { type ChildWorkItemStatus } from "../contracts/child-work-item-status";
 
 const NEEDS_PERSON_TASK_STATUSES: ReadonlySet<TaskStatus> = new Set([
   "waiting_for_person",

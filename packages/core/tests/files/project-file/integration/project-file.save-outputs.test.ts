@@ -4,7 +4,7 @@ import type { UuidV7 } from "@/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
 import { projectFiles, taskRuns } from "@/lib/db/schema";
 import { StepDefinitionEntity } from "@/pipeline-definitions/step-definition/domain/step-definition-entity";
-import type { Grant } from "@/tasks/task/domain/grants";
+import type { Grant } from "@/tasks/task/contracts/grants";
 import { createRunOutputsSeeder } from "tests/files/run-outputs/integration/run-outputs-test-support";
 import {
   CODE_STEP_NOW as NOW,

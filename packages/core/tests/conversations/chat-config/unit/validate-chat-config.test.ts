@@ -3,7 +3,7 @@ import {
   validateChatConfig,
   type ValidateChatConfigDeps,
 } from "@/conversations/chat-config/application/validate-chat-config";
-import type { ChatConfigLayer } from "@/conversations/chat-config/domain/chat-config";
+import type { ChatConfigLayer } from "@/conversations/chat-config/contracts/chat-config";
 import type { StoredEnvironmentContent } from "@/pipeline-definitions/environment/contracts/environment-content-stored";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import type { EnvironmentWithLatestVersion } from "@/pipeline-definitions/environment/application/environment-repo";

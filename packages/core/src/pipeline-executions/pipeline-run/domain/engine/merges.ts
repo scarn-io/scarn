@@ -25,7 +25,8 @@ import {
   visitById,
   type EngineContext,
 } from "./state";
-import type { Lane, LaneGroup, VisitTransition } from "./types";
+import type { Lane, LaneGroup } from "./types";
+import type { VisitTransition } from "../../contracts/pipeline-run-routing";
 
 /** The route an `each` group's lanes start with: its first lane's, or the route its spawner (or `all` parent lane) took. */
 function eachRouteOf(

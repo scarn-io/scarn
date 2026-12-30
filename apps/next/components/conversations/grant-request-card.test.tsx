@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
 import { parseUuidV7 } from "@scarn/api/frontend-contracts";
-import type { Grant } from "@scarn/core/tasks/task/domain/grants";
+import type { Grant } from "@scarn/core/tasks/task/contracts/grants";
 import { installDom } from "@/tests/support/install-dom";
 import type { GrantRequest } from "./grant-request-api";
 

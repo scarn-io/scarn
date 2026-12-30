@@ -13,7 +13,7 @@ import type {
   TaskRunSnapshotReader,
 } from "@scarn/core/tasks/task-run/application/task-run-snapshot-reader";
 import type { WorkItemTitleReader } from "@scarn/core/work-items/work-item/application/work-item-title-reader";
-import { parseWorkItemId } from "@scarn/core/work-items/work-item/domain/work-item-id";
+import { parseWorkItemId } from "@scarn/core/work-items/work-item/contracts/work-item-id";
 import type { PipelineGraphVersionRepo } from "@scarn/core/pipeline-definitions/pipeline-graph/application/pipeline-graph-version-repo";
 import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import type {

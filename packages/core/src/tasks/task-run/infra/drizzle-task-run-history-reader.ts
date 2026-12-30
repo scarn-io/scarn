@@ -9,7 +9,7 @@ import {
   type TaskRunHistoryReader,
   type TaskRunHistoryEntry,
 } from "../application/task-run-history-reader";
-import type { TaskRunStatus } from "../domain/task-run-entity";
+import type { TaskRunStatus } from "../contracts/task-run-terms";
 import { previousTaskRunIdSql } from "./previous-task-run-id-sql";
 
 type RawTaskHistoryRow = {

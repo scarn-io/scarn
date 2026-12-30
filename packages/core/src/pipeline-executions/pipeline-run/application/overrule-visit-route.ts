@@ -14,11 +14,11 @@ import {
 import type { PipelineExecutionContract } from "../contracts/pipeline-run-contracts";
 import { decide } from "../domain/engine/decide";
 import { summarizeOverrule } from "../domain/engine/summarize-overrule";
+import { DecideError } from "../domain/engine/types";
 import {
-  DecideError,
   type Routing,
   type VisitTransition,
-} from "../domain/engine/types";
+} from "../contracts/pipeline-run-routing";
 import type { PipelineRunEntity } from "../domain/pipeline-run-entity";
 import {
   decideErrorToResult,

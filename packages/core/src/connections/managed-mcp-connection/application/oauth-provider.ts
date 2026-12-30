@@ -1,8 +1,8 @@
-import type { ManagedRevocationOutcome } from "../domain/managed-connection-event";
 import type {
-  ManagedOAuthAttemptEntity,
+  ManagedRevocationOutcome,
   ManagedOAuthAttemptFailureCode,
-} from "../domain/managed-oauth-attempt-entity";
+} from "../contracts/managed-connection-terms";
+import type { ManagedOAuthAttemptEntity } from "../domain/managed-oauth-attempt-entity";
 import type { ManagedOAuthGrantEntity } from "../domain/managed-oauth-grant-entity";
 import type {
   ManagedGrantCredentials,

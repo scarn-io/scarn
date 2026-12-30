@@ -12,7 +12,7 @@ import { getDb } from "@/lib/db";
 import { workItems } from "@/lib/db/schema";
 import type { ProjectContract } from "@/projects/project/contracts/project-contracts";
 import type { WorkItemChange } from "@/tasks/task/contracts/work-item-change-contracts";
-import { parseWorkItemId } from "@/work-items/work-item/domain/work-item-id";
+import { parseWorkItemId } from "@/work-items/work-item/contracts/work-item-id";
 import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import { RecordingWorkItemEvents } from "./work-item-events-test-support";

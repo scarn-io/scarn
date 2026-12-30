@@ -6,11 +6,11 @@ import {
 import { normalizeMcpResourceUrl } from "@scarn/shared-core/connections";
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import type { SaveHttpConnectionBody } from "../contracts/http-connection-contracts";
-import type { HttpConnectionOAuth } from "../domain/http-connection-definition";
+import type { HttpConnectionOAuth } from "../contracts/http-connection-definition";
 import type {
   ManagedConnectionKeyFields,
   ManagedConnectionKeyHeaders,
-} from "../domain/managed-connection-key-fields";
+} from "../contracts/managed-connection-key-fields";
 import type { ManagedHttpConnectionServer } from "../domain/managed-connection-server";
 import { isReservedAuthorizationParam } from "../domain/managed-oauth-authorization-params";
 import {

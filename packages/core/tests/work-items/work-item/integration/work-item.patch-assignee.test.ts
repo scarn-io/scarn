@@ -1,4 +1,4 @@
-import type { ProjectRole } from "@/projects/project/domain/project-role";
+import type { ProjectRole } from "@/projects/project/contracts/project-role";
 import { beforeAll, describe, expect } from "bun:test";
 import { createAppContext } from "@/lib/di";
 import { createApp } from "@scarn/api/app";

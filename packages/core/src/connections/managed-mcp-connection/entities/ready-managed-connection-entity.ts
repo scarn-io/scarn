@@ -4,10 +4,10 @@ import { DisconnectedManagedConnectionEntity } from "./disconnected-managed-conn
 import {
   ManagedConnectionEntityBase,
   type ManagedConnectionEntityBaseProps,
-  type ManagedConnectionReasonCode,
   type ManagedConnectionRowProps,
   type UseKeyInput,
 } from "./managed-connection-entity-base";
+import { type ManagedConnectionReasonCode } from "../contracts/managed-connection-terms";
 import { ReadyWithPendingReconnectManagedConnectionEntity } from "./ready-with-pending-reconnect-managed-connection-entity";
 import { ReconnectRequiredManagedConnectionEntity } from "./reconnect-required-managed-connection-entity";
 

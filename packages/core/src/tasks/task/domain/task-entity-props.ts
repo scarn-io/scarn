@@ -5,28 +5,15 @@ import type {
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type {
   TaskEntrypoint,
-  TaskKind,
   TaskToolCall,
-} from "@scarn/core/tasks/task-run/domain/task-run-entity";
-import type { ChatConfig } from "@scarn/core/conversations/chat-config/domain/chat-config";
-import type { Grant } from "./grants";
+  TaskKind,
+} from "@scarn/core/tasks/task-run/contracts/task-run-terms";
+import type { ChatConfig } from "@scarn/core/conversations/chat-config/contracts/chat-config";
+import type { Grant } from "../contracts/grants";
 import type { GrantRequestsSubject } from "./task-grant-requests";
-import type { LogArchive } from "./log-archive";
+import type { LogArchive } from "../contracts/log-archive";
 import type { WorkItemChange } from "../contracts/work-item-change-contracts";
-
-export const taskStatusValues = [
-  "waiting_for_concurrency_slot",
-  "waiting_for_work",
-  "waiting_for_turn",
-  "queued",
-  "running",
-  "waiting_for_person",
-  "succeeded",
-  "failed",
-  "cancelled",
-] as const;
-
-export type TaskStatus = (typeof taskStatusValues)[number];
+import { type TaskStatus } from "../contracts/task-status";
 
 export type TaskEntityProps = {
   id: UuidV7;

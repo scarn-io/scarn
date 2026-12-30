@@ -4,17 +4,7 @@ import {
   type UuidV7,
 } from "@scarn/core/common/contracts/uuid-v7";
 import { normalizeDate } from "@scarn/core/work-items/work-item/domain/date-utils";
-
-/**
- * `working`: the agent has the floor. `queued`: a person wrote and the
- * agent's next turn waits for those messages; more join it until they are
- * delivered. `idle`: nothing is pending; whether a person is awaited is the
- * latest Task's own status (`waiting_for_person`), not the conversation's.
- * A conversation never ends.
- */
-export const conversationStatusValues = ["working", "queued", "idle"] as const;
-
-export type ConversationStatus = (typeof conversationStatusValues)[number];
+import { type ConversationStatus } from "../contracts/conversation-status";
 
 export type ConversationEntityProps = {
   id: UuidV7;

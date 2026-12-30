@@ -7,7 +7,7 @@ import {
   readProjectPresence,
   type ReadProjectPresenceDeps,
 } from "@scarn/core/machines/machine/application/read-project-presence";
-import { providersToContract } from "@scarn/core/machines/machine/contracts/machine-read-contracts";
+import { providersToContract } from "@scarn/core/machines/machine/application/machine-contract-mapper";
 import type { ProjectSetupStatusContract } from "../contracts/project-setup-status-contracts";
 import type { ProjectRepo } from "./project-repo";
 

@@ -2,7 +2,7 @@ import { describe, expect } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import { createAppContext } from "@/lib/di";
 import { RecordingAnalytics } from "@/lib/analytics/recording-analytics";
-import { permissionsForRole } from "@/projects/project/domain/project-role";
+import { permissionsForRole } from "@/projects/project/contracts/project-role";
 import { createScarnTreaty } from "tests/treaty";
 import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
 import {

@@ -41,10 +41,8 @@ import {
 } from "./delete-task-sessions";
 import type { TaskRunEntity } from "../domain/task-run-entity";
 import type { NamedError } from "@scarn/core/tasks/task/domain/run-error";
-import {
-  requestedGrantRefusals,
-  type Grant,
-} from "@scarn/core/tasks/task/domain/grants";
+import { requestedGrantRefusals } from "@scarn/core/tasks/task/domain/grants";
+import { type Grant } from "@scarn/core/tasks/task/contracts/grants";
 import type { TaskEntity } from "@scarn/core/tasks/task/domain/task-entity";
 import { recordGrantRequest } from "@scarn/core/tasks/task/application/hand-over";
 import { withdrawGrantRequest } from "@scarn/core/tasks/grant-request/domain/grant-request";

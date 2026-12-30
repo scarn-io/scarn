@@ -37,8 +37,8 @@ import {
   type LaneGroup,
   type LaneGroupPatch,
   type Visit,
-  type VisitTransition,
 } from "./types";
+import { type VisitTransition } from "../../contracts/pipeline-run-routing";
 
 function spawnedGroup(ctx: EngineContext, visit: Visit): LaneGroup {
   const group = ctx.groups.find(

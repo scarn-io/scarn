@@ -6,20 +6,6 @@ import { CoreValidationError } from "@scarn/core/lib/errors";
 import { STORAGE_RETENTION_DAYS } from "@scarn/core/billing/usage-meter/domain/storage-retention";
 import { normalizeRelativeStorePath } from "./artifact-object-key";
 
-/**
- * Artifact bundle rules: naming, root/entry path validation, and size limits.
- *
- * Path conventions:
- * - `rootPath` is a run-relative store path (the folder under
- *   `artifacts/<projectId>/<taskRunId>/`).
- * - `entryPath` and member paths are relative to the bundle root.
- * - A member file's run-relative store path is `<rootPath>/<memberPath>`
- *   (see {@link bundleMemberStorePath}).
- */
-
-export const ARTIFACT_BUNDLE_STATUSES = ["pending", "ready", "failed"] as const;
-export type ArtifactBundleStatus = (typeof ARTIFACT_BUNDLE_STATUSES)[number];
-
 export const DEFAULT_ARTIFACT_BUNDLE_ENTRY = "index.html";
 
 /** A bundle still `pending` this long after creation is swept as `failed`. */

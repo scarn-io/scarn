@@ -24,7 +24,8 @@ import { PersistenceError } from "@scarn/core/lib/errors";
 import { readRowsSkippingUnreadable } from "@scarn/core/lib/db/stored-json";
 import { noopLogger, type Logger } from "@scarn/observability/logging";
 import type { ConcurrencyGroupKey, TaskRepo } from "../application/task-repo";
-import type { TaskEntity, TaskStatus } from "../domain/task-entity";
+import type { TaskEntity } from "../domain/task-entity";
+import type { TaskStatus } from "../contracts/task-status";
 import {
   insertTaskMemberships,
   lockConcurrencyGroupsInOrder,

@@ -1,9 +1,6 @@
 import { z } from "zod";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
-import {
-  SECRET_NAME_MAX_LENGTH,
-  secretStatusValues,
-} from "../domain/secret-entity";
+import { SECRET_NAME_MAX_LENGTH, secretStatusValues } from "./secret-terms";
 
 export const SECRET_VALUE_MAX_LENGTH = 4096;
 

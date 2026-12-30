@@ -13,7 +13,7 @@ import {
   tasks,
   workItems,
 } from "@/lib/db/schema";
-import type { TaskStatus } from "@/tasks/task/domain/task-entity";
+import type { TaskStatus } from "@/tasks/task/contracts/task-status";
 import v1Agent from "../fixtures/v1-agent.json";
 import v1AgentBundleField from "../fixtures/v1-agent-bundle-field.json";
 import v1Code from "../fixtures/v1-code.json";

@@ -1,9 +1,7 @@
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import {
-  machineToContract,
-  type MyMachineContract,
-} from "../contracts/machine-read-contracts";
+import { type MyMachineContract } from "../contracts/machine-read-contracts";
+import { machineToContract } from "./machine-contract-mapper";
 import type { MachineRepo } from "./machine-repo";
 
 /** The caller's machines, oldest first. Presence is per project, so it isn't included. */

@@ -17,7 +17,8 @@ import {
 import { ProjectMembership } from "@/projects/project/domain/project-membership";
 import { claimTaskRuns } from "@/tasks/task-run/application/claim-task-runs";
 import { decideGrantRequest } from "@/tasks/task/application/decide-grant-request";
-import { REPO_WRITE_GRANT, type Grant } from "@/tasks/task/domain/grants";
+import { REPO_WRITE_GRANT } from "@/tasks/task/domain/grants";
+import { type Grant } from "@/tasks/task/contracts/grants";
 import { serialTest, unwrapAsync } from "tests/utils";
 import { createRepoConversationHarness } from "./repo-conversation-test-support";
 

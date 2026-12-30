@@ -1,9 +1,9 @@
 import { createApp } from "@scarn/api/app";
 import { parseUuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { createAppContext } from "@/lib/di";
-import type { Grant } from "@/tasks/task/domain/grants";
-import { parseWorkItemId } from "@/work-items/work-item/domain/work-item-id";
-import { parseWorkItemCommentId } from "@/work-items/work-item-comment/domain/work-item-comment-id";
+import type { Grant } from "@/tasks/task/contracts/grants";
+import { parseWorkItemId } from "@/work-items/work-item/contracts/work-item-id";
+import { parseWorkItemCommentId } from "@/work-items/work-item-comment/contracts/work-item-comment-id";
 import { createScarnTreaty } from "tests/treaty";
 import { unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";

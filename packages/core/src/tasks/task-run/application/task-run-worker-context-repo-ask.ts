@@ -11,8 +11,8 @@ import { workItemPrompt } from "@scarn/sdk/steps/work-item-features";
 import {
   holdsRepoWrite,
   isWorkItemGrant,
-  type Grant,
 } from "@scarn/core/tasks/task/domain/grants";
+import { type Grant } from "@scarn/core/tasks/task/contracts/grants";
 
 export type ChatRepoContext = {
   taskRunId: string;

@@ -6,7 +6,7 @@ import { getProjectFile } from "@/files/project-file/application/get-project-fil
 import { pruneAbandonedFileUploads } from "@/files/project-file/application/prune-abandoned-file-uploads";
 import { recordFileUpload } from "@/files/project-file/application/record-file-upload";
 import type { FilesActor } from "@/files/project-file/domain/files-actor";
-import { PROJECT_FILE_LIMITS } from "@/files/project-file/domain/project-file";
+import { PROJECT_FILE_LIMITS } from "@/files/project-file/contracts/project-file-limits";
 import { FILE_UPLOAD_RECORD_WINDOW_SECONDS } from "@/files/project-file/domain/project-file-upload";
 import { getDb } from "@/lib/db";
 import { projectFileUploads } from "@/lib/db/schema";

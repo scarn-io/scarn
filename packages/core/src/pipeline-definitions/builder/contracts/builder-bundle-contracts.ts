@@ -5,10 +5,10 @@ import {
 } from "@scarn/core/common/contracts/json";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import { repoConfigInputSchema } from "@scarn/shared-core/steps";
-import { grantsSchema } from "@scarn/core/tasks/task/domain/grants";
-import { saveOutputsRulesSchema } from "@scarn/core/files/project-file/domain/save-outputs";
+import { grantsSchema } from "@scarn/core/tasks/task/contracts/grants";
+import { saveOutputsRulesSchema } from "@scarn/core/files/project-file/contracts/save-outputs-rules";
 import { stepRetryEntrySchema } from "@scarn/core/pipeline-definitions/step-definition/contracts/step-definition-contracts";
-import { versionStatusValues } from "../domain/version-status";
+import { versionStatusValues } from "./version-status";
 
 const nonEmptyStringSchema = z.string().trim().min(1);
 

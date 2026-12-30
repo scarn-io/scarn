@@ -4,7 +4,7 @@ import { Result } from "@scarn/core/lib/result";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { PipelineGraphVersionRepo } from "@scarn/core/pipeline-definitions/pipeline-graph/application/pipeline-graph-version-repo";
 import type { StepDefinitionRepo } from "@scarn/core/pipeline-definitions/step-definition/application/step-definition-repo";
-import type { StepDefinitionKind } from "@scarn/core/pipeline-definitions/step-definition/domain/step-definition-entity";
+import type { StepDefinitionKind } from "@scarn/core/pipeline-definitions/step-definition/contracts/step-definition-terms";
 import { assertNever } from "@scarn/core/lib/assert-never";
 import {
   routeEntries,
@@ -12,11 +12,11 @@ import {
   type PipelineDocument,
 } from "@scarn/shared-core/pipelines";
 import type { RouteSelector } from "../contracts/overrule-contracts";
+import type { EngineEvent } from "../domain/engine/types";
 import type {
-  EngineEvent,
   Routing,
   VisitTransition,
-} from "../domain/engine/types";
+} from "../contracts/pipeline-run-routing";
 import { stepDefinitionForNode } from "./step-definition-for-node";
 
 export type OverruleEvent = Extract<EngineEvent, { type: "route_overruled" }>;

@@ -15,7 +15,8 @@ import {
   latestTaskOf,
   type EngineContext,
 } from "./state";
-import type { RoutingNote, Visit } from "./types";
+import type { Visit } from "./types";
+import type { RoutingNote } from "../../contracts/pipeline-run-routing";
 
 /** The visit that led to this one; through a join, the visit that spawned the lanes. */
 export function predecessorOf(

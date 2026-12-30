@@ -1,6 +1,6 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import type { TaskRunStatus } from "../domain/task-run-entity";
+import type { TaskRunStatus } from "../contracts/task-run-terms";
 
 export const TASK_RUN_HISTORY_MAX_ROWS = 500;
 

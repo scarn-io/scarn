@@ -3,7 +3,7 @@ import { GitHubInstallationEntity } from "@/integrations/github-installation/dom
 import {
   GITHUB_EVENT_REQUIRED_PERMISSIONS,
   missingGitHubEventGrants,
-} from "@/integrations/github-installation/domain/github-installation-grants";
+} from "@/integrations/github-installation/contracts/github-installation-grants";
 
 describe("GitHub installation grants", () => {
   test("metadata-only updates preserve grants", () => {

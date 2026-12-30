@@ -1,6 +1,6 @@
 import { CoreError } from "@scarn/core/lib/errors";
 import type { ResolveInstallationRepo } from "../application/find-covering-github-installation";
-import type { GitHubInstallationRepository } from "../domain/github-installation-entity";
+import type { GitHubInstallationRepository } from "../contracts/github-installation-repository";
 import {
   GitHubInstallationTokenError,
   mintGitHubInstallationToken,

@@ -1,5 +1,5 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
-import type { ProjectFilePath } from "./project-file-path";
+import type { ProjectFilePath } from "../contracts/project-file-path";
 
 /**
  * A presigned upload of a file that hasn't been recorded yet (ADR 0037

@@ -1,14 +1,7 @@
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { normalizeDate } from "./date-utils";
-
-export const WORK_ITEM_CLOSE_REASONS = [
-  "completed",
-  "out_of_scope",
-  "superseded",
-] as const;
-
-export type WorkItemCloseReason = (typeof WORK_ITEM_CLOSE_REASONS)[number];
+import { type WorkItemCloseReason } from "../contracts/work-item-close-reason";
 
 /**
  * How a closed work item was closed. Every closed item has one and an open

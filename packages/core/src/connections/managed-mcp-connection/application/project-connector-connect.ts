@@ -32,11 +32,9 @@ import {
   isLoopbackRedirectUri,
   parseLoopbackRedirectUri,
 } from "../domain/loopback-redirect";
-import type { ManagedConnectionKeyHeaders } from "../domain/managed-connection-key-fields";
-import type {
-  ManagedConnectionOptionChoices,
-  ManagedConnectionServer,
-} from "../domain/managed-connection-server";
+import type { ManagedConnectionKeyHeaders } from "../contracts/managed-connection-key-fields";
+import type { ManagedConnectionServer } from "../domain/managed-connection-server";
+import type { ManagedConnectionOptionChoices } from "../contracts/managed-connection-terms";
 import { httpKeyServerFor, invalidKeyConnection } from "./managed-key-methods";
 
 /** Whether the connection guards may call a URL (https, or a test loopback origin). */

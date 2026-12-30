@@ -22,10 +22,10 @@ import type { AnyJsonValue } from "@scarn/core/common/contracts/json";
 import { joinConnectionLabels } from "./managed-connection-labels";
 import type { ManagedConnectionEntity } from "./managed-connection-entity";
 import type {
-  ManagedAuthorityLossReason,
   ManagedLaunchConnectionEntity,
   ManagedOperation,
 } from "./managed-launch-connection-entity";
+import type { ManagedAuthorityLossReason } from "../contracts/managed-connection-terms";
 import type { ManagedOAuthGrantEntity } from "./managed-oauth-grant-entity";
 
 /** The Task error name of a run the authority fence failed. */

@@ -17,7 +17,8 @@ import {
   tryResolveArgs,
   tryResolveItems,
 } from "./transitions";
-import type { Visit, VisitTransition } from "./types";
+import type { Visit } from "./types";
+import type { VisitTransition } from "../../contracts/pipeline-run-routing";
 
 export function advanceFrom(ctx: EngineContext, visit: Visit): void {
   const node = nodeOf(ctx, visit.nodeId);

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SECRET_NAME_MAX_LENGTH } from "@scarn/core/secrets/secret/domain/secret-entity";
+import { SECRET_NAME_MAX_LENGTH } from "@scarn/core/secrets/secret/contracts/secret-terms";
 import { managedConnectionSchema } from "./managed-connection-contracts";
 
 /**

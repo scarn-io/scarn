@@ -13,7 +13,7 @@ import {
   type FilesAction,
   type FilesActor,
 } from "../domain/files-actor";
-import { FILES_ERROR_CODES } from "../domain/project-file";
+import { FILES_ERROR_CODES } from "../contracts/project-file-limits";
 
 export type FilesAccessDeps = ClaimingUserDeps;
 

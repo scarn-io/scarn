@@ -1,7 +1,9 @@
 import type { HealthCheck } from "@scarn/shared-core/steps";
 import { CoreValidationError } from "@scarn/core/lib/errors";
-import type { StepDefinitionKind } from "./step-definition-entity";
-import type { StepDefinitionToolCall } from "./step-definition-shapes";
+import type {
+  StepDefinitionKind,
+  StepDefinitionToolCall,
+} from "../contracts/step-definition-terms";
 
 /**
  * An `mcp_tool` step declares exactly one MCP server, the one its tool call

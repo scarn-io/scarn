@@ -35,13 +35,8 @@ import {
   type Outcome,
   type ReportingOutcome,
 } from "./transitions";
-import {
-  ENGINE_ERRORS,
-  type Lane,
-  type LaneGroup,
-  type Visit,
-  type VisitTransition,
-} from "./types";
+import { ENGINE_ERRORS, type Lane, type LaneGroup, type Visit } from "./types";
+import { type VisitTransition } from "../../contracts/pipeline-run-routing";
 
 /** Ends a path: ends the lane, or at the top level finishes the run once no lane is still running. */
 export function endPath(ctx: EngineContext, laneId: string | null): void {

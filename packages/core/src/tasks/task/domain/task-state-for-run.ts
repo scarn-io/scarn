@@ -5,7 +5,7 @@
 import type { AnyJsonValue } from "@scarn/core/common/contracts/json";
 import type { TaskRunEntity } from "@scarn/core/tasks/task-run/domain/task-run-entity";
 import { namedRunError } from "./run-error";
-import type { TaskStatus } from "./task-entity";
+import type { TaskStatus } from "../contracts/task-status";
 
 export type TaskRunState = {
   status: TaskStatus;

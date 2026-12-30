@@ -8,7 +8,7 @@
  */
 import { useEffect, useState } from "react";
 import type { GrantRequestContract } from "@scarn/core/tasks/grant-request/contracts/grant-request-contracts";
-import type { Grant } from "@scarn/core/tasks/task/domain/grants";
+import type { Grant } from "@scarn/core/tasks/task/contracts/grants";
 import {
   parseUuidV7,
   type ConversationContract,

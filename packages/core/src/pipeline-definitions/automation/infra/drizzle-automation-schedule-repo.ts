@@ -19,7 +19,7 @@ import {
 } from "@scarn/core/lib/db/schema";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { PersistenceError } from "@scarn/core/lib/errors";
-import type { TaskStatus } from "@scarn/core/tasks/task/domain/task-entity";
+import type { TaskStatus } from "@scarn/core/tasks/task/contracts/task-status";
 import { effectiveTaskStatusSql } from "@scarn/core/tasks/task/infra/task-effective-status-sql";
 import {
   type ScheduleConcurrency,

@@ -6,7 +6,7 @@ import {
   taskRuns,
   userNotifications,
 } from "@/lib/db/schema";
-import type { Grant } from "@/tasks/task/domain/grants";
+import type { Grant } from "@/tasks/task/contracts/grants";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { concurrentTest } from "tests/utils";
 import { grant } from "tests/tasks/task/grants-test-support";

@@ -5,9 +5,9 @@ import {
   requireFilesAccess,
   type FilesAccessDeps,
 } from "../../project-file/application/files-access";
-import { projectFileToContract } from "../../project-file/contracts/project-file-contracts";
+import { projectFileToContract } from "../../project-file/application/project-file-contract-mapper";
 import type { FilesActor } from "../../project-file/domain/files-actor";
-import { PROJECT_FILES_RUNS_ROOT } from "../../project-file/domain/project-file-path";
+import { PROJECT_FILES_RUNS_ROOT } from "../../project-file/contracts/project-file-path";
 import { RUN_OUTPUTS_OTHER } from "../../run-outputs/contracts/run-outputs-contracts";
 import {
   isRunOutputExpired,

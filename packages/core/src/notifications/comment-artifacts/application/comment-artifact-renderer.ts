@@ -5,7 +5,7 @@ import type {
   ResolvedArtifactMarker,
   ResolvedCommentArtifact,
   StoredArtifactMarkerOutcome,
-} from "../domain/comment-artifact-types";
+} from "../contracts/comment-artifact-types";
 
 export type RenderCommentArtifactsInput = {
   body: string;

@@ -8,7 +8,7 @@ import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import { projectFileUploads } from "@scarn/core/lib/db/schema";
 import type { ProjectFileUploadRepo } from "../application/project-file-upload-repo";
-import type { ProjectFilePath } from "../domain/project-file-path";
+import type { ProjectFilePath } from "../contracts/project-file-path";
 import type { ProjectFileUpload } from "../domain/project-file-upload";
 
 type ProjectFileUploadRow = typeof projectFileUploads.$inferSelect;

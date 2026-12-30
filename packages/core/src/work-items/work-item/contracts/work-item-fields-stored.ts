@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createTolerantReader } from "@scarn/core/lib/db/stored-json";
-import type { WorkItemFields } from "../domain/work-item-field-value";
+import type { WorkItemFields } from "./work-item-field-value";
 
 /**
  * Read-side schema for `work_items.fields`. Tolerant, not versioned: the

@@ -6,7 +6,7 @@ import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import {
   createWorkItemId,
   type WorkItemId,
-} from "@/work-items/work-item/domain/work-item-id";
+} from "@/work-items/work-item/contracts/work-item-id";
 import { DrizzleGithubRelationshipPendingRefRepo } from "@/integrations/github-ingest/infra/drizzle-github-relationship-pending-ref-repo";
 
 /**

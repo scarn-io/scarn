@@ -14,11 +14,11 @@ import {
 import type {
   TaskEntrypoint,
   TaskToolCall,
-} from "@scarn/core/tasks/task-run/domain/task-run-entity";
-import type { Grant } from "../domain/grants";
+} from "@scarn/core/tasks/task-run/contracts/task-run-terms";
+import type { Grant } from "./grants";
 import type { WorkItemChange } from "./work-item-change-contracts";
 import { storedChatConfigV1Schema } from "@scarn/core/conversations/chat-config/contracts/chat-config-stored";
-import type { ChatConfig } from "@scarn/core/conversations/chat-config/domain/chat-config";
+import type { ChatConfig } from "@scarn/core/conversations/chat-config/contracts/chat-config";
 
 /**
  * Read-side schemas for the JSON columns of `tasks`, one per

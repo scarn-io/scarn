@@ -1,10 +1,6 @@
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import { z } from "zod";
-import {
-  GIT_BRANCH_MAX_LENGTH,
-  isGitCommit,
-  type VersionProvenance,
-} from "../domain/version-origin";
+import { GIT_BRANCH_MAX_LENGTH, isGitCommit } from "./git-provenance";
 
 /**
  * The git commit and branch a push was made from, which the CLI sends when
@@ -32,12 +28,3 @@ export const versionProvenanceSchema = z.object({
 });
 
 export type VersionProvenanceContract = z.infer<typeof versionProvenanceSchema>;
-
-export const versionProvenanceToContract = (
-  version: VersionProvenance,
-): VersionProvenanceContract => ({
-  origin: version.origin,
-  createdByUserId: version.createdByUserId,
-  gitCommit: version.gitCommit,
-  gitBranch: version.gitBranch,
-});

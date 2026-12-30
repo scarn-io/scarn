@@ -7,14 +7,14 @@ import {
   type WorkItemClosure,
   type WorkItemClosureProps,
 } from "./work-item-close-reason";
-import { type WorkItemFields } from "./work-item-field-value";
+import { type WorkItemFields } from "../contracts/work-item-field-value";
 import {
   createWorkItemId,
   parseWorkItemId,
   type WorkItemId,
-} from "./work-item-id";
-import type { WorkItemPlatform } from "./work-item-platform";
-import type { WorkItemState } from "./work-item-state";
+} from "../contracts/work-item-id";
+import type { WorkItemPlatform } from "../contracts/work-item-platform";
+import type { WorkItemState } from "../contracts/work-item-state";
 
 export type WorkItemEntityProps = {
   id: WorkItemId;

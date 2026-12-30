@@ -5,7 +5,7 @@ import type { AppContext } from "@/lib/di";
 import { CoreError } from "@/lib/errors";
 import { GitHubInstallationEntity } from "@/integrations/github-installation/domain/github-installation-entity";
 import { GitHubAppProjectIntegration } from "@/integrations/project-integration/domain/project-integration-entity";
-import type { GitHubInstallationGrants } from "@/integrations/github-installation/domain/github-installation-grants";
+import type { GitHubInstallationGrants } from "@/integrations/github-installation/contracts/github-installation-grants";
 
 export const { privateKey: TEST_APP_PRIVATE_KEY } = generateKeyPairSync("rsa", {
   modulusLength: 2048,

@@ -1,5 +1,5 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
-import type { GitHubInstallationRepository } from "../domain/github-installation-entity";
+import type { GitHubInstallationRepository } from "../contracts/github-installation-repository";
 import type { GitHubInstallationRepo } from "./github-installation-repo";
 
 export type ListMyGitHubReposInput = {

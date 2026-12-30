@@ -9,7 +9,7 @@ import {
   type ResolvedArtifactMarker,
   type ResolvedCommentArtifact,
   type StoredArtifactMarkerOutcome,
-} from "./comment-artifact-types";
+} from "../contracts/comment-artifact-types";
 
 /**
  * What `notification_deliveries.artifact_resolution_json` holds: the

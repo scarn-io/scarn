@@ -8,7 +8,7 @@ import type { UserAuthorizationService } from "@scarn/core/access/authorization/
 import { createPipelineRun } from "@scarn/core/pipeline-executions/pipeline-run/application/create-pipeline-run";
 import { answerQuestionAndAdvance } from "@scarn/core/pipeline-executions/pipeline-run/application/comment-and-advance";
 import { upsertWorkItem } from "@scarn/core/work-items/work-item/application/upsert-work-item";
-import { parseWorkItemId } from "@scarn/core/work-items/work-item/domain/work-item-id";
+import { parseWorkItemId } from "@scarn/core/work-items/work-item/contracts/work-item-id";
 import { claimNextDemoStep, completeDemoStep } from "./drive-demo-pipeline-run";
 import {
   ensureDemoPipelineDocument,

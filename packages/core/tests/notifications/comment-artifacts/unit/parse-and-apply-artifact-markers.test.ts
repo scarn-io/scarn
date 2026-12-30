@@ -6,7 +6,7 @@ import { matchesArtifactGlob } from "@/notifications/comment-artifacts/domain/ma
 import type {
   ArtifactMarkerResolution,
   ResolvedArtifactMarker,
-} from "@/notifications/comment-artifacts/domain/comment-artifact-types";
+} from "@/notifications/comment-artifacts/contracts/comment-artifact-types";
 
 const resolved: ArtifactMarkerResolution = {
   status: "resolved",

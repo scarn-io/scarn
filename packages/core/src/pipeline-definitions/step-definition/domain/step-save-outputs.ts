@@ -1,13 +1,11 @@
+import { assertSaveOutputsGranted } from "@scarn/core/files/project-file/domain/save-outputs";
 import {
-  assertSaveOutputsGranted,
   saveOutputsRulesSchema,
   type SaveOutputsRule,
-} from "@scarn/core/files/project-file/domain/save-outputs";
+} from "@scarn/core/files/project-file/contracts/save-outputs-rules";
 import { CoreValidationError } from "@scarn/core/lib/errors";
-import {
-  filesGrantsOf,
-  type Grant,
-} from "@scarn/core/tasks/task/domain/grants";
+import { filesGrantsOf } from "@scarn/core/tasks/task/domain/grants";
+import { type Grant } from "@scarn/core/tasks/task/contracts/grants";
 
 /**
  * The step's `saveOutputs` rules, parsed, each with a files write grant

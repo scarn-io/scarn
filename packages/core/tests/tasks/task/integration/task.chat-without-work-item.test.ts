@@ -1,9 +1,7 @@
 import { describe, expect } from "bun:test";
 import { eq } from "drizzle-orm";
-import {
-  BUILT_IN_CHAT_CONFIG,
-  type ChatConfig,
-} from "@/conversations/chat-config/domain/chat-config";
+import { BUILT_IN_CHAT_CONFIG } from "@/conversations/chat-config/domain/chat-config";
+import { type ChatConfig } from "@/conversations/chat-config/contracts/chat-config";
 import { ConversationEntity } from "@/conversations/conversation/domain/conversation-entity";
 import { DrizzleConversationRepo } from "@/conversations/conversation/infra/drizzle-conversation-repo";
 import { parseUuidV7 } from "@/common/contracts/uuid-v7";

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { integrationCredentialChoiceSchema } from "@scarn/core/secrets/secret/contracts/secret-contracts";
-import { projectGitUrlSchema } from "../domain/project-git-url";
+import { projectGitUrlSchema } from "./project-git-url";
 import { createProjectInputSchema, projectSchema } from "./project-contracts";
 
 const firstSyncHorizonDaysSchema = z.number().int().nonnegative().optional();

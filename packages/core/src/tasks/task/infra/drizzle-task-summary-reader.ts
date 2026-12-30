@@ -28,7 +28,7 @@ import {
 } from "@scarn/core/lib/db/schema";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { conversationPreview } from "@scarn/core/conversations/conversation/domain/repo-conversation-state";
-import type { TaskStatus } from "../domain/task-entity";
+import type { TaskStatus } from "../contracts/task-status";
 import type {
   ProjectTaskSummaryFilter,
   ProjectTaskSummaryScope,

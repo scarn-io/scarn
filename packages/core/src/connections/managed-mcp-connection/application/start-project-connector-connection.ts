@@ -10,10 +10,8 @@ import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import type { ProjectConnectorRepo } from "../../project-connector/application/project-connector-repo";
 import type { ManagedConnectionEntity } from "../domain/managed-connection-entity";
-import type {
-  ManagedConnectionOptionChoices,
-  ManagedMcpConnectionServer,
-} from "../domain/managed-connection-server";
+import type { ManagedMcpConnectionServer } from "../domain/managed-connection-server";
+import type { ManagedConnectionOptionChoices } from "../contracts/managed-connection-terms";
 import { customServerOf } from "./create-custom-managed-connection";
 import type { ManagedMcpServerProber } from "./managed-mcp-server-prober";
 import type {

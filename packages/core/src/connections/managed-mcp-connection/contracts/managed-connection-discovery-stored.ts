@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createTolerantReader } from "@scarn/core/lib/db/stored-json";
-import type { ManagedConnectionDiscovery } from "../domain/managed-connection-discovery";
+import type { ManagedConnectionDiscovery } from "./managed-connection-discovery";
 
 /**
  * Read-side schema for `managed_mcp_connections.discovery`. The column is a

@@ -12,7 +12,7 @@ import { eq } from "drizzle-orm";
 import { removeUndecryptableSigningKeys } from "@scarn/identity/testing/access-jwt-signing-keys";
 import { createScarnClient } from "@scarn/sdk/client";
 import type { UuidV7 } from "@/common/contracts/uuid-v7";
-import type { ManagedConnectionDiscovery } from "@/connections/managed-mcp-connection/domain/managed-connection-discovery";
+import type { ManagedConnectionDiscovery } from "@/connections/managed-mcp-connection/contracts/managed-connection-discovery";
 import { getDb } from "@/lib/db";
 import { managedConnectionEvents } from "@/lib/db/schema";
 import {

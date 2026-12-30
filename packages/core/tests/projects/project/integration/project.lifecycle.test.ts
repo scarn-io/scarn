@@ -1,4 +1,4 @@
-import { permissionsForRole } from "@/projects/project/domain/project-role";
+import { permissionsForRole } from "@/projects/project/contracts/project-role";
 import { createAppContext } from "@/lib/di";
 import { createApp } from "@scarn/api/app";
 import { createScarnTreaty } from "tests/treaty";

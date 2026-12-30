@@ -3,11 +3,11 @@ import {
   ACTION_LABELS,
   formatProjectPermission,
   RESOURCE_LABELS,
-} from "@/projects/project/domain/project-permission-labels";
+} from "@/projects/project/contracts/project-permission-labels";
 import {
   PROJECT_ACTIONS,
   PROJECT_RESOURCES,
-} from "@/projects/project/domain/project-permission";
+} from "@/projects/project/contracts/project-permission";
 import { concurrentTest } from "tests/utils";
 
 describe("formatProjectPermission", () => {

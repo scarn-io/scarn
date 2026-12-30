@@ -15,8 +15,8 @@ import type { ArtifactShareContract } from "../contracts/artifact-share-contract
 import {
   ArtifactBundleNotShareableError,
   ArtifactSharingDisabledError,
-  type ArtifactShareCreatedVia,
 } from "../domain/artifact-share";
+import { type ArtifactShareCreatedVia } from "../contracts/artifact-share-terms";
 import type { ArtifactSharingConfig } from "../domain/artifact-sharing-config";
 import type { ArtifactShareRepo } from "./artifact-share-repo";
 import {

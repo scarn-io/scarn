@@ -5,47 +5,17 @@ import {
 } from "@scarn/core/common/contracts/uuid-v7";
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import { normalizeDate } from "@scarn/core/work-items/work-item/domain/date-utils";
-
-export const CONVERSATION_MESSAGE_BODY_MAX_LENGTH = 20_000;
-
-/**
- * `agent`: an agent's final message when it ended its turn. `person`: what a
- * person wrote. `system`: an action a person took without writing ("Alex
- * ended the conversation").
- */
-export const conversationMessageAuthorKindValues = [
-  "agent",
-  "person",
-  "system",
-] as const;
-
-export type ConversationMessageAuthorKind =
-  (typeof conversationMessageAuthorKindValues)[number];
-
-/**
- * `reply`: an ordinary message. `steer`: a person's message that retried a
- * pipeline step, sent from the step's output (optionally quoting it).
- */
-export const conversationMessageKindValues = ["reply", "steer"] as const;
-
-export type ConversationMessageKind =
-  (typeof conversationMessageKindValues)[number];
-
-export const CONVERSATION_MESSAGE_QUOTE_TEXT_MAX_LENGTH = 4_000;
+import {
+  type ConversationMessageAuthorKind,
+  type ConversationMessageKind,
+  CONVERSATION_MESSAGE_QUOTE_TEXT_MAX_LENGTH,
+  type ConversationMessageExternalAuthor,
+} from "../contracts/conversation-message-terms";
+import { CONVERSATION_MESSAGE_BODY_MAX_LENGTH } from "../contracts/conversation-message-terms";
 
 export const EXTERNAL_AUTHOR_DISPLAY_NAME_MAX_LENGTH = 80;
 
 const EXTERNAL_PROVIDER_PATTERN = /^[a-z][a-z0-9_-]{0,31}$/;
-
-/**
- * Who wrote a person message from outside Scarn (a Slack user): the
- * provider, the provider's id for them and the name it showed.
- */
-export type ConversationMessageExternalAuthor = {
-  provider: string;
-  id: string;
-  displayName: string;
-};
 
 /**
  * An external author's name as Scarn shows it: whitespace (newlines

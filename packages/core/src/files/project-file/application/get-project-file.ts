@@ -3,11 +3,11 @@ import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import {
   getProjectFileInputSchema,
-  projectFileToContract,
   type GetProjectFileInput,
   type ProjectFileContract,
   type ProjectFileDownloadUrlContract,
 } from "../contracts/project-file-contracts";
+import { projectFileToContract } from "./project-file-contract-mapper";
 import type { FilesActor } from "../domain/files-actor";
 import {
   FilesNotFoundError,
@@ -16,7 +16,7 @@ import {
 import {
   PROJECT_FILES_ROOT,
   parseProjectFilePath,
-} from "../domain/project-file-path";
+} from "../contracts/project-file-path";
 import { requireFilesAccess, type FilesAccessDeps } from "./files-access";
 import type { ProjectFileRepo } from "./project-file-repo";
 import { requireObjectStore } from "./project-file-support";

@@ -1,11 +1,11 @@
 import { normalizeMcpResourceUrl } from "@scarn/shared-core/connections";
-import type { ManagedConnectionDiscovery } from "../domain/managed-connection-discovery";
+import type { ManagedConnectionDiscovery } from "../contracts/managed-connection-discovery";
 import type {
   ManagedConnectionClientRegistration,
   ManagedConnectionDefinition,
   ManagedMcpConnectionServer,
-  ManagedConnectionOptionChoices,
 } from "../domain/managed-connection-server";
+import type { ManagedConnectionOptionChoices } from "../contracts/managed-connection-terms";
 import type { ManagedGrantIdentity } from "./managed-grant-crypto";
 
 /**

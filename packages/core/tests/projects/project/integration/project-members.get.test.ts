@@ -5,7 +5,7 @@ import { describe, expect } from "bun:test";
 import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "./auth-test-utils";
 import { v7 as uuidv7 } from "uuid";
-import { permissionsForRole } from "@scarn/core/projects/project/domain/project-role";
+import { permissionsForRole } from "@scarn/core/projects/project/contracts/project-role";
 
 describe("project members endpoint", () => {
   const app = createApp(

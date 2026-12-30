@@ -1,12 +1,10 @@
 import { z } from "zod";
-import { grantSchema } from "@scarn/core/tasks/task/domain/grants";
+import { grantSchema } from "@scarn/core/tasks/task/contracts/grants";
 import {
   chatConfigLayerInputSchema,
   chatGitCredentialsValues,
-  resolveChatConfig,
   type ChatConfig,
-  type ChatConfigLayer,
-} from "../domain/chat-config";
+} from "./chat-config";
 
 /**
  * `GET` / `PATCH /projects/:projectId/chat-defaults` (decision 11 of
@@ -82,14 +80,3 @@ export const projectChatDefaultsSchema = z.object({
 });
 
 export type ProjectChatDefaults = z.infer<typeof projectChatDefaultsSchema>;
-
-/** Web chats always inherit the defaults; Slack integrations will join this list. */
-const INHERITED_BY: readonly ChatDefaultsInheritor[] = [{ kind: "web" }];
-
-export const toProjectChatDefaults = (
-  chatDefaults: ChatConfigLayer | null,
-): ProjectChatDefaults => ({
-  chatDefaults,
-  effective: resolveChatConfig({ project: chatDefaults }),
-  inheritedBy: INHERITED_BY.map((inheritor) => ({ ...inheritor })),
-});

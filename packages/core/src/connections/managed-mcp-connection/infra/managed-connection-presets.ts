@@ -14,8 +14,8 @@ import {
 import type {
   ManagedConnectionDefinition,
   ManagedMcpConnectionServer,
-  ManagedConnectionOptionChoices,
 } from "../domain/managed-connection-server";
+import type { ManagedConnectionOptionChoices } from "../contracts/managed-connection-terms";
 import { parseGoogleIdentity } from "./google-identity";
 import { parseNotionIdentity } from "./notion-identity";
 

@@ -2,7 +2,7 @@ import { z } from "zod";
 import {
   isWorkItemCommentId,
   type WorkItemCommentId,
-} from "../domain/work-item-comment-id";
+} from "./work-item-comment-id";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import { workItemIdSchema } from "@scarn/core/work-items/work-item/contracts/work-item-contracts";
 

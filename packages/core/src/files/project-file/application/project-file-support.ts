@@ -8,7 +8,7 @@ import {
   FilesNotFoundError,
   type ProjectFileEntity,
 } from "../domain/project-file";
-import { parseProjectFilePath } from "../domain/project-file-path";
+import { parseProjectFilePath } from "../contracts/project-file-path";
 import type { ProjectFileRepo } from "./project-file-repo";
 
 /**

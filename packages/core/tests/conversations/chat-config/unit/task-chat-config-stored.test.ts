@@ -1,8 +1,6 @@
 import { describe, expect } from "bun:test";
-import {
-  chatConfigLayerInputSchema,
-  BUILT_IN_CHAT_CONFIG,
-} from "@/conversations/chat-config/domain/chat-config";
+import { BUILT_IN_CHAT_CONFIG } from "@/conversations/chat-config/domain/chat-config";
+import { chatConfigLayerInputSchema } from "@/conversations/chat-config/contracts/chat-config";
 import {
   CURRENT_TASK_SCHEMA_VERSION,
   readStoredTaskRunFacts,

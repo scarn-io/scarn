@@ -7,8 +7,8 @@ import {
   type FilesAccessDeps,
 } from "../../project-file/application/files-access";
 import type { FilesActor } from "../../project-file/domain/files-actor";
-import { PROJECT_FILE_LIMITS } from "../../project-file/domain/project-file";
-import { PROJECT_FILES_RUNS_ROOT } from "../../project-file/domain/project-file-path";
+import { PROJECT_FILE_LIMITS } from "../../project-file/contracts/project-file-limits";
+import { PROJECT_FILES_RUNS_ROOT } from "../../project-file/contracts/project-file-path";
 import {
   RUN_OUTPUTS_OTHER,
   listRunOutputsInputSchema,

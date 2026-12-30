@@ -7,7 +7,7 @@ import {
 } from "@/common/contracts/uuid-v7";
 import { loadWorkItemWaitingOnUserIds } from "@/work-items/work-item/application/load-work-item-waiting-on";
 import { WorkItemEntity } from "@/work-items/work-item/domain/work-item-entity";
-import type { WorkItemId } from "@/work-items/work-item/domain/work-item-id";
+import type { WorkItemId } from "@/work-items/work-item/contracts/work-item-id";
 import { workItemWaitingOnUserIds } from "@/work-items/work-item/domain/work-item-waiting-on";
 import type { DbExecutor } from "@/lib/db/db-executor";
 

@@ -11,8 +11,8 @@ import {
   type ProjectFilesUsageContract,
 } from "../contracts/project-file-contracts";
 import type { FilesActor } from "../domain/files-actor";
-import { PROJECT_FILE_LIMITS } from "../domain/project-file";
-import { PROJECT_FILES_ROOT } from "../domain/project-file-path";
+import { PROJECT_FILE_LIMITS } from "../contracts/project-file-limits";
+import { PROJECT_FILES_ROOT } from "../contracts/project-file-path";
 import { requireFilesAccess, type FilesAccessDeps } from "./files-access";
 import type { ProjectFileRepo } from "./project-file-repo";
 

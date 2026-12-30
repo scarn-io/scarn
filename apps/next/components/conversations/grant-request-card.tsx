@@ -20,7 +20,7 @@ import {
   Typography,
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import type { Grant } from "@scarn/core/tasks/task/domain/grants";
+import type { Grant } from "@scarn/core/tasks/task/contracts/grants";
 import { grantSentence } from "@scarn/sdk/steps/work-item-features";
 import { formatDateTime } from "@/components/executions/format-datetime";
 import {

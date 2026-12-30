@@ -3,7 +3,7 @@ import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import {
   managedConnectionReasonCodeValues,
   managedConnectionStateValues,
-} from "../domain/managed-connection-entity";
+} from "./managed-connection-terms";
 
 /**
  * The connectors one project can use (`GET /projects/:projectId/connectors`):

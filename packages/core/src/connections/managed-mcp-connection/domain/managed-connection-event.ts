@@ -2,9 +2,12 @@ import {
   createUuidV7,
   type UuidV7,
 } from "@scarn/core/common/contracts/uuid-v7";
-import type { ManagedConnectionReasonCode } from "./managed-connection-entity";
-import type { ManagedAuthorityLossReason } from "./managed-launch-connection-entity";
-import type { ManagedOAuthAttemptFailureCode } from "./managed-oauth-attempt-entity";
+import type {
+  ManagedAuthorityLossReason,
+  ManagedConnectionReasonCode,
+  ManagedOAuthAttemptFailureCode,
+  ManagedRevocationOutcome,
+} from "../contracts/managed-connection-terms";
 
 export const managedConnectionEventTypeValues = [
   "connect_started",
@@ -40,15 +43,6 @@ export const managedRefreshFailureCodeValues = [
 
 export type ManagedRefreshFailureCode =
   (typeof managedRefreshFailureCodeValues)[number];
-
-export const managedRevocationOutcomeValues = [
-  "accepted",
-  "failed",
-  "unconfirmed",
-] as const;
-
-export type ManagedRevocationOutcome =
-  (typeof managedRevocationOutcomeValues)[number];
 
 /**
  * An audit record of something that happened to a managed connection. It

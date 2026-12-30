@@ -7,8 +7,8 @@ import type {
   WorkItemSourceState,
 } from "../application/work-item-source-state";
 import type { WorkItemEntity } from "../domain/work-item-entity";
-import { parseWorkItemId } from "../domain/work-item-id";
-import type { WorkItemPlatform } from "../domain/work-item-platform";
+import { parseWorkItemId } from "../contracts/work-item-id";
+import type { WorkItemPlatform } from "../contracts/work-item-platform";
 import {
   sourceNewerGuard,
   toClosureColumns,

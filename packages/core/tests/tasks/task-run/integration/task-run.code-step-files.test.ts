@@ -11,7 +11,7 @@ import {
   type TaskRunFilesApi,
 } from "@scarn/worker";
 import type { UuidV7 } from "@/common/contracts/uuid-v7";
-import type { FilesResourceGrant } from "@/tasks/task/domain/grants";
+import type { FilesResourceGrant } from "@/tasks/task/contracts/grants";
 import { createFilesTestHarness } from "tests/files/project-file/integration/project-file-test-support";
 import { fixedTimeProvider } from "tests/utils";
 import {

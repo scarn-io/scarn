@@ -2,7 +2,7 @@ import type {
   ArtifactMarkerRef,
   ArtifactMarkerUnavailableReason,
   ResolvedArtifactMarker,
-} from "./comment-artifact-types";
+} from "../contracts/comment-artifact-types";
 import { paragraphAt, parseArtifactMarkers } from "./parse-artifact-markers";
 
 export type LeftOutArtifactMarker = {

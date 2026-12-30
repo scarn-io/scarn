@@ -8,7 +8,7 @@ import { repoConversationError } from "@scarn/core/conversations/conversation/do
 import type { ResourceNotFoundError } from "@scarn/core/lib/errors";
 import { Result } from "@scarn/core/lib/result";
 import type { UsernameReader } from "@scarn/core/organizations/organization/application/username-reader";
-import type { TaskStatus } from "@scarn/core/tasks/task/domain/task-entity";
+import type { TaskStatus } from "@scarn/core/tasks/task/contracts/task-status";
 import {
   getTaskRunInputSchema,
   readTaskRunTaskInputSchema,
@@ -17,7 +17,8 @@ import {
   type TaskRunTaskContract,
   type TaskRunTaskMessageContract,
 } from "../contracts/task-run-contracts";
-import type { TaskRunEntity, TaskRunStatus } from "../domain/task-run-entity";
+import type { TaskRunEntity } from "../domain/task-run-entity";
+import type { TaskRunStatus } from "../contracts/task-run-terms";
 import type { TaskRunRepo } from "./task-run-repo";
 import {
   authorizeTaskRunTaskRead,

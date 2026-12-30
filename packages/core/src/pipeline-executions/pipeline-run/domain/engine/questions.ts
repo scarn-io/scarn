@@ -9,7 +9,8 @@ import {
   MAX_AGENT_MESSAGE_LENGTH,
 } from "@scarn/core/conversations/conversation/domain/agent-message-body";
 import { emit, type EngineContext } from "./state";
-import type { RoutingNote, Visit } from "./types";
+import type { Visit } from "./types";
+import type { RoutingNote } from "../../contracts/pipeline-run-routing";
 
 export const MAX_QUESTIONS = 10;
 export const MAX_QUESTION_LENGTH = 500;

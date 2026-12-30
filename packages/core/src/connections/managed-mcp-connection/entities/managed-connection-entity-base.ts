@@ -5,42 +5,14 @@ import {
   MANAGED_CONNECTION_OAUTH_METHOD,
   type ManagedConnectionKeyFields,
   type ManagedConnectionKeyHeaders,
-} from "../domain/managed-connection-key-fields";
-import type {
-  ManagedConnectionOptionChoices,
-  ManagedConnectionServer,
-} from "../domain/managed-connection-server";
-
-export const managedConnectionStateValues = [
-  "disconnected",
-  "connecting",
-  "awaiting_confirmation",
-  "ready",
-  "ready_with_pending_reconnect",
-  "reconnect_required",
-] as const;
-
-export type ManagedConnectionState =
-  (typeof managedConnectionStateValues)[number];
-
-/**
- * Why a connection is in its current state. A closed list, so nothing a
- * provider sends can end up in the row or an event.
- */
-export const managedConnectionReasonCodeValues = [
-  "attempt_expired",
-  "candidate_expired",
-  "candidate_cancelled",
-  "refresh_failed",
-  "grant_expired",
-  "client_configuration",
-  "secret_missing",
-  "token_rejected",
-  "connector_definition_changed",
-] as const;
-
-export type ManagedConnectionReasonCode =
-  (typeof managedConnectionReasonCodeValues)[number];
+} from "../contracts/managed-connection-key-fields";
+import type { ManagedConnectionServer } from "../domain/managed-connection-server";
+import {
+  managedConnectionReasonCodeValues,
+  type ManagedConnectionOptionChoices,
+  type ManagedConnectionReasonCode,
+  type ManagedConnectionState,
+} from "../contracts/managed-connection-terms";
 
 export const isManagedConnectionReasonCode = (
   value: string,

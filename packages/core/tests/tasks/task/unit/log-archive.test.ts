@@ -1,5 +1,5 @@
 import { describe, expect } from "bun:test";
-import { shouldArchiveRunLog } from "@/tasks/task/domain/log-archive";
+import { shouldArchiveRunLog } from "@/tasks/task/contracts/log-archive";
 import { concurrentTest } from "tests/utils";
 
 const userId = "01966a2c-9494-7db5-aa46-0f8f5cbbe001";

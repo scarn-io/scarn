@@ -13,7 +13,7 @@ import {
   type LabelWorkItemInput,
   type WorkItemContract,
 } from "../contracts/work-item-contracts";
-import { parseWorkItemId } from "../domain/work-item-id";
+import { parseWorkItemId } from "../contracts/work-item-id";
 
 type LabelWorkItemForUserDeps = {
   userAuthz: UserAuthorizationService;

@@ -37,7 +37,8 @@ import {
   withdrawGrantRequest,
   type GrantRequest,
 } from "@scarn/core/tasks/grant-request/domain/grant-request";
-import type { TaskEntity, TaskStatus } from "../domain/task-entity";
+import type { TaskEntity } from "../domain/task-entity";
+import type { TaskStatus } from "../contracts/task-status";
 import type { WorkNotifier } from "@scarn/core/tasks/task-run/application/work-notifier";
 import { startConversationWaitingTurn } from "./follow-up";
 import type { TaskGroup } from "./task-group";

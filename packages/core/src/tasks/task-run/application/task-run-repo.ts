@@ -1,8 +1,9 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import type { ProjectPermission } from "@scarn/core/projects/project/domain/project-permission";
+import type { ProjectPermission } from "@scarn/core/projects/project/contracts/project-permission";
 import type { TaskEntity } from "@scarn/core/tasks/task/domain/task-entity";
-import type { TaskRunEntity, TaskRunStatus } from "../domain/task-run-entity";
+import type { TaskRunEntity } from "../domain/task-run-entity";
+import type { TaskRunStatus } from "../contracts/task-run-terms";
 
 /** The lease fields of a run, as `extendLease` leaves them. */
 export type TaskRunLease = {

@@ -11,7 +11,7 @@ import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
 import type { DbExecutor } from "@/lib/db/db-executor";
 import { projects, taskRuns } from "@/lib/db/schema";
-import type { TaskRunStatus } from "@/tasks/task-run/domain/task-run-entity";
+import type { TaskRunStatus } from "@/tasks/task-run/contracts/task-run-terms";
 import { migrationStatementsIncluding } from "tests/lib/db/core-migrations";
 import { expectPgError } from "tests/lib/db/orchestration-schema-test-support";
 import {

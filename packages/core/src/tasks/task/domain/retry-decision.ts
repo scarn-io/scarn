@@ -4,17 +4,12 @@
  * `retry` list, copied onto the Task as `retryJson`.
  */
 import type { AnyJsonValue } from "@scarn/core/common/contracts/json";
-import type { TaskRunStatus } from "@scarn/core/tasks/task-run/domain/task-run-entity";
+import type { TaskRunStatus } from "@scarn/core/tasks/task-run/contracts/task-run-terms";
 import { MANAGED_CONNECTION_NOT_READY_ERROR } from "@scarn/core/connections/managed-mcp-connection/domain/managed-connection-not-ready";
 import { MANAGED_CONNECTION_AUTHORITY_LOST } from "@scarn/core/connections/managed-mcp-connection/domain/managed-seal-authority";
+import { type RetryPolicyEntry } from "../contracts/retry-policy";
 
 export const ALL_ERRORS = "Scarn.All";
-
-/**
- * One `retry` entry: a turn whose run fails with an error named in `on` gets
- * up to `maxAttempts` attempts in total, the first included.
- */
-export type RetryPolicyEntry = { on: string[]; maxAttempts: number };
 
 export type RetryDecision = { retry: true } | { retry: false };
 

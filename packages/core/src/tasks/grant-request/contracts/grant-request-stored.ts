@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { createStoredReader } from "@scarn/core/lib/db/stored-json";
 import { storedGrantsV1 } from "@scarn/core/pipeline-definitions/step-definition/contracts/step-definition-stored";
-import type { Grant } from "@scarn/core/tasks/task/domain/grants";
+import type { Grant } from "@scarn/core/tasks/task/contracts/grants";
 
 /**
  * Read-side schemas for the JSON columns of `task_grant_requests`

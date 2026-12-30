@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import { artifactKindSchema } from "@scarn/core/tasks/task-artifact/contracts/task-artifact-contracts";
-import { PROJECT_FILE_LIMITS } from "../../project-file/domain/project-file";
+import { PROJECT_FILE_LIMITS } from "../../project-file/contracts/project-file-limits";
 
 /** The `pipelineGraphId` that addresses Task runs outside a pipeline run. */
 export const RUN_OUTPUTS_OTHER = "other";

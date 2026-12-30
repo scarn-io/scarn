@@ -13,53 +13,33 @@ import {
   type VersionOrigin,
   type VersionProvenanceProps,
 } from "@scarn/core/pipeline-definitions/builder/domain/version-origin";
-import type { RetryPolicyEntry } from "@scarn/core/tasks/task/domain/retry-decision";
-import type { SaveOutputsRule } from "@scarn/core/files/project-file/domain/save-outputs";
+import type { RetryPolicyEntry } from "@scarn/core/tasks/task/contracts/retry-policy";
+import type { SaveOutputsRule } from "@scarn/core/files/project-file/contracts/save-outputs-rules";
 import {
   grantKindRefusals,
   grantsSchema,
   type Grant,
-} from "@scarn/core/tasks/task/domain/grants";
+} from "@scarn/core/tasks/task/contracts/grants";
 import {
   DEFAULT_LOG_ARCHIVE,
   isLogArchive,
   type LogArchive,
-} from "@scarn/core/tasks/task/domain/log-archive";
+} from "@scarn/core/tasks/task/contracts/log-archive";
 import { normalizeDate } from "@scarn/core/work-items/work-item/domain/date-utils";
-import {
-  validatedStepConcurrency,
-  type StepConcurrency,
-} from "./step-concurrency";
+import { validatedStepConcurrency } from "./step-concurrency";
+import type {
+  StepConcurrency,
+  StepDefinitionEntrypoint,
+  StepDefinitionKind,
+  StepDefinitionStatus,
+  StepDefinitionToolCall,
+} from "../contracts/step-definition-terms";
 import { assertRetryPolicy, assertUniqueErrorNames } from "./step-error-rules";
 import { validatedSaveOutputs } from "./step-save-outputs";
 import {
   assertCodeEntrypoint,
   assertMcpToolStepShape,
-  type StepDefinitionEntrypoint,
-  type StepDefinitionToolCall,
 } from "./step-definition-shapes";
-
-// `code` steps are plain functions instead of LLM prompts — the worker
-// resolves `entrypointJson` (below) against the target repo's checkout, finds
-// the step by its `key` in `sourceFile` and calls its function directly,
-// skipping prompt rendering entirely. `mcp_tool` steps call one MCP tool on
-// the worker with no LLM, described by `toolCallJson`. The
-// dormant `built_in` value is left untouched for whatever first-party/
-// shipped-by-Scarn meaning it may get later.
-export const stepDefinitionKindValues = [
-  "built_in",
-  "user_defined",
-  "code",
-  "mcp_tool",
-] as const;
-export const stepDefinitionStatusValues = [
-  "draft",
-  "active",
-  "archived",
-] as const;
-
-export type StepDefinitionKind = (typeof stepDefinitionKindValues)[number];
-export type StepDefinitionStatus = (typeof stepDefinitionStatusValues)[number];
 
 export type {
   PackageEntrypoint,
@@ -67,7 +47,7 @@ export type {
   StepDefinitionEntrypoint,
   StepDefinitionToolCall,
   StoredJsonSchema,
-} from "./step-definition-shapes";
+} from "../contracts/step-definition-terms";
 
 export type StepDefinitionEntityProps = BuilderDraftProps &
   VersionProvenanceProps & {
@@ -133,7 +113,7 @@ export type StepDefinitionEntityProps = BuilderDraftProps &
     updatedAt?: Date | string | null | undefined;
   };
 
-export type { StepConcurrency } from "./step-concurrency";
+export type { StepConcurrency } from "../contracts/step-definition-terms";
 export {
   assertHealthChecksFitStepKind,
   assertToolCallFitsMcpServers,

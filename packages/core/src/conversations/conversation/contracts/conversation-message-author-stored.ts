@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createTolerantReader } from "@scarn/core/lib/db/stored-json";
-import type { ConversationMessageExternalAuthor } from "../domain/conversation-message-entity";
+import type { ConversationMessageExternalAuthor } from "./conversation-message-terms";
 
 /**
  * Read-side schema for `conversation_messages.author_external_json`.

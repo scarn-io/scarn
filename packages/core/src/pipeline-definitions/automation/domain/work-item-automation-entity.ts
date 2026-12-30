@@ -4,7 +4,7 @@ import { normalizeDate } from "@scarn/core/work-items/work-item/domain/date-util
 import {
   parseWorkItemId,
   type WorkItemId,
-} from "@scarn/core/work-items/work-item/domain/work-item-id";
+} from "@scarn/core/work-items/work-item/contracts/work-item-id";
 
 export type WorkItemAutomationEntityProps = {
   workItemId: WorkItemId;

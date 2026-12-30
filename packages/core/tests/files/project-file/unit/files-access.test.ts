@@ -8,7 +8,7 @@ import type {
   FilesActor,
   FilesGrant,
 } from "@/files/project-file/domain/files-actor";
-import { FILES_ERROR_CODES } from "@/files/project-file/domain/project-file";
+import { FILES_ERROR_CODES } from "@/files/project-file/contracts/project-file-limits";
 
 const fakeAuthz = (
   actorId: UuidV7,

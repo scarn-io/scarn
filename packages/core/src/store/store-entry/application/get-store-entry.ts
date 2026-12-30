@@ -3,10 +3,10 @@ import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import {
   getStoreEntryInputSchema,
-  storeEntryToContract,
   type GetStoreEntryInput,
   type StoreEntryContract,
 } from "../contracts/store-entry-contracts";
+import { storeEntryToContract } from "./store-entry-contract-mapper";
 import type { StoreActor } from "../domain/store-actor";
 import { parseStoreKey, parseStoreNamespace } from "../domain/store-entry";
 import { requireStoreAccess, type StoreAccessDeps } from "./store-access";

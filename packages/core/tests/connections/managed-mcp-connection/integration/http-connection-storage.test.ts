@@ -1,7 +1,7 @@
 import { describe, expect } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
-import type { HttpConnectionDefinition } from "@/connections/managed-mcp-connection/domain/http-connection-definition";
+import type { HttpConnectionDefinition } from "@/connections/managed-mcp-connection/contracts/http-connection-definition";
 import { ManagedConnectionEntity } from "@/connections/managed-mcp-connection/domain/managed-connection-entity";
 import type { ManagedHttpConnectionServer } from "@/connections/managed-mcp-connection/domain/managed-connection-server";
 import {

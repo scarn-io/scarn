@@ -7,14 +7,12 @@
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { InvariantViolationError } from "@scarn/core/lib/errors";
 import type { JsonObject, JsonValue } from "@scarn/shared-core/pipelines";
+import type { Visit, VisitPatch, VisitStatus } from "./engine/types";
 import type {
   Routing,
   EngineError,
-  Visit,
-  VisitPatch,
-  VisitStatus,
   VisitTransition,
-} from "./engine/types";
+} from "../contracts/pipeline-run-routing";
 
 export type DecisionWaitResult = { action: string; body: string | null };
 export type ReplyWaitResult = {

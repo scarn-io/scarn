@@ -2,7 +2,7 @@ import { parseGitHubRepo } from "@scarn/shared-core/git-url";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { findProjectGitHubInstallation } from "@scarn/core/integrations/github-installation/application/find-project-github-installation";
 import type { GitHubInstallationRepo } from "@scarn/core/integrations/github-installation/application/github-installation-repo";
-import { installationGrantsContents } from "@scarn/core/integrations/github-installation/domain/github-installation-grants";
+import { installationGrantsContents } from "@scarn/core/integrations/github-installation/contracts/github-installation-grants";
 import type { ProjectIntegrationRepo } from "@scarn/core/integrations/project-integration/application/project-integration-repo";
 
 export type AppCoverageDeps = {

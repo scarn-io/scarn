@@ -1,5 +1,5 @@
 import type { AnyJsonObject } from "@scarn/core/common/contracts/json";
-import { versionProvenanceToContract } from "@scarn/core/pipeline-definitions/builder/contracts/version-origin-contracts";
+import { versionProvenanceToContract } from "@scarn/core/pipeline-definitions/builder/application/version-provenance-contract-mapper";
 import type {
   PipelineDefinitionContract,
   PipelineVersionContract,

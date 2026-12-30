@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect } from "bun:test";
-import type { Grant } from "@/tasks/task/domain/grants";
+import type { Grant } from "@/tasks/task/contracts/grants";
 import { concurrentTest, unwrapAsync } from "tests/utils";
 import { grant } from "tests/tasks/task/grants-test-support";
 import { buildAgentStepDefinitionPayload } from "../../pipeline-test-support";

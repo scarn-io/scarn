@@ -6,10 +6,8 @@ import {
   buildSteeringPromptLines,
   loadStepSteering,
 } from "@/tasks/task-run/application/task-run-worker-context-steering";
-import {
-  AgentTaskRunEntity,
-  type TaskRunStatus,
-} from "@/tasks/task-run/domain/task-run-entity";
+import { AgentTaskRunEntity } from "@/tasks/task-run/domain/task-run-entity";
+import { type TaskRunStatus } from "@/tasks/task-run/contracts/task-run-terms";
 import { concurrentTest, serialTest } from "tests/utils";
 
 const projectId = createUuidV7();

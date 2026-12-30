@@ -1,6 +1,6 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import type { TaskStatus } from "@scarn/core/tasks/task/domain/task-entity";
+import type { TaskStatus } from "@scarn/core/tasks/task/contracts/task-status";
 import type { AutomationScheduleEntity } from "../domain/automation-schedule-entity";
 
 /** A live schedule with what its scheduled Tasks say about it. */

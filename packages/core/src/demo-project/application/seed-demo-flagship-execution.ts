@@ -1,5 +1,5 @@
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
-import { parseWorkItemId } from "@scarn/core/work-items/work-item/domain/work-item-id";
+import { parseWorkItemId } from "@scarn/core/work-items/work-item/contracts/work-item-id";
 import type { AppContext } from "@scarn/core/lib/di";
 import { noopAnalytics } from "@scarn/core/lib/analytics/analytics-port";
 import { Result } from "@scarn/core/lib/result";

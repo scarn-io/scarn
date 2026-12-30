@@ -4,8 +4,8 @@ import { CoreValidationError } from "@/lib/errors";
 import {
   McpToolTaskRunEntity,
   TaskRunEntity,
-  type TaskToolCall,
 } from "@/tasks/task-run/domain/task-run-entity";
+import { type TaskToolCall } from "@/tasks/task-run/contracts/task-run-terms";
 import { concurrentTest } from "tests/utils";
 
 const toolCall = (overrides: Partial<TaskToolCall> = {}): TaskToolCall => ({

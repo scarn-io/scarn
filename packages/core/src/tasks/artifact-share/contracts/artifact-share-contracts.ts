@@ -3,7 +3,7 @@ import { z } from "zod";
 import {
   ARTIFACT_SHARE_CREATED_VIA,
   ARTIFACT_SHARE_STATUSES,
-} from "../domain/artifact-share";
+} from "./artifact-share-terms";
 
 export const artifactShareStatusSchema = z.enum(ARTIFACT_SHARE_STATUSES);
 export const artifactShareCreatedViaSchema = z.enum(ARTIFACT_SHARE_CREATED_VIA);

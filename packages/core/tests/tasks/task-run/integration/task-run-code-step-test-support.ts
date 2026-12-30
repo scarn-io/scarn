@@ -8,7 +8,7 @@ import { getDb } from "@/lib/db";
 import { automations, taskRuns } from "@/lib/db/schema";
 import { AutomationScheduleEntity } from "@/pipeline-definitions/automation/domain/automation-schedule-entity";
 import { WORK_ITEM_GRANT_MISSING } from "@/tasks/task-run/application/code-step-work-item-access";
-import type { Grant } from "@/tasks/task/domain/grants";
+import type { Grant } from "@/tasks/task/contracts/grants";
 import { TaskEntity } from "@/tasks/task/domain/task-entity";
 import type { Claim } from "./task-run-create-work-item-test-support";
 

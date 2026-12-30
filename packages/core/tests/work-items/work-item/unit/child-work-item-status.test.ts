@@ -1,12 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import {
-  childWorkItemStatus,
-  type ChildWorkItemStatus,
-} from "@/work-items/work-item/domain/child-work-item-status";
+import { childWorkItemStatus } from "@/work-items/work-item/domain/child-work-item-status";
+import { type ChildWorkItemStatus } from "@/work-items/work-item/contracts/child-work-item-status";
 import {
   taskStatusValues,
   type TaskStatus,
-} from "@/tasks/task/domain/task-entity";
+} from "@/tasks/task/contracts/task-status";
 
 const open = (latestTaskStatus: TaskStatus | null, hasOpenBlockers = false) =>
   childWorkItemStatus({ state: "open", hasOpenBlockers, latestTaskStatus });

@@ -1,7 +1,8 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { StepDefinitionRepo } from "@scarn/core/pipeline-definitions/step-definition/application/step-definition-repo";
 import type { TaskRepo } from "@scarn/core/tasks/task/application/task-repo";
-import { taskGrants, type Grant } from "@scarn/core/tasks/task/domain/grants";
+import { taskGrants } from "@scarn/core/tasks/task/domain/grants";
+import { type Grant } from "@scarn/core/tasks/task/contracts/grants";
 import { turnsLeft } from "@scarn/core/tasks/task/domain/task-turns";
 import type { TaskRunEntity } from "../domain/task-run-entity";
 

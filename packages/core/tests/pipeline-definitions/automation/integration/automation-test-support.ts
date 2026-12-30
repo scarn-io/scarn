@@ -1,4 +1,4 @@
-import type { ProjectRole } from "@/projects/project/domain/project-role";
+import type { ProjectRole } from "@/projects/project/contracts/project-role";
 import { createApp } from "@scarn/api/app";
 import type { AnyJsonObject } from "@/common/contracts/json";
 import type { AutomationDocument } from "@scarn/shared-core/automations";

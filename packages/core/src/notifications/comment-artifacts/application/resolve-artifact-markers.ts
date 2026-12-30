@@ -14,7 +14,7 @@ import {
   type ArtifactMarkerResolution,
   type ResolvedArtifactMarker,
   type ResolvedCommentArtifact,
-} from "../domain/comment-artifact-types";
+} from "../contracts/comment-artifact-types";
 import { matchesArtifactGlob } from "../domain/match-artifact-glob";
 import type {
   CommentArtifactReader,

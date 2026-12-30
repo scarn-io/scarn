@@ -3,14 +3,14 @@ import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import {
   saveOutputsFixedPrefix,
   saveOutputsPath,
-  saveOutputsRulesSchema,
 } from "@/files/project-file/domain/save-outputs";
+import { saveOutputsRulesSchema } from "@/files/project-file/contracts/save-outputs-rules";
 import { CoreValidationError } from "@/lib/errors";
 import {
   StepDefinitionEntity,
   type CreateStepDefinitionEntityProps,
 } from "@/pipeline-definitions/step-definition/domain/step-definition-entity";
-import type { Grant } from "@/tasks/task/domain/grants";
+import type { Grant } from "@/tasks/task/contracts/grants";
 import { concurrentTest } from "tests/utils";
 
 const codeStep = (

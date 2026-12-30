@@ -5,8 +5,8 @@ import type {
   upsertWorkItemsInputSchema,
 } from "../contracts/work-item-contracts";
 import { WorkItemEntity } from "../domain/work-item-entity";
-import type { WorkItemId } from "../domain/work-item-id";
-import type { WorkItemPlatform } from "../domain/work-item-platform";
+import type { WorkItemId } from "../contracts/work-item-id";
+import type { WorkItemPlatform } from "../contracts/work-item-platform";
 
 /**
  * Turns a sync upsert's parsed input into the entities it writes: one per

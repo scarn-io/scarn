@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { sql } from "drizzle-orm";
 import { listProjectFiles } from "@/files/project-file/application/list-project-files";
 import { moveProjectFiles } from "@/files/project-file/application/move-project-files";
-import { PROJECT_FILE_LIMITS } from "@/files/project-file/domain/project-file";
+import { PROJECT_FILE_LIMITS } from "@/files/project-file/contracts/project-file-limits";
 import { getDb } from "@/lib/db";
 import { projectFiles } from "@/lib/db/schema";
 import {

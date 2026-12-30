@@ -1,7 +1,7 @@
 import { sql, type SQL } from "drizzle-orm";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { pipelineRuns, workItems } from "@scarn/core/lib/db/schema";
-import type { PipelineRunStatus } from "@scarn/core/pipeline-executions/pipeline-run/domain/pipeline-run-entity";
+import type { PipelineRunStatus } from "@scarn/core/pipeline-executions/pipeline-run/contracts/pipeline-run-status";
 
 /** Alias of the latest-execution-status subquery, as it appears in `FROM`/`JOIN`. */
 export const LATEST_EXECUTION_STATUS_ALIAS = "latest_execution_status";

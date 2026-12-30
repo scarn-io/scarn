@@ -25,16 +25,18 @@ export {
   ManagedConnectionEntityBase,
   isManagedConnectionReasonCode,
   managedConnectionCandidateMismatch,
-  managedConnectionReasonCodeValues,
-  managedConnectionStateValues,
   type ConfirmCandidateInput,
   type ManagedConnectionEntityBaseProps,
-  type ManagedConnectionReasonCode,
   type ManagedConnectionRowProps,
-  type ManagedConnectionState,
   type ManagedConnectionTransition,
   type UseKeyInput,
 } from "../entities/managed-connection-entity-base";
+export {
+  managedConnectionReasonCodeValues,
+  managedConnectionStateValues,
+  type ManagedConnectionReasonCode,
+  type ManagedConnectionState,
+} from "../contracts/managed-connection-terms";
 export {
   DisconnectedManagedConnectionEntity,
   type CreateManagedConnectionEntityProps,

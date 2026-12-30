@@ -1,6 +1,6 @@
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type { TaskRunEntity } from "@scarn/core/tasks/task-run/domain/task-run-entity";
-import type { ManagedAuthorityLossReason } from "../domain/managed-launch-connection-entity";
+import type { ManagedAuthorityLossReason } from "../contracts/managed-connection-terms";
 import { decideSealAuthority } from "../domain/managed-seal-authority";
 import {
   readManagedAuthorityChecks,

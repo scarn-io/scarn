@@ -1,5 +1,5 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
-import type { TaskStatus } from "@scarn/core/tasks/task/domain/task-entity";
+import type { TaskStatus } from "@scarn/core/tasks/task/contracts/task-status";
 
 /**
  * How many Tasks a schedule keeps. A schedule starts a Task on every fire

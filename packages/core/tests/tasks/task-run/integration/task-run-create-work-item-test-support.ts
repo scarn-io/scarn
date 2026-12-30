@@ -6,7 +6,7 @@ import {
 import { getDb } from "@/lib/db";
 import { workItems } from "@/lib/db/schema";
 import { WORK_ITEM_CHANGES_INVALID } from "@/tasks/task/application/validate-work-item-changes";
-import { parseWorkItemId } from "@/work-items/work-item/domain/work-item-id";
+import { parseWorkItemId } from "@/work-items/work-item/contracts/work-item-id";
 
 export type Claim = { task: { id: string }; claimToken: string };
 

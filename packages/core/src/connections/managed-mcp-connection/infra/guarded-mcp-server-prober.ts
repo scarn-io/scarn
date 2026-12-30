@@ -6,7 +6,7 @@ import {
   type ManagedMcpServerProbeOptions,
   type ManagedMcpServerProber,
 } from "../application/managed-mcp-server-prober";
-import type { ManagedConnectionDiscovery } from "../domain/managed-connection-discovery";
+import type { ManagedConnectionDiscovery } from "../contracts/managed-connection-discovery";
 import { OutboundRequestError, type GuardedFetch } from "./guarded-fetch";
 import type { ManagedConnectionGuards } from "./managed-connection-guards";
 import {

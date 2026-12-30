@@ -4,6 +4,7 @@ import {
 } from "@scarn/core/common/contracts/uuid-v7";
 import { CoreError, CoreValidationError } from "@scarn/core/lib/errors";
 import type { EncryptedSecretValue } from "@scarn/core/secrets/secret/domain/encrypted-secret-value";
+import { type ManagedOAuthAttemptFailureCode } from "../contracts/managed-connection-terms";
 
 /** How long an authorization attempt, and the candidate it produces, stays usable. */
 export const MANAGED_OAUTH_ATTEMPT_TTL_MS = 10 * 60 * 1000;
@@ -24,24 +25,6 @@ export const managedOAuthAttemptStatusValues = [
 
 export type ManagedOAuthAttemptStatus =
   (typeof managedOAuthAttemptStatusValues)[number];
-
-/** Safe failure codes an attempt can end with; never anything the provider sent. */
-export const managedOAuthAttemptFailureCodeValues = [
-  "provider_error",
-  "access_denied",
-  "invalid_callback",
-  "exchange_failed",
-  "exchange_unknown",
-  "missing_refresh",
-  "missing_expiry",
-  "missing_identity",
-  "client_configuration",
-  "stale_generation",
-  "permission_revoked",
-] as const;
-
-export type ManagedOAuthAttemptFailureCode =
-  (typeof managedOAuthAttemptFailureCodeValues)[number];
 
 /**
  * The PKCE verifier is held encrypted while the attempt can still be

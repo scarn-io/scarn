@@ -12,7 +12,7 @@ import {
   type ListProjectTasksQueryInput,
   type ProjectTasksPageContract,
 } from "../contracts/task-summary-contracts";
-import { taskStatusValues, type TaskStatus } from "../domain/task-entity";
+import { taskStatusValues, type TaskStatus } from "../contracts/task-status";
 import type {
   ProjectTaskSummaryScope,
   TaskSummaryReader,

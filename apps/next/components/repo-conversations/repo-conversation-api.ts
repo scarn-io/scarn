@@ -7,7 +7,7 @@ import {
   type ConversationContract,
   type RepoConversationState,
 } from "@scarn/api/frontend-contracts";
-import type { PersonChatChoice } from "@scarn/core/conversations/chat-config/domain/chat-config";
+import type { PersonChatChoice } from "@scarn/core/conversations/chat-config/contracts/chat-config";
 import { getBrowserScarnApiClient } from "@/app/_lib/scarn-browser-api-client";
 import { unwrapTreatyResponse } from "@/app/_lib/scarn-treaty";
 

@@ -8,12 +8,14 @@ import type { EncryptedSecretValue } from "@scarn/core/secrets/secret/domain/enc
 import type { ManagedOAuthAttemptRepo } from "../application/managed-oauth-attempt-repo";
 import {
   ManagedOAuthAttemptEntity,
-  managedOAuthAttemptFailureCodeValues,
   type ManagedOAuthAttemptBinding,
-  type ManagedOAuthAttemptFailureCode,
   type ManagedOAuthAttemptProgress,
   type ManagedOAuthAttemptStatus,
 } from "../domain/managed-oauth-attempt-entity";
+import {
+  managedOAuthAttemptFailureCodeValues,
+  type ManagedOAuthAttemptFailureCode,
+} from "../contracts/managed-connection-terms";
 
 type ManagedOAuthAttemptRow = typeof managedOAuthAttempts.$inferSelect;
 type ManagedOAuthAttemptInsert = typeof managedOAuthAttempts.$inferInsert;

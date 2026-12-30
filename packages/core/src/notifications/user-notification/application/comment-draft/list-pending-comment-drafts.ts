@@ -4,7 +4,7 @@ import type { AnyJsonObject } from "@scarn/core/common/contracts/json";
 import { ResourceNotFoundError } from "@scarn/core/lib/errors";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
 import type { WorkItemRepo } from "@scarn/core/work-items/work-item/application/work-item-repo";
-import { parseWorkItemId } from "@scarn/core/work-items/work-item/domain/work-item-id";
+import { parseWorkItemId } from "@scarn/core/work-items/work-item/contracts/work-item-id";
 import { parseUuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { NotificationDeliveryRepo } from "@scarn/core/notifications/notification-delivery/application/notification-delivery-repo";
 import { readStoredArtifactResolution } from "@scarn/core/notifications/comment-artifacts/contracts/artifact-resolution-stored";

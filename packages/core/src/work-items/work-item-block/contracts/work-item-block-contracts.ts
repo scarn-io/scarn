@@ -1,8 +1,5 @@
 import { z } from "zod";
-import {
-  isWorkItemBlockId,
-  type WorkItemBlockId,
-} from "../domain/work-item-block-id";
+import { isWorkItemBlockId, type WorkItemBlockId } from "./work-item-block-id";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import { workItemIdSchema } from "@scarn/core/work-items/work-item/contracts/work-item-contracts";
 

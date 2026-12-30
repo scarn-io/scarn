@@ -4,24 +4,13 @@
  * with it (a preview of the question, a short pin, a safe error).
  */
 import type { AnyJsonValue } from "@scarn/core/common/contracts/json";
-import type { TaskRunStatus } from "@scarn/core/tasks/task-run/domain/task-run-entity";
+import type { TaskRunStatus } from "@scarn/core/tasks/task-run/contracts/task-run-terms";
 import {
   namedRunError,
   TASK_ERROR_NAMES,
 } from "@scarn/core/tasks/task/domain/run-error";
-import type { TaskStatus } from "@scarn/core/tasks/task/domain/task-entity";
-
-export const repoConversationStateValues = [
-  "queued",
-  "running",
-  "retry_queued",
-  "waiting",
-  "failed",
-  "ended",
-] as const;
-
-export type RepoConversationState =
-  (typeof repoConversationStateValues)[number];
+import type { TaskStatus } from "@scarn/core/tasks/task/contracts/task-status";
+import { type RepoConversationState } from "../contracts/repo-conversation-state-values";
 
 /** What the chat's state and safe error need from its latest run. */
 export type RepoConversationRunFacts = {

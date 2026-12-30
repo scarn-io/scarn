@@ -3,7 +3,7 @@ import {
   readStoredSlackEventPayload,
   type StoredSlackEventPayloadColumns,
 } from "../../slack-events/contracts/slack-event-payload-stored";
-import type { InboundEventPayload } from "../domain/inbound-event";
+import type { InboundEventPayload } from "./inbound-event";
 import { readStoredGitHubEventPayload } from "../../github-events/contracts/github-event-payload-stored";
 
 /** Source-local schema versions; unknown sources are unreadable, not Slack. */

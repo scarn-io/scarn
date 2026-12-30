@@ -1,9 +1,9 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
-import type { ProjectPermission } from "@scarn/core/projects/project/domain/project-permission";
+import type { ProjectPermission } from "@scarn/core/projects/project/contracts/project-permission";
 import {
   permissionsForRole,
   type ProjectRole,
-} from "@scarn/core/projects/project/domain/project-role";
+} from "@scarn/core/projects/project/contracts/project-role";
 import type { ProjectInviteRestriction } from "./project-invite-restriction";
 import type { ProjectInviteStatus } from "./project-invite-status";
 

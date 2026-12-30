@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { anyJsonValueSchema } from "@scarn/core/common/contracts/json";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
-import { setupDefinitionKinds } from "../domain/setup-entity";
+import { setupDefinitionKinds } from "./setup-terms";
 import { installLibrarySetupResultSchema } from "./install-library-setup-contracts";
 import { setupSchema } from "./setup-contracts";
 

@@ -35,7 +35,8 @@ import {
   CodeWriteRequiredError,
   membershipMayWriteCode,
 } from "@scarn/core/projects/project/application/code-write";
-import { holdsRepoWrite, type Grant } from "../domain/grants";
+import { holdsRepoWrite } from "../domain/grants";
+import { type Grant } from "../contracts/grants";
 import {
   actorName,
   resume,

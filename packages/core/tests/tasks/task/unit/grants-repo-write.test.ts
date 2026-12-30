@@ -3,8 +3,8 @@ import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import {
   BUILT_IN_CHAT_CONFIG,
   chatStartsWithRepoWrite,
-  type ChatConfig,
 } from "@/conversations/chat-config/domain/chat-config";
+import { type ChatConfig } from "@/conversations/chat-config/contracts/chat-config";
 import { StepDefinitionEntity } from "@/pipeline-definitions/step-definition/domain/step-definition-entity";
 import {
   configWritesRepo,
@@ -13,15 +13,14 @@ import {
 } from "@/tasks/task/application/start-task-from-step-definition";
 import { TaskExecutionConfigEntity } from "@/tasks/task-execution-config/domain/task-execution-config-entity";
 import {
-  grantKindRefusals,
   holdsRepoWrite,
   REPO_WRITE_GRANT,
   requestedGrantRefusals,
   taskGrants,
   withRepoWrite,
   workItemScopedGrants,
-  type Grant,
 } from "@/tasks/task/domain/grants";
+import { grantKindRefusals, type Grant } from "@/tasks/task/contracts/grants";
 import { TaskEntity } from "@/tasks/task/domain/task-entity";
 import { followUpOf } from "@/tasks/task/domain/task-follow-up";
 import { NOW, tx } from "./on-run-ended-fixtures";

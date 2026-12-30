@@ -15,14 +15,13 @@ import { handleError, finishRun } from "./failure";
 import { endPath, laneFinished } from "./lanes";
 import { buildQuestionBody } from "./questions";
 import { emit, nodeOf, type EngineContext } from "./state";
+import { ENGINE_ERRORS, type Visit } from "./types";
 import {
-  ENGINE_ERRORS,
   type Routing,
   type RoutingNote,
   type EngineError,
-  type Visit,
   type VisitTransition,
-} from "./types";
+} from "../../contracts/pipeline-run-routing";
 
 export interface Entry {
   nodeId: string;

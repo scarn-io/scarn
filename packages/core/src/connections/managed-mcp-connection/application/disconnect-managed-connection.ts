@@ -3,10 +3,8 @@ import type { UserAuthorizationService } from "@scarn/core/access/authorization/
 import { getDb } from "@scarn/core/lib/db";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import type { DisconnectManagedConnectionResponse } from "../contracts/managed-connection-contracts";
-import {
-  createManagedConnectionEvent,
-  type ManagedRevocationOutcome,
-} from "../domain/managed-connection-event";
+import { createManagedConnectionEvent } from "../domain/managed-connection-event";
+import { type ManagedRevocationOutcome } from "../contracts/managed-connection-terms";
 import type { ManagedOAuthGrantEntity } from "../domain/managed-oauth-grant-entity";
 import {
   managedConnectionNotFound,

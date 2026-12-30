@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
-import { projectPermissionSchema } from "../domain/project-permission";
-import { projectRoleSchema } from "../domain/project-role";
-import { projectGitUrlSchema } from "../domain/project-git-url";
-import { projectSlugSchema } from "../domain/project-slug";
-import { projectVisibilitySchema } from "../domain/project-visibility";
+import { projectPermissionSchema } from "./project-permission";
+import { projectRoleSchema } from "./project-role";
+import { projectGitUrlSchema } from "./project-git-url";
+import { projectSlugSchema } from "./project-slug";
+import { projectVisibilitySchema } from "./project-visibility";
 
 export const projectMembershipSchema = z.object({
   userId: uuidV7Schema,

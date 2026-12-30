@@ -1,14 +1,14 @@
 import { z } from "zod";
 import type { AnyJsonObject } from "@scarn/core/common/contracts/json";
 import { createStoredReader } from "@scarn/core/lib/db/stored-json";
-import type { SaveOutputsRule } from "@scarn/core/files/project-file/domain/save-outputs";
-import type { Grant } from "@scarn/core/tasks/task/domain/grants";
-import type { RetryPolicyEntry } from "@scarn/core/tasks/task/domain/retry-decision";
+import type { SaveOutputsRule } from "@scarn/core/files/project-file/contracts/save-outputs-rules";
+import type { Grant } from "@scarn/core/tasks/task/contracts/grants";
+import type { RetryPolicyEntry } from "@scarn/core/tasks/task/contracts/retry-policy";
 import type {
   StepConcurrency,
   StepDefinitionEntrypoint,
   StepDefinitionToolCall,
-} from "../domain/step-definition-entity";
+} from "./step-definition-terms";
 
 /**
  * Read-side schemas for the JSON columns of `step_definitions`, one per

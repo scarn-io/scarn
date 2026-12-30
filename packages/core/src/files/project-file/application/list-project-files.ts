@@ -2,13 +2,13 @@ import { parseUuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import {
   listProjectFilesInputSchema,
-  projectFolderEntryToContract,
   type ListProjectFilesInput,
   type ProjectFolderPageContract,
 } from "../contracts/project-file-contracts";
+import { projectFolderEntryToContract } from "./project-file-contract-mapper";
 import type { FilesActor } from "../domain/files-actor";
-import { PROJECT_FILE_LIMITS } from "../domain/project-file";
-import { parseProjectFolderPath } from "../domain/project-file-path";
+import { PROJECT_FILE_LIMITS } from "../contracts/project-file-limits";
+import { parseProjectFolderPath } from "../contracts/project-file-path";
 import { requireFilesAccess, type FilesAccessDeps } from "./files-access";
 import type { ProjectFileRepo } from "./project-file-repo";
 

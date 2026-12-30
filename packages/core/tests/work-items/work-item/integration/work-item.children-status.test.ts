@@ -15,8 +15,8 @@ import {
   tasks,
   workItems,
 } from "@/lib/db/schema";
-import type { TaskStatus } from "@/tasks/task/domain/task-entity";
-import { parseWorkItemId } from "@/work-items/work-item/domain/work-item-id";
+import type { TaskStatus } from "@/tasks/task/contracts/task-status";
+import { parseWorkItemId } from "@/work-items/work-item/contracts/work-item-id";
 import { childWorkItemSchema } from "@/work-items/work-item/contracts/child-work-item-contracts";
 import { concurrentTest, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";

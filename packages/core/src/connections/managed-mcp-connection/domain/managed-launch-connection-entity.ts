@@ -12,6 +12,7 @@ import {
   type ManagedConnectionEntity,
   type ServingManagedConnectionEntity,
 } from "./managed-connection-entity";
+import { type ManagedAuthorityLossReason } from "../contracts/managed-connection-terms";
 
 /** At most this many relayed calls may be in flight per launch connection (decision 14). */
 export const MANAGED_LAUNCH_MAX_OPEN_OPERATIONS = 8;
@@ -20,21 +21,6 @@ export const managedLaunchConnectionStateValues = ["open", "closed"] as const;
 
 export type ManagedLaunchConnectionState =
   (typeof managedLaunchConnectionStateValues)[number];
-
-/**
- * Why a run lost the authority its launch pinned. `operation_unknown` is
- * decided by the authority fence from leased operations, never by
- * `authorityLossReason`.
- */
-export const managedAuthorityLossReasonValues = [
-  "disconnected",
-  "replaced",
-  "reconnect_required",
-  "operation_unknown",
-] as const;
-
-export type ManagedAuthorityLossReason =
-  (typeof managedAuthorityLossReasonValues)[number];
 
 export type ManagedLaunchConnectionEntityProps = {
   id: UuidV7;

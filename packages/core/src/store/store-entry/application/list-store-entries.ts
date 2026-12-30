@@ -3,15 +3,13 @@ import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import {
   listStoreEntriesInputSchema,
-  storeEntryToContract,
   type ListStoreEntriesInput,
   type StoreEntryPageContract,
 } from "../contracts/store-entry-contracts";
+import { storeEntryToContract } from "./store-entry-contract-mapper";
 import type { StoreActor } from "../domain/store-actor";
-import {
-  parseStoreNamespace,
-  STORE_LIST_PAGE_SIZE,
-} from "../domain/store-entry";
+import { parseStoreNamespace } from "../domain/store-entry";
+import { STORE_LIST_PAGE_SIZE } from "../contracts/store-entry-limits";
 import { requireStoreAccess, type StoreAccessDeps } from "./store-access";
 import type { StoreEntryRepo } from "./store-entry-repo";
 

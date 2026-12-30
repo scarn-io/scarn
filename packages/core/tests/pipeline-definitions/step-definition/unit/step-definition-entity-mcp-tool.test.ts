@@ -7,8 +7,8 @@ import {
   StepDefinitionEntity,
   assertToolCallFitsMcpServers,
   type CreateStepDefinitionEntityProps,
-  type StepDefinitionToolCall,
 } from "@/pipeline-definitions/step-definition/domain/step-definition-entity";
+import { type StepDefinitionToolCall } from "@/pipeline-definitions/step-definition/contracts/step-definition-terms";
 import { concurrentTest } from "tests/utils";
 
 const expectCoreValidationCode = (fn: () => void, code: string) => {

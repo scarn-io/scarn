@@ -24,12 +24,12 @@ import {
   readStoredManagedConnectionColumns,
   type ManagedConnectionStoredColumns,
 } from "../contracts/managed-connection-columns-stored";
-import type { HttpConnectionDefinition } from "../domain/http-connection-definition";
+import type { HttpConnectionDefinition } from "../contracts/http-connection-definition";
 import {
   isManagedConnectionReasonCode,
   ManagedConnectionEntity,
-  type ManagedConnectionReasonCode,
 } from "../domain/managed-connection-entity";
+import { type ManagedConnectionReasonCode } from "../contracts/managed-connection-terms";
 import {
   isHttpConnectionServer,
   managedConnectionClientRegistrationSchema,
@@ -38,7 +38,7 @@ import {
 import {
   managedDiscoveryOverridesOf,
   type ManagedConnectionDiscovery,
-} from "../domain/managed-connection-discovery";
+} from "../contracts/managed-connection-discovery";
 
 export type ManagedConnectionRow = typeof managedMcpConnections.$inferSelect;
 

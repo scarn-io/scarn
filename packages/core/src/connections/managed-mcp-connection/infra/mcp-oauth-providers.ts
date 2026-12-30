@@ -9,7 +9,7 @@ import type { ManagedConnectionPresets } from "../application/managed-connection
 import type { ManagedOAuthProvider } from "../application/oauth-provider";
 import type { ManagedConfidentialClients } from "../application/managed-confidential-clients";
 import type { ManagedKeySecrets } from "../application/managed-key-secrets";
-import { managedConnectionDiscoveryKey } from "../domain/managed-connection-discovery";
+import { managedConnectionDiscoveryKey } from "../contracts/managed-connection-discovery";
 import {
   isHttpConnectionServer,
   type ManagedOAuthServer,

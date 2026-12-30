@@ -20,9 +20,9 @@ import {
   type SetWorkItemStateInput,
   type WorkItemContract,
 } from "../contracts/work-item-contracts";
-import type { WorkItemCloseReason } from "../domain/work-item-close-reason";
+import type { WorkItemCloseReason } from "../contracts/work-item-close-reason";
 import type { WorkItemEntity } from "../domain/work-item-entity";
-import { parseWorkItemId } from "../domain/work-item-id";
+import { parseWorkItemId } from "../contracts/work-item-id";
 
 /**
  * A close or reopen. A person's close sets `closedByUserId`, an agent Task's

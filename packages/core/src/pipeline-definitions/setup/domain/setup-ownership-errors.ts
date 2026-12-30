@@ -1,5 +1,6 @@
 import { CoreError } from "@scarn/core/lib/errors";
-import type { SetupDefinitionKind, SetupEntity } from "./setup-entity";
+import type { SetupEntity } from "./setup-entity";
+import type { SetupDefinitionKind } from "../contracts/setup-terms";
 
 /**
  * A direct write to a definition a setup owns (setups-and-library decision

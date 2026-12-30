@@ -7,7 +7,7 @@
 import { afterEach, describe, expect } from "bun:test";
 import { eq } from "drizzle-orm";
 import { parseUuidV7 } from "@/common/contracts/uuid-v7";
-import type { ChatConfigLayer } from "@/conversations/chat-config/domain/chat-config";
+import type { ChatConfigLayer } from "@/conversations/chat-config/contracts/chat-config";
 import { getDb } from "@/lib/db";
 import { projects } from "@/lib/db/schema";
 import { serialTest, unwrapAsync } from "tests/utils";

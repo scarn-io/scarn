@@ -20,7 +20,7 @@ import {
 import {
   parseWorkItemCommentId,
   type WorkItemCommentId,
-} from "../domain/work-item-comment-id";
+} from "../contracts/work-item-comment-id";
 
 const toWorkItemCommentRow = (comment: WorkItemCommentEntity) => ({
   id: comment.id,

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { anyJsonObjectSchema } from "@scarn/core/common/contracts/json";
-import { labelsSchema } from "@scarn/core/tasks/task/domain/grants";
-import { taskStatusValues } from "@scarn/core/tasks/task/domain/task-entity";
+import { labelsSchema } from "@scarn/core/tasks/task/contracts/grants";
+import { taskStatusValues } from "@scarn/core/tasks/task/contracts/task-status";
 import { workItemCommentIdSchema } from "@scarn/core/work-items/work-item-comment/contracts/work-item-comment-contracts";
 import {
   upsertWorkItemInputSchema,

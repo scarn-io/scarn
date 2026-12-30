@@ -13,7 +13,7 @@ import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { PersistenceError } from "@scarn/core/lib/errors";
 import { readRowsSkippingUnreadable } from "@scarn/core/lib/db/stored-json";
 import { noopLogger, type Logger } from "@scarn/observability/logging";
-import type { WorkItemId } from "@scarn/core/work-items/work-item/domain/work-item-id";
+import type { WorkItemId } from "@scarn/core/work-items/work-item/contracts/work-item-id";
 import type {
   Lane,
   LaneGroup,

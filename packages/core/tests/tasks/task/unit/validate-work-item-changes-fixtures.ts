@@ -9,11 +9,11 @@ import { CoreError } from "@/lib/errors";
 import { validateWorkItemChanges } from "@/tasks/task/application/validate-work-item-changes";
 import type { WorkItemChange } from "@/tasks/task/contracts/work-item-change-contracts";
 import { TaskEntity } from "@/tasks/task/domain/task-entity";
-import type { Grant, GrantScope } from "@/tasks/task/domain/grants";
+import type { Grant, GrantScope } from "@/tasks/task/contracts/grants";
 import { grant } from "tests/tasks/task/grants-test-support";
 import type { WorkItemRepo } from "@/work-items/work-item/application/work-item-repo";
 import { WorkItemEntity } from "@/work-items/work-item/domain/work-item-entity";
-import { parseWorkItemId } from "@/work-items/work-item/domain/work-item-id";
+import { parseWorkItemId } from "@/work-items/work-item/contracts/work-item-id";
 
 const tx = {} as DbExecutor;
 const PROJECT_ID = createUuidV7();

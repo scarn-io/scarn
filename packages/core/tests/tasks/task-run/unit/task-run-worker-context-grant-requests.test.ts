@@ -11,7 +11,8 @@ import {
   NO_ANSWER_TEXT,
 } from "@/tasks/task-run/application/task-run-worker-context-conversation";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
-import { REPO_WRITE_GRANT, type Grant } from "@/tasks/task/domain/grants";
+import { REPO_WRITE_GRANT } from "@/tasks/task/domain/grants";
+import { type Grant } from "@/tasks/task/contracts/grants";
 import { concurrentTest } from "tests/utils";
 import { grant } from "tests/tasks/task/grants-test-support";
 

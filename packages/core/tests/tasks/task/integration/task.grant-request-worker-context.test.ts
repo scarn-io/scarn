@@ -7,7 +7,7 @@ import {
   REQUEST_ACCESS_PROMPT_LINE,
 } from "@/tasks/task-run/application/task-run-worker-context-grant-requests";
 import { NO_ANSWER_TEXT } from "@/tasks/task-run/application/task-run-worker-context-conversation";
-import type { Grant } from "@/tasks/task/domain/grants";
+import type { Grant } from "@/tasks/task/contracts/grants";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { concurrentTest, unwrapAsync } from "tests/utils";
 import { grant } from "tests/tasks/task/grants-test-support";

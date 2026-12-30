@@ -2,7 +2,7 @@ import { describe, expect } from "bun:test";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import { ResourceNotFoundError } from "@/lib/errors";
 import { concurrentTest, fixedTimeProvider } from "tests/utils";
-import { createWorkItemCommentId } from "@/work-items/work-item-comment/domain/work-item-comment-id";
+import { createWorkItemCommentId } from "@/work-items/work-item-comment/contracts/work-item-comment-id";
 import { createWorkItemComment } from "@/work-items/work-item-comment/application/create-work-item-comment";
 import { listWorkItemComments } from "@/work-items/work-item-comment/application/list-work-item-comments";
 import { editWorkItemComment } from "@/work-items/work-item-comment/application/edit-work-item-comment";

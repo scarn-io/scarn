@@ -8,7 +8,7 @@ import { labelWorkItem } from "@scarn/core/work-items/work-item/application/labe
 import { setWorkItemState } from "@scarn/core/work-items/work-item/application/set-work-item-state";
 import type { WorkItemEventsPort } from "@scarn/core/work-items/work-item/application/work-item-events-port";
 import type { WorkItemRepo } from "@scarn/core/work-items/work-item/application/work-item-repo";
-import { parseWorkItemId } from "@scarn/core/work-items/work-item/domain/work-item-id";
+import { parseWorkItemId } from "@scarn/core/work-items/work-item/contracts/work-item-id";
 import type { WorkItemEntity } from "@scarn/core/work-items/work-item/domain/work-item-entity";
 import type { WorkItemBlockRepo } from "@scarn/core/work-items/work-item-block/application/work-item-block-repo";
 import { createWorkItemBlock } from "@scarn/core/work-items/work-item-block/application/create-work-item-block";

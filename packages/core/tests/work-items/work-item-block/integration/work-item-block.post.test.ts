@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect } from "bun:test";
 import { createAppContext } from "@/lib/di";
 import { createApp } from "@scarn/api/app";
-import { parseWorkItemBlockId } from "@/work-items/work-item-block/domain/work-item-block-id";
-import { parseWorkItemId } from "@/work-items/work-item/domain/work-item-id";
+import { parseWorkItemBlockId } from "@/work-items/work-item-block/contracts/work-item-block-id";
+import { parseWorkItemId } from "@/work-items/work-item/contracts/work-item-id";
 import { createScarnTreaty } from "tests/treaty";
 import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { v7 as uuidv7 } from "uuid";

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createStoredReader } from "@scarn/core/lib/db/stored-json";
-import type { SlackEventPayload } from "../domain/slack-inbound-event";
+import type { SlackEventPayload } from "./slack-event-payload";
 
 /**
  * Read-side schemas for Slack's `inbound_events.payload_json`, one per

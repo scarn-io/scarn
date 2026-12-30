@@ -3,10 +3,8 @@ import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import { ResourceNotFoundError } from "@scarn/core/lib/errors";
 import { Result } from "@scarn/core/lib/result";
 import type { GrantRequestRepo } from "@scarn/core/tasks/grant-request/application/grant-request-repo";
-import {
-  grantRequestToContract,
-  type GrantRequestContract,
-} from "@scarn/core/tasks/grant-request/contracts/grant-request-contracts";
+import { type GrantRequestContract } from "@scarn/core/tasks/grant-request/contracts/grant-request-contracts";
+import { grantRequestToContract } from "@scarn/core/tasks/grant-request/application/grant-request-contract-mapper";
 import {
   getTaskInputSchema,
   type GetTaskInput,

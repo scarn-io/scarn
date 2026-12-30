@@ -6,7 +6,7 @@ import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { v4 as uuidv7, v7 as realUuidv7 } from "uuid";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import type { ProjectContract } from "@/projects/project/contracts/project-contracts";
-import { parseWorkItemId } from "@/work-items/work-item/domain/work-item-id";
+import { parseWorkItemId } from "@/work-items/work-item/contracts/work-item-id";
 
 describe("work item post endpoint", () => {
   const app = createApp(

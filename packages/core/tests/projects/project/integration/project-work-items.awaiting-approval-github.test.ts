@@ -4,7 +4,7 @@ import { createAppContext } from "@/lib/di";
 import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createScarnTreaty } from "tests/treaty";
 import { parseUuidV7 } from "@/common/contracts/uuid-v7";
-import { parseWorkItemId } from "@/work-items/work-item/domain/work-item-id";
+import { parseWorkItemId } from "@/work-items/work-item/contracts/work-item-id";
 import { useGithubRelationshipsTestEnv } from "tests/integrations/github-ingest/integration/run-project-integration-sync-relationships-test-support";
 import { makeCommentDraftFetchImpl } from "tests/notifications/user-notification/integration/comment-draft-github-fetch-support";
 import {

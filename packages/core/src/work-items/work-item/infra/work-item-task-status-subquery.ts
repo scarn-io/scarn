@@ -4,7 +4,7 @@ import { tasks, workItems } from "@scarn/core/lib/db/schema";
 import { taskWaitsOnUserSql } from "@scarn/core/tasks/task/infra/task-waiting-on-sql";
 import { effectiveTaskStatusSql } from "@scarn/core/tasks/task/infra/task-effective-status-sql";
 import { TASK_STATUS_PRESETS } from "@scarn/core/tasks/task/contracts/task-summary-contracts";
-import type { TaskStatus } from "@scarn/core/tasks/task/domain/task-entity";
+import type { TaskStatus } from "@scarn/core/tasks/task/contracts/task-status";
 import type {
   WorkItemAgentFilter,
   WorkItemTaskStatusCounts,

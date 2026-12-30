@@ -7,8 +7,8 @@ export { parseUuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 export {
   createWorkItemId,
   parseWorkItemId,
-} from "@scarn/core/work-items/work-item/domain/work-item-id";
-export { parseWorkItemCommentId } from "@scarn/core/work-items/work-item-comment/domain/work-item-comment-id";
+} from "@scarn/core/work-items/work-item/contracts/work-item-id";
+export { parseWorkItemCommentId } from "@scarn/core/work-items/work-item-comment/contracts/work-item-comment-id";
 export { stepDefinitionSchema } from "@scarn/core/pipeline-definitions/step-definition/contracts/step-definition-contracts";
 export {
   pipelineDefinitionListItemSchema,
@@ -64,25 +64,23 @@ export {
   MAX_PROJECT_CONVERSATIONS_LIMIT,
 } from "@scarn/core/conversations/conversation/contracts/conversation-contracts";
 export {
-  repoConversationStateValues,
   REPO_CONVERSATION_PREVIEW_LENGTH,
   SHORT_COMMIT_LENGTH,
 } from "@scarn/core/conversations/conversation/domain/repo-conversation-state";
-export {
-  CONVERSATION_MESSAGE_BODY_MAX_LENGTH,
-  CONVERSATION_MESSAGE_QUOTE_TEXT_MAX_LENGTH,
-} from "@scarn/core/conversations/conversation/domain/conversation-message-entity";
-export { CHILD_WORK_ITEM_STATUSES } from "@scarn/core/work-items/work-item/domain/child-work-item-status";
+export { repoConversationStateValues } from "@scarn/core/conversations/conversation/contracts/repo-conversation-state-values";
+export { CONVERSATION_MESSAGE_BODY_MAX_LENGTH } from "@scarn/core/conversations/conversation/contracts/conversation-message-terms";
+export { CONVERSATION_MESSAGE_QUOTE_TEXT_MAX_LENGTH } from "@scarn/core/conversations/conversation/contracts/conversation-message-terms";
+export { CHILD_WORK_ITEM_STATUSES } from "@scarn/core/work-items/work-item/contracts/child-work-item-status";
 export { MAX_WORK_ITEM_STATUS_IDS } from "@scarn/core/work-items/work-item/contracts/child-work-item-contracts";
 export { WORK_ITEM_FIELD_FILTER_PREFIX } from "@scarn/core/work-items/work-item/contracts/work-item-contracts";
-export { formatProjectPermission } from "@scarn/core/projects/project/domain/project-permission-labels";
-export { PROJECT_ROLES } from "@scarn/core/projects/project/domain/project-role";
+export { formatProjectPermission } from "@scarn/core/projects/project/contracts/project-permission-labels";
+export { PROJECT_ROLES } from "@scarn/core/projects/project/contracts/project-role";
 
 // Types only — erased at compile time, never bundled by webpack
 export type {
   ProjectRole,
   ProjectRoleDefinition,
-} from "@scarn/core/projects/project/domain/project-role";
+} from "@scarn/core/projects/project/contracts/project-role";
 export type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 export type {
   AnyJsonObject,
@@ -108,7 +106,7 @@ export type {
   ChildWorkItemLatestTaskContract,
   WorkItemStatusSummaryContract,
 } from "@scarn/core/work-items/work-item/contracts/child-work-item-contracts";
-export type { ChildWorkItemStatus } from "@scarn/core/work-items/work-item/domain/child-work-item-status";
+export type { ChildWorkItemStatus } from "@scarn/core/work-items/work-item/contracts/child-work-item-status";
 export type { WorkItemCommentContract } from "@scarn/core/work-items/work-item-comment/contracts/work-item-comment-contracts";
 export type {
   SetupCodeContract,
@@ -123,7 +121,7 @@ export type {
   PipelineVersionSummaryContract,
   PinnedStepContract,
 } from "@scarn/core/pipeline-definitions/pipeline-graph/contracts/pipeline-graph-contracts";
-export type { PipelineRunStatus } from "@scarn/core/pipeline-executions/pipeline-run/domain/pipeline-run-entity";
+export type { PipelineRunStatus } from "@scarn/core/pipeline-executions/pipeline-run/contracts/pipeline-run-status";
 export type {
   PipelineExecutionContract,
   PipelineExecutionDisplayStatus,
@@ -229,8 +227,8 @@ export type {
 export type {
   ArtifactShareStatus,
   ArtifactShareCreatedVia,
-} from "@scarn/core/tasks/artifact-share/domain/artifact-share";
-export type { ArtifactBundleStatus } from "@scarn/core/tasks/task-artifact/domain/artifact-bundle";
+} from "@scarn/core/tasks/artifact-share/contracts/artifact-share-terms";
+export type { ArtifactBundleStatus } from "@scarn/core/tasks/task-artifact/contracts/artifact-bundle-status";
 export type { ArtifactFailureContract } from "@scarn/core/tasks/task-artifact/contracts/task-artifact-failure-contracts";
 export type { StepDefinitionContract } from "@scarn/core/pipeline-definitions/step-definition/contracts/step-definition-contracts";
 export type {
@@ -276,7 +274,7 @@ export type {
   RetryRepoConversationBody,
   WorkItemConversationContract,
 } from "@scarn/core/conversations/conversation/contracts/conversation-contracts";
-export type { RepoConversationState } from "@scarn/core/conversations/conversation/domain/repo-conversation-state";
+export type { RepoConversationState } from "@scarn/core/conversations/conversation/contracts/repo-conversation-state-values";
 export type {
   LogLineContract,
   TaskLogStream,

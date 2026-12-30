@@ -5,7 +5,7 @@
  */
 import { describe, expect } from "bun:test";
 import type { HttpOperation } from "@scarn/sdk/connectors";
-import type { HttpConnectionDefinition } from "@/connections/managed-mcp-connection/domain/http-connection-definition";
+import type { HttpConnectionDefinition } from "@/connections/managed-mcp-connection/contracts/http-connection-definition";
 import type { ManagedHttpConnectionServer } from "@/connections/managed-mcp-connection/domain/managed-connection-server";
 import { GuardedHttpMcpAdapter } from "@/connections/managed-mcp-connection/infra/guarded-http-mcp-adapter";
 import { ManagedConnectionGuards } from "@/connections/managed-mcp-connection/infra/managed-connection-guards";

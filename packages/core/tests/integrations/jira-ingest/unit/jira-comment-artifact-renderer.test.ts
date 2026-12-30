@@ -5,7 +5,7 @@ import type {
   ArtifactMarkerOutcome,
   ResolvedArtifactMarker,
   ResolvedCommentArtifact,
-} from "@/notifications/comment-artifacts/domain/comment-artifact-types";
+} from "@/notifications/comment-artifacts/contracts/comment-artifact-types";
 import {
   JiraCommentArtifactRenderer,
   formatJiraAttachmentRef,

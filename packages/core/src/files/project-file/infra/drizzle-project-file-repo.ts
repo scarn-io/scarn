@@ -22,17 +22,17 @@ import type {
 } from "../application/project-file-repo";
 import {
   assertMayWrite,
-  FILES_ERROR_CODES,
   FilesAlreadyExistsError,
   FilesMoveTooLargeError,
   FilesProjectFullError,
   ProjectFileEntity,
 } from "../domain/project-file";
+import { FILES_ERROR_CODES } from "../contracts/project-file-limits";
 import {
   isUnderFolder,
   type ProjectFilePath,
   type ProjectFolderPath,
-} from "../domain/project-file-path";
+} from "../contracts/project-file-path";
 import {
   escapeLikePattern,
   listProjectFolder,

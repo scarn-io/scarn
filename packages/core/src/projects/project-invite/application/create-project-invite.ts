@@ -14,7 +14,7 @@ import type { ProjectRepo } from "@scarn/core/projects/project/application/proje
 import {
   isProjectRole,
   PROJECT_ROLE_NAMES,
-} from "@scarn/core/projects/project/domain/project-role";
+} from "@scarn/core/projects/project/contracts/project-role";
 import { isProjectInviteRestriction } from "../domain/project-invite-restriction";
 import type { ProjectInviteRepo } from "./project-invite-repo";
 import { ProjectInviteEntity } from "../domain/project-invite-entity";

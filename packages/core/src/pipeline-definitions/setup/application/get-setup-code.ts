@@ -17,7 +17,8 @@ import {
 import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import type { AutomationDocument } from "@scarn/shared-core/automations";
 import type { SetupCodeContract } from "../contracts/setup-contracts";
-import type { SetupDefinitionKind, SetupEntity } from "../domain/setup-entity";
+import type { SetupEntity } from "../domain/setup-entity";
+import type { SetupDefinitionKind } from "../contracts/setup-terms";
 import {
   SetupNotRenderableError,
   SetupNothingToRenderError,

@@ -9,9 +9,11 @@ import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import {
   isServingManagedConnection,
   type ManagedConnectionEntity,
+} from "../domain/managed-connection-entity";
+import {
   type ManagedConnectionReasonCode,
   type ManagedConnectionState,
-} from "../domain/managed-connection-entity";
+} from "../contracts/managed-connection-terms";
 import {
   createManagedConnectionEvent,
   type ManagedConnectionEventType,
@@ -39,7 +41,7 @@ import type {
 } from "./managed-grant-crypto";
 import type { ManagedOAuthClientRegistry } from "./managed-oauth-client-registry";
 import type { ManagedOAuthGrantRepo } from "./managed-oauth-grant-repo";
-import { managedConnectionAudience } from "../domain/managed-connection-discovery";
+import { managedConnectionAudience } from "../contracts/managed-connection-discovery";
 import type {
   ManagedOAuthProviderTarget,
   ManagedOAuthProviders,

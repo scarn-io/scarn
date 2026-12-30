@@ -12,8 +12,8 @@ import {
   chatTaskGrants,
   resolveChatConfig,
   toDesignerChatConfig,
-  type ChatConfig,
 } from "@scarn/core/conversations/chat-config/domain/chat-config";
+import { type ChatConfig } from "@scarn/core/conversations/chat-config/contracts/chat-config";
 import { validateChatConfig } from "@scarn/core/conversations/chat-config/application/validate-chat-config";
 import { chatConcurrencyDeclarer } from "@scarn/core/conversations/chat-config/domain/chat-concurrency";
 import { promptTaskSpec } from "@scarn/core/tasks/task/application/start-task-from-step-definition";

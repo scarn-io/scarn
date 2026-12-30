@@ -3,7 +3,7 @@ import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { createUuidV7 } from "@scarn/core/common/contracts/uuid-v7";
-import { parseWorkItemId } from "@scarn/core/work-items/work-item/domain/work-item-id";
+import { parseWorkItemId } from "@scarn/core/work-items/work-item/contracts/work-item-id";
 import { githubRelationshipPendingRefs } from "@scarn/core/lib/db/schema";
 import type {
   GithubRelationshipPendingRef,

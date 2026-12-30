@@ -2,7 +2,7 @@ import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import { CoreError } from "@scarn/core/lib/errors";
 import type { WorkItemRepo } from "./work-item-repo";
 import type { WorkItemEntity } from "../domain/work-item-entity";
-import type { WorkItemId } from "../domain/work-item-id";
+import type { WorkItemId } from "../contracts/work-item-id";
 
 export type ValidateAndSetWorkItemParentDeps = {
   workItemRepo: WorkItemRepo;

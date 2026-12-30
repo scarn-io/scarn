@@ -11,11 +11,11 @@ import {
   type StoreUsageMeteringDeps,
 } from "@scarn/core/store/store-entry/application/store-usage-metering";
 import {
-  projectFileToContract,
   recordFileUploadInputSchema,
   type ProjectFileContract,
   type RecordFileUploadInput,
 } from "../contracts/project-file-contracts";
+import { projectFileToContract } from "./project-file-contract-mapper";
 import type { FilesActor } from "../domain/files-actor";
 import {
   assertFileSizeAllowed,

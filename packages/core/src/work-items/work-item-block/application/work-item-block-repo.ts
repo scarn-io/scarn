@@ -1,7 +1,7 @@
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { WorkItemBlockEntity } from "../domain/work-item-block-entity";
-import type { WorkItemBlockId } from "../domain/work-item-block-id";
+import type { WorkItemBlockId } from "../contracts/work-item-block-id";
 
 export type WorkItemBlockRepo = {
   create(

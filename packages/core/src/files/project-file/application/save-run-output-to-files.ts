@@ -18,11 +18,11 @@ import {
   type StoreUsageMeteringDeps,
 } from "@scarn/core/store/store-entry/application/store-usage-metering";
 import {
-  projectFileToContract,
   saveRunOutputToFilesInputSchema,
   type SavedRunOutputContract,
   type SaveRunOutputToFilesInput,
 } from "../contracts/project-file-contracts";
+import { projectFileToContract } from "./project-file-contract-mapper";
 import type { FilesActor } from "../domain/files-actor";
 import {
   assertFileSizeAllowed,
@@ -33,7 +33,7 @@ import {
   projectFileObjectKey,
   resolveContentType,
 } from "../domain/project-file";
-import { PROJECT_FILES_RUNS_ROOT } from "../domain/project-file-path";
+import { PROJECT_FILES_RUNS_ROOT } from "../contracts/project-file-path";
 import { ProjectFileWrittenDomainEvent } from "../domain/project-file-written.domain-event";
 import {
   requireFilesAccess,

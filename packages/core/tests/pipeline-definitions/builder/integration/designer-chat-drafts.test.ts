@@ -7,7 +7,7 @@
 import { describe, expect } from "bun:test";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import type { AnyJsonObject } from "@/common/contracts/json";
-import type { Grant } from "@/tasks/task/domain/grants";
+import type { Grant } from "@/tasks/task/contracts/grants";
 import { serialTest, unwrapAsync } from "tests/utils";
 import { createRepoConversationHarness } from "tests/conversations/conversation/repo-conversation-test-support";
 import { singleStepPipelineDocument } from "../../pipeline-test-support";

@@ -3,8 +3,8 @@ import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { conversationPreview } from "@scarn/core/conversations/conversation/domain/repo-conversation-state";
 import { oneLine } from "@scarn/core/tasks/task/application/task-summary-mapper";
 import { namedRunError } from "@scarn/core/tasks/task/domain/run-error";
-import type { TaskStatus } from "@scarn/core/tasks/task/domain/task-entity";
-import type { TaskRunStatus } from "@scarn/core/tasks/task-run/domain/task-run-entity";
+import type { TaskStatus } from "@scarn/core/tasks/task/contracts/task-status";
+import type { TaskRunStatus } from "@scarn/core/tasks/task-run/contracts/task-run-terms";
 import type {
   ProjectRunType,
   ProjectRunWhatRan,

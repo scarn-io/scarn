@@ -7,7 +7,7 @@ import {
   storedEnvVarsSchema,
 } from "@scarn/shared-core/environment";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
-import { stepDefinitionKindValues } from "@scarn/core/pipeline-definitions/step-definition/domain/step-definition-entity";
+import { stepDefinitionKindValues } from "@scarn/core/pipeline-definitions/step-definition/contracts/step-definition-terms";
 import type { JsonSchemaObject } from "@scarn/shared-core/pipelines";
 import { z } from "zod";
 

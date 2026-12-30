@@ -1,6 +1,6 @@
 import { describe, expect } from "bun:test";
 import { parseUuidV7 } from "@scarn/core/common/contracts/uuid-v7";
-import { createWorkItemId } from "@/work-items/work-item/domain/work-item-id";
+import { createWorkItemId } from "@/work-items/work-item/contracts/work-item-id";
 import { concurrentTest, unwrapAsync } from "tests/utils";
 import { createCommentReadFixture } from "tests/tasks/task/work-item-comments-test-support";
 import { grant } from "tests/tasks/task/grants-test-support";

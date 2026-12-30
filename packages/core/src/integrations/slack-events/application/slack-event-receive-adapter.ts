@@ -5,9 +5,9 @@ import { parseSlackEventBody } from "../contracts/slack-event-envelope";
 import { CURRENT_SLACK_EVENT_PAYLOAD_SCHEMA_VERSION } from "../contracts/slack-event-payload-stored";
 import {
   receiveSlackInboundEvent,
-  type SlackEventPayload,
   type SlackInboundEvent,
 } from "../domain/slack-inbound-event";
+import { type SlackEventPayload } from "../contracts/slack-event-payload";
 import { verifySlackSignature } from "../domain/verify-slack-signature";
 
 export type SlackEventReceipt = {

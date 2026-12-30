@@ -10,7 +10,7 @@ import {
 import { createScarnTreaty } from "tests/treaty";
 import type { ObjectStore } from "@/artifacts/object-store";
 import type { TimeProvider } from "@/lib/time-provider";
-import type { Grant } from "@/tasks/task/domain/grants";
+import type { Grant } from "@/tasks/task/contracts/grants";
 import { createAppContext } from "@/lib/di";
 import { getDb } from "@/lib/db";
 import { conversationMessages, tasks, workItems } from "@/lib/db/schema";

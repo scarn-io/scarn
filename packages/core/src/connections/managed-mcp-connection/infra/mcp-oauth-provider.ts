@@ -1,5 +1,5 @@
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
-import type { ManagedRevocationOutcome } from "../domain/managed-connection-event";
+import type { ManagedRevocationOutcome } from "../contracts/managed-connection-terms";
 import type {
   ManagedOAuthAuthorizationRequest,
   ManagedOAuthExchangeRequest,

@@ -1,7 +1,7 @@
 import { describe, expect } from "bun:test";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import { ManagedOAuthAttemptEntity } from "@/connections/managed-mcp-connection/domain/managed-oauth-attempt-entity";
-import type { ManagedOAuthAttemptFailureCode } from "@/connections/managed-mcp-connection/domain/managed-oauth-attempt-entity";
+import type { ManagedOAuthAttemptFailureCode } from "@/connections/managed-mcp-connection/contracts/managed-connection-terms";
 import { cimdClientIdentity } from "@/connections/managed-mcp-connection/infra/cimd-client-registry";
 import { GuardedFetch } from "@/connections/managed-mcp-connection/infra/guarded-fetch";
 import {

@@ -18,7 +18,8 @@ import {
 } from "./state";
 import { errorMatches } from "@scarn/core/tasks/task/domain/retry-decision";
 import { tryResolveArgs } from "./transitions";
-import type { EngineError, RunStatus, Visit } from "./types";
+import type { RunStatus, Visit } from "./types";
+import type { EngineError } from "../../contracts/pipeline-run-routing";
 
 /**
  * Cancels each open visit and its open Task, and marks its open questions

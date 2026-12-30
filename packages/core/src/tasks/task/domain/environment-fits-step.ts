@@ -9,7 +9,7 @@ import {
   checkEnvironmentInputBindings,
   environmentInputBindingsError,
 } from "@scarn/core/pipeline-definitions/environment/domain/check-environment-input-bindings";
-import type { TaskKind } from "@scarn/core/tasks/task-run/domain/task-run-entity";
+import type { TaskKind } from "@scarn/core/tasks/task-run/contracts/task-run-terms";
 import type { TaskExecutionConfigContent } from "@scarn/core/tasks/task-execution-config/contracts/task-execution-config-stored";
 
 export const ENVIRONMENT_OVERRIDE_INCOMPATIBLE =

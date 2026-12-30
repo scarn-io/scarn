@@ -17,7 +17,7 @@ import { afterAll, afterEach, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { SdkMcpToolCaller, SdkMcpToolLister } from "@scarn/worker";
 import type { UuidV7 } from "@/common/contracts/uuid-v7";
-import type { HttpConnectionDefinition } from "@/connections/managed-mcp-connection/domain/http-connection-definition";
+import type { HttpConnectionDefinition } from "@/connections/managed-mcp-connection/contracts/http-connection-definition";
 import { ManagedConnectionEntity } from "@/connections/managed-mcp-connection/domain/managed-connection-entity";
 import type { ManagedHttpConnectionServer } from "@/connections/managed-mcp-connection/domain/managed-connection-server";
 import { GuardedHttpMcpAdapter } from "@/connections/managed-mcp-connection/infra/guarded-http-mcp-adapter";

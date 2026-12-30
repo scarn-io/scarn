@@ -1,7 +1,7 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { STORAGE_RETENTION_DAYS } from "@scarn/core/billing/usage-meter/domain/storage-retention";
 import { CoreValidationError } from "@scarn/core/lib/errors";
-import { FILES_ERROR_CODES } from "../../project-file/domain/project-file";
+import { FILES_ERROR_CODES } from "../../project-file/contracts/project-file-limits";
 
 /**
  * Run outputs: task artifacts as `/runs` shows them (ADR 0037 decisions 10

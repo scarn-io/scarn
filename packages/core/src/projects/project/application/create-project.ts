@@ -11,8 +11,8 @@ import { projectEntityToContract } from "./project-contract-mapper";
 import type { ProjectRepo } from "./project-repo";
 import { ProjectEntity } from "../domain/project-entity";
 import { ProjectCreatedDomainEvent } from "../domain/project-created.domain-event";
-import { deduplicateProjectSlug, slugify } from "../domain/project-slug";
-import type { ProjectVisibility } from "../domain/project-visibility";
+import { deduplicateProjectSlug, slugify } from "../contracts/project-slug";
+import type { ProjectVisibility } from "../contracts/project-visibility";
 import {
   createProjectInputSchema,
   type CreateProjectInput,

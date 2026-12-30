@@ -7,9 +7,9 @@ import { customManagedConnectionSchema } from "./custom-managed-connection-contr
 import {
   managedConnectionReasonCodeValues,
   managedConnectionStateValues,
-} from "../domain/managed-connection-entity";
-import { managedRevocationOutcomeValues } from "../domain/managed-connection-event";
-import { managedOAuthAttemptFailureCodeValues } from "../domain/managed-oauth-attempt-entity";
+  managedRevocationOutcomeValues,
+  managedOAuthAttemptFailureCodeValues,
+} from "./managed-connection-terms";
 
 /**
  * Managed MCP connections as the API shows them. No contract carries token

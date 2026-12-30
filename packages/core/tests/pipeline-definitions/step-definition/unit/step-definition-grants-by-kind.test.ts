@@ -6,7 +6,7 @@ import {
   StepDefinitionEntity,
   type CreateStepDefinitionEntityProps,
 } from "@/pipeline-definitions/step-definition/domain/step-definition-entity";
-import type { Grant } from "@/tasks/task/domain/grants";
+import type { Grant } from "@/tasks/task/contracts/grants";
 import { concurrentTest } from "tests/utils";
 
 const READ_PROJECT: Grant = {

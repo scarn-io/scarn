@@ -19,7 +19,7 @@ import {
   taskRuns,
   tasks,
 } from "@scarn/core/lib/db/schema";
-import type { TaskRunStatus } from "@scarn/core/tasks/task-run/domain/task-run-entity";
+import type { TaskRunStatus } from "@scarn/core/tasks/task-run/contracts/task-run-terms";
 import { effectiveTaskStatusSql } from "@scarn/core/tasks/task/infra/task-effective-status-sql";
 import type {
   RepoConversationPin,

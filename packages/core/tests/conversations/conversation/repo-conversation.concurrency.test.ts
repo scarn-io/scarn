@@ -8,7 +8,7 @@ import { afterEach, describe, expect } from "bun:test";
 import { count, eq } from "drizzle-orm";
 import { parseUuidV7 } from "@/common/contracts/uuid-v7";
 import { saveProjectChatDefaults } from "@/conversations/chat-config/application/save-project-chat-defaults";
-import type { ChatConfigLayer } from "@/conversations/chat-config/domain/chat-config";
+import type { ChatConfigLayer } from "@/conversations/chat-config/contracts/chat-config";
 import { CONCURRENCY_GROUP_FULL } from "@/tasks/task/application/task-group";
 import { getDb } from "@/lib/db";
 import {

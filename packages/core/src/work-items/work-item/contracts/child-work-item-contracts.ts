@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
-import { taskStatusValues } from "@scarn/core/tasks/task/domain/task-entity";
-import { CHILD_WORK_ITEM_STATUSES } from "../domain/child-work-item-status";
+import { taskStatusValues } from "@scarn/core/tasks/task/contracts/task-status";
+import { CHILD_WORK_ITEM_STATUSES } from "./child-work-item-status";
 import {
   workItemAssigneeSchema,
   workItemIdSchema,

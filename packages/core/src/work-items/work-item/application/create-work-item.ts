@@ -18,8 +18,8 @@ import {
   type UpsertWorkItemsInput,
 } from "../contracts/work-item-contracts";
 import { WorkItemEntity } from "../domain/work-item-entity";
-import type { WorkItemId } from "../domain/work-item-id";
-import type { WorkItemPlatform } from "../domain/work-item-platform";
+import type { WorkItemId } from "../contracts/work-item-id";
+import type { WorkItemPlatform } from "../contracts/work-item-platform";
 import type { WorkItemEventsPort } from "./work-item-events-port";
 import type { WorkItemRepo } from "./work-item-repo";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";

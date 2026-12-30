@@ -6,7 +6,7 @@ import type { ProjectMembership } from "@scarn/core/projects/project/domain/proj
 import type {
   ManagedConnectionReasonCode,
   ManagedConnectionState,
-} from "../domain/managed-connection-entity";
+} from "../contracts/managed-connection-terms";
 
 /**
  * Who may touch a project's managed connections. Reading needs a current

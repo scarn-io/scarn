@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { ManagedOAuthServerMetadata } from "../application/oauth-provider";
-import { managedConnectionAudience } from "../domain/managed-connection-discovery";
+import { managedConnectionAudience } from "../contracts/managed-connection-discovery";
 import type { ManagedMcpConnectionServer } from "../domain/managed-connection-server";
 import type { GuardedFetch } from "./guarded-fetch";
 

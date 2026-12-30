@@ -10,7 +10,7 @@ import {
   projectSecretNamesOf,
   type ManagedConnectionKeyFields,
   type ManagedConnectionKeyHeaders,
-} from "../domain/managed-connection-key-fields";
+} from "../contracts/managed-connection-key-fields";
 import type { ManagedKeySecrets } from "./managed-key-secrets";
 
 /** The key connection's headers can't be built: a secret is gone or the catalog no longer has its method. */

@@ -7,8 +7,8 @@ import type { ProjectEntity } from "../domain/project-entity";
 import {
   hasProjectPermission,
   type ProjectPermission,
-} from "../domain/project-permission";
-import { PUBLIC_PROJECT_PERMISSIONS } from "../domain/project-role";
+} from "../contracts/project-permission";
+import { PUBLIC_PROJECT_PERMISSIONS } from "../contracts/project-role";
 
 /**
  * The grant-resolution rules shared by `assertProjectPermission` and

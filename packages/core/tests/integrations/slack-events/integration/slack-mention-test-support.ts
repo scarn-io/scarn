@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
-import type { ChatConfigLayer } from "@/conversations/chat-config/domain/chat-config";
+import type { ChatConfigLayer } from "@/conversations/chat-config/contracts/chat-config";
 import { SlackProjectIntegration } from "@/integrations/project-integration/domain/project-integration-entity";
 import { getDb } from "@/lib/db";
 import { projects } from "@/lib/db/schema";

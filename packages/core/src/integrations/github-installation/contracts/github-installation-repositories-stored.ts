@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createTolerantReader } from "@scarn/core/lib/db/stored-json";
-import type { GitHubInstallationRepository } from "../domain/github-installation-entity";
+import type { GitHubInstallationRepository } from "./github-installation-repository";
 
 /**
  * Read-side schema for `github_installations.selected_repositories_json`.

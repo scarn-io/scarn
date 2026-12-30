@@ -14,7 +14,7 @@ import {
   redefineManagedConnection,
 } from "../domain/managed-connection-entity";
 import { createManagedConnectionEvent } from "../domain/managed-connection-event";
-import { MANAGED_CONNECTION_CUSTOM_KEY_METHOD } from "../domain/managed-connection-key-fields";
+import { MANAGED_CONNECTION_CUSTOM_KEY_METHOD } from "../contracts/managed-connection-key-fields";
 import {
   isHttpConnectionServer,
   isOAuthHttpConnectionServer,

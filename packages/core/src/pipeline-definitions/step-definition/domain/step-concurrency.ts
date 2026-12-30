@@ -1,14 +1,5 @@
 import { CoreValidationError } from "@scarn/core/lib/errors";
-
-/**
- * A step's concurrency limit. `per` is set only for a project-wide limit;
- * omitted means per work item.
- */
-export type StepConcurrency = {
-  max: number;
-  waiting: number;
-  per?: "workItem" | "project" | undefined;
-};
+import { type StepConcurrency } from "../contracts/step-definition-terms";
 
 /** How many named groups one step version may join, besides its own. */
 export const MAX_STEP_CONCURRENCY_GROUPS = 2;

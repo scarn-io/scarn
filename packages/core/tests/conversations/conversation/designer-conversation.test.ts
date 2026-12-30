@@ -12,7 +12,7 @@ import {
   parseUuidV7,
   type UuidV7,
 } from "@/common/contracts/uuid-v7";
-import type { ChatConfigLayer } from "@/conversations/chat-config/domain/chat-config";
+import type { ChatConfigLayer } from "@/conversations/chat-config/contracts/chat-config";
 import { getDb } from "@/lib/db";
 import {
   automationVersions,

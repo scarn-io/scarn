@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import { GitHubInstallationEntity } from "@/integrations/github-installation/domain/github-installation-entity";
-import type { GitHubInstallationGrants } from "@/integrations/github-installation/domain/github-installation-grants";
+import type { GitHubInstallationGrants } from "@/integrations/github-installation/contracts/github-installation-grants";
 import { GitHubAppProjectIntegration } from "@/integrations/project-integration/domain/project-integration-entity";
 import {
   projectAppCoversRepo,

@@ -1,7 +1,7 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
-import type { WorkItemId } from "../domain/work-item-id";
-import type { WorkItemPlatform } from "../domain/work-item-platform";
-import type { WorkItemState } from "../domain/work-item-state";
+import type { WorkItemId } from "../contracts/work-item-id";
+import type { WorkItemPlatform } from "../contracts/work-item-platform";
+import type { WorkItemState } from "../contracts/work-item-state";
 
 /**
  * What a sync upsert needs from a stored item: its identity, the state a

@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { createAppContext } from "@/lib/di";
 import { getDb } from "@/lib/db";
 import { projects } from "@/lib/db/schema";
-import { parseWorkItemId } from "@/work-items/work-item/domain/work-item-id";
+import { parseWorkItemId } from "@/work-items/work-item/contracts/work-item-id";
 import {
   parseUuidV7,
   type UuidV7,

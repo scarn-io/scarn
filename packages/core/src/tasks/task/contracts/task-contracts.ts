@@ -1,13 +1,13 @@
 import { anyJsonValueSchema } from "@scarn/core/common/contracts/json";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import { z } from "zod";
-import { taskKindValues } from "@scarn/core/tasks/task-run/domain/task-run-entity";
+import { taskKindValues } from "@scarn/core/tasks/task-run/contracts/task-run-terms";
 import {
   taskRunSchema,
   taskRunSummarySchema,
 } from "@scarn/core/tasks/task-run/contracts/task-run-contracts";
-import { taskStatusValues } from "../domain/task-entity";
-import { grantsSchema } from "../domain/grants";
+import { taskStatusValues } from "./task-status";
+import { grantsSchema } from "./grants";
 import { environmentNameSchema } from "@scarn/core/pipeline-definitions/environment/contracts/environment-format";
 
 const nonEmptyStringSchema = z.string().trim().min(1);

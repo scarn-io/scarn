@@ -15,7 +15,7 @@ import type {
   ArtifactMarker,
   ArtifactMarkerOutcome,
   ResolvedCommentArtifact,
-} from "@scarn/core/notifications/comment-artifacts/domain/comment-artifact-types";
+} from "@scarn/core/notifications/comment-artifacts/contracts/comment-artifact-types";
 import { noopLogger, type Logger } from "@scarn/observability/logging";
 import type { JiraConnectionInput } from "./jira-issues-client";
 import {

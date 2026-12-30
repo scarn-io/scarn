@@ -2,10 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import { CoreValidationError } from "@/lib/errors";
 import { TaskEntity } from "@/tasks/task/domain/task-entity";
-import {
-  McpToolTaskRunEntity,
-  type TaskToolCall,
-} from "@/tasks/task-run/domain/task-run-entity";
+import { McpToolTaskRunEntity } from "@/tasks/task-run/domain/task-run-entity";
+import { type TaskToolCall } from "@/tasks/task-run/contracts/task-run-terms";
 import { NOW } from "./on-run-ended-fixtures";
 
 const toolCall = (): TaskToolCall => ({

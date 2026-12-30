@@ -5,7 +5,8 @@ import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
 import { tasks } from "@/lib/db/schema";
 import { createPipelineRun } from "@/pipeline-executions/pipeline-run/application/create-pipeline-run";
-import { REPO_WRITE_GRANT, type Grant } from "@/tasks/task/domain/grants";
+import { REPO_WRITE_GRANT } from "@/tasks/task/domain/grants";
+import { type Grant } from "@/tasks/task/contracts/grants";
 import { serialTest, unwrapAsync } from "tests/utils";
 import {
   buildAgentStepDefinitionPayload,

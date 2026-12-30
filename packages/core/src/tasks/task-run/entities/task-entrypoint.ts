@@ -1,24 +1,4 @@
-import type { AnyJsonObject } from "@scarn/core/common/contracts/json";
-
-/**
- * A `kind: "code"` task's portable entrypoint, copied from its step: the
- * module the worker imports from its own checkout to find the step function,
- * or a factory in an npm package the worker installs into its cache.
- */
-export type TaskEntrypoint =
-  | {
-      sourceFile: string;
-    }
-  | {
-      kind: "package";
-      package: string;
-      versionSpec: string;
-      resolvedVersion: string;
-      integrity: string;
-      module: string;
-      factory: string;
-      options: AnyJsonObject;
-    };
+import { type TaskEntrypoint } from "../contracts/task-run-terms";
 
 /** Whether `entrypoint` names something to run. */
 export const taskEntrypointIsComplete = (

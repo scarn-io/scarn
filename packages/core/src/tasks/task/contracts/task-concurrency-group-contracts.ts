@@ -4,7 +4,7 @@ import {
   concurrencyGroupPerSchema,
 } from "@scarn/core/pipeline-definitions/concurrency-group/contracts/concurrency-group-contracts";
 import { z } from "zod";
-import { taskStatusValues } from "../domain/task-entity";
+import { taskStatusValues } from "./task-status";
 
 /** A Task holding a place in a group, with what the UI shows to link it. */
 export const concurrencyGroupHolderSchema = z.object({

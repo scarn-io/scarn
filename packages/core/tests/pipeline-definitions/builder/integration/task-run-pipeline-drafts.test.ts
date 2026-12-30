@@ -9,7 +9,7 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { pipelineGraphVersions, taskRuns, tasks } from "@/lib/db/schema";
 import type { AnyJsonObject } from "@/common/contracts/json";
-import type { Grant } from "@/tasks/task/domain/grants";
+import type { Grant } from "@/tasks/task/contracts/grants";
 import { serialTest, unwrapAsync } from "tests/utils";
 import { createRepoConversationHarness } from "tests/conversations/conversation/repo-conversation-test-support";
 import { singleStepPipelineDocument } from "../../pipeline-test-support";

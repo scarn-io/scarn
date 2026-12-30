@@ -1,5 +1,4 @@
 import { z } from "zod";
-import type { Machine, MachineProviders } from "../domain/machine";
 import { machineIdSchema } from "./machine-contracts";
 
 export const machineProvidersSchema = z.object({
@@ -23,20 +22,4 @@ export const machineParamsSchema = z.object({ machineId: machineIdSchema });
 
 export const removeMachineResponseSchema = z.object({
   deleted: z.literal(true),
-});
-
-export const providersToContract = (
-  providers: MachineProviders,
-): z.infer<typeof machineProvidersSchema> => ({
-  ids: [...providers.ids],
-  defaultModel: providers.defaultModel,
-});
-
-export const machineToContract = (machine: Machine): MyMachineContract => ({
-  machineId: machine.machineId,
-  name: machine.name,
-  cliVersion: machine.cliVersion,
-  providers: providersToContract(machine.providers),
-  createdAt: machine.createdAt.toISOString(),
-  updatedAt: machine.updatedAt.toISOString(),
 });

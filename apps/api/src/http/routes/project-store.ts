@@ -24,7 +24,6 @@ import type { StoreActor } from "@scarn/core/store/store-entry/domain/store-acto
 import {
   STORE_ERROR_CODES,
   STORE_KEY_MAX_LENGTH,
-  STORE_LIST_PAGE_SIZE,
   STORE_MAX_WRITES_PER_APPLY,
   STORE_NAMESPACE_MAX_LENGTH,
   STORE_SECRET_PREFIXES,
@@ -32,6 +31,7 @@ import {
   STORE_TTL_MIN_SECONDS,
   STORE_VALUE_MAX_BYTES,
 } from "@scarn/core/store/store-entry/domain/store-entry";
+import { STORE_LIST_PAGE_SIZE } from "@scarn/core/store/store-entry/contracts/store-entry-limits";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
 import { apiErrorResponseSchema } from "../../contracts";
 import { responseSchemas } from "../response-schemas";

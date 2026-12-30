@@ -10,7 +10,7 @@ import {
   type UuidV7,
 } from "@/common/contracts/uuid-v7";
 import { createAppContext } from "@/lib/di";
-import { parseWorkItemId } from "@/work-items/work-item/domain/work-item-id";
+import { parseWorkItemId } from "@/work-items/work-item/contracts/work-item-id";
 import { createScarnTreaty } from "tests/treaty";
 import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
@@ -19,7 +19,7 @@ import {
   singleStepPipelineDocument,
 } from "../../pipeline-test-support";
 import { allGrants } from "tests/tasks/task/grants-test-support";
-import type { Grant } from "@/tasks/task/domain/grants";
+import type { Grant } from "@/tasks/task/contracts/grants";
 
 const CHILD_LABELS = ["kind:research"];
 

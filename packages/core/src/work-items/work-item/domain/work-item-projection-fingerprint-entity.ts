@@ -1,6 +1,6 @@
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import { normalizeDate } from "./date-utils";
-import { parseWorkItemId, type WorkItemId } from "./work-item-id";
+import { parseWorkItemId, type WorkItemId } from "../contracts/work-item-id";
 
 export type WorkItemProjectionFingerprintProps = {
   workItemId: WorkItemId;

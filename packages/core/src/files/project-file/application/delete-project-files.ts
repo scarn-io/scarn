@@ -17,12 +17,10 @@ import {
   type DeleteProjectFilesInput,
 } from "../contracts/project-file-contracts";
 import type { FilesActor } from "../domain/files-actor";
-import {
-  assertRevisionMatches,
-  FILES_ERROR_CODES,
-} from "../domain/project-file";
+import { assertRevisionMatches } from "../domain/project-file";
+import { FILES_ERROR_CODES } from "../contracts/project-file-limits";
 import { ProjectFileDeletedDomainEvent } from "../domain/project-file-deleted.domain-event";
-import { parseProjectFilePath } from "../domain/project-file-path";
+import { parseProjectFilePath } from "../contracts/project-file-path";
 import { requireFilesAccess, type FilesAccessDeps } from "./files-access";
 import type { ProjectFileRepo } from "./project-file-repo";
 import { deleteObjectsAfterCommit } from "./project-file-support";

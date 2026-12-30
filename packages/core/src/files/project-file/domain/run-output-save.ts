@@ -3,7 +3,7 @@ import {
   parseProjectFilePath,
   parseProjectFolderPath,
   type ProjectFilePath,
-} from "./project-file-path";
+} from "../contracts/project-file-path";
 
 /**
  * Where Save to Files puts a run output (ADR 0037): a copy, so it outlives

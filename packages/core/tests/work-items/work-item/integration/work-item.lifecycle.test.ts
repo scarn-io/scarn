@@ -4,7 +4,7 @@ import { createAppContext } from "@/lib/di";
 import {
   parseWorkItemId,
   type WorkItemId,
-} from "@/work-items/work-item/domain/work-item-id";
+} from "@/work-items/work-item/contracts/work-item-id";
 import { fixedTimeProvider, serialTest, unwrapAsync } from "tests/utils";
 import { createScarnTreaty } from "tests/treaty";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";

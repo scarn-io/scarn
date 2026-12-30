@@ -13,7 +13,7 @@ import {
 } from "@scarn/sdk/connectors";
 import { CoreValidationError } from "@scarn/core/lib/errors";
 import type { SaveManagedKeyConnectionInput } from "../contracts/managed-key-connection-contracts";
-import type { ManagedConnectionKeyFields } from "../domain/managed-connection-key-fields";
+import type { ManagedConnectionKeyFields } from "../contracts/managed-connection-key-fields";
 import {
   isHttpConnectionServer,
   type ManagedConnectionServer,

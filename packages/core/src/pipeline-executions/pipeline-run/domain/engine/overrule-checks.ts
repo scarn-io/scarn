@@ -16,13 +16,11 @@ import {
   tryResolveArgsReporting,
   tryResolveItems,
 } from "./transitions";
+import { DecideError, type EngineEvent, type Visit } from "./types";
 import {
-  DecideError,
-  type EngineEvent,
   type RouteOverrule,
-  type Visit,
   type VisitTransition,
-} from "./types";
+} from "../../contracts/pipeline-run-routing";
 
 export type OverruleEvent = Extract<EngineEvent, { type: "route_overruled" }>;
 

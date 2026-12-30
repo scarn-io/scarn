@@ -3,7 +3,7 @@ import {
   CURRENT_CHAT_DEFAULTS_SCHEMA_VERSION,
   readStoredChatDefaults,
 } from "@/conversations/chat-config/contracts/chat-config-stored";
-import { chatConfigLayerInputSchema } from "@/conversations/chat-config/domain/chat-config";
+import { chatConfigLayerInputSchema } from "@/conversations/chat-config/contracts/chat-config";
 import { concurrentTest } from "tests/utils";
 import v1Fixture from "../fixtures/v1.json";
 import v1PartialFixture from "../fixtures/v1-partial.json";

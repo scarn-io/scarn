@@ -1,8 +1,8 @@
 import { startedBySchema } from "@scarn/core/common/contracts/started-by";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import { z } from "zod";
-import { taskKindValues } from "@scarn/core/tasks/task-run/domain/task-run-entity";
-import { taskStatusValues, type TaskStatus } from "../domain/task-entity";
+import { taskKindValues } from "@scarn/core/tasks/task-run/contracts/task-run-terms";
+import { taskStatusValues, type TaskStatus } from "./task-status";
 import { taskSchema } from "./task-contracts";
 
 export const DEFAULT_PROJECT_TASKS_LIMIT = 100;

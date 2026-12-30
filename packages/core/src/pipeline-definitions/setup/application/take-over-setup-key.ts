@@ -2,7 +2,7 @@ import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { TimeProvider } from "@scarn/core/lib/time-provider";
 import type { VersionOrigin } from "@scarn/core/pipeline-definitions/builder/domain/version-origin";
-import type { SetupState } from "../domain/setup-entity";
+import type { SetupState } from "../contracts/setup-terms";
 import type { TakenOverFromContract } from "../contracts/setup-contracts";
 import { assertKeysNotOwnedBySetup } from "./setup-ownership-guard";
 import type { SetupKeyRef, SetupRepo } from "./setup-repo";

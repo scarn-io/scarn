@@ -13,14 +13,12 @@ import {
   type MoveProjectFilesInput,
 } from "../contracts/project-file-contracts";
 import type { FilesActor } from "../domain/files-actor";
-import {
-  FilesNotFoundError,
-  PROJECT_FILE_LIMITS,
-} from "../domain/project-file";
+import { FilesNotFoundError } from "../domain/project-file";
+import { PROJECT_FILE_LIMITS } from "../contracts/project-file-limits";
 import {
   parseProjectFilePath,
   parseProjectFolderPath,
-} from "../domain/project-file-path";
+} from "../contracts/project-file-path";
 import { ProjectFileMovedDomainEvent } from "../domain/project-file-moved.domain-event";
 import { requireFilesAccess, type FilesAccessDeps } from "./files-access";
 import type { ProjectFileRepo } from "./project-file-repo";

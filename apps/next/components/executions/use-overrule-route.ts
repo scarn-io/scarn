@@ -22,7 +22,7 @@ import {
 import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import { overrulePreviewSchema } from "@scarn/core/pipeline-executions/pipeline-run/contracts/overrule-contracts";
 import { assertNever } from "@scarn/core/lib/assert-never";
-import type { StepDefinitionKind } from "@scarn/core/pipeline-definitions/step-definition/domain/step-definition-entity";
+import type { StepDefinitionKind } from "@scarn/core/pipeline-definitions/step-definition/contracts/step-definition-terms";
 import { z } from "zod";
 import type { OverrulePreview, RouteRef } from "./overrule-routes";
 import type { OverruleRouteBody } from "./use-execution-detail";

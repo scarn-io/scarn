@@ -2,7 +2,7 @@ import type {
   Grant,
   GrantAction,
   GrantScope,
-} from "@/tasks/task/domain/grants";
+} from "@/tasks/task/contracts/grants";
 
 /** One work item grant; `labels` only for `label` and `create`. */
 export const grant = (

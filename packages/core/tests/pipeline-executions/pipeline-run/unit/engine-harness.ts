@@ -13,8 +13,8 @@ import type {
   RunState,
   Visit,
   VisitQuestion,
-  VisitTransition,
 } from "@/pipeline-executions/pipeline-run/domain/engine/types";
+import type { VisitTransition } from "@/pipeline-executions/pipeline-run/contracts/pipeline-run-routing";
 import { ENGINE_ERRORS } from "@/pipeline-executions/pipeline-run/domain/engine/types";
 import {
   FAILED_RUN_STATUSES,

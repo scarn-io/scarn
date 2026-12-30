@@ -1,5 +1,5 @@
 import { resolveRepoConfig } from "@scarn/shared-core/steps";
-import { versionProvenanceToContract } from "@scarn/core/pipeline-definitions/builder/contracts/version-origin-contracts";
+import { versionProvenanceToContract } from "@scarn/core/pipeline-definitions/builder/application/version-provenance-contract-mapper";
 import type { TaskExecutionConfigEntity } from "@scarn/core/tasks/task-execution-config/domain/task-execution-config-entity";
 import { environmentRefFromStored } from "@scarn/core/tasks/task-execution-config/domain/task-execution-config-runtime";
 import type { StepDefinitionContract } from "../contracts/step-definition-contracts";

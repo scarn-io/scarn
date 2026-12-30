@@ -8,7 +8,7 @@ import {
   createWorkItemBlockId,
   parseWorkItemBlockId,
   type WorkItemBlockId,
-} from "./work-item-block-id";
+} from "../contracts/work-item-block-id";
 
 export type WorkItemBlockEntityProps = {
   id: WorkItemBlockId;

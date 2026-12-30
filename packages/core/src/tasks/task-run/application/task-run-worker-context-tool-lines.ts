@@ -5,10 +5,8 @@
  * tools its files grants allow.
  */
 import { filesPrompt } from "@scarn/sdk/steps/files-features";
-import {
-  isFilesResourceGrant,
-  type Grant,
-} from "@scarn/core/tasks/task/domain/grants";
+import { isFilesResourceGrant } from "@scarn/core/tasks/task/domain/grants";
+import { type Grant } from "@scarn/core/tasks/task/contracts/grants";
 
 /** Only for a Task on a work item; a chat (no work item) gets no such line. */
 export function workItemPromptLine(workItemId: string): string {

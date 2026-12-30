@@ -1,14 +1,16 @@
 import { describe, expect, test } from "bun:test";
 import { chatGrantRefusals } from "@/conversations/chat-config/domain/chat-config";
 import {
-  grantKey,
-  grantKindRefusals,
-  grantSchema,
   requestedGrantRefusals,
   taskGrants,
   workItemScopedGrants,
-  type Grant,
 } from "@/tasks/task/domain/grants";
+import {
+  grantKey,
+  grantKindRefusals,
+  grantSchema,
+  type Grant,
+} from "@/tasks/task/contracts/grants";
 
 const writeDigest: Grant = {
   resource: "store",

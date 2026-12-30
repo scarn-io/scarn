@@ -1,10 +1,7 @@
 import { z } from "zod";
 import { anyJsonValueSchema } from "@scarn/core/common/contracts/json";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
-import {
-  STORE_LIST_PAGE_SIZE,
-  type StoreEntryEntity,
-} from "../domain/store-entry";
+import { STORE_LIST_PAGE_SIZE } from "./store-entry-limits";
 
 const ifVersionSchema = z.number().int().min(0).optional();
 
@@ -159,17 +156,3 @@ export const taskRunStoreEntrySchema = z.object({
 });
 
 export type TaskRunStoreEntryContract = z.infer<typeof taskRunStoreEntrySchema>;
-
-export const storeEntryToContract = (
-  entry: StoreEntryEntity,
-): StoreEntryContract => ({
-  namespace: entry.namespace,
-  key: entry.key,
-  value: entry.value,
-  version: entry.version,
-  sizeBytes: entry.sizeBytes,
-  expiresAt: entry.expiresAt?.toISOString() ?? null,
-  updatedAt: entry.updatedAt.toISOString(),
-  updatedByUserId: entry.updatedByUserId,
-  updatedByTaskRunId: entry.updatedByTaskRunId,
-});

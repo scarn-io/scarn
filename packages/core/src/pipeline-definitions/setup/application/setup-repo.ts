@@ -1,10 +1,7 @@
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import type {
-  SetupDefinitionKind,
-  SetupEntity,
-  SetupKey,
-} from "../domain/setup-entity";
+import type { SetupEntity, SetupKey } from "../domain/setup-entity";
+import type { SetupDefinitionKind } from "../contracts/setup-terms";
 
 export type SetupKeyRef = {
   definitionKind: SetupDefinitionKind;

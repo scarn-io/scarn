@@ -5,10 +5,8 @@ import {
   type UuidV7,
 } from "@scarn/core/common/contracts/uuid-v7";
 import { CoreValidationError } from "@scarn/core/lib/errors";
-import type {
-  BuilderDraftProps,
-  VersionStatus,
-} from "@scarn/core/pipeline-definitions/builder/domain/version-status";
+import type { BuilderDraftProps } from "@scarn/core/pipeline-definitions/builder/domain/version-status";
+import type { VersionStatus } from "@scarn/core/pipeline-definitions/builder/contracts/version-status";
 import {
   storedVersionProvenance,
   versionProvenance,

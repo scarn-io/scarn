@@ -3,7 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { workItemComments } from "@/lib/db/schema";
 import { createUuidV7, parseUuidV7 } from "@/common/contracts/uuid-v7";
-import type { WorkItemCommentId } from "@/work-items/work-item-comment/domain/work-item-comment-id";
+import type { WorkItemCommentId } from "@/work-items/work-item-comment/contracts/work-item-comment-id";
 import { concurrentTest, unwrapAsync } from "tests/utils";
 import { createCommentReadFixture } from "tests/tasks/task/work-item-comments-test-support";
 import { grant } from "tests/tasks/task/grants-test-support";

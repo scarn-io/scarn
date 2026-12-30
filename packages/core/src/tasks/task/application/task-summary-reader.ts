@@ -5,8 +5,8 @@ import type {
 } from "@scarn/core/common/contracts/started-by";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
-import type { TaskKind } from "@scarn/core/tasks/task-run/domain/task-run-entity";
-import type { TaskStatus } from "../domain/task-entity";
+import type { TaskKind } from "@scarn/core/tasks/task-run/contracts/task-run-terms";
+import type { TaskStatus } from "../contracts/task-status";
 
 /** A Task joined with its work item, step definition and step visit. */
 export type TaskSummaryRecord = {

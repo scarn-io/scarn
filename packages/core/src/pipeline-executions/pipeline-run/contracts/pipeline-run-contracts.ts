@@ -6,13 +6,13 @@ import { startedBySchema } from "@scarn/core/common/contracts/started-by";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import { z } from "zod";
 import { DECISION_BODY_MODES } from "@scarn/shared-core/pipelines";
-import { taskRunStatusValues } from "@scarn/core/tasks/task-run/domain/task-run-entity";
+import { taskRunStatusValues } from "@scarn/core/tasks/task-run/contracts/task-run-terms";
 import { conversationMessageSchema } from "@scarn/core/conversations/conversation/contracts/conversation-contracts";
 import {
   CONVERSATION_MESSAGE_BODY_MAX_LENGTH,
   CONVERSATION_MESSAGE_QUOTE_TEXT_MAX_LENGTH,
-} from "@scarn/core/conversations/conversation/domain/conversation-message-entity";
-import { pipelineRunStatusValues } from "../domain/pipeline-run-entity";
+} from "@scarn/core/conversations/conversation/contracts/conversation-message-terms";
+import { pipelineRunStatusValues } from "./pipeline-run-status";
 
 /**
  * What the API shows for a run. `active` is split by reading its open step

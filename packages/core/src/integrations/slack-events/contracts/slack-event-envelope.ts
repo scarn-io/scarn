@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { SlackEventPayload } from "../domain/slack-inbound-event";
+import type { SlackEventPayload } from "./slack-event-payload";
 
 const optionalString = z
   .string()

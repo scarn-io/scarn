@@ -3,7 +3,7 @@ import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { CoreError } from "@scarn/core/lib/errors";
 import { resolveProjectPermissionGrant } from "@scarn/core/projects/project/application/project-authorization";
 import type { ProjectEntity } from "@scarn/core/projects/project/domain/project-entity";
-import type { ProjectPermission } from "@scarn/core/projects/project/domain/project-permission";
+import type { ProjectPermission } from "@scarn/core/projects/project/contracts/project-permission";
 import type { ConversationCapabilities } from "../contracts/conversation-contracts";
 
 /**
