@@ -18,6 +18,10 @@ import type pg from "pg";
  *
  * The pool is resolved when a query executes, not when it is built: a query
  * must be awaited inside `run`, or it throws.
+ *
+ * `@scarn/core` keeps an identical copy in
+ * `packages/core/src/lib/db/request-scoped-drizzle.ts`, so that core does not
+ * depend on identity at runtime. Change both together.
  */
 export const createRequestScopedDrizzle = <TRelations extends AnyRelations>(
   relations: TRelations,

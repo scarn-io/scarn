@@ -9,11 +9,6 @@
       "bun": "./src/index.ts",
       "default": "./src/index.ts"
     },
-    "./request-scoped-drizzle": {
-      "types": "./src/lib/db/request-scoped-drizzle.ts",
-      "bun": "./src/lib/db/request-scoped-drizzle.ts",
-      "default": "./src/lib/db/request-scoped-drizzle.ts"
-    },
     "./testing": {
       "types": "./tests/integration/helpers/create-test-user-and-session.ts",
       "bun": "./tests/integration/helpers/create-test-user-and-session.ts",

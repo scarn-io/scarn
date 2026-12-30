@@ -1,7 +1,7 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
-import { createRequestScopedDrizzle } from "@scarn/identity/request-scoped-drizzle";
 import { ConfigurationError } from "../errors";
+import { createRequestScopedDrizzle } from "./request-scoped-drizzle";
 import { relations } from "./relations";
 
 type Db = ReturnType<typeof drizzle<typeof relations>>;

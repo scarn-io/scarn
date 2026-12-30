@@ -36,8 +36,6 @@
     "@aws-sdk/client-s3": "^3.658.0",
     "@aws-sdk/s3-request-presigner": "^3.658.0",
     "@modelcontextprotocol/sdk": "1.30.0",
-    "@scarn/api": "workspace:*",
-    "@scarn/identity": "workspace:*",
     "@scarn/observability": "workspace:*",
     "@scarn/sdk": "catalog:",
     "@scarn/shared-core": "workspace:*",
@@ -54,6 +52,8 @@
   },
   "devDependencies": {
     "@elysia/eden": "2.0.0-rc.1",
+    "@scarn/api": "workspace:*",
+    "@scarn/identity": "workspace:*",
     "@scarn/local-dev": "workspace:*",
     "@scarn/worker": "workspace:*",
     "@testcontainers/postgresql": "^11.14.0",
