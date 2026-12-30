@@ -49,7 +49,7 @@ describe("connection completion receipt", () => {
   test("handles no-repository installs, cancellation, pending and failures", () => {
     expect(
       completionView({
-        service: "github",
+        service: "github-app",
         status: "error",
         reason: "no_repositories",
       }).message,

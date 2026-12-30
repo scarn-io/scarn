@@ -259,6 +259,41 @@ describe("putProjectConnectors", () => {
   );
 
   concurrentTest(
+    "refuses a githubApp sign-in method and writes nothing from that push",
+    async () => {
+      const projectId = await createProject();
+      const { timeProvider } = clock("2026-12-01T00:00:00.000Z");
+      const deps = {
+        userAuthz: authz(createUuidV7()),
+        ...connectionDeps,
+        projectConnectorRepo,
+        timeProvider,
+      };
+      const error = await expectCoreError(
+        putProjectConnectors(
+          {
+            projectId,
+            connectors: [
+              wiki,
+              {
+                ...wiki,
+                id: "my-github",
+                auth: [{ id: "app", type: "githubApp" }],
+              },
+            ],
+          },
+          deps,
+        ),
+        "PROJECT_CONNECTOR_AUTH_UNSUPPORTED",
+      );
+      expect(error.message).toContain('"my-github"');
+      expect(error.message).toContain("auth.app");
+      expect(error.meta).toMatchObject({ connectorId: "my-github" });
+      expect(await rowsOf(projectId)).toEqual([]);
+    },
+  );
+
+  concurrentTest(
     "refuses invalid and repeated definitions, naming each",
     async () => {
       const projectId = await createProject();

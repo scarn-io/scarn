@@ -1,6 +1,7 @@
 import {
   describeBaseBranchEnvProblem,
   type BaseBranchEnvProblem,
+  type RepoCheckoutTemplate,
 } from "@scarn/shared-core/steps";
 import { CoreError } from "@scarn/core/lib/errors";
 
@@ -21,14 +22,19 @@ export class StepEnvironmentNotFoundError extends CoreError {
 }
 
 /**
- * A step's `repo.baseBranch` has an `{{env.X}}` token its environment
+ * A step's `repo.baseBranch` or `repo.sha` has an `{{env.X}}` token its environment
  * doesn't declare, or that names a secret var (400).
  */
-export class RepoBaseBranchInvalidError extends CoreError {
-  constructor(problem: BaseBranchEnvProblem, environmentName?: string) {
+export class RepoCheckoutInvalidError extends CoreError {
+  constructor(
+    field: RepoCheckoutTemplate["field"],
+    problem: BaseBranchEnvProblem,
+    environmentName?: string,
+  ) {
     super({
-      code: "REPO_BASE_BRANCH_INVALID",
-      message: `repo.baseBranch: ${describeBaseBranchEnvProblem(problem)}${
+      code:
+        field === "sha" ? "REPO_COMMIT_INVALID" : "REPO_BASE_BRANCH_INVALID",
+      message: `repo.${field}: ${describeBaseBranchEnvProblem(problem, field)}${
         environmentName === undefined
           ? ""
           : ` (environment "${environmentName}")`

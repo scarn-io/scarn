@@ -29,6 +29,7 @@ describe("startProcessClaimedTaskRun git credential secrets", () => {
       attachOpencodeTail: vi.fn(),
       attachConversationStream: vi.fn(),
       shipDevcontainerLogLine: vi.fn(),
+      shipCodeStepOutputLine: vi.fn(),
     };
     const deps = createRoutingDeps({
       workerClient: createWorkerClient(),

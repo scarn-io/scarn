@@ -13,7 +13,7 @@ import {
   type WorkItemsLatestSourceUpdate,
   type WorkItemsUpsert,
 } from "../src/steps";
-import { createFakeWorkItems } from "../src/testing";
+import { createFakeWorkItems, createFakeRun } from "../src/testing";
 
 const source = { platform: "custom", keyPrefix: "acme:" } as const;
 
@@ -177,6 +177,7 @@ describe("defineCodeStep with work item features", () => {
     await step.entrypoint?.fn(undefined, {
       artifactsDir: "/tmp",
       fail: failStep,
+      run: createFakeRun(),
     });
     expect(Object.keys((seen as { workItems: object }).workItems)).toEqual([
       "latestSourceUpdate",
@@ -287,6 +288,7 @@ describe("context.workItems types", () => {
     const context: Context = {
       artifactsDir: "/tmp",
       fail: failStep,
+      run: createFakeRun(),
       workItems,
     };
     expect(await importAcme({}, context)).toEqual({ upserted: 1 });

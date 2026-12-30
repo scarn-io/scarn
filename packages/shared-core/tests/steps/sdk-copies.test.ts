@@ -57,9 +57,9 @@ describe("SDK base branch env copy", () => {
     const original = findBaseBranchEnvProblems(baseBranch, vars);
     const copy = findBaseBranchEnvProblemsCopy(baseBranch, vars);
     expect(copy).toEqual(original);
-    expect(copy.map(describeBaseBranchEnvProblemCopy)).toEqual(
-      original.map(describeBaseBranchEnvProblem),
-    );
+    expect(
+      copy.map((problem) => describeBaseBranchEnvProblemCopy(problem)),
+    ).toEqual(original.map((problem) => describeBaseBranchEnvProblem(problem)));
   });
 });
 

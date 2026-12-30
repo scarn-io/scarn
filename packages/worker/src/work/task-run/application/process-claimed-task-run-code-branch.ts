@@ -17,12 +17,16 @@ import {
   openMcpBridgeSession,
   type McpBridgeSession,
 } from "../../../runtime/mcp-bridge/infra";
+import { collectStepArtifactsOnFailure } from "./collect-step-artifacts-on-failure";
 import {
   hasFilesGrant,
   hasProjectWorkItemGrant,
   hasStoreGrant,
 } from "./code-step-work-item-grants";
-import { executeCodeStep } from "./execute-code-step";
+import {
+  executeCodeStep,
+  type OnCodeStepOutputLine,
+} from "./execute-code-step";
 import type { McpToolCallPlacement } from "./mcp-tool-caller";
 import type { RunHandle } from "./run-registry";
 import type {
@@ -31,6 +35,7 @@ import type {
   LaunchedRuntime,
   TaskRunWorkerContext,
   WorkReporter,
+  StartedClaimedTask,
 } from "../contracts/process-project-work-types";
 
 /**
@@ -114,17 +119,25 @@ function runtimePlacement(environment: LaunchedRuntime): McpToolCallPlacement {
     : { kind: "host", workspaceDir: environment.workspacePath };
 }
 
-/** Runs the code step, giving `fn` the env for `mcpBridge` when set. */
+/**
+ * Runs the code step, giving `fn` the env for `mcpBridge` when set. If the step
+ * fails, the files it left in its artifacts folder are saved before the error
+ * is rethrown, since the caller then removes the workspace. A cancelled run
+ * saves nothing: the server no longer accepts its uploads.
+ */
 export async function runCodeStepBranch(input: {
   deps: ProcessProjectWorkDeps;
   logger: ProjectWorkLogger;
   reporter: WorkReporter;
   workerContext: TaskRunWorkerContext;
   environment: LaunchedRuntime;
-  taskRunId: string;
+  taskRunId: StartedClaimedTask["taskRunId"];
+  claimToken: string;
+  run?: RunHandle | undefined;
   localRuntimeSessionId: string;
   stepEnv: Readonly<Record<string, string>>;
   mcpBridge: McpBridgeSession | null;
+  onOutputLine?: OnCodeStepOutputLine | undefined;
 }): Promise<void> {
   const { workerContext, environment, mcpBridge: bridge } = input;
   const entrypointJson = workerContext.task.entrypointJson;
@@ -157,33 +170,50 @@ export async function runCodeStepBranch(input: {
     taskRunId: input.taskRunId,
   });
 
-  await executeCodeStep(
-    {
-      environment: {
-        workspacePath: environment.workspacePath,
-        workspaceFolder: environment.workspaceFolder,
-        runtimeContainerId: environment.runtimeContainerId,
+  try {
+    await executeCodeStep(
+      {
+        environment: {
+          workspacePath: environment.workspacePath,
+          workspaceFolder: environment.workspaceFolder,
+          runtimeContainerId: environment.runtimeContainerId,
+        },
+        entrypointJson,
+        stepKey: workerContext.task.key,
+        declaredErrors: workerContext.task.declaredErrors,
+        runtime,
+        inputJson: workerContext.task.inputJson,
+        run: workerContext.run,
+        stepEnv: bridge
+          ? { ...input.stepEnv, ...mcpBridgeStepEnv(bridge) }
+          : input.stepEnv,
       },
-      entrypointJson,
-      stepKey: workerContext.task.key,
-      declaredErrors: workerContext.task.declaredErrors,
-      runtime,
-      inputJson: workerContext.task.inputJson,
-      stepEnv: bridge
-        ? { ...input.stepEnv, ...mcpBridgeStepEnv(bridge) }
-        : input.stepEnv,
-    },
-    {
-      runCommand: input.deps.runCodeStepCommand,
-      libraryCache: input.deps.libraryCache,
-      onLog: (message, details) => {
-        input.logger.log("step", message, {
+      {
+        runCommand: input.deps.runCodeStepCommand,
+        libraryCache: input.deps.libraryCache,
+        onOutputLine: input.onOutputLine,
+        onLog: (message, details) => {
+          input.logger.log("step", message, {
+            taskRunId: input.taskRunId,
+            ...details,
+          });
+        },
+      },
+    );
+  } catch (error) {
+    if (input.run?.abortReason() !== "cancelled") {
+      await collectStepArtifactsOnFailure(
+        input.deps,
+        {
           taskRunId: input.taskRunId,
-          ...details,
-        });
-      },
-    },
-  );
+          claimToken: input.claimToken,
+          environment,
+        },
+        input.logger,
+      );
+    }
+    throw error;
+  }
   input.logger.log("step", "Code task completed", {
     taskRunId: input.taskRunId,
     localRuntimeSessionId: input.localRuntimeSessionId,

@@ -34,6 +34,19 @@ export function stepGrantsByKey(
   );
 }
 
+/** Each step key's name and the catalog connectors its highest active version mounts. */
+export function stepConnectorUsage(
+  definitions: readonly StepDefinitionContract[],
+): { key: string; name: string; connectorIds: string[] }[] {
+  return [...latestActiveByKey(definitions)].map(([key, definition]) => ({
+    key,
+    name: definition.name,
+    connectorIds: summarizeStep(definition).connectors.flatMap((connector) =>
+      connector.id === null ? [] : [connector.id],
+    ),
+  }));
+}
+
 /**
  * Each step key's card-footer summary, from its highest active version. A
  * named environment stays unresolved (`runtime: null`).

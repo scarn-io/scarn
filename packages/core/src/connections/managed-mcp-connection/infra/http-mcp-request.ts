@@ -28,6 +28,8 @@ export type HttpCallRequest = {
 export type HttpConnectionAuth = {
   headers: Readonly<Record<string, string>>;
   query: Readonly<Record<string, string>>;
+  /** Non-secret headers the API always needs; they win over the agent's, the auth headers over them. */
+  fixedHeaders?: Readonly<Record<string, string>>;
 };
 
 export type HttpRequestBuild =
@@ -128,6 +130,9 @@ const finish = (
     }
   }
   if (body !== undefined) headers.set("content-type", "application/json");
+  for (const [name, value] of Object.entries(auth.fixedHeaders ?? {})) {
+    headers.set(name, value);
+  }
   for (const [name, value] of Object.entries(auth.headers)) {
     headers.set(name, value);
   }

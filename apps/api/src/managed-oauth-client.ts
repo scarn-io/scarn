@@ -6,6 +6,9 @@
  *   bun run managed-oauth-client remove <connector>
  *   bun run managed-oauth-client show <connector>
  *
+ * The client is stored under the connector's client key: `github-mcp` (or
+ * its old id `github`) uses GitHub's, `github`.
+ *
  * The secret is read from stdin, so it stays out of shell history and the
  * process list, and is stored encrypted with `SECRETS_ENCRYPTION_KEY`. It is
  * never printed.
@@ -17,7 +20,11 @@
  */
 import { DefaultAppContext } from "@scarn/core/lib/di";
 import { closeDb } from "@scarn/core/lib/db";
-import { resolveManagedConnectionPreset } from "@scarn/core/connections/managed-mcp-connection/infra/managed-connection-presets";
+import { confidentialClientKey } from "@scarn/core/connections/managed-mcp-connection/application/managed-connection-preset";
+import {
+  currentPresetKey,
+  resolveManagedConnectionPreset,
+} from "@scarn/core/connections/managed-mcp-connection/infra/managed-connection-presets";
 import { loadSecretCipherFromEnv } from "@scarn/core/secrets/secret/infra/load-secret-cipher-from-env";
 
 const USAGE =
@@ -39,7 +46,8 @@ const readSecret = async (): Promise<string> => {
 
 const requireConfidentialConnector = (connector: string | undefined) => {
   if (!connector) return fail(USAGE);
-  const resolved = resolveManagedConnectionPreset(connector);
+  const id = currentPresetKey(connector);
+  const resolved = resolveManagedConnectionPreset(id);
   if (
     resolved.status !== "ok" ||
     resolved.preset.clientRegistration !== "confidential"
@@ -48,7 +56,7 @@ const requireConfidentialConnector = (connector: string | undefined) => {
       `${connector} doesn't sign in with a confidential client Scarn can use`,
     );
   }
-  return connector;
+  return confidentialClientKey(id, resolved.preset);
 };
 
 const [command, connectorArg, clientId] = process.argv.slice(2);

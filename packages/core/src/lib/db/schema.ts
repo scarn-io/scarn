@@ -2971,6 +2971,11 @@ export const managedLaunchConnectionStateEnum = pgEnum(
   ["open", "closed"],
 );
 
+export const managedLaunchServedByEnum = pgEnum("managed_launch_served_by", [
+  "connection",
+  "github_app",
+]);
+
 export const managedRevocationOutcomeEnum = pgEnum(
   "managed_revocation_outcome",
   ["accepted", "failed", "unconfirmed"],
@@ -3295,7 +3300,10 @@ export const managedOAuthAttempts = appSchema.table(
 // connection's generation and serving grant at registration; `grant_id` is a
 // value, not a foreign key, so a retired or swept grant leaves the pin behind
 // to fail the authority check. A key connection pins no grant (null). Only digests of the relay capability, the
-// claim token and the provider's MCP session ID are stored.
+// claim token and the provider's MCP session ID are stored. An App-served
+// row (`served_by = 'github_app'`, ADR 0043) pins no connection: its calls
+// are served by the project's GitHub App, so `connection_id` is null and
+// `generation` is 0.
 export const managedMcpLaunchConnections = appSchema.table(
   "managed_mcp_launch_connections",
   {
@@ -3308,9 +3316,13 @@ export const managedMcpLaunchConnections = appSchema.table(
       .notNull(),
     claimTokenDigest: bytea("claim_token_digest").notNull(),
     entryKey: text("entry_key").notNull(),
-    connectionId: uuid("connection_id")
-      .references(() => managedMcpConnections.id, { onDelete: "cascade" })
-      .notNull(),
+    servedBy: managedLaunchServedByEnum("served_by")
+      .notNull()
+      .default("connection"),
+    connectionId: uuid("connection_id").references(
+      () => managedMcpConnections.id,
+      { onDelete: "cascade" },
+    ),
     generation: integer("generation").notNull(),
     grantId: uuid("grant_id"),
     capabilityDigest: bytea("capability_digest").notNull(),
@@ -3342,6 +3354,10 @@ export const managedMcpLaunchConnections = appSchema.table(
     check(
       "managed_mcp_launch_connections_generation_check",
       sql`${table.generation} >= 0`,
+    ),
+    check(
+      "managed_mcp_launch_connections_served_by_check",
+      sql`(${table.servedBy} = 'connection') = (${table.connectionId} is not null)`,
     ),
   ],
 );

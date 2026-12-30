@@ -29,7 +29,6 @@ import {
   resolveProjectWorkReporter,
 } from "./process-project-work-logger";
 import type {
-  OpencodeServerHandle,
   ProcessProjectWorkDeps,
   StartedClaimedTask,
   TaskRunTracker,
@@ -39,6 +38,7 @@ import type {
 import type { FakeAiServer } from "../infra/fake-ai";
 import type { McpBridgeSession } from "../../../runtime/mcp-bridge/infra";
 import type { RunHandle } from "./run-registry";
+import type { TaskLogStreaming } from "./start-task-log-streaming";
 import {
   runLaunchGatesOrThrow,
   stopLaunchGateResources,
@@ -48,21 +48,17 @@ import {
 /**
  * The subset of {@link TaskLogStreaming} this module drives: attaching
  * the in-container OpenCode log tail and the structured conversation stream
- * once their respective prerequisites (container, agent session) exist.
+ * once their respective prerequisites (container, agent session) exist, and
+ * shipping devcontainer and code-step output.
  */
-type ClaimedTaskRunLogStream = {
-  registerSecretValues(values: readonly string[]): void;
-  attachOpencodeTail(input: {
-    runtimeContainerId: string | null;
-    opencodeLogDirectory: string;
-    hostAgentLogPath?: string | null | undefined;
-  }): void;
-  attachConversationStream(input: {
-    server: OpencodeServerHandle;
-    sessionId: string;
-  }): void;
-  shipDevcontainerLogLine(line: string, level: "info" | "warn" | "error"): void;
-};
+type ClaimedTaskRunLogStream = Pick<
+  TaskLogStreaming,
+  | "registerSecretValues"
+  | "attachOpencodeTail"
+  | "attachConversationStream"
+  | "shipDevcontainerLogLine"
+  | "shipCodeStepOutputLine"
+>;
 
 export async function startProcessClaimedTaskRun(
   input: {
@@ -143,9 +139,7 @@ export async function startProcessClaimedTaskRun(
   try {
     input.run?.setPhase("launching");
     throwIfAborted();
-    logger.log("step", "Fetching worker context", {
-      taskRunId: input.claim.task.id,
-    });
+    logger.log("step", "Fetching worker context", { taskRunId });
     const workerContext = await fetchWorkerContext(client, input.claim);
     input.run?.setTaskName(workerContext.task.name);
     logger.log("step", "Fetched worker context", {
@@ -366,7 +360,15 @@ export async function startProcessClaimedTaskRun(
     };
     switch (kind) {
       case "code":
-        await runCodeStepBranch({ ...branchInput, stepEnv, mcpBridge });
+        await runCodeStepBranch({
+          ...branchInput,
+          claimToken: input.claim.claimToken,
+          run: input.run,
+          stepEnv,
+          mcpBridge,
+          onOutputLine: (stream, line) =>
+            logStream?.shipCodeStepOutputLine(stream, line),
+        });
         await mcpBridge?.stop();
         break;
       case "mcp_tool":

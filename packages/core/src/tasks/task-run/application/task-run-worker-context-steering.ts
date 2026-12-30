@@ -123,7 +123,11 @@ const buildBranchLine = (
   continuedBranch: ContinuedBranch | null,
   baseWorkBranch: string | null,
   stepBaseBranch: string | null,
+  checksOutCommit: boolean,
 ): string => {
+  if (checksOutCommit) {
+    return "The repository is checked out at the exact commit this step names, detached, with no work branch.";
+  }
   if (continuedBranch?.from === "previous_run") {
     return `Your work branch starts from that run's branch, ${continuedBranch.workBranch}.`;
   }
@@ -146,11 +150,14 @@ export const buildSteeringPromptLines = ({
   steering,
   baseWorkBranch,
   stepBaseBranch,
+  checksOutCommit,
 }: {
   steering: StepSteering;
   baseWorkBranch: string | null;
   /** The step's `baseBranch` template; set, it beats the upstream branch. */
   stepBaseBranch: string | null;
+  /** The step's repo mode is `commit`: it has no work branch. */
+  checksOutCommit: boolean;
 }): string[] => {
   if (!steering.previousRun) {
     return [];
@@ -162,7 +169,12 @@ export const buildSteeringPromptLines = ({
       : `Its findings: ${PREVIOUS_RUN_FINDINGS_RELATIVE_PATH}`,
     `Its full transcript: ${PREVIOUS_RUN_TRANSCRIPT_RELATIVE_PATH}. Its final message is at the end. If the file is missing, the transcript was unavailable.`,
     "Search it for what you need; don't read it whole.",
-    buildBranchLine(steering.continuedBranch, baseWorkBranch, stepBaseBranch),
+    buildBranchLine(
+      steering.continuedBranch,
+      baseWorkBranch,
+      stepBaseBranch,
+      checksOutCommit,
+    ),
     "Start your final message with one line saying what changed since the previous run.",
     "",
   ];

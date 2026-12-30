@@ -122,7 +122,7 @@ One **Sendable secret**'s value sent to one worker for one run, recorded in the 
 _Avoid_: reveal (that's the server-side read), secret fetch
 
 **Connector**:
-Anything a step can reach, defined with `defineConnector`: a catalog connector (`@scarn/sdk/connectors`, such as `datadog` or `jira`) or a **Project connector**. It holds its id, label, **Sign-in methods** (under `auth`), **Connector options** and, when it has one, its **Backend**, health checks and tool catalog. A step mounts the connector itself in `connectors`; a code step calls it as `context.connectors.<key>`. A connector without a backend can't be mounted, but still gets connected the same way, and library code uses its connection. It's the unit of tool access: a step gets tools only through the connectors it mounts and Scarn's own work-item tools. Proposed in `docs/adr/0041-connectors-replace-define-mcp.md`; see also `docs/adr/0035-connections-sign-in-and-lending.md`. Environments no longer turn connectors on by id; a stored environment that did reads without them and logs a warning naming the import that replaces them.
+Anything a step can reach, defined with `defineConnector`: a catalog connector (`@scarn/sdk/connectors`, such as `datadog` or `jira`) or a **Project connector**. It holds its id, label, **Sign-in methods** (under `auth`), **Connector options** and, when it has one, its **Backend**, health checks and tool catalog. A step mounts the connector itself in `connectors`; a code step calls it as `context.connectors.<key>`. A connector without a backend can't be mounted, but still gets connected the same way, and library code uses its connection. It's the unit of tool access: a step gets tools only through the connectors it mounts and Scarn's own work-item tools. Proposed in `docs/adr/0041-connectors-replace-define-mcp.md`; see also `docs/adr/0035-connections-sign-in-and-lending.md`. Environments no longer turn connectors on by id; a stored environment that did reads without them and logs a warning naming the import that replaces them. A catalog connector may also declare the events its integration delivers (`events`), so automations name them from the connector (`githubApp.events.issues` is `"integrations.github.issues"`); project connectors can't declare events in v1. GitHub has two catalog connectors: **GitHub App** (`github-app`), REST operations and webhook events signed in by the project's `github_app` integration through a **Derived connection**, and **GitHub MCP** (`github-mcp`, formerly `github`), GitHub's MCP server signed in by a user. Proposed in `docs/adr/0043-github-app-and-mcp-connectors.md`.
 _Avoid_: MCP handle, MCP server (MCP is the protocol underneath, not the name), integration (that's a project's link to an outside service, such as an issue tracker or Slack), MCP connector, preset (that's core's server-only half of a service)
 
 **Backend**:
@@ -159,8 +159,12 @@ _Avoid_: health check (that's a step's own declared check)
 A project's link to a hosted MCP server that a project admin authorized through OAuth, such as Notion. Scarn keeps its grant on its own servers and never hands a token to a route, a worker or an agent. A project has at most one per provider. See `docs/adr/0013-managed-mcp-connections.md`.
 _Avoid_: project secret, OAuth secret, secret kind (a managed connection isn't a project secret: it has no name, no value anyone can read and isn't delivered to runs), integration (that's a project's link to an issue tracker or a chat workspace), connector (that's a catalog entry for a service)
 
+**Derived connection**:
+A project's connection to a connector that Scarn works out from something else instead of storing. The only one is the **GitHub App** connector (`github-app`): a project is connected to it exactly when it has an active `github_app` integration. No `managed_mcp_connections` row is written, so there's nothing to backfill or sync; uninstalling the App disconnects it, and it can't be disconnected on its own. Proposed in `docs/adr/0043-github-app-and-mcp-connectors.md`.
+_Avoid_: system connection, implicit connection, app connection row
+
 **Sign-in method**:
-How a managed connection authenticates to its server: `oauth` (a grant) or `apiKey` (a **Key connection**). A connector lists the methods it accepts under `auth`, keyed by its own method ids, possibly several `apiKey` ones (Datadog's access token, or its API and application key pair); a connection uses exactly one. A connector that needs no sign-in omits `auth`. Proposed in `docs/adr/0035-connections-sign-in-and-lending.md`, amended by `docs/adr/0041-connectors-replace-define-mcp.md`.
+How a managed connection authenticates to its server: `oauth` (a grant) or `apiKey` (a **Key connection**). A connector lists the methods it accepts under `auth`, keyed by its own method ids, possibly several `apiKey` ones (Datadog's access token, or its API and application key pair); a connection uses exactly one. A connector that needs no sign-in omits `auth`. A third type, `githubApp` (`Auth.githubApp()`), has no fields: the project's `github_app` integration signs in, through a **Derived connection**. It's allowed only alone, on a catalog connector whose backend is `Http.api` on `https://api.github.com`. Proposed in `docs/adr/0035-connections-sign-in-and-lending.md`, amended by `docs/adr/0041-connectors-replace-define-mcp.md` and `docs/adr/0043-github-app-and-mcp-connectors.md`.
 _Avoid_: auth type, credential type
 
 **Key connection**:
@@ -215,6 +219,10 @@ _Avoid_: managed server (the server is ordinary; only its auth is managed), conn
 A run's registration of the managed connections its step references, made by the worker with its claim token before the agent starts. It pins each connection's generation and grant; a relayed call or a seal is valid only while the connection is still serving that generation and grant. Re-registering under the same claim rotates its relay capabilities.
 _Avoid_: session, lease (that's the run's claim), launch token
 
+**App-served launch**:
+A **Managed launch** entry for a connector whose sign-in method is `githubApp`, served by the project's GitHub App instead of a connection. It pins no connection, generation or grant; registering it needs only an active `github_app` integration on the project. Each call finds the integration whose scope covers the call's `{owner}/{repo}` (or fails with `GITHUB_APP_REPO_NOT_COVERED`) and sends an installation token the relay mints narrowed to that repo and the operation's one permission. The **Authority fence** skips it, so an uninstall mid-run fails the next call, not the seal. Proposed in `docs/adr/0043-github-app-and-mcp-connectors.md`.
+_Avoid_: App launch, installation launch, bot launch
+
 **Relay capability**:
 The per-launch, per-connection bearer that lets the agent's MCP client reach Scarn's relay. Scarn stores only its digest. It can do nothing but relay that launch's calls to that connection, and stops working once the run stops `running`, its lease lapses, the launch closes or the connection's authority moves. The agent can read and copy it; that's accepted.
 _Avoid_: token (it's not a provider token, and not the claim token), session
@@ -224,7 +232,7 @@ One relayed call, recorded as a leased row from admission until the call ends. I
 _Avoid_: request, call log, in-flight call
 
 **Authority fence**:
-The check at a run's seal (completion or yield), inside the transaction that locks the run, that every connection its launch pinned is still serving the same generation and grant, with no refresh claim on the grant and no open or unknown managed operation. If authority was lost first, the run fails with `ManagedConnectionAuthorityLost` and none of its work-item changes are applied; a seal that committed first is final.
+The check at a run's seal (completion or yield), inside the transaction that locks the run, that every connection its launch pinned is still serving the same generation and grant, with no refresh claim on the grant and no open or unknown managed operation. If authority was lost first, the run fails with `ManagedConnectionAuthorityLost` and none of its work-item changes are applied; a seal that committed first is final. An **App-served launch** pins no authority, so only its managed operations count.
 _Avoid_: authority check, preflight, lifecycle check
 
 ### MCP tool steps

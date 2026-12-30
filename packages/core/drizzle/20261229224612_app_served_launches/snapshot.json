@@ -1,0 +1,132 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "df04c8d9-3771-4b54-862d-c5c9def8b69b",
+  "prevIds": [
+    "bddef687-65ff-4b62-93ce-6ad5d849e0c8"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "managed_launch_served_by"
+      ],
+      "writes": [
+        "s|enum|public.managed_launch_served_by",
+        "n|enum|public.managed_launch_served_by",
+        "e|enum|public.managed_launch_served_by",
+        "n|type|public.managed_launch_served_by"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "managed_mcp_launch_connections",
+        "served_by"
+      ],
+      "writes": [
+        "s|col|app.managed_mcp_launch_connections.served_by",
+        "n|col|app.managed_mcp_launch_connections.served_by",
+        "e|col|app.managed_mcp_launch_connections.served_by"
+      ],
+      "reads": [
+        "n|tbl|app.managed_mcp_launch_connections",
+        "n|sch|app",
+        "n|enum|public.managed_launch_served_by"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "managed_mcp_launch_connections",
+        "connection_id"
+      ],
+      "writes": [
+        "s|colprop|app.managed_mcp_launch_connections.connection_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|app.managed_mcp_launch_connections",
+        "n|sch|app",
+        "n|col|app.managed_mcp_launch_connections.connection_id"
+      ],
+      "sqlHash": "4951766ce9b39693"
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "app",
+        "managed_mcp_launch_connections"
+      ],
+      "writes": [
+        "s|ck|app.managed_mcp_launch_connections.managed_mcp_launch_connections_served_by_check",
+        "n|ck|app.managed_mcp_launch_connections.managed_mcp_launch_connections_served_by_check",
+        "e|ck|app.managed_mcp_launch_connections.managed_mcp_launch_connections_served_by_check",
+        "n|con|app.managed_mcp_launch_connections.managed_mcp_launch_connections_served_by_check"
+      ],
+      "reads": [
+        "n|tbl|app.managed_mcp_launch_connections",
+        "n|sch|app",
+        "n|col|app.managed_mcp_launch_connections.served_by",
+        "n|col|app.managed_mcp_launch_connections.connection_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "managed_launch_served_by",
+        "values": [
+          "connection",
+          "github_app"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "managed_mcp_launch_connections",
+        "name": "served_by",
+        "type": "managed_launch_served_by",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'connection'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "managed_mcp_launch_connections",
+        "name": "managed_mcp_launch_connections_served_by_check",
+        "value": "(\"served_by\" = 'connection') = (\"connection_id\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"app\",\"managed_mcp_launch_connections\",\"connection_id\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

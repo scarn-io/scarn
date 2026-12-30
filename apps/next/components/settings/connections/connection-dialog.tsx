@@ -79,6 +79,9 @@ export function ConnectionDialog({
         (target) => target.type === "mcp" && target.connection.kind === "http",
       ),
     ) === true;
+  const wideManage =
+    current.step !== "connect" &&
+    row?.capabilities.some((capability) => capability.githubApp) === true;
   const manage = (service: ServiceRow) => {
     onNavigate({ step: "manage", serviceKey: service.key });
   };
@@ -216,7 +219,10 @@ export function ConnectionDialog({
       onClose={onClose}
       fullWidth
       maxWidth={
-        current.step === "pick" || current.step === "custom" || httpConnect
+        current.step === "pick" ||
+        current.step === "custom" ||
+        httpConnect ||
+        wideManage
           ? "sm"
           : "xs"
       }

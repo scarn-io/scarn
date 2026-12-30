@@ -212,6 +212,10 @@ export default defineConfig({
               slug: "how-to/github-events",
             },
             {
+              label: "Run CI on your workers",
+              slug: "how-to/run-ci-on-your-workers",
+            },
+            {
               label: "Run a pipeline on any work item",
               slug: "how-to/run-on-a-work-item",
             },

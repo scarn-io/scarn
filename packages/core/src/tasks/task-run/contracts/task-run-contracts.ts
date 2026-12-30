@@ -196,6 +196,24 @@ export const taskRunWorkerContextSchema = z.object({
    * work item page URLs are built; null while the owner has no username.
    */
   projectPath: nonEmptyStringSchema.nullable(),
+  /** Where this run is, so a step can link back to it. */
+  run: z.object({
+    /**
+     * The Task, which its retries and continuations share; `task.id` is this
+     * run (attempt) of it.
+     */
+    taskId: uuidV7Schema,
+    /** The pipeline run whose step this is; null for a standalone Task. */
+    pipelineRunId: uuidV7Schema.nullable(),
+    /** The step's node in the pipeline graph; null for a standalone Task. */
+    nodeId: nonEmptyStringSchema.nullable(),
+    /**
+     * The absolute URL of the web page showing the run: its pipeline run on
+     * this node, or the Task's own page. Null when the server has no app URL
+     * or the project no `projectPath`.
+     */
+    taskRunUrl: nonEmptyStringSchema.nullable(),
+  }),
   gitUrl: nonEmptyStringSchema,
   // The branch this task starts from: the Task's own `baseBranch` (set by
   // whoever created it), or the previous run's work branch when continuing a

@@ -98,6 +98,10 @@ describe("SDK automation events copy", () => {
     expect(sdkEvents.DEFAULT_INTEGRATION_CONCURRENCY).toEqual(
       automations.DEFAULT_INTEGRATION_CONCURRENCY,
     );
+    expect(sdkEvents.AUTOMATION_EVENTS).toEqual(automations.AUTOMATION_EVENTS);
+    expect(sdkEvents.GITHUB_AUTOMATION_EVENTS).toEqual(
+      automations.GITHUB_AUTOMATION_EVENTS,
+    );
   });
 
   test.each(automations.AUTOMATION_EVENTS)(

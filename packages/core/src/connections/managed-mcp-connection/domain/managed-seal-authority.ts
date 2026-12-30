@@ -16,6 +16,9 @@
  *
  * Loss beats waiting because waiting can't restore authority that has
  * already moved.
+ *
+ * An App-served launch (ADR 0043) pins no authority, so rule 1's pinned
+ * checks skip it; only its leased operations count, under rules 1 and 2.
  */
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { AnyJsonValue } from "@scarn/core/common/contracts/json";
@@ -50,7 +53,7 @@ export type ManagedSealBlockCode = (typeof managedSealBlockCodeValues)[number];
 /** One open launch connection with what it is checked against, read under the connection's lock. */
 export type ManagedSealAuthorityCheck = {
   launch: ManagedLaunchConnectionEntity;
-  /** Null when the connection row no longer exists. */
+  /** Null when the connection row no longer exists, or the launch is App-served. */
   connection: ManagedConnectionEntity | null;
   /** The connection's serving grant; only read when the launch is still authorized. */
   servingGrant: Pick<ManagedOAuthGrantEntity, "refreshClaim"> | null;
@@ -58,8 +61,9 @@ export type ManagedSealAuthorityCheck = {
 
 export type ManagedAuthorityLoss = {
   launchConnectionId: UuidV7;
-  connectionId: UuidV7;
-  /** The connection's label; null when its row no longer exists. */
+  /** Null for an App-served launch. */
+  connectionId: UuidV7 | null;
+  /** The connection's label; null when its row no longer exists or the launch is App-served. */
   label: string | null;
   reason: ManagedAuthorityLossReason;
 };
@@ -71,10 +75,14 @@ export type ManagedSealAuthorityDecision =
 
 const pinnedAuthorityLoss = (
   check: ManagedSealAuthorityCheck,
-): ManagedAuthorityLossReason | null =>
-  check.connection === null
+): ManagedAuthorityLossReason | null => {
+  if (check.launch.servedBy === "github_app") {
+    return null;
+  }
+  return check.connection === null
     ? "disconnected"
     : check.launch.authorityLossReason(check.connection);
+};
 
 /** See the module doc for the rules and their precedence. */
 export const decideSealAuthority = (

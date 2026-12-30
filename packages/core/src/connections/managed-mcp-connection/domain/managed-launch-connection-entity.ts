@@ -22,6 +22,14 @@ export const managedLaunchConnectionStateValues = ["open", "closed"] as const;
 export type ManagedLaunchConnectionState =
   (typeof managedLaunchConnectionStateValues)[number];
 
+/**
+ * What serves a launch connection's calls: the project's stored connection
+ * it pinned, or the project's GitHub App (an App-served launch, ADR 0043).
+ */
+export const managedLaunchServedByValues = ["connection", "github_app"] as const;
+
+export type ManagedLaunchServedBy = (typeof managedLaunchServedByValues)[number];
+
 export type ManagedLaunchConnectionEntityProps = {
   id: UuidV7;
   projectId: UuidV7;
@@ -29,10 +37,12 @@ export type ManagedLaunchConnectionEntityProps = {
   claimTokenDigest: Buffer;
   /** The step's connection-auth entry key this row serves. */
   entryKey: string;
-  connectionId: UuidV7;
-  /** The connection's generation at registration. */
+  servedBy: ManagedLaunchServedBy;
+  /** The pinned connection; null exactly when App-served. */
+  connectionId: UuidV7 | null;
+  /** The connection's generation at registration; 0 when App-served. */
   generation: number;
-  /** The grant the connection served at registration; null for a key connection. */
+  /** The grant the connection served at registration; null for a key connection or when App-served. */
   grantId: UuidV7 | null;
   capabilityDigest: Buffer;
   /** Digest of the `Mcp-Session-Id` the provider returned on `initialize`. */
@@ -52,6 +62,11 @@ export type CreateManagedLaunchConnectionEntityProps = {
   now: Date;
 };
 
+export type CreateAppServedManagedLaunchConnectionEntityProps = Omit<
+  CreateManagedLaunchConnectionEntityProps,
+  "connection"
+>;
+
 const invalid = (message: string) =>
   new CoreValidationError(message, "MANAGED_LAUNCH_CONNECTION_INVALID");
 
@@ -63,6 +78,11 @@ const invalid = (message: string) =>
  * seal is valid only while the connection still serves that generation and
  * grant (decision 12). A key connection pins no grant: every change to its
  * method, choices or fields bumps its generation instead.
+ *
+ * An App-served launch connection (`servedBy: "github_app"`) pins nothing:
+ * each call finds the project's GitHub App installation covering its repo,
+ * so it has no authority to lose and only its leased operations matter to
+ * the seal.
  */
 export class ManagedLaunchConnectionEntity {
   public readonly id: UuidV7;
@@ -70,7 +90,8 @@ export class ManagedLaunchConnectionEntity {
   public readonly taskRunId: UuidV7;
   public readonly claimTokenDigest: Buffer;
   public readonly entryKey: string;
-  public readonly connectionId: UuidV7;
+  public readonly servedBy: ManagedLaunchServedBy;
+  public readonly connectionId: UuidV7 | null;
   public readonly generation: number;
   public readonly grantId: UuidV7 | null;
   public readonly capabilityDigest: Buffer;
@@ -88,6 +109,19 @@ export class ManagedLaunchConnectionEntity {
         "Managed launch connection generation must be a non-negative integer",
       );
     }
+    if ((props.servedBy === "connection") !== (props.connectionId !== null)) {
+      throw invalid(
+        "Managed launch connection must pin a connection exactly when served by one",
+      );
+    }
+    if (
+      props.servedBy === "github_app" &&
+      (props.generation !== 0 || props.grantId !== null)
+    ) {
+      throw invalid(
+        "An App-served managed launch connection pins no generation or grant",
+      );
+    }
     if ((props.state === "closed") !== (props.closedAt !== null)) {
       throw invalid(
         "Managed launch connection closedAt must be set exactly when closed",
@@ -98,6 +132,7 @@ export class ManagedLaunchConnectionEntity {
     this.taskRunId = props.taskRunId;
     this.claimTokenDigest = props.claimTokenDigest;
     this.entryKey = props.entryKey;
+    this.servedBy = props.servedBy;
     this.connectionId = props.connectionId;
     this.generation = props.generation;
     this.grantId = props.grantId;
@@ -116,9 +151,29 @@ export class ManagedLaunchConnectionEntity {
     return new ManagedLaunchConnectionEntity({
       ...rest,
       id: createUuidV7(),
+      servedBy: "connection",
       connectionId: connection.id,
       generation: connection.generation,
       grantId: connection.activeGrantId,
+      mcpSessionIdDigest: null,
+      state: "open",
+      createdAt: now,
+      closedAt: null,
+    });
+  }
+
+  /** Opens a launch connection served by the project's GitHub App: no connection, generation or grant. */
+  static createAppServed(
+    props: CreateAppServedManagedLaunchConnectionEntityProps,
+  ): ManagedLaunchConnectionEntity {
+    const { now, ...rest } = props;
+    return new ManagedLaunchConnectionEntity({
+      ...rest,
+      id: createUuidV7(),
+      servedBy: "github_app",
+      connectionId: null,
+      generation: 0,
+      grantId: null,
       mcpSessionIdDigest: null,
       state: "open",
       createdAt: now,
@@ -167,11 +222,17 @@ export class ManagedLaunchConnectionEntity {
   /**
    * Whether `connection` still holds the authority this launch pinned: it is
    * serving, at the pinned generation, with the pinned grant. Says nothing
-   * about whether the launch itself is open.
+   * about whether the launch itself is open. An App-served launch pins no
+   * connection, so checking one against it is a bug.
    */
   authorityLossReason(
     connection: ManagedConnectionEntity,
   ): Exclude<ManagedAuthorityLossReason, "operation_unknown"> | null {
+    if (this.connectionId === null) {
+      throw new InvariantViolationError(
+        `App-served managed launch connection ${this.id} was checked against connection ${connection.id}`,
+      );
+    }
     if (connection.id !== this.connectionId) {
       throw new InvariantViolationError(
         `Managed launch connection ${this.id} was checked against connection ${connection.id}`,
@@ -205,6 +266,7 @@ export class ManagedLaunchConnectionEntity {
       taskRunId: this.taskRunId,
       claimTokenDigest: this.claimTokenDigest,
       entryKey: this.entryKey,
+      servedBy: this.servedBy,
       connectionId: this.connectionId,
       generation: this.generation,
       grantId: this.grantId,

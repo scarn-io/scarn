@@ -55,6 +55,7 @@ type TemplateStepRepoBranches = {
 
 export type TemplateStepRepoAccess =
   | ({ mode: "readOnly" } & TemplateStepRepoBranches)
+  | { mode: "commit"; sha: string }
   | ({
       mode: "readWrite";
       message?: string | null;

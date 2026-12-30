@@ -257,8 +257,8 @@ describe("HTTP connection", () => {
       ),
     );
     expect(github.suggestedConnector).toEqual({
-      id: "github",
-      label: "GitHub",
+      id: "github-mcp",
+      label: "GitHub MCP",
     });
     expect(github.warnings).toHaveLength(1);
   });

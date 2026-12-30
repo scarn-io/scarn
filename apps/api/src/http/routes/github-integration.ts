@@ -186,7 +186,7 @@ export const createGitHubIntegrationRoutes = (
         if (!installationId || !state) {
           return Response.redirect(
             connectionCompletionUrl(appContext, request, {
-              service: "github",
+              service: "github-app",
               status: "error",
             }),
             302,
@@ -199,7 +199,7 @@ export const createGitHubIntegrationRoutes = (
         } catch {
           return Response.redirect(
             connectionCompletionUrl(appContext, request, {
-              service: "github",
+              service: "github-app",
               status: "error",
             }),
             302,

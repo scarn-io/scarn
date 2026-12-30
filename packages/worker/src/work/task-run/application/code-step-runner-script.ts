@@ -15,7 +15,10 @@
  * bare `@scarn/sdk/code-step-lookup` import resolves by walking up from the
  * same directory as the module's own imports do.
  *
- * The step function is called as `fn(inputJson, { artifactsDir, fail })`; the
+ * The input file holds `{ inputJson, run }`, not two arguments: macOS's bash
+ * 3.2 kills an `sh -lc` command longer than about 970 characters.
+ *
+ * The step function is called as `fn(inputJson, { artifactsDir, fail, run })`; the
  * folder is created first so the step can write files there and return their
  * paths with `Artifact.path(...)`. `fail` throws a `StepError` built here, so
  * it works whatever SDK version the module bundles. One-argument steps simply
@@ -159,9 +162,10 @@ async function main() {
   }
 
   let inputJson;
+  let run;
   try {
     const rawInput = await readFile(inputFilePath, "utf8");
-    inputJson = JSON.parse(rawInput);
+    ({ inputJson, run } = JSON.parse(rawInput));
   } catch (error) {
     console.error(
       \`scarn code-step runner: failed to read/parse input file at \${inputFilePath}: \${
@@ -247,7 +251,7 @@ async function main() {
 
   let result;
   try {
-    result = await fn(inputJson, { artifactsDir, fail });
+    result = await fn(inputJson, { artifactsDir, fail, run });
   } catch (error) {
     console.error(
       \`scarn code-step runner: code step "\${stepKey}" threw: \${describeError(error)}\`,

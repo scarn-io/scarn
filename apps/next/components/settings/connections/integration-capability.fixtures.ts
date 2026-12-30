@@ -34,6 +34,7 @@ export const github: Extract<
   repoAccess: {
     contents: "none",
     installationSettingsUrl: "https://github.com/settings/installations/123",
+    missingPermissions: [],
   },
 };
 export const slack: SlackProjectIntegrationContract = {

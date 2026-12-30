@@ -6,7 +6,8 @@ description: The services Scarn already knows, how a step mounts a connector, an
 import ConnectorCatalog from "../../../components/ConnectorCatalog.astro";
 
 A **connector** is one MCP server or HTTP API a step can use: what serves it,
-the ways it signs in (OAuth, an API key, or nothing), its options and its
+the ways it signs in (OAuth, an API key, the project's GitHub App, or
+nothing), its options and its
 health checks. The connectors on this page are the **catalog**: services
 Scarn already knows, each exported ready-made from `@scarn/sdk/connectors`.
 Anything else you define yourself with
@@ -71,6 +72,8 @@ the previous set (at most 200 per push). Catalog connectors aren't sent.
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | A connector is pushed                | It appears in **Settings** → **Connections** with a "From your repo" badge, and can be connected like a catalog connector. Only its first OAuth method can connect there |
 | Its `id` is a catalog connector's id | Push fails with `CONNECTOR_ID_RESERVED`. Import the catalog connector instead, or choose another id                                                                      |
+| It declares `events`                 | Push fails with `CONNECTOR_EVENTS_UNSUPPORTED`. Only Scarn's own integrations deliver events, so only catalog connectors declare them                                     |
+| It signs in with `Auth.githubApp()`  | Push fails with `PROJECT_CONNECTOR_AUTH_UNSUPPORTED`. Only the catalog's [`github-app`](#github-app-and-github-mcp) signs in as the project's GitHub App                  |
 | It's removed from code               | It shows "No longer in code". An existing connection keeps working and can be disconnected; it can't be newly connected                                                  |
 | A change needs approval              | Its connection shows "Needs approval" and runs that use it fail until it's approved. See [Approval on change](#approval-on-change)                                       |
 
@@ -125,6 +128,24 @@ the `connectors` of the steps that need it, and connect it to the project.
 Variables the environment gave a connector, such as `DD_API_KEY`, are no
 longer needed by it; use a [key connection](#connect-it-to-the-project) or a
 [machine key](#use-your-own-key-on-a-machine) instead.
+
+## GitHub App and GitHub MCP
+
+GitHub has two catalog connectors. See
+[GitHub App or GitHub MCP](/scarn/how-to/integrations/#github-in-steps-github-app-or-github-mcp)
+for which to use.
+
+- `github-app` (import `githubApp`) calls GitHub's REST API as the project's
+  GitHub App, so writes come from the Scarn bot. Installing the App connects
+  it; there's no sign-in and no Disconnect. Every operation works on one
+  `owner/repo` the App covers and needs one App permission, listed in the
+  [catalog](#catalog) below. `githubApp.events` names the GitHub events an
+  automation can start on. See
+  [Call GitHub as the App](/scarn/guides/steps/#call-github-as-the-app).
+- `github-mcp` (import `githubMcp`) runs on GitHub's own MCP server and signs
+  in with OAuth or a personal access token. It was called `github`: the
+  `github` import is a deprecated alias, and steps and connections that name
+  `github` still resolve to it.
 
 ## Google Docs, Sheets and Slides
 

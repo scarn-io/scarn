@@ -14,53 +14,37 @@ import {
   mcpSessionIdDigest,
   relayCapabilityDigest,
 } from "../domain/managed-launch-digests";
-import type { ManagedAccessToken } from "./acquire-managed-access-token";
 import type { ManagedConnectionEntity } from "../domain/managed-connection-entity";
 import {
-  admittedAccessToken,
-  refreshedAccessToken,
-  type RelayAccessTokenDeps,
-} from "./relay-access-token";
-import {
-  isHttpConnectionServer,
-  mcpConnectionServerOf,
-  type ManagedMcpConnectionServer,
-} from "../domain/managed-connection-server";
-import {
-  managedKeyCredentialOf,
-  managedKeyHeaders,
-} from "./managed-key-headers";
-import type { ManagedKeySecrets } from "./managed-key-secrets";
+  forwardToManagedConnection,
+  type ForwardToManagedConnectionDeps,
+} from "./forward-to-managed-connection";
 import type { ManagedLaunchRepo } from "./managed-launch-repo";
+import type { ManagedMcpPassthroughResult } from "./managed-mcp-passthrough";
+import type { RelayAccessTokenDeps } from "./relay-access-token";
 import {
-  serveManagedHttpCall,
-  type ServeManagedHttpCallDeps,
-} from "./serve-managed-http-call";
-import {
-  bearerAuthHeaders,
-  type ManagedMcpPassthrough,
-  type ManagedMcpPassthroughResult,
-} from "./managed-mcp-passthrough";
+  serveGitHubAppCall,
+  type ServeGitHubAppCallDeps,
+} from "./serve-github-app-call";
 
 /** Request bodies larger than this are refused before admission (decision 14). */
 export const MANAGED_RELAY_MAX_BODY_BYTES = 64 * 1024;
 /** An operation's lease outlives its call by this much (decision 15). */
 export const MANAGED_OPERATION_DEADLINE_GRACE_MS = 5_000;
 
-export type RelayManagedMcpCallDeps = RelayAccessTokenDeps & {
-  managedLaunchRepo: Pick<
-    ManagedLaunchRepo,
-    | "loadAdmission"
-    | "insertOperation"
-    | "deleteOperation"
-    | "saveSessionBinding"
-  >;
-  managedMcpPassthrough: ManagedMcpPassthrough;
-  managedHttpMcpAdapter: ServeManagedHttpCallDeps["managedHttpMcpAdapter"];
-  managedKeySecrets: ManagedKeySecrets;
-  /** Keeps the host alive for `task`, which settles after the response is sent. */
-  runAfterResponse: (task: Promise<unknown>) => void;
-};
+export type RelayManagedMcpCallDeps = RelayAccessTokenDeps &
+  ForwardToManagedConnectionDeps &
+  ServeGitHubAppCallDeps & {
+    managedLaunchRepo: Pick<
+      ManagedLaunchRepo,
+      | "loadAdmission"
+      | "insertOperation"
+      | "deleteOperation"
+      | "saveSessionBinding"
+    >;
+    /** Keeps the host alive for `task`, which settles after the response is sent. */
+    runAfterResponse: (task: Promise<unknown>) => void;
+  };
 
 export type RelayManagedMcpCallInput = {
   /** The `:launchConnectionId` the caller addressed. */
@@ -237,15 +221,19 @@ const holdsLaunchClaim = (
 /**
  * Step 2, one short transaction: authenticate the capability, require the
  * run and launch live, take the connection `FOR SHARE` and require the
- * pinned authority, check the session binding, and lease an operation.
+ * pinned authority, check the session binding, and lease an operation. An
+ * App-served launch pins no connection, so it skips the connection.
  */
 const admit = (
   request: RelayRequest,
   deps: RelayManagedMcpCallDeps,
 ): Promise<{
   launch: ManagedLaunchConnectionEntity;
-  /** The connection as admission read it, holding the launch's pinned authority. */
-  connection: ManagedConnectionEntity;
+  /**
+   * The connection as admission read it, holding the launch's pinned
+   * authority; null exactly when the launch is App-served.
+   */
+  connection: ManagedConnectionEntity | null;
   operation: ManagedOperation;
 }> =>
   getDb().transaction(async (tx) => {
@@ -266,16 +254,18 @@ const admit = (
         409,
       );
     }
-    const reason = connection
-      ? launch.authorityLossReason(connection)
-      : "disconnected";
-    if (reason !== null || !connection) {
-      throw relayError(
-        "MANAGED_CONNECTION_AUTHORITY_LOST",
-        "The connection this launch uses was disconnected, replaced or needs reconnecting",
-        409,
-        { reason },
-      );
+    if (launch.servedBy === "connection") {
+      const reason = connection
+        ? launch.authorityLossReason(connection)
+        : "disconnected";
+      if (reason !== null || !connection) {
+        throw relayError(
+          "MANAGED_CONNECTION_AUTHORITY_LOST",
+          "The connection this launch uses was disconnected, replaced or needs reconnecting",
+          409,
+          { reason },
+        );
+      }
     }
     if (
       request.sessionId !== null &&
@@ -307,7 +297,11 @@ const admit = (
         429,
       );
     }
-    return { launch, connection, operation };
+    return {
+      launch,
+      connection: launch.servedBy === "connection" ? connection : null,
+      operation,
+    };
   });
 
 const initializeRequestSchema = z.union([
@@ -336,57 +330,17 @@ const isInitializeRequest = (body: Uint8Array | null): boolean => {
   }
 };
 
-/** Steps 3 and 4 for an OAuth connection: token, forward, and one refresh and resend on 401. */
-const forwardWithAccessToken = async (
-  forward: Forward,
-  connection: ManagedConnectionEntity,
-  deps: RelayManagedMcpCallDeps,
-): Promise<ManagedMcpPassthroughResult> => {
-  const send = ({ server, accessToken }: ManagedAccessToken) =>
-    forward(mcpConnectionServerOf(server), bearerAuthHeaders(accessToken));
-  const token = await admittedAccessToken(connection, deps);
-  const result = await send(token);
-  if (result.kind === "rejected" && result.status === 401) {
-    return await send(await refreshedAccessToken(connection, token, deps));
-  }
-  return result;
-};
-
-type Forward = (
-  server: ManagedMcpConnectionServer,
-  authHeaders: Readonly<Record<string, string>>,
-) => Promise<ManagedMcpPassthroughResult>;
-
 /** Steps 3 to 5: credentials, forward, session binding. */
 const forwardAdmitted = async (
   request: RelayRequest,
   launch: ManagedLaunchConnectionEntity,
-  connection: ManagedConnectionEntity,
+  connection: ManagedConnectionEntity | null,
   deps: RelayManagedMcpCallDeps,
 ): Promise<Extract<ManagedMcpPassthroughResult, { kind: "forwarded" }>> => {
-  const forward: Forward = (server, authHeaders) =>
-    deps.managedMcpPassthrough.forward({
-      server,
-      method: request.method,
-      headers: request.headers,
-      body: request.body,
-      authHeaders,
-      signal: request.signal,
-    });
-
-  const credential = managedKeyCredentialOf(connection);
-  const { server } = connection;
-  let result: ManagedMcpPassthroughResult;
-  if (isHttpConnectionServer(server)) {
-    result = await serveManagedHttpCall(request, connection, server, deps);
-  } else if (credential === null) {
-    result = await forwardWithAccessToken(forward, connection, deps);
-  } else {
-    result = await forward(
-      server,
-      await managedKeyHeaders(credential, deps.managedKeySecrets),
-    );
-  }
+  const result =
+    connection === null
+      ? await serveGitHubAppCall(request, launch.projectId, deps)
+      : await forwardToManagedConnection(request, connection, deps);
   if (result.kind !== "forwarded") {
     throw providerFailure(result);
   }
@@ -432,6 +386,10 @@ const forwardAdmitted = async (
  * filled from the project secrets its fields point at, read on the server
  * for each call and never cached, logged or returned, and a 401 is not
  * retried.
+ *
+ * An App-served launch (ADR 0043) pins no connection: admission skips it,
+ * and each call is signed as the project's GitHub App with a token narrowed
+ * to the call's repo and permission (see `serveGitHubAppCall`).
  *
  * An HTTP connection (ADR 0040) is answered by `managedHttpMcpAdapter`
  * instead, with its key's headers or its OAuth access token; the API's

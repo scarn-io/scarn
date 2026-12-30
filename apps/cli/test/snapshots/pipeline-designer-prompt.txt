@@ -788,7 +788,10 @@ The read-only database is at ${env.READONLY_DB_URL}.
     failed push fails the step). `Repo.readOnly()` still clones and checks out the
     base but creates no branch, commits and pushes nothing; set it on every
     step that doesn't need to keep changes to the repository (analysis,
-    triage, review, reproduction, proposals). A `readWrite` step has side
+    triage, review, reproduction, proposals). `Repo.commit(sha)` is `readOnly`
+    on one exact commit instead of a branch, for CI:
+    `repo: ({ input }) => Repo.commit(input.sha)`, a full SHA; a commit the
+    remote lacks fails with `Scarn.CommitNotFound`. A `readWrite` step has side
     effects, so it needs a `decision` before it (§4). `Repo.readWrite({ message,
     onPushFailure })` sets the commit message and, with `onPushFailure: "warn"`,
     lets a failed push be logged instead of failing the step. A message may
@@ -1301,6 +1304,12 @@ typed by the bound catalog, or the untyped
 or `errors` name. The connectors' checks run before `fn`, and an `Mcp.local`
 server must be runnable in the step's runtime.
 
+Every code step's `fn` context also has `run: { taskId, pipelineRunId, nodeId,
+taskRunUrl }`. Use `run.taskRunUrl` to link back to the run from a comment or
+check; retries keep the same link. Every field can be `null`: `pipelineRunId` and
+`nodeId` for a standalone Task, `taskRunUrl` when the server has no base URL, and
+all four with an older server. An older worker may not pass `run` at all.
+
 ## 2. Pipelines — `definePipeline` and `flow`
 
 A pipeline says which step runs first, and for each node, where to go when it
@@ -1612,7 +1621,8 @@ named errors, up to `maxAttempts` attempts per turn in total (the first
 included, so `1` never retries). `.catch(on, target)` goes somewhere else instead; its callback's
 `r` has `error` and `input`, and no `result`. Both come after `.settings` and
 before `.next`. `on` lists built-in errors (`Scarn.All`,
-`Scarn.StepFailed`, `Scarn.HealthCheckFailed`, `Scarn.Timeout`, `Scarn.HeartbeatTimeout`,
+`Scarn.StepFailed`, `Scarn.HealthCheckFailed`, `Scarn.CommitNotFound`,
+`Scarn.Timeout`, `Scarn.HeartbeatTimeout`,
 `Scarn.MaxRunsExceeded`, `Scarn.ConditionError`, `Scarn.ArgsError`, and a
 MCP call's `Scarn.McpToolError`, `Scarn.McpUnavailable`,
 `Scarn.McpOutputInvalid`) and

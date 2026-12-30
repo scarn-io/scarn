@@ -13,7 +13,10 @@ import { createProjectConnectorsClient } from "../src/connectors/project-connect
 import { ProjectRefError } from "../src/defaults/project-ref";
 import { AUTHORING_ERROR_CODES } from "../src/pipelines/authoring-error-codes";
 import { PipelineBuildError } from "../src/pipelines/errors";
-import { ConnectorIdReservedError } from "../src/push/collect-connectors";
+import {
+  ConnectorEventsUnsupportedError,
+  ConnectorIdReservedError,
+} from "../src/push/collect-connectors";
 import { McpUnavailableError } from "../src/steps/mcp-errors";
 import { isStepError } from "../src/steps/step-error";
 
@@ -29,6 +32,10 @@ describe("ScarnError", () => {
     ],
     ["ApiTokenAuthError", new ApiTokenAuthError("expired", BASE_URL, 401)],
     ["ConnectorIdReservedError", new ConnectorIdReservedError("github", "x")],
+    [
+      "ConnectorEventsUnsupportedError",
+      new ConnectorEventsUnsupportedError("mine", "x"),
+    ],
     [
       "MachineOverrideOptionError",
       new MachineOverrideOptionError("github", "org", "SCARN_X"),

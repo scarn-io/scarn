@@ -50,6 +50,7 @@ export const createPipelineRunHarness = (
     workNotifier,
     analytics,
     pipelineRunEnded,
+    appUrl,
   }: {
     objectStore?: ObjectStore | undefined;
     workNotifier?: WorkNotifier | undefined;
@@ -57,6 +58,8 @@ export const createPipelineRunHarness = (
     pipelineRunEnded?:
       | ((promoteHeldRuns: PipelineRunEndedPort) => PipelineRunEndedPort)
       | undefined;
+    /** The app base URL; undefined keeps the environment's. */
+    appUrl?: string | null | undefined;
   } = {},
 ) => {
   let currentTime = new Date("2026-06-01T09:00:00.000Z");
@@ -70,6 +73,7 @@ export const createPipelineRunHarness = (
     ...(workNotifier ? { workNotifier } : {}),
     ...(analytics ? { analytics } : {}),
     ...(pipelineRunEnded ? { pipelineRunEnded } : {}),
+    ...(appUrl === undefined ? {} : { appUrl }),
   });
   const app = createApp(appContext);
   const apiClient = createScarnTreaty(app);

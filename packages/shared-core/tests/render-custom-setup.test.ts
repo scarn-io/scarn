@@ -291,6 +291,40 @@ describe("renderCustomSetup", () => {
     );
   }, 30_000);
 
+  test("renders a commit repo as Repo.commit(sha)", async () => {
+    const sha = "0123456789abcdef0123456789abcdef01234567";
+    const { files } = await roundTrip({
+      baseKey: BASE_KEY,
+      steps: [
+        storedBody(
+          defineStep({
+            key: "rt-static",
+            name: "Static",
+            repo: Repo.commit(sha),
+            agentPrompt: "Do it.",
+          }),
+        ),
+        storedBody(
+          defineStep({
+            key: "rt-token",
+            name: "Token",
+            input: z.object({ sha: z.string() }),
+            repo: ({ input }) =>
+              Repo.commit(input.sha, { gitCredentials: "none" }),
+            agentPrompt: "Do it.",
+          }),
+        ),
+      ],
+      pipeline: null,
+      automation: null,
+    });
+    const contents = files.map((file) => file.contents).join("\n");
+    expect(contents).toContain(`Repo.commit("${sha}")`);
+    expect(contents.replace(/\s+/gu, " ")).toContain(
+      'Repo.commit("{{input.sha}}", { "gitCredentials": "none" })',
+    );
+  }, 30_000);
+
   const agentBody = (): StepSpecUpsertBody =>
     stepSpecToUpsertBody(
       defineStep({ key: "rt-a", name: "A", agentPrompt: "Do it." }),

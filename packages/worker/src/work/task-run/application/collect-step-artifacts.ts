@@ -6,9 +6,11 @@ import {
 } from "@scarn/shared-core/task-files";
 import { readStepArtifactSubmissions } from "@scarn/opencode-plugin";
 import type { AnyJsonValue } from "../../../common/contracts/json";
-import type { startProcessClaimedTaskRun } from "./process-claimed-task-run";
 import type { resolveProjectWorkLogger } from "./process-project-work-logger";
-import type { ProcessProjectWorkDeps } from "../contracts/process-project-work-types";
+import type {
+  ProcessProjectWorkDeps,
+  StartedClaimedTask,
+} from "../contracts/process-project-work-types";
 import { tryReadCurrentExecutionInfo } from "./process-project-work-findings";
 import { detectArtifactKind } from "../../../artifacts/artifact-store/domain/detect-artifact-kind";
 import { classifyArtifactSaveError } from "../../../artifacts/artifact-store/domain/classify-artifact-save-error";
@@ -17,7 +19,11 @@ import {
   type ArtifactBundleMember,
 } from "../../../artifacts/artifact-store/domain/artifact-store";
 
-type StartedTask = Awaited<ReturnType<typeof startProcessClaimedTaskRun>>;
+/** The parts of a claimed task that saving its artifacts needs. */
+export type ArtifactSourceTask = Pick<
+  StartedClaimedTask,
+  "taskRunId" | "claimToken" | "environment"
+>;
 type Logger = ReturnType<typeof resolveProjectWorkLogger>;
 
 /** A folder under step-artifacts to save as one bundle. */
@@ -37,7 +43,7 @@ type StepArtifactFile = {
 
 type FailureContext = {
   deps: ProcessProjectWorkDeps;
-  startedTask: StartedTask;
+  startedTask: ArtifactSourceTask;
   logger: Logger;
 };
 
@@ -50,7 +56,7 @@ type FailureContext = {
  */
 export async function collectStepArtifacts(
   deps: ProcessProjectWorkDeps,
-  startedTask: StartedTask,
+  startedTask: ArtifactSourceTask,
   logger: Logger,
   options?: { findingsJson?: AnyJsonValue | undefined },
 ): Promise<void> {

@@ -81,6 +81,7 @@ describe("startProcessClaimedTaskRun kind: 'code' MCP bridge", () => {
       attachOpencodeTail: vi.fn(),
       attachConversationStream: vi.fn(),
       shipDevcontainerLogLine: vi.fn(),
+      shipCodeStepOutputLine: vi.fn(),
     };
     let runSignal: AbortSignal | undefined;
 

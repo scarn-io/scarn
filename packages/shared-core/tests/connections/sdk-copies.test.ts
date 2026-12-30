@@ -2,8 +2,12 @@ import { describe, expect, test } from "bun:test";
 import {
   CATALOG_CONNECTOR_IDS as CATALOG_CONNECTOR_IDS_COPY,
   CONNECTORS,
+  LEGACY_CONNECTOR_IDS as LEGACY_CONNECTOR_IDS_COPY,
 } from "@scarn/sdk/connectors";
-import { CATALOG_CONNECTOR_IDS } from "../../src/connections/catalog-connector-ids";
+import {
+  CATALOG_CONNECTOR_IDS,
+  LEGACY_CONNECTOR_IDS,
+} from "../../src/connections/catalog-connector-ids";
 import {
   managedConnectionNameSchema as managedConnectionNameCopySchema,
   normalizeMcpResourceUrl as normalizeMcpResourceUrlCopy,
@@ -78,5 +82,9 @@ describe("SDK catalog connector ids copy", () => {
     expect<string[]>([...CATALOG_CONNECTOR_IDS].sort()).toEqual(
       Object.keys(CONNECTORS).sort(),
     );
+  });
+
+  test("legacy ids match the SDK's", () => {
+    expect(LEGACY_CONNECTOR_IDS_COPY).toEqual(LEGACY_CONNECTOR_IDS);
   });
 });

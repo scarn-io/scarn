@@ -204,7 +204,7 @@ describe("GET /projects/:projectId/connectors", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as ProjectConnectorContract[];
     const ids = body.map((connector) => connector.id);
-    for (const id of ["datadog", "github", "notion", "playwright"]) {
+    for (const id of ["datadog", "github-mcp", "notion", "playwright"]) {
       expect(ids).toContain(id);
     }
     expect(new Set(body.map((connector) => connector.id)).size).toBe(
@@ -339,7 +339,7 @@ describe("GET /projects/:projectId/connectors", () => {
   });
 
   test("GitHub's OAuth can't be started until the operator sets its client", async () => {
-    const connector = (await listOk(buildApp([])))("github");
+    const connector = (await listOk(buildApp([])))("github-mcp");
 
     expect(connector.oauthStartable).toBe(false);
     expect(
@@ -357,7 +357,7 @@ describe("GET /projects/:projectId/connectors", () => {
   test("GitHub's OAuth is available once the operator sets its client", async () => {
     const connector = (
       await listOk(buildApp([], {}, { github: "Iv1.operator" }))
-    )("github");
+    )("github-mcp");
 
     expect(connector.oauthStartable).toBe(true);
     expect(

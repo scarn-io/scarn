@@ -180,6 +180,7 @@ export const processGitHubEvent = (
           "pull_request",
           "workflow_run",
           "check_suite",
+          "check_run",
         ] as const;
         const githubEvent = githubEvents.find((name) => name === event.event);
         const projects = githubEvent

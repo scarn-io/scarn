@@ -1,17 +1,17 @@
 import { Mcp } from "../backend";
 import { defineConnector } from "../define-connector";
-import { githubTools } from "../tools/github.tools";
+import { githubMcpTools } from "../tools/github-mcp.tools";
 
 /**
  * GitHub's remote MCP server. It takes an OAuth grant or a personal access
  * token as a bearer token; `GITHUB_PERSONAL_ACCESS_TOKEN` is the name
  * GitHub's own `github-mcp-server` reads. OAuth signs in with a confidential
  * client the Scarn server's operator sets; until then the server reports it
- * unavailable.
+ * unavailable. Its id was `github` before the GitHub App connector split off.
  */
-export const githubConnector = defineConnector({
-  id: "github",
-  label: "GitHub",
+export const githubMcpConnector = defineConnector({
+  id: "github-mcp",
+  label: "GitHub MCP",
   description:
     "Read and manage GitHub repositories, issues, pull requests and Actions.",
   backend: Mcp.remote("https://api.githubcopilot.com/mcp/"),
@@ -30,5 +30,5 @@ export const githubConnector = defineConnector({
       headers: { Authorization: "Bearer {token}" },
     },
   },
-  tools: githubTools,
+  tools: githubMcpTools,
 });

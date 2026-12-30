@@ -31,7 +31,7 @@ export type StepSource = {
   maxTurns?: number | null;
   grants?: readonly { action: string }[];
   /** Omitted: the repo default, `readWrite`. */
-  repo?: { mode: "readOnly" | "readWrite" };
+  repo?: { mode: "readOnly" | "readWrite" | "commit" };
   /** The compiled environment; null or omitted for the repo default. */
   environment?: { kind: "inline" | "named" } | null;
 };

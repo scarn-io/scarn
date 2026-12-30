@@ -18,9 +18,6 @@ import {
   type TaskRunWorkerContextContract,
 } from "../contracts/task-run-contracts";
 import type { ObjectStore } from "@scarn/core/artifacts/object-store";
-import type { UsernameReader } from "@scarn/core/organizations/organization/application/username-reader";
-import type { OrgRepo } from "@scarn/core/organizations/organization/application/org-repo";
-import { resolveProjectOwnerUsernames } from "@scarn/core/projects/project/application/resolve-project-owner-usernames";
 import type { ConversationRepo } from "@scarn/core/conversations/conversation/application/conversation-repo";
 import { chatRunRepoConfig } from "@scarn/core/conversations/chat-config/domain/chat-config";
 import { buildTurnGuidancePromptLines } from "./task-run-worker-context-turn-guidance";
@@ -31,10 +28,12 @@ import {
   buildConversationPromptLines,
   type ConversationContinuation,
 } from "./task-run-worker-context-conversation";
+import { resolveRunCheckout } from "./task-run-worker-context-checkout";
 import {
-  chatCheckoutBranch,
-  type ChatRepoContext,
-} from "./task-run-worker-context-repo-ask";
+  loadRunLocation,
+  type RunLocationDeps,
+} from "./task-run-worker-context-run-location";
+import type { ChatRepoContext } from "./task-run-worker-context-repo-ask";
 import {
   buildChatPromptText,
   CURRENT_EXECUTION_INFO_RELATIVE_PATH,
@@ -100,6 +99,7 @@ function buildPromptText(input: {
   designerCatalog: DesignerCatalog | null;
   baseWorkBranch: string | null;
   stepBaseBranch: string | null;
+  checksOutCommit: boolean;
   turnsRemaining: number | null;
   isConversationStep: boolean;
   grantsAdded: string[];
@@ -126,6 +126,7 @@ function buildPromptText(input: {
       steering: input.steering,
       baseWorkBranch: input.baseWorkBranch,
       stepBaseBranch: input.stepBaseBranch,
+      checksOutCommit: input.checksOutCommit,
     }),
     ...(input.followUp && input.continuation
       ? buildChatPromptLines(input.continuation)
@@ -179,10 +180,12 @@ export const getTaskRunWorkerContext = async (
     orgRepo,
     grantRequestRepo,
     machineRepo,
+    appUrl,
     ...catalogDeps
   }: DesignerCatalogDeps &
     AppCoverageDeps &
-    RunEnvironmentWorkerDeps & {
+    RunEnvironmentWorkerDeps &
+    RunLocationDeps & {
       userAuthz: UserAuthorizationService;
       projectRepo: ProjectRepo;
       taskRepo: Pick<TaskRepo, "loadRunFacts" | "listLiveByConversationId">;
@@ -195,8 +198,6 @@ export const getTaskRunWorkerContext = async (
       timeProvider: TimeProvider;
       objectStore?: ObjectStore | null | undefined;
       conversationRepo: ConversationRepo;
-      usernameReader: UsernameReader;
-      orgRepo: OrgRepo;
       grantRequestRepo: Pick<GrantRequestRepo, "listByTaskId">;
     },
 ): Promise<
@@ -226,9 +227,9 @@ export const getTaskRunWorkerContext = async (
 
   const loadRunArtifacts = memoizedRunArtifacts(taskRunRepo);
 
-  const [pipelineStepKey, taskExecutionConfig, workItem, facts, appCovered] =
+  const [pipelineStep, taskExecutionConfig, workItem, facts, appCovered] =
     await Promise.all([
-      taskRunStepKeyReader.loadStepKey(task.id),
+      taskRunStepKeyReader.loadPipelineStep(task.id),
       task.taskExecutionConfigId
         ? taskExecutionConfigRepo.load(task.taskExecutionConfigId)
         : Promise.resolve(null),
@@ -248,6 +249,7 @@ export const getTaskRunWorkerContext = async (
     declaredErrors,
     stepDefinitionKey,
   } = facts;
+  const pipelineStepKey = pipelineStep?.stepKey ?? null;
   const steering = await loadStepSteering({
     history,
     run: task,
@@ -277,11 +279,8 @@ export const getTaskRunWorkerContext = async (
   };
   const isChat = chatConversationId !== null;
   const inline = inlineConfigFieldsFromTaskExecutionConfig(taskExecutionConfig);
-  const stepBaseBranch = inline.repo.baseBranch;
-  const baseWorkBranch = isChat
-    ? chatCheckoutBranch(task.baseBranch, stepBaseBranch)
-    : (steering.continuedBranch?.workBranch ??
-      (stepBaseBranch === null ? task.baseBranch : null));
+  const { checksOutCommit, stepBaseBranch, baseWorkBranch } =
+    resolveRunCheckout(task, inline.repo, { isChat, steering });
   const chat: ChatRepoContext | null = isChat
     ? {
         taskRunId: task.id,
@@ -323,9 +322,11 @@ export const getTaskRunWorkerContext = async (
     );
   }
 
-  const ownerUsername = (
-    await resolveProjectOwnerUsernames([project], { orgRepo, usernameReader })
-  ).get(project.id);
+  const location = await loadRunLocation(task, project, pipelineStep, {
+    orgRepo,
+    usernameReader,
+    appUrl,
+  });
   const title = task.name ?? workItem?.title ?? null;
   const displayName = title ?? task.id;
   const environment = await resolveRunEnvironment(task, inline.environment, {
@@ -349,7 +350,7 @@ export const getTaskRunWorkerContext = async (
 
   return Result.ok({
     projectId: task.projectId,
-    projectPath: ownerUsername ? `${ownerUsername}/${project.slug}` : null,
+    ...location,
     gitUrl: project.gitUrl,
     baseWorkBranch,
     projectOpencodeConfig: runtimeConfigContract,
@@ -396,6 +397,7 @@ export const getTaskRunWorkerContext = async (
         designerCatalog,
         baseWorkBranch,
         stepBaseBranch,
+        checksOutCommit,
         turnsRemaining,
         isConversationStep: task.resultSchemaJson === null,
         grantsAdded: grantDecisions.decided,

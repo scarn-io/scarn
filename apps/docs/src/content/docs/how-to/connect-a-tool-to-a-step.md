@@ -76,7 +76,10 @@ key. See [Credentials at run time](/scarn/guides/steps/#credentials-at-run-time)
 
 :::caution
 Its `id` can't be a catalog id such as `notion`: push fails with
-`CONNECTOR_ID_RESERVED`. Mount the catalog connector instead.
+`CONNECTOR_ID_RESERVED`. Mount the catalog connector instead. To call GitHub
+as the project's GitHub App, mount the catalog's
+[`githubApp`](/scarn/guides/steps/#call-github-as-the-app); your own
+connector can't sign in as the App.
 :::
 
 ## Secrets: you give it a name, never a value

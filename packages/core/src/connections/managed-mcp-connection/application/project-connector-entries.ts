@@ -41,7 +41,19 @@ export const AVAILABLE = {
   unavailableMessage: null,
 } as const;
 
-export const methodBase = (id: string, method: SignInMethod) => ({
+/** A sign-in method the connector list shows: `githubApp` isn't listed yet. */
+export type ListedSignInMethod = Exclude<SignInMethod, { type: "githubApp" }>;
+
+/** The connector's sign-in methods the connector list shows, in catalog order. */
+export const listedSignInMethods = (
+  connector: Pick<Connector, "auth">,
+): [id: string, method: ListedSignInMethod][] =>
+  connectorSignInMethods(connector).filter(
+    (entry): entry is [string, ListedSignInMethod] =>
+      entry[1].type !== "githubApp",
+  );
+
+export const methodBase = (id: string, method: ListedSignInMethod) => ({
   id,
   type: method.type,
   label: method.label ?? null,
@@ -78,7 +90,7 @@ const oauthMethodProblem = (
 const projectMethodContract = (
   config: ProjectConnectorConfig,
   id: string,
-  method: SignInMethod,
+  method: ListedSignInMethod,
 ): ProjectConnectorMethodContract => {
   const problem =
     method.type === "apiKey" ? null : oauthMethodProblem(config, id);
@@ -110,7 +122,7 @@ export const projectConnectorEntry = (
     connector.definition as ProjectConnectorDefinition,
   );
   const signIn: Pick<Connector, "auth"> = { auth: definition.auth };
-  const auth = connectorSignInMethods(signIn).map(([id, method]) =>
+  const auth = listedSignInMethods(signIn).map(([id, method]) =>
     projectMethodContract(definition, id, method),
   );
   return {

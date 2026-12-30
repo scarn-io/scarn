@@ -28,8 +28,8 @@ export const lookupSku = inventory.tools.lookupSku.step({
 
 /**
  * `reserve-order`'s `fn`, exported so a unit test can pass
- * `createFakeConnectorClients({ inventory }, ...)` as `connectors` and `failStep` as
- * `fail`.
+ * `createFakeConnectorClients({ inventory }, ...)` as `connectors`, `failStep` as
+ * `fail` and `createFakeRun()` as `run`.
  */
 export async function reserveOrderFn(
   { sku, quantity }: { sku: string; quantity: number },

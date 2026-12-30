@@ -41,9 +41,15 @@ const DIALOG_PARAMS = [
   "connectionFrom",
 ] as const;
 
+/** Row keys a service had before a rename, as old links and bookmarks name them. */
+const LEGACY_SERVICE_KEYS: Readonly<Record<string, string>> = {
+  github: "github-app",
+};
+
 export function readConnectionStep(params: URLSearchParams): DialogStep | null {
-  const serviceKey = params.get("service");
-  if (!serviceKey) return null;
+  const raw = params.get("service");
+  if (!raw) return null;
+  const serviceKey = LEGACY_SERVICE_KEYS[raw] ?? raw;
   if (serviceKey === "add") return { step: "pick" };
   if (serviceKey === "custom") return { step: "custom" };
   const capability = params.get("connectionCapability");

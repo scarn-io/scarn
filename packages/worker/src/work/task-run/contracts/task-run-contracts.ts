@@ -61,10 +61,30 @@ export type ManagedAuthorityLossReason =
 export type ManagedAuthorityStatus =
   "ok" | { lost: ManagedAuthorityLossReason };
 
+/**
+ * Where a run is in the web app. `task-kind-drift.test.ts` pins this to the
+ * SDK's generated API types.
+ */
+export type TaskRunLocation = {
+  /**
+   * The Task, which its retries and continuations share; the context's
+   * `task.id` is this run (attempt) of it.
+   */
+  taskId: string;
+  /** The pipeline run whose step this is; null for a standalone Task. */
+  pipelineRunId: string | null;
+  /** The step's node in the pipeline graph; null for a standalone Task. */
+  nodeId: string | null;
+  /** The absolute URL of the web page showing the run; null when the server can't build one. */
+  taskRunUrl: string | null;
+};
+
 export type TaskRunWorkerContextContract = {
   projectId: string;
   /** The project's `<ownerUsername>/<slug>` web path; null without an owner username. */
   projectPath?: string | null;
+  /** Absent from a server older than this worker. */
+  run?: TaskRunLocation;
   gitUrl: string;
   /**
    * The previous step's work branch that this (later) step must be created off

@@ -83,7 +83,7 @@ describe("connections shell", () => {
     );
     expect(
       view.getByRole("link", { name: /GitHub/ }).getAttribute("href"),
-    ).toContain("service=github");
+    ).toContain("service=github-app");
     expect(view.getByText("Webhooks off").className).toContain("MuiChip-label");
     expect(view.getByText("Webhooks off").parentElement?.className).toContain(
       "MuiChip-colorError",
@@ -143,7 +143,7 @@ describe("connections shell", () => {
 
   test("read-only deep links show all details, even when requesting a connect step", () => {
     query =
-      "service=github&connectionCapability=webhooks&connectionMethod=github_app";
+      "service=github-app&connectionCapability=webhooks&connectionMethod=github_app";
     const view = render(
       <ConnectionsList
         {...input({ integrations: [integration("github_token")] })}
@@ -192,7 +192,7 @@ describe("connections shell", () => {
     expect(view.getByRole("button", { name: /GitHub/ })).toBeTruthy();
     expect(view.queryByText("Slack")).toBeNull();
     fireEvent.click(view.getByRole("button", { name: /GitHub/ }));
-    expect(onPick.mock.calls[0]?.[0].row.key).toBe("github");
+    expect(onPick.mock.calls[0]?.[0].row.key).toBe("github-app");
     view.rerender(<PickStep {...props} query="ACME" filter="tools" />);
     expect(view.getByText("No service matches.")).toBeTruthy();
   });
@@ -239,7 +239,7 @@ describe("connections shell", () => {
     };
     const current: DialogStep = {
       step: "connect",
-      serviceKey: "github",
+      serviceKey: "github-app",
       capability: "webhooks",
       from: "pick",
     };
@@ -264,12 +264,12 @@ describe("connections shell", () => {
     fireEvent.click(view.getByRole("button", { name: "Finish" }));
     expect(onNavigate).toHaveBeenLastCalledWith({
       step: "manage",
-      serviceKey: "github",
+      serviceKey: "github-app",
     });
   });
 
   test("URL state preserves other params; deep-link close replaces instead of leaving the page", () => {
-    query = "unrelated=keep&service=github&connectionFilter=tools";
+    query = "unrelated=keep&service=github-app&connectionFilter=tools";
     const view = render(
       <ConnectionsList
         {...input({ integrations: [integration()] })}
@@ -298,7 +298,7 @@ describe("connections shell", () => {
     const href = view
       .getByRole("link", { name: /GitHub/ })
       .getAttribute("href");
-    expect(href).toBe(`${path}?keep=1&service=github`);
+    expect(href).toBe(`${path}?keep=1&service=github-app`);
     const previous = query;
     query = href?.split("?")[1] ?? "";
     view.rerender(<ConnectionsList {...props} />);
@@ -308,10 +308,10 @@ describe("connections shell", () => {
     expect(view.queryByRole("dialog")).toBeNull();
     const next = connectionHref(
       path,
-      new URLSearchParams("keep=1&service=github"),
+      new URLSearchParams("keep=1&service=github-app"),
       {
         step: "connect",
-        serviceKey: "github",
+        serviceKey: "github-app",
         capability: "tools",
         methodId: "github",
         from: "manage",
@@ -321,7 +321,7 @@ describe("connections shell", () => {
       readConnectionStep(new URL(next, "http://localhost").searchParams),
     ).toEqual({
       step: "connect",
-      serviceKey: "github",
+      serviceKey: "github-app",
       capability: "tools",
       methodId: "github",
       from: "manage",
@@ -345,7 +345,7 @@ describe("connections shell", () => {
     const row = view.getByRole("link", { name: /GitHub/ });
     const notPrevented = fireEvent.click(row);
     expect(notPrevented).toBe(false);
-    expect(push).toHaveBeenLastCalledWith(`${path}?service=github`);
+    expect(push).toHaveBeenLastCalledWith(`${path}?service=github-app`);
     push.mockClear();
     expect(fireEvent.click(row, { metaKey: true })).toBe(true);
     expect(push).not.toHaveBeenCalled();
@@ -364,7 +364,7 @@ describe("connections shell", () => {
     expect(push).toHaveBeenCalled();
     expect(readConnectionStep(new URLSearchParams(query))).toEqual({
       step: "connect",
-      serviceKey: "github",
+      serviceKey: "github-app",
       capability: "webhooks",
       from: "pick",
     });

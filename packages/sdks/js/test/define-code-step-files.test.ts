@@ -14,7 +14,7 @@ import {
   type FilesWriter,
   type ProjectFile,
 } from "../src/steps";
-import { createFakeFiles } from "../src/testing";
+import { createFakeFiles, createFakeRun } from "../src/testing";
 import { filesPrompt } from "../src/steps/files-features";
 import { stepSpecToUpsertBody } from "../src/steps/step-spec-body";
 
@@ -22,6 +22,12 @@ const reportFeatures = [
   Features.files.read({ path: "/inputs/customers" }),
   Features.files.write({ path: "/reports/weekly", overwrite: true }),
 ] as const;
+
+const runnerContext = {
+  artifactsDir: "/tmp",
+  fail: failStep,
+  run: createFakeRun(),
+};
 
 describe("Features.files", () => {
   test("read, write and delete carry a files grant on their folder", () => {
@@ -265,10 +271,7 @@ describe("defineCodeStep with files features", () => {
         return {};
       },
     });
-    await step.entrypoint?.fn(undefined, {
-      artifactsDir: "/tmp",
-      fail: failStep,
-    });
+    await step.entrypoint?.fn(undefined, runnerContext);
     expect(Object.keys((seen as { files: object }).files).sort()).toEqual([
       "list",
       "read",
@@ -294,10 +297,7 @@ describe("defineCodeStep with files features", () => {
         return {};
       },
     });
-    await step.entrypoint?.fn(undefined, {
-      artifactsDir: "/tmp",
-      fail: failStep,
-    });
+    await step.entrypoint?.fn(undefined, runnerContext);
     expect(caught).toBeInstanceOf(FilesError);
     expect((caught as FilesError).code).toBe("FILES_UNAVAILABLE");
   });
@@ -405,7 +405,7 @@ describe("context.files types", () => {
         },
       ],
     });
-    const context: Context = { artifactsDir: "/tmp", fail: failStep, files };
+    const context: Context = { ...runnerContext, files };
     expect(await weeklyReport({}, context)).toEqual({
       accounts: 2,
       revision: 1,

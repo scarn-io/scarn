@@ -169,8 +169,8 @@ describe("pipeline graph version stored document compatibility", () => {
       });
 
       expect(
-        await new DrizzleTaskRunStepKeyReader().loadStepKey(taskRunId),
-      ).toBe("decide-release");
+        await new DrizzleTaskRunStepKeyReader().loadPipelineStep(taskRunId),
+      ).toMatchObject({ stepKey: "decide-release" });
     },
   );
 

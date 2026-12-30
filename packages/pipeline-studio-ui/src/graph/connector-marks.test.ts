@@ -27,7 +27,7 @@ describe("connector marks", () => {
   });
 
   test("marks too dark for the dark card draw in the theme's text colour", () => {
-    expect(CONNECTOR_MARKS["github"]?.color).toBe(palette.text);
+    expect(CONNECTOR_MARKS["github-mcp"]?.color).toBe(palette.text);
     expect(CONNECTOR_MARKS["notion"]?.color).toBe(palette.text);
     expect(CONNECTOR_MARKS["stripe"]?.color).toBe("#635bff");
     for (const mark of Object.values(CONNECTOR_MARKS)) {
@@ -43,7 +43,7 @@ describe("connector marks", () => {
       path: CONNECTOR_MARKS["slack"]?.path ?? "",
       color: "#e01e5a",
     });
-    expect(connectorLabel("github", "gh")).toBe("GitHub");
+    expect(connectorLabel("github-mcp", "gh")).toBe("GitHub MCP");
   });
 
   test("an unknown or missing id falls back to the server's first letter", () => {

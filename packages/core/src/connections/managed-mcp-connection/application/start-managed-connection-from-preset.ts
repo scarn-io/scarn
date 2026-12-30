@@ -3,6 +3,7 @@ import { CoreValidationError } from "@scarn/core/lib/errors";
 import type { StartManagedConnectionFromPresetInput } from "../contracts/managed-connection-contracts";
 import type { ManagedConnectionOptionChoices } from "../contracts/managed-connection-terms";
 import {
+  confidentialClientKey,
   managedConnectionDefinitionOf,
   type ManagedConnectionPresets,
 } from "./managed-connection-preset";
@@ -99,7 +100,9 @@ export const startManagedConnectionFromPreset = async <
   }
   if (
     resolved.preset.clientRegistration === "confidential" &&
-    (await deps.managedConfidentialClients.clientIdFor(input.preset)) === null
+    (await deps.managedConfidentialClients.clientIdFor(
+      confidentialClientKey(input.preset, resolved.preset),
+    )) === null
   ) {
     throw managedConfidentialClientNotConfigured(resolved.preset.label);
   }

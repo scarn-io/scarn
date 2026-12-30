@@ -15,6 +15,7 @@ import {
 } from "tests/secrets/secret/integration/project-secret-test-support";
 import { unwrapAsync, unwrapStartedTaskAsync } from "tests/utils";
 import { createManagedConnectionHarness } from "./managed-connection-test-support";
+import { renameConnection } from "./register-managed-launch-test-support";
 
 const refWithAuth = { type: "ref", auth: { connection: "notion" } } as const;
 const remoteWithAuth = {
@@ -144,6 +145,54 @@ describe("loadReferencedManagedConnections", () => {
     });
 
     expect(await referencedBy(taskRunId)).toEqual([]);
+  });
+
+  describe("a step naming the legacy github connection (decision 9)", () => {
+    const githubRemote = {
+      type: "remote",
+      url: "https://example.test/github/mcp",
+      auth: { connection: "github" },
+    } as const;
+
+    test("resolves to the project's github-mcp connection when it has no github one", async () => {
+      const { owner, projectId, connectionId } = await harness.connectToReady(
+        "referenced-legacy-github",
+      );
+      await renameConnection(connectionId, "github-mcp");
+      const taskRunId = await startRun(owner, projectId, {
+        github: githubRemote,
+      });
+
+      expect(await referencedBy(taskRunId)).toEqual([
+        { key: "github", name: "github", connectionId },
+      ]);
+    });
+
+    test("keeps resolving to a connection still named github", async () => {
+      const legacy = await harness.connectToReady("referenced-kept-github");
+      await renameConnection(legacy.connectionId, "github");
+      const taskRunId = await startRun(legacy.owner, legacy.projectId, {
+        github: githubRemote,
+      });
+
+      expect(await referencedBy(taskRunId)).toEqual([
+        { key: "github", name: "github", connectionId: legacy.connectionId },
+      ]);
+    });
+
+    test("a step naming github-mcp never resolves to a connection named github", async () => {
+      const { owner, projectId, connectionId } = await harness.connectToReady(
+        "referenced-no-reverse",
+      );
+      await renameConnection(connectionId, "github");
+      const taskRunId = await startRun(owner, projectId, {
+        github: { ...githubRemote, auth: { connection: "github-mcp" } },
+      });
+
+      expect(await referencedBy(taskRunId)).toEqual([
+        { key: "github", name: "github-mcp", connectionId: null },
+      ]);
+    });
   });
 
   test("disconnecting and connecting again keeps the same connection id", async () => {

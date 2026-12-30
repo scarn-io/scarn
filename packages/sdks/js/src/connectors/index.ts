@@ -14,6 +14,14 @@ export * from "./http-oauth";
 export * from "./openapi-import";
 export * from "./catalog-ids";
 export * from "./connector-catalog";
+export {
+  githubAppOperationPermission,
+  githubAppOperationPermissions,
+  type GitHubAppOperationName,
+  type GitHubAppOperationPermission,
+  type GitHubAppPermissionLevel,
+  type GitHubAppPermissionName,
+} from "./catalog/github-app.operations";
 export * from "./machine-overrides";
 export * from "./machine-keys";
 export * from "./project-connector-definition";

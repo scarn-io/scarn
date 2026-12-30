@@ -79,8 +79,8 @@ describe("managedConnectionPresetFor", () => {
   });
 
   concurrentTest("GitHub's preset uses the operator's client", () => {
-    expect(managedConnectionPresetFor("github")).toMatchObject({
-      label: "GitHub",
+    expect(managedConnectionPresetFor("github-mcp")).toMatchObject({
+      label: "GitHub MCP",
       resource: "https://api.githubcopilot.com/mcp/",
       issuerOrigin: "https://github.com",
       clientRegistration: "confidential",
@@ -128,7 +128,7 @@ describe("resolveManagedConnectionPreset", () => {
       throw new Error(`slack resolved as ${slack.status}`);
     }
     expect(slack.message).toContain("Slack");
-    expect(resolveManagedConnectionPreset("github")).toMatchObject({
+    expect(resolveManagedConnectionPreset("github-mcp")).toMatchObject({
       status: "ok",
       preset: { clientRegistration: "confidential" },
     });
@@ -393,8 +393,8 @@ describe("managedConnectionDefinitionFromPreset", () => {
     expect(() => managedConnectionDefinitionFromPreset("slack")).toThrow();
   });
 
-  concurrentTest("a confidential preset's server names its connector", () => {
-    expect(managedConnectionDefinitionFromPreset("github").server).toEqual({
+  concurrentTest("a confidential preset's server names its client key", () => {
+    expect(managedConnectionDefinitionFromPreset("github-mcp").server).toEqual({
       resource: "https://api.githubcopilot.com/mcp",
       issuerOrigin: "https://github.com",
       clientRegistration: "confidential",
@@ -421,7 +421,7 @@ describe("managedConnectionPresetCatalog", () => {
         managedConnectionPresetCatalog.list().map(({ key }) => key),
       ).toEqual([
         ...["notion", "cloudflare-observability", "linear", "sentry", "neon"],
-        ...["posthog", "stripe", "netlify", "atlassian", "github"],
+        ...["posthog", "stripe", "netlify", "atlassian", "github-mcp"],
         ...["google-docs", "google-sheets", "google-slides"],
         ...["gitlab", "supabase", "grafana", "pagerduty"],
       ]);

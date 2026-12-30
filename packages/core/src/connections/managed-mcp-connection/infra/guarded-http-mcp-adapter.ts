@@ -36,9 +36,15 @@ export class GuardedHttpMcpAdapter implements ManagedHttpMcpAdapter {
       auth: {
         headers: { ...request.authHeaders },
         query: { ...request.authQuery },
+        ...(request.fixedHeaders === undefined
+          ? {}
+          : { fixedHeaders: { ...request.fixedHeaders } }),
       },
       secretValues: request.secretValues,
       ...(request.signIn === undefined ? {} : { signIn: request.signIn }),
+      ...(request.permissionMissingMessage === undefined
+        ? {}
+        : { permissionMissingMessage: request.permissionMissingMessage }),
       guard: this.guards.for(request.server),
       ...(this.timeoutMs === undefined ? {} : { timeoutMs: this.timeoutMs }),
       signal: request.signal,

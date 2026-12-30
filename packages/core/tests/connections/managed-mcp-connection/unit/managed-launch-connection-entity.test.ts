@@ -304,3 +304,89 @@ describe("launch digests and operations", () => {
     ).toThrow();
   });
 });
+
+describe("ManagedLaunchConnectionEntity.createAppServed", () => {
+  const appServed = () =>
+    ManagedLaunchConnectionEntity.createAppServed({
+      projectId,
+      taskRunId: createUuidV7(),
+      claimTokenDigest: launchClaimTokenDigest("claim-token"),
+      entryKey: "gh",
+      capabilityDigest: relayCapabilityDigest(randomRelayCapability()),
+      now: T0,
+    });
+
+  concurrentTest("pins no connection, generation or grant, open with no session", () => {
+    expect(appServed().toJSON()).toMatchObject({
+      entryKey: "gh",
+      servedBy: "github_app",
+      connectionId: null,
+      generation: 0,
+      grantId: null,
+      mcpSessionIdDigest: null,
+      state: "open",
+      createdAt: T0,
+      closedAt: null,
+    });
+  });
+
+  concurrentTest("a connection-served launch records servedBy connection", () => {
+    const connection = asServing(ready());
+    expect(launchFor(connection).servedBy).toBe("connection");
+  });
+
+  concurrentTest("closes and binds a session like any launch", () => {
+    const launch = appServed();
+    const bound = launch.bindSession(mcpSessionIdDigest("session"));
+    expect(bound.servedBy).toBe("github_app");
+    expect(bound.close(T1).toJSON()).toMatchObject({
+      servedBy: "github_app",
+      connectionId: null,
+      state: "closed",
+      closedAt: T1,
+    });
+  });
+
+  concurrentTest("checking an App-served launch against a connection is a bug", () => {
+    const connection = asServing(ready());
+    expect(() => appServed().authorityLossReason(connection)).toThrow(
+      InvariantViolationError,
+    );
+  });
+
+  concurrentTest("rehydrate refuses a served-by that disagrees with the connection", () => {
+    const connection = asServing(ready());
+    const invalidCode = (fn: () => unknown) => {
+      try {
+        fn();
+      } catch (error) {
+        return (error as CoreError).code;
+      }
+      return null;
+    };
+    expect(
+      invalidCode(() =>
+        ManagedLaunchConnectionEntity.rehydrate({
+          ...appServed().toJSON(),
+          connectionId: connection.id,
+        }),
+      ),
+    ).toBe("MANAGED_LAUNCH_CONNECTION_INVALID");
+    expect(
+      invalidCode(() =>
+        ManagedLaunchConnectionEntity.rehydrate({
+          ...launchFor(connection).toJSON(),
+          connectionId: null,
+        }),
+      ),
+    ).toBe("MANAGED_LAUNCH_CONNECTION_INVALID");
+    expect(
+      invalidCode(() =>
+        ManagedLaunchConnectionEntity.rehydrate({
+          ...appServed().toJSON(),
+          generation: 1,
+        }),
+      ),
+    ).toBe("MANAGED_LAUNCH_CONNECTION_INVALID");
+  });
+});

@@ -57,6 +57,7 @@ async function runWithSecrets(
     attachOpencodeTail: vi.fn(),
     attachConversationStream: vi.fn(),
     shipDevcontainerLogLine: vi.fn(),
+    shipCodeStepOutputLine: vi.fn(),
   };
   const environment = { kind: "inline" as const, envJson };
   const workerClient = {

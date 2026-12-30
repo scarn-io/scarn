@@ -6,6 +6,7 @@ import {
   isStepError,
   type CodeStepFail,
 } from "../src/steps";
+import { createFakeRun } from "../src/testing";
 import type { BuiltInError } from "../src/pipelines/types";
 
 describe("defineCodeStep — context.fail typing", () => {
@@ -79,7 +80,10 @@ describe("defineCodeStep — context.fail at run time", () => {
     });
     let failure: unknown;
     try {
-      await spec.entrypoint?.fn({}, { artifactsDir: "/a", fail: failStep });
+      await spec.entrypoint?.fn(
+        {},
+        { artifactsDir: "/a", fail: failStep, run: createFakeRun() },
+      );
     } catch (error) {
       failure = error;
     }

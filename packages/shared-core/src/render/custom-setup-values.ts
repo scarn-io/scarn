@@ -111,6 +111,14 @@ export function environmentExpr(
 
 export function repoExpr(repo: BodyView["repo"]): Expr | undefined {
   if (repo === undefined) return undefined;
+  if (repo.mode === "commit") {
+    const { sha, gitCredentials } = repo;
+    return call(
+      member(sdk("Repo"), "commit"),
+      json(sha),
+      ...(gitCredentials === undefined ? [] : [json({ gitCredentials })]),
+    );
+  }
   const { mode, ...rest } = repo;
   if (mode !== "readOnly" && mode !== "readWrite") return json(repo);
   return Object.keys(rest).length > 0

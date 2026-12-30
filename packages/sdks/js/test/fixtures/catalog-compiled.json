@@ -251,13 +251,37 @@
       "healthChecks": []
     }
   },
-  "github": {
+  "github-app": {
+    "connector": {
+      "server": {
+        "type": "remote",
+        "url": "https://api.github.com",
+        "auth": {
+          "connection": "github-app"
+        }
+      },
+      "healthChecks": []
+    },
+    "mcp": {
+      "opencodeMcpJson": {
+        "github-app": {
+          "type": "remote",
+          "url": "https://api.github.com",
+          "auth": {
+            "connection": "github-app"
+          }
+        }
+      },
+      "healthChecks": []
+    }
+  },
+  "github-mcp": {
     "connector": {
       "server": {
         "type": "remote",
         "url": "https://api.githubcopilot.com/mcp/",
         "auth": {
-          "connection": "github"
+          "connection": "github-mcp"
         },
         "machineKeys": [
           {
@@ -276,11 +300,11 @@
     },
     "mcp": {
       "opencodeMcpJson": {
-        "github": {
+        "github-mcp": {
           "type": "remote",
           "url": "https://api.githubcopilot.com/mcp/",
           "auth": {
-            "connection": "github"
+            "connection": "github-mcp"
           },
           "machineKeys": [
             {

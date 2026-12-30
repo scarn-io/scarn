@@ -7,6 +7,7 @@ import type { LibraryEntry } from "./define-library-entry";
 import { bugReproEntry } from "./entries/bug-repro";
 import { ciTriageEntry } from "./entries/ci-triage";
 import { errorRootCauseEntry } from "./entries/error-root-cause";
+import { githubCiEntry } from "./entries/github-ci";
 import { githubImportEntry } from "./entries/github-import";
 import { jiraImportEntry } from "./entries/jira-import";
 import { wayfinderEntry } from "./entries/wayfinder";
@@ -32,6 +33,7 @@ export {
   bugReproEntry,
   ciTriageEntry,
   errorRootCauseEntry,
+  githubCiEntry,
   githubImportEntry,
   jiraImportEntry,
   wayfinderEntry,
@@ -47,4 +49,5 @@ export const libraryCatalog: readonly LibraryEntry[] = [
   webReproPlaywrightEntry,
   jiraImportEntry,
   githubImportEntry,
+  githubCiEntry,
 ];

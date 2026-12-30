@@ -260,6 +260,7 @@ describe("catch.on and retry.on names", () => {
           "Scarn.ConditionError",
           "Scarn.StepFailed",
           "Scarn.HealthCheckFailed",
+          "Scarn.CommitNotFound",
         ],
         to: "fix-rejected",
       },

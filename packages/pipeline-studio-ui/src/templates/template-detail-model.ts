@@ -218,6 +218,8 @@ export function formatRepoAccess(repo: TemplateStepRepoAccess | null): string {
       return "Read-only";
     case "readWrite":
       return "Read and write";
+    case "commit":
+      return "Read-only, one commit";
   }
 }
 
@@ -229,6 +231,7 @@ export function formatRepoAccess(repo: TemplateStepRepoAccess | null): string {
 export function formatRepoBranches(
   repo: TemplateStepRepoAccess | null,
 ): string {
+  if (repo?.mode === "commit") return `Commit ${repo.sha}`;
   const base = repo?.baseBranch
     ? `Base ${repo.baseBranch}`
     : "Base: previous step's branch, else project or remote default";

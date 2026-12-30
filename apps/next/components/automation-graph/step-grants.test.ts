@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import type { StepDefinitionContract } from "@scarn/api/frontend-contracts";
-import { stepGrantsByKey, stepSummariesByKey } from "./step-grants";
+import {
+  stepConnectorUsage,
+  stepGrantsByKey,
+  stepSummariesByKey,
+} from "./step-grants";
 
 const definition = (
   overrides: Partial<StepDefinitionContract> &
@@ -63,6 +67,44 @@ describe("stepSummariesByKey", () => {
 
   test("no definitions, no summaries", () => {
     expect(stepSummariesByKey([]).size).toBe(0);
+  });
+});
+
+describe("stepConnectorUsage", () => {
+  test("lists the catalog connectors each key's highest active version mounts", () => {
+    const usage = stepConnectorUsage([
+      definition({
+        key: "plan",
+        version: 1,
+        name: "Plan v1",
+        opencodeMcpJson: {
+          playwright: { type: "local", command: ["npx", "playwright"] },
+        },
+      }),
+      definition({
+        key: "plan",
+        version: 2,
+        name: "Plan",
+        opencodeMcpJson: {
+          github: { type: "remote", url: "https://api.githubcopilot.com/mcp/" },
+          custom: { type: "local", command: ["./custom-mcp"] },
+        },
+      }),
+      definition({ key: "poll", version: 1, name: "Poll" }),
+      definition({
+        key: "gone",
+        version: 1,
+        name: "Gone",
+        status: "archived",
+        opencodeMcpJson: {
+          playwright: { type: "local", command: ["npx", "playwright"] },
+        },
+      }),
+    ]);
+    expect(usage).toEqual([
+      { key: "plan", name: "Plan", connectorIds: ["github-mcp"] },
+      { key: "poll", name: "Poll", connectorIds: [] },
+    ]);
   });
 });
 

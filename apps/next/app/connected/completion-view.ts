@@ -53,7 +53,7 @@ export function completionView(query: CompletionQuery) {
         : (connector?.label ??
           (custom ? "Your custom MCP server" : "The service"));
   const message =
-    query["reason"] === "no_repositories" && service === "github"
+    query["reason"] === "no_repositories" && service === "github-app"
       ? "GitHub was installed, but no repositories were selected. Return to Connections to choose repositories before connecting this project."
       : query["reason"] === "cancelled"
         ? `${name} sign-in was cancelled. Return to Connections if you want to try again.`

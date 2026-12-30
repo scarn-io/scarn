@@ -104,6 +104,7 @@ const toReferenceContext = (
     case "integrations.github.pull_request":
     case "integrations.github.workflow_run":
     case "integrations.github.check_suite":
+    case "integrations.github.check_run":
       return {
         item: {
           github: { ...context.github, repo: { ...context.github.repo } },

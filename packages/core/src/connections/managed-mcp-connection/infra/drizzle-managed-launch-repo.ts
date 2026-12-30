@@ -8,6 +8,7 @@ import {
   lt,
   lte,
   or,
+  sql,
   type SQL,
 } from "drizzle-orm";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
@@ -56,7 +57,9 @@ const toEntity = (row: LaunchConnectionRow): ManagedLaunchConnectionEntity =>
     taskRunId: parseUuidV7(row.taskRunId),
     claimTokenDigest: row.claimTokenDigest,
     entryKey: row.entryKey,
-    connectionId: parseUuidV7(row.connectionId),
+    servedBy: row.servedBy,
+    connectionId:
+      row.connectionId === null ? null : parseUuidV7(row.connectionId),
     generation: row.generation,
     grantId: row.grantId === null ? null : parseUuidV7(row.grantId),
     capabilityDigest: row.capabilityDigest,
@@ -84,6 +87,7 @@ export class DrizzleManagedLaunchRepo implements ManagedLaunchRepo {
           managedMcpLaunchConnections.entryKey,
         ],
         set: {
+          servedBy: row.servedBy,
           connectionId: row.connectionId,
           generation: row.generation,
           grantId: row.grantId,
@@ -116,44 +120,57 @@ export class DrizzleManagedLaunchRepo implements ManagedLaunchRepo {
   }
 
   /**
-   * Both joins follow non-null foreign keys, so every launch row finds its
-   * run and connection; the connection is still checked against the
-   * launch's project, as `loadForShare` scopes it.
+   * One statement. The pinned connection comes from a lateral subquery that
+   * takes it `FOR SHARE`: Postgres can't lock the nullable side of an outer
+   * join, and an App-served launch pins no connection to join. The
+   * subquery scopes the connection to the launch's project, as
+   * `loadForShare` does.
    */
   async loadAdmission(
     capabilityDigest: Buffer,
     now: Date,
     dbExecutor: DbExecutor,
   ): Promise<ManagedLaunchAdmission | null> {
+    const pinned = dbExecutor
+      .select()
+      .from(managedMcpConnections)
+      .where(
+        and(
+          eq(
+            managedMcpConnections.id,
+            managedMcpLaunchConnections.connectionId,
+          ),
+          eq(
+            managedMcpConnections.projectId,
+            managedMcpLaunchConnections.projectId,
+          ),
+        ),
+      )
+      .for("share")
+      .as("pinned_connection");
     const [row] = await dbExecutor
       .select({
         launch: managedMcpLaunchConnections,
-        connection: managedMcpConnections,
+        connection: pinned._.selectedFields,
         run: taskRunClaimColumns,
       })
       .from(managedMcpLaunchConnections)
-      .innerJoin(
-        managedMcpConnections,
-        eq(managedMcpConnections.id, managedMcpLaunchConnections.connectionId),
-      )
+      .leftJoinLateral(pinned, sql`true`)
       .leftJoin(
         taskRuns,
         eq(taskRuns.id, managedMcpLaunchConnections.taskRunId),
       )
       .where(eq(managedMcpLaunchConnections.capabilityDigest, capabilityDigest))
-      .limit(1)
-      .for("share", { of: managedMcpConnections });
+      .limit(1);
     if (!row) {
       return null;
     }
-    const launch = toEntity(row.launch);
     return {
-      launch,
+      launch: toEntity(row.launch),
       run: row.run && taskRunClaimFromRow(row.run, now),
-      connection:
-        row.connection.projectId === launch.projectId
-          ? managedConnectionFromRow(row.connection, this.logger)
-          : null,
+      connection: row.connection
+        ? managedConnectionFromRow(row.connection, this.logger)
+        : null,
     };
   }
 
@@ -399,7 +416,8 @@ export class DrizzleManagedLaunchRepo implements ManagedLaunchRepo {
     return rows.map((row) => ({
       id: parseUuidV7(row.id),
       launchConnectionId: parseUuidV7(row.launchConnectionId),
-      connectionId: parseUuidV7(row.connectionId),
+      connectionId:
+        row.connectionId === null ? null : parseUuidV7(row.connectionId),
       startedAt: row.startedAt,
       deadlineAt: row.deadlineAt,
     }));

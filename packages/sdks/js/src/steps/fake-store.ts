@@ -97,7 +97,7 @@ const valueRefusal = (value: StoreValue): string | null => {
 
 /**
  * A fake `context.store` for a code step with `features`, for unit tests:
- * `fn(input, { artifactsDir, fail: failStep, store: createFakeStore(step features) })`.
+ * `fn(input, { artifactsDir, fail: failStep, run: createFakeRun(), store: createFakeStore(step features) })`.
  */
 export function createFakeStore<
   const TFeatures extends readonly CodeStepFeature[],

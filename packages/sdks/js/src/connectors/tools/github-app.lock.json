@@ -1,0 +1,1447 @@
+{
+  "version": 1,
+  "server": "github-app",
+  "listedAt": "2026-12-29T22:28:13.232Z",
+  "hash": "sha256:439d98b798fc59274aae7bfafa705152554d3b30da7280ab2d13797f376c8fa0",
+  "tools": [
+    {
+      "name": "add_assignees",
+      "description": "Adds up to 10 assignees to an issue or pull request, keeping its current ones. Users without push access are silently skipped. Docs: https://docs.github.com/en/rest/issues/assignees#add-assignees-to-an-issue",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{1,39}$",
+            "description": "The account (user or organization) that owns the repository."
+          },
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+            "description": "The repository's name, without the owner."
+          },
+          "issue_number": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The issue's or pull request's number."
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "assignees": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Logins of the users to assign.",
+                "minItems": 1,
+                "maxItems": 10
+              }
+            },
+            "required": ["assignees"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["owner", "repo", "issue_number", "body"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "add_labels",
+      "description": "Adds labels to an issue or pull request, keeping its current ones. A label that doesn't exist in the repository is created. Docs: https://docs.github.com/en/rest/issues/labels#add-labels-to-an-issue",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{1,39}$",
+            "description": "The account (user or organization) that owns the repository."
+          },
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+            "description": "The repository's name, without the owner."
+          },
+          "issue_number": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The issue's or pull request's number."
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "labels": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Label names.",
+                "minItems": 1
+              }
+            },
+            "required": ["labels"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["owner", "repo", "issue_number", "body"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "compare_commits",
+      "description": "Compares two commits, branches or tags: how far ahead and behind head is, the commits between them and the changed files with patches. Docs: https://docs.github.com/en/rest/commits/commits#compare-two-commits",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{1,39}$",
+            "description": "The account (user or organization) that owns the repository."
+          },
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+            "description": "The repository's name, without the owner."
+          },
+          "basehead": {
+            "type": "string",
+            "minLength": 1,
+            "description": "`BASE...HEAD`: two refs or SHAs joined by three dots, e.g. `main...my-branch`. Prefix a ref with `owner:` to compare across forks."
+          },
+          "per_page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Results per page (1-100, default 30)."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The page of results to return (default 1)."
+          }
+        },
+        "required": ["owner", "repo", "basehead"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "create_check_run",
+      "description": "Creates a check run on a commit, shown on its pull requests' Checks tab. Create it `in_progress` when work starts and finish it with update_check_run, or create it completed with a `conclusion` and `output` in one call. Docs: https://docs.github.com/en/rest/checks/runs#create-a-check-run",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{1,39}$",
+            "description": "The account (user or organization) that owns the repository."
+          },
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+            "description": "The repository's name, without the owner."
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The check's name, shown on the pull request, e.g. \"lint\"."
+              },
+              "details_url": {
+                "type": "string",
+                "format": "uri",
+                "description": "A page with the full details of the check."
+              },
+              "external_id": {
+                "type": "string",
+                "description": "Your own reference for this check run."
+              },
+              "status": {
+                "type": "string",
+                "enum": ["queued", "in_progress", "completed"],
+                "description": "The run's state. Setting `conclusion` sets it to `completed` automatically."
+              },
+              "started_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the check began. An ISO 8601 timestamp, e.g. `2026-01-31T12:00:00Z`."
+              },
+              "conclusion": {
+                "type": "string",
+                "enum": [
+                  "action_required",
+                  "cancelled",
+                  "failure",
+                  "neutral",
+                  "success",
+                  "skipped",
+                  "timed_out"
+                ],
+                "description": "The outcome. Required with `status: completed` or `completed_at`; `action_required` also needs `details_url`."
+              },
+              "completed_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the check finished. An ISO 8601 timestamp, e.g. `2026-01-31T12:00:00Z`."
+              },
+              "output": {
+                "type": "object",
+                "description": "What the check reports on the pull request's Checks tab.",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "description": "The output's title."
+                  },
+                  "summary": {
+                    "type": "string",
+                    "maxLength": 65535,
+                    "description": "A Markdown summary of the result."
+                  },
+                  "text": {
+                    "type": "string",
+                    "maxLength": 65535,
+                    "description": "Markdown details below the summary."
+                  },
+                  "annotations": {
+                    "type": "array",
+                    "maxItems": 50,
+                    "description": "Up to 50 annotations on lines of changed files. Send more by updating the run again; they're appended.",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "path": {
+                          "type": "string",
+                          "description": "The file's path from the repo root."
+                        },
+                        "start_line": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "end_line": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "start_column": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "end_column": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "annotation_level": {
+                          "type": "string",
+                          "enum": ["notice", "warning", "failure"]
+                        },
+                        "message": {
+                          "type": "string",
+                          "description": "What's wrong."
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "raw_details": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "path",
+                        "start_line",
+                        "end_line",
+                        "annotation_level",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": ["title", "summary"],
+                "additionalProperties": false
+              },
+              "head_sha": {
+                "type": "string",
+                "pattern": "^[0-9a-fA-F]{40}$",
+                "description": "The commit to check."
+              }
+            },
+            "required": ["name", "head_sha"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["owner", "repo", "body"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "create_commit_status",
+      "description": "Sets a commit status (the older, simpler alternative to a check run): a state, a short description and a link, under a `context` name. A new status for the same context replaces the old one. Docs: https://docs.github.com/en/rest/commits/statuses#create-a-commit-status",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{1,39}$",
+            "description": "The account (user or organization) that owns the repository."
+          },
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+            "description": "The repository's name, without the owner."
+          },
+          "sha": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{40}$",
+            "description": "The full 40-character commit SHA."
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": ["error", "failure", "pending", "success"],
+                "description": "The status's state."
+              },
+              "target_url": {
+                "type": "string",
+                "format": "uri",
+                "description": "A page with details, linked from the status."
+              },
+              "description": {
+                "type": "string",
+                "maxLength": 140,
+                "description": "A short description of the status."
+              },
+              "context": {
+                "type": "string",
+                "description": "A label telling this status apart from others on the commit (default \"default\"), e.g. \"ci/build\"."
+              }
+            },
+            "required": ["state"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["owner", "repo", "sha", "body"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "create_issue",
+      "description": "Opens an issue with a title and optional body, labels and assignees, and returns it with its number. Docs: https://docs.github.com/en/rest/issues/issues#create-an-issue",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{1,39}$",
+            "description": "The account (user or organization) that owns the repository."
+          },
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+            "description": "The repository's name, without the owner."
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The title."
+              },
+              "body": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 65536,
+                "description": "The description, in Markdown."
+              },
+              "labels": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Label names."
+              },
+              "assignees": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Logins of the users to assign."
+              },
+              "milestone": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "The milestone's number."
+              }
+            },
+            "required": ["title"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["owner", "repo", "body"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "create_issue_comment",
+      "description": "Comments on an issue or pull request, as the Scarn GitHub App's bot. Docs: https://docs.github.com/en/rest/issues/comments#create-an-issue-comment",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{1,39}$",
+            "description": "The account (user or organization) that owns the repository."
+          },
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+            "description": "The repository's name, without the owner."
+          },
+          "issue_number": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The issue's or pull request's number."
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "body": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 65536,
+                "description": "The comment, in Markdown."
+              }
+            },
+            "required": ["body"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["owner", "repo", "issue_number", "body"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "create_pull_request_review",
+      "description": "Submits a review on a pull request: approve it, request changes, or comment, with an overall body and optional line comments. Leaving out `event` creates a pending review that only its author sees. Docs: https://docs.github.com/en/rest/pulls/reviews#create-a-review-for-a-pull-request",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{1,39}$",
+            "description": "The account (user or organization) that owns the repository."
+          },
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+            "description": "The repository's name, without the owner."
+          },
+          "pull_number": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The pull request's number."
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "commit_id": {
+                "type": "string",
+                "pattern": "^[0-9a-fA-F]{40}$",
+                "description": "The commit to review (default: the latest)."
+              },
+              "body": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 65536,
+                "description": "The review's overall comment, in Markdown. Required for REQUEST_CHANGES and COMMENT."
+              },
+              "event": {
+                "type": "string",
+                "enum": ["APPROVE", "REQUEST_CHANGES", "COMMENT"],
+                "description": "The verdict. Leave it out to keep the review pending."
+              },
+              "comments": {
+                "type": "array",
+                "description": "Comments on lines of the diff.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "The file's path from the repo root."
+                    },
+                    "body": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 65536,
+                      "description": "The comment, in Markdown."
+                    },
+                    "line": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "description": "The line in the file the comment is on."
+                    },
+                    "side": {
+                      "type": "string",
+                      "enum": ["LEFT", "RIGHT"],
+                      "description": "Which side of the diff: `RIGHT` (default) for added or unchanged lines, `LEFT` for deleted lines."
+                    },
+                    "start_line": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "description": "For a multi-line comment, its first line."
+                    },
+                    "start_side": {
+                      "type": "string",
+                      "enum": ["LEFT", "RIGHT"],
+                      "description": "Which side of the diff: `RIGHT` (default) for added or unchanged lines, `LEFT` for deleted lines."
+                    }
+                  },
+                  "required": ["path", "body"],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": ["owner", "repo", "pull_number", "body"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "create_review_comment",
+      "description": "Comments on a line, or a range of lines, in a pull request's diff, outside a review. To reply to an existing review comment, pass `in_reply_to` with only `body`. Docs: https://docs.github.com/en/rest/pulls/comments#create-a-review-comment-for-a-pull-request",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{1,39}$",
+            "description": "The account (user or organization) that owns the repository."
+          },
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+            "description": "The repository's name, without the owner."
+          },
+          "pull_number": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The pull request's number."
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "body": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 65536,
+                "description": "The comment, in Markdown."
+              },
+              "commit_id": {
+                "type": "string",
+                "pattern": "^[0-9a-fA-F]{40}$",
+                "description": "The commit to comment on; use the pull request's latest head SHA."
+              },
+              "path": {
+                "type": "string",
+                "description": "The file's path from the repo root."
+              },
+              "line": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "The line the comment is on (the last line of a range)."
+              },
+              "side": {
+                "type": "string",
+                "enum": ["LEFT", "RIGHT"],
+                "description": "Which side of the diff: `RIGHT` (default) for added or unchanged lines, `LEFT` for deleted lines."
+              },
+              "start_line": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "For a multi-line comment, its first line."
+              },
+              "start_side": {
+                "type": "string",
+                "enum": ["LEFT", "RIGHT"],
+                "description": "Which side of the diff: `RIGHT` (default) for added or unchanged lines, `LEFT` for deleted lines."
+              },
+              "subject_type": {
+                "type": "string",
+                "enum": ["line", "file"],
+                "description": "`file` comments on the whole file; leave out `line` then."
+              },
+              "in_reply_to": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "The ID of a review comment to reply to; every other field but `body` is ignored."
+              }
+            },
+            "required": ["body"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["owner", "repo", "pull_number", "body"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_check_run",
+      "description": "Gets one check run: its name, status, conclusion, output, commit and app. Docs: https://docs.github.com/en/rest/checks/runs#get-a-check-run",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{1,39}$",
+            "description": "The account (user or organization) that owns the repository."
+          },
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+            "description": "The repository's name, without the owner."
+          },
+          "check_run_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The check run's ID."
+          }
+        },
+        "required": ["owner", "repo", "check_run_id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_combined_status_for_ref",
+      "description": "Gets a commit's, branch's or tag's combined commit status (`success`, `pending` or `failure`) and the latest status for each context. Check runs aren't included; use list_check_runs_for_ref. Docs: https://docs.github.com/en/rest/commits/statuses#get-the-combined-status-for-a-specific-reference",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{1,39}$",
+            "description": "The account (user or organization) that owns the repository."
+          },
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+            "description": "The repository's name, without the owner."
+          },
+          "ref": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A commit SHA, branch name (`heads/main` or `main`) or tag name (`tags/v1.0`)."
+          },
+          "per_page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Results per page (1-100, default 30)."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The page of results to return (default 1)."
+          }
+        },
+        "required": ["owner", "repo", "ref"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_commit",
+      "description": "Gets one commit: its message, author, parents, stats and changed files with their patches (up to 300 files per page). Docs: https://docs.github.com/en/rest/commits/commits#get-a-commit",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{1,39}$",
+            "description": "The account (user or organization) that owns the repository."
+          },
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+            "description": "The repository's name, without the owner."
+          },
+          "ref": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A commit SHA, branch name (`heads/main` or `main`) or tag name (`tags/v1.0`)."
+          },
+          "per_page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Results per page (1-100, default 30)."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The page of results to return (default 1)."
+          }
+        },
+        "required": ["owner", "repo", "ref"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_issue",
+      "description": "Gets one issue (or pull request, by its number): title, body, state, author, labels, assignees, milestone and comment count. Docs: https://docs.github.com/en/rest/issues/issues#get-an-issue",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{1,39}$",
+            "description": "The account (user or organization) that owns the repository."
+          },
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+            "description": "The repository's name, without the owner."
+          },
+          "issue_number": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The issue's or pull request's number."
+          }
+        },
+        "required": ["owner", "repo", "issue_number"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_pull_request",
+      "description": "Gets one pull request: title, body, state, draft flag, author, head and base branches and SHAs, mergeability, labels, assignees and requested reviewers. Docs: https://docs.github.com/en/rest/pulls/pulls#get-a-pull-request",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{1,39}$",
+            "description": "The account (user or organization) that owns the repository."
+          },
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+            "description": "The repository's name, without the owner."
+          },
+          "pull_number": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The pull request's number."
+          }
+        },
+        "required": ["owner", "repo", "pull_number"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_workflow_run",
+      "description": "Gets one workflow run: its workflow, branch, head SHA, event, status, conclusion, attempt number and links to its jobs and logs. Docs: https://docs.github.com/en/rest/actions/workflow-runs#get-a-workflow-run",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{1,39}$",
+            "description": "The account (user or organization) that owns the repository."
+          },
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+            "description": "The repository's name, without the owner."
+          },
+          "run_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The workflow run's ID."
+          }
+        },
+        "required": ["owner", "repo", "run_id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_check_runs_for_ref",
+      "description": "Lists the check runs on a commit, branch or tag, from every app, with each run's name, status and conclusion. Docs: https://docs.github.com/en/rest/checks/runs#list-check-runs-for-a-git-reference",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{1,39}$",
+            "description": "The account (user or organization) that owns the repository."
+          },
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+            "description": "The repository's name, without the owner."
+          },
+          "ref": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A commit SHA, branch name (`heads/main` or `main`) or tag name (`tags/v1.0`)."
+          },
+          "check_name": {
+            "type": "string",
+            "description": "Only check runs with this name."
+          },
+          "status": {
+            "type": "string",
+            "enum": ["queued", "in_progress", "completed"],
+            "description": "Only check runs in this state."
+          },
+          "filter": {
+            "type": "string",
+            "enum": ["latest", "all"],
+            "description": "`latest` (default) returns each check's most recent run; `all` returns every run."
+          },
+          "app_id": {
+            "type": "integer",
+            "description": "Only check runs created by this GitHub App."
+          },
+          "per_page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Results per page (1-100, default 30)."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The page of results to return (default 1)."
+          }
+        },
+        "required": ["owner", "repo", "ref"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_issue_comments",
+      "description": "Lists the comments on an issue or pull request, oldest first, with each comment's ID, author and body. Review comments on a diff aren't included. Docs: https://docs.github.com/en/rest/issues/comments#list-issue-comments",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{1,39}$",
+            "description": "The account (user or organization) that owns the repository."
+          },
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+            "description": "The repository's name, without the owner."
+          },
+          "issue_number": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The issue's or pull request's number."
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Only comments updated at or after this ISO 8601 time."
+          },
+          "per_page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Results per page (1-100, default 30)."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The page of results to return (default 1)."
+          }
+        },
+        "required": ["owner", "repo", "issue_number"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_pull_request_commits",
+      "description": "Lists a pull request's commits, oldest first (up to 250), with each commit's SHA, message and author. Docs: https://docs.github.com/en/rest/pulls/pulls#list-commits-on-a-pull-request",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{1,39}$",
+            "description": "The account (user or organization) that owns the repository."
+          },
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+            "description": "The repository's name, without the owner."
+          },
+          "pull_number": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The pull request's number."
+          },
+          "per_page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Results per page (1-100, default 30)."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The page of results to return (default 1)."
+          }
+        },
+        "required": ["owner", "repo", "pull_number"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_pull_request_files",
+      "description": "Lists the files a pull request changes, with each file's status, additions, deletions and patch (up to 3000 files). Docs: https://docs.github.com/en/rest/pulls/pulls#list-pull-requests-files",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{1,39}$",
+            "description": "The account (user or organization) that owns the repository."
+          },
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+            "description": "The repository's name, without the owner."
+          },
+          "pull_number": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The pull request's number."
+          },
+          "per_page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Results per page (1-100, default 30)."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The page of results to return (default 1)."
+          }
+        },
+        "required": ["owner", "repo", "pull_number"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_workflow_runs",
+      "description": "Lists the repository's GitHub Actions workflow runs, newest first, with each run's ID, workflow name, branch, head SHA, event, status and conclusion. Filter by branch, event, status or commit. Docs: https://docs.github.com/en/rest/actions/workflow-runs#list-workflow-runs-for-a-repository",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{1,39}$",
+            "description": "The account (user or organization) that owns the repository."
+          },
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+            "description": "The repository's name, without the owner."
+          },
+          "branch": {
+            "type": "string",
+            "description": "Only runs for pushes to, or pull requests from, this branch."
+          },
+          "event": {
+            "type": "string",
+            "description": "Only runs started by this event, e.g. \"push\" or \"pull_request\"."
+          },
+          "actor": {
+            "type": "string",
+            "description": "Only runs started by this user's login."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "completed",
+              "action_required",
+              "cancelled",
+              "failure",
+              "neutral",
+              "skipped",
+              "stale",
+              "success",
+              "timed_out",
+              "in_progress",
+              "queued",
+              "requested",
+              "waiting",
+              "pending"
+            ],
+            "description": "Only runs with this status or conclusion."
+          },
+          "head_sha": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{40}$",
+            "description": "Only runs for this commit."
+          },
+          "per_page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Results per page (1-100, default 30)."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The page of results to return (default 1)."
+          }
+        },
+        "required": ["owner", "repo"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "remove_label",
+      "description": "Removes one label from an issue or pull request and returns the labels left. Docs: https://docs.github.com/en/rest/issues/labels#remove-a-label-from-an-issue",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{1,39}$",
+            "description": "The account (user or organization) that owns the repository."
+          },
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+            "description": "The repository's name, without the owner."
+          },
+          "issue_number": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The issue's or pull request's number."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The label's name."
+          }
+        },
+        "required": ["owner", "repo", "issue_number", "name"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "request_reviewers",
+      "description": "Requests reviews on a pull request from users or teams (by team slug). They must have access to the repository. Docs: https://docs.github.com/en/rest/pulls/review-requests#request-reviewers-for-a-pull-request",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{1,39}$",
+            "description": "The account (user or organization) that owns the repository."
+          },
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+            "description": "The repository's name, without the owner."
+          },
+          "pull_number": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The pull request's number."
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "reviewers": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Logins of the users to request."
+              },
+              "team_reviewers": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Slugs of the teams to request."
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": ["owner", "repo", "pull_number", "body"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "rerun_failed_jobs",
+      "description": "Re-runs the failed jobs of a completed workflow run, and the jobs that depend on them, as a new attempt of the same run. Docs: https://docs.github.com/en/rest/actions/workflow-runs#re-run-failed-jobs-from-a-workflow-run",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{1,39}$",
+            "description": "The account (user or organization) that owns the repository."
+          },
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+            "description": "The repository's name, without the owner."
+          },
+          "run_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The workflow run's ID."
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "enable_debug_logging": {
+                "type": "boolean",
+                "description": "Whether to turn on debug logging for the re-run."
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": ["owner", "repo", "run_id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "update_check_run",
+      "description": "Updates a check run: its status, conclusion, output or annotations. Setting `conclusion` completes it. Docs: https://docs.github.com/en/rest/checks/runs#update-a-check-run",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{1,39}$",
+            "description": "The account (user or organization) that owns the repository."
+          },
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+            "description": "The repository's name, without the owner."
+          },
+          "check_run_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The check run's ID."
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The check's name, shown on the pull request, e.g. \"lint\"."
+              },
+              "details_url": {
+                "type": "string",
+                "format": "uri",
+                "description": "A page with the full details of the check."
+              },
+              "external_id": {
+                "type": "string",
+                "description": "Your own reference for this check run."
+              },
+              "status": {
+                "type": "string",
+                "enum": ["queued", "in_progress", "completed"],
+                "description": "The run's state. Setting `conclusion` sets it to `completed` automatically."
+              },
+              "started_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the check began. An ISO 8601 timestamp, e.g. `2026-01-31T12:00:00Z`."
+              },
+              "conclusion": {
+                "type": "string",
+                "enum": [
+                  "action_required",
+                  "cancelled",
+                  "failure",
+                  "neutral",
+                  "success",
+                  "skipped",
+                  "timed_out"
+                ],
+                "description": "The outcome. Required with `status: completed` or `completed_at`; `action_required` also needs `details_url`."
+              },
+              "completed_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the check finished. An ISO 8601 timestamp, e.g. `2026-01-31T12:00:00Z`."
+              },
+              "output": {
+                "type": "object",
+                "description": "What the check reports on the pull request's Checks tab.",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "description": "The output's title."
+                  },
+                  "summary": {
+                    "type": "string",
+                    "maxLength": 65535,
+                    "description": "A Markdown summary of the result."
+                  },
+                  "text": {
+                    "type": "string",
+                    "maxLength": 65535,
+                    "description": "Markdown details below the summary."
+                  },
+                  "annotations": {
+                    "type": "array",
+                    "maxItems": 50,
+                    "description": "Up to 50 annotations on lines of changed files. Send more by updating the run again; they're appended.",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "path": {
+                          "type": "string",
+                          "description": "The file's path from the repo root."
+                        },
+                        "start_line": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "end_line": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "start_column": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "end_column": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "annotation_level": {
+                          "type": "string",
+                          "enum": ["notice", "warning", "failure"]
+                        },
+                        "message": {
+                          "type": "string",
+                          "description": "What's wrong."
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "raw_details": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "path",
+                        "start_line",
+                        "end_line",
+                        "annotation_level",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": ["title", "summary"],
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": ["owner", "repo", "check_run_id", "body"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "update_issue",
+      "description": "Updates an issue's title, body, state, labels, assignees or milestone; pass only the fields to change. `labels` and `assignees` replace the current ones; use add_labels or add_assignees to add. Docs: https://docs.github.com/en/rest/issues/issues#update-an-issue",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{1,39}$",
+            "description": "The account (user or organization) that owns the repository."
+          },
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+            "description": "The repository's name, without the owner."
+          },
+          "issue_number": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The issue's or pull request's number."
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The new title."
+              },
+              "body": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 65536,
+                "description": "The new description, in Markdown."
+              },
+              "state": {
+                "type": "string",
+                "enum": ["open", "closed"],
+                "description": "`closed` closes the issue; `open` reopens it."
+              },
+              "state_reason": {
+                "type": "string",
+                "enum": ["completed", "not_planned", "reopened"],
+                "description": "Why the state changed."
+              },
+              "labels": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Label names."
+              },
+              "assignees": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Logins of the users to assign."
+              },
+              "milestone": {
+                "type": ["integer", "null"],
+                "description": "The milestone's number, or null to remove it."
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": ["owner", "repo", "issue_number", "body"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "update_issue_comment",
+      "description": "Replaces the body of a comment on an issue or pull request, e.g. to update a status comment in place. Docs: https://docs.github.com/en/rest/issues/comments#update-an-issue-comment",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{1,39}$",
+            "description": "The account (user or organization) that owns the repository."
+          },
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+            "description": "The repository's name, without the owner."
+          },
+          "comment_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The comment's ID."
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "body": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 65536,
+                "description": "The new comment, in Markdown."
+              }
+            },
+            "required": ["body"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["owner", "repo", "comment_id", "body"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "update_pull_request",
+      "description": "Updates a pull request's title, body, base branch or state (close or reopen it). Pass only the fields to change. Docs: https://docs.github.com/en/rest/pulls/pulls#update-a-pull-request",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{1,39}$",
+            "description": "The account (user or organization) that owns the repository."
+          },
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+            "description": "The repository's name, without the owner."
+          },
+          "pull_number": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The pull request's number."
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The new title."
+              },
+              "body": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 65536,
+                "description": "The new description, in Markdown."
+              },
+              "state": {
+                "type": "string",
+                "enum": ["open", "closed"],
+                "description": "`closed` closes the pull request; `open` reopens it."
+              },
+              "base": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The branch to merge into, in this repository."
+              },
+              "maintainer_can_modify": {
+                "type": "boolean",
+                "description": "Whether maintainers may push to the head branch."
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": ["owner", "repo", "pull_number", "body"],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

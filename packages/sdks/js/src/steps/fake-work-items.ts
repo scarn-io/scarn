@@ -112,7 +112,7 @@ const isNewer = (incoming: string, stored: string | null): boolean =>
 
 /**
  * A fake `context.workItems` for a code step with `features`, for unit tests:
- * `fn(input, { artifactsDir, fail: failStep, workItems: createFakeWorkItems(step features) })`.
+ * `fn(input, { artifactsDir, fail: failStep, run: createFakeRun(), workItems: createFakeWorkItems(step features) })`.
  */
 export function createFakeWorkItems<
   const TFeatures extends readonly CodeStepFeature[],

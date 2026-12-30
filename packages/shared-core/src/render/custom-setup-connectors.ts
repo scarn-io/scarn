@@ -7,7 +7,7 @@
  * it, a literal header) renders to code that doesn't reproduce it, which the
  * renderer's round-trip check turns into a `RenderError`.
  */
-import { isCatalogConnectorIdName } from "../connections/catalog-connector-ids";
+import { currentCatalogConnectorId } from "../connections/catalog-connector-ids";
 import { isSecretLookingEnvName } from "@scarn/sdk/steps";
 import { managedConnectionNameSchema } from "../connections/managed-connections";
 import { call, json, member, object, ref, type Expr } from "./code-ir";
@@ -216,7 +216,7 @@ export function connectorExpr(
   const id =
     typeof connection === "string"
       ? connection
-      : isCatalogConnectorIdName(key)
+      : currentCatalogConnectorId(key) !== null
         ? `${key}-mcp`
         : key;
   if (!managedConnectionNameSchema.safeParse(id).success) {

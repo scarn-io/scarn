@@ -16,7 +16,7 @@ import {
   slackInstall,
 } from "./connections-model.fixtures";
 
-const service = (data: ConnectionsInput, key = "github") => {
+const service = (data: ConnectionsInput, key = "github-app") => {
   const row = buildAllServices(data).find((entry) => entry.key === key);
   if (!row) throw new Error(`Missing service: ${key}`);
   return row;
@@ -71,6 +71,7 @@ describe("GitHub service", () => {
         contents: "none" as const,
         installationSettingsUrl:
           "https://github.com/settings/installations/456",
+        missingPermissions: [],
       },
     };
     const row = service(input({ integrations: [app, blocked] }));
@@ -191,10 +192,10 @@ describe("MCP tools", () => {
   }
 
   test("multiple preset accounts retain attention, candidates and every target", () => {
-    const ready = managedConnection({ preset: "github" });
+    const ready = managedConnection({ preset: "github-mcp" });
     const pending = managedConnection({
       id: fixtureId(7),
-      preset: "github",
+      preset: "github-mcp",
       state: "ready_with_pending_reconnect",
       candidate: {
         id: fixtureId(8),
@@ -212,6 +213,7 @@ describe("MCP tools", () => {
     });
     const row = service(
       input({ connectors: [connector()], mcpConnections: [ready, pending] }),
+      "github-mcp",
     );
     const tools = row.capabilities.find(
       (capability) => capability.key === "tools",
@@ -301,7 +303,7 @@ describe("MCP tools", () => {
       mcpConnections: [managedConnection({ state: "disconnected" })],
     });
     expect(buildAllServices(data).map((row) => row.key)).toEqual([
-      "github",
+      "github-app",
       "slack",
       "atlassian",
       "bitbucket",

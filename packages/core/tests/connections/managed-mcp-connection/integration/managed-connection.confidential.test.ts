@@ -1,12 +1,15 @@
 /**
  * Connections that sign in with a confidential client Scarn's operator set
- * (plan Phase 4, decision 12): the catalog's `github` preset pointed at a
+ * (plan Phase 4, decision 12): the catalog's `github-mcp` preset pointed at a
  * loopback fake that knows only that client and requires its secret on every
  * token request, by the one auth method its metadata advertises.
  */
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
+import { eq } from "drizzle-orm";
 import { acquireManagedAccessToken } from "@/connections/managed-mcp-connection/application/acquire-managed-access-token";
+import { getDb } from "@/lib/db";
+import { managedMcpConnections } from "@/lib/db/schema";
 import {
   createProjectSecretsTestProject,
   createProjectSecretsTestUser,
@@ -17,7 +20,9 @@ import type { FakeMcpConfidentialClient } from "tests/connections/support/fake-m
 import { createManagedConnectionHarness } from "./managed-connection-test-support";
 
 const HOUR_MS = 60 * 60 * 1000;
-const PRESET = "github";
+const PRESET = "github-mcp";
+/** GitHub MCP signs in with the client keyed `github` (decision 10). */
+const CLIENT_KEY = "github";
 const CLIENT_SECRET = "operator-secret-do-not-leak+/=";
 
 const formEncode = (value: string) =>
@@ -165,12 +170,47 @@ const describeConfidential = (client: FakeMcpConfidentialClient) => {
     await expectNoSecretIn(owner, parseUuidV7(projectId), connectionId);
   });
 
+  test("a connection saved as github before the rename refreshes with the github client before and after the migration", async () => {
+    const { owner, projectId, connectionId } = await connectToReady(
+      `confidential-legacy-${client.authMethod}`,
+    );
+    const listedConnection = async () =>
+      (
+        await unwrapAsync(
+          apiClient.api.projects({ projectId }).connectors.get({
+            headers: owner.authHeaders,
+          }),
+        )
+      ).find((entry) => entry.id === PRESET)?.connection;
+    const reshape = async (name: string, preset: string) => {
+      await getDb()
+        .update(managedMcpConnections)
+        .set({ name, preset })
+        .where(eq(managedMcpConnections.id, parseUuidV7(connectionId)));
+    };
+
+    await reshape("github", "github");
+    expect(await listedConnection()).toMatchObject({ id: connectionId });
+    clock.advance(HOUR_MS);
+    await acquire(parseUuidV7(projectId), connectionId);
+
+    await reshape("github-mcp", "github-mcp");
+    clock.advance(HOUR_MS);
+    await acquire(parseUuidV7(projectId), connectionId);
+
+    const refreshes = fake.callsTo("refresh");
+    expect(refreshes).toHaveLength(2);
+    for (const refresh of refreshes) {
+      expectAuthenticated(refresh);
+    }
+  });
+
   test("a client the operator replaced isn't sent on refresh; the connection needs reconnecting", async () => {
     const { owner, projectId, connectionId } = await connectToReady(
       `confidential-replaced-${client.authMethod}`,
     );
     await appContext.managedConfidentialClients.save(
-      PRESET,
+      CLIENT_KEY,
       "another-client",
       "another-secret",
     );
@@ -190,7 +230,7 @@ const describeConfidential = (client: FakeMcpConfidentialClient) => {
       ).toMatchObject({ state: "reconnect_required" });
     } finally {
       await appContext.managedConfidentialClients.save(
-        PRESET,
+        CLIENT_KEY,
         client.clientId,
         CLIENT_SECRET,
       );

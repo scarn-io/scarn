@@ -155,9 +155,18 @@ describe("starting a Task in a chosen environment", () => {
       });
     });
 
-    concurrentTest(
-      "every {{env.X}} in the step's base branch must be a non-secret var of the environment",
-      async () => {
+    concurrentTest.each([
+      {
+        reason: "base_branch_env",
+        repo: { mode: "readOnly", baseBranch: "{{env.TICKET}}" },
+      },
+      {
+        reason: "commit_sha_env",
+        repo: { mode: "commit", sha: "{{env.TICKET}}" },
+      },
+    ] as const)(
+      "every {{env.X}} in the step's checkout must be a non-secret var of the environment ($reason)",
+      async ({ reason, repo }) => {
         const fits = await publish(
           environmentContent({
             vars: [
@@ -173,14 +182,14 @@ describe("starting a Task in a chosen environment", () => {
         const undeclared = await publish();
         const step = await putStep({
           environment: { kind: "named", name: fits },
-          repo: { mode: "readOnly", baseBranch: "{{env.TICKET}}" },
+          repo,
         });
         await unwrapAsync(postTask(fromStep(step), { name: fits }));
         for (const name of [secret, undeclared]) {
           const result = await postTask(fromStep(step), { name });
           expect422(result, "ENVIRONMENT_OVERRIDE_INCOMPATIBLE");
           expect(result.error?.value).toMatchObject({
-            meta: { reason: "base_branch_env" },
+            meta: { reason },
           });
         }
       },

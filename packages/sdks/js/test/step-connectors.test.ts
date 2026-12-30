@@ -13,7 +13,7 @@ import {
   type ConnectorClients,
   type StepDefinitionSpec,
 } from "../src/steps";
-import { createFakeConnectorClients } from "../src/testing";
+import { createFakeConnectorClients, createFakeRun } from "../src/testing";
 import { validateDefinitionSpecs } from "../src/validation";
 
 const tools = mcpToolCatalog({
@@ -179,7 +179,7 @@ describe("defineCodeStep — connectors", () => {
     );
     const result = await spec.entrypoint?.fn(
       {},
-      { artifactsDir: "/a", fail: failStep },
+      { artifactsDir: "/a", fail: failStep, run: createFakeRun() },
     );
     expect(result).toEqual({ ok: true });
     expect(seen).toEqual({ artifactsDir: "/a", hasClient: true });

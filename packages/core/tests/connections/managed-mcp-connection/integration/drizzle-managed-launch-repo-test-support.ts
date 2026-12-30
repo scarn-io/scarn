@@ -143,6 +143,26 @@ export const newLaunch = (
   };
 };
 
+/** A launch of `seeded`'s run served by the project's GitHub App. */
+export const newAppServedLaunch = (
+  seeded: Seeded,
+  entryKey = "gh",
+  claimToken = "claim-a",
+) => {
+  const capability = randomRelayCapability();
+  return {
+    capability,
+    launch: ManagedLaunchConnectionEntity.createAppServed({
+      projectId: seeded.projectId,
+      taskRunId: seeded.taskRunId,
+      claimTokenDigest: launchClaimTokenDigest(claimToken),
+      entryKey,
+      capabilityDigest: relayCapabilityDigest(capability),
+      now: NOW,
+    }),
+  };
+};
+
 export const newOperation = (launchConnectionId: UuidV7) =>
   createManagedOperation({
     launchConnectionId,

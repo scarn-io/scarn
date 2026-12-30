@@ -39,6 +39,7 @@ import {
   managedDiscoveryOverridesOf,
   type ManagedConnectionDiscovery,
 } from "../contracts/managed-connection-discovery";
+import { confidentialClientKeyOf } from "./managed-connection-presets";
 
 export type ManagedConnectionRow = typeof managedMcpConnections.$inferSelect;
 
@@ -138,7 +139,11 @@ const serverFromRow = (
         `Managed connection ${row.id} is confidential but has no preset`,
       );
     }
-    return { ...base, clientRegistration, confidentialConnector: row.preset };
+    return {
+      ...base,
+      clientRegistration,
+      confidentialConnector: confidentialClientKeyOf(row.preset),
+    };
   }
   if (clientRegistration !== "supplied") {
     return { ...base, clientRegistration };

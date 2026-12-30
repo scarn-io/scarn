@@ -90,6 +90,7 @@ describe("signed GitHub installation grant lifecycle", () => {
       "pull_request",
       "workflow_run",
       "check_suite",
+      "check_run",
     ];
     expect(
       (await deliver("new_permissions_accepted", permissions, events)).status,

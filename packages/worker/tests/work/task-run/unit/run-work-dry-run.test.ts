@@ -44,6 +44,17 @@ describe("work dry-run runtime launch input", () => {
     });
   });
 
+  test("a commit step launches read-only, keeping its credentials choice", () => {
+    for (const gitCredentials of ["auto", "none"] as const) {
+      expect(
+        buildWorkDryRunRuntimeInput({
+          environment: null,
+          repo: { mode: "commit", sha: "{{input.sha}}", gitCredentials },
+        }).repo,
+      ).toEqual({ mode: "readOnly", gitCredentials, baseBranch: null });
+    }
+  });
+
   test("a named step environment launches its fetched latest version", async () => {
     const content = { runtime: { kind: "managed", id: "node24" } } as const;
     const environment = await resolveStepEnvironmentRef(

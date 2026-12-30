@@ -2,8 +2,9 @@
  * In-memory fakes for unit-testing a code step's `fn` outside a Scarn run:
  * connector clients, work items, the project store and project files. Each
  * takes the step's own connectors or features and applies the same rules as
- * the real client.
+ * the real client. `createFakeRun` builds the `run` every context needs.
  */
+export { createFakeRun } from "./steps/fake-run";
 export {
   createFakeConnectorClients,
   type FakeConnectorClient,

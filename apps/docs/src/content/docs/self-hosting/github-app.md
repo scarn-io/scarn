@@ -54,23 +54,31 @@ issue changes, just not within seconds.
 
 ### Permissions
 
-| Permission                | Access         | Why                                                          |
-| ------------------------- | -------------- | ------------------------------------------------------------ |
-| Repository → Issues       | Read and write | Sync issues into work items and post comments you approve    |
-| Repository → Contents     | Read and write | Runs clone and push the project's repos with the App         |
-| Repository → Actions      | Read-only      | Receive workflow run events                                  |
-| Repository → Checks       | Read-only      | Receive check suite events                                   |
-| Repository → Pull requests | Read-only     | Receive pull request events                                  |
-| Repository → Metadata     | Read-only      | Required by GitHub; lists the repositories an install covers |
-| Account → Email addresses | Read-only      | Sign in with GitHub reads the verified email                 |
+| Permission                    | Access         | Why                                                                                                         |
+| ----------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------- |
+| Repository → Issues           | Read and write | Sync issues into work items, post comments you approve, and the `github-app` connector's issue operations   |
+| Repository → Contents         | Read and write | Runs clone and push the project's repos with the App; `get_commit` and `compare_commits` read commits       |
+| Repository → Actions          | Read and write | Receive workflow run events; `list_workflow_runs`, `get_workflow_run` and `rerun_failed_jobs`               |
+| Repository → Checks           | Read and write | Receive check suite and check run events; `create_check_run`, `update_check_run` and reading check runs                   |
+| Repository → Commit statuses  | Read and write | `create_commit_status` and `get_combined_status_for_ref`                                                    |
+| Repository → Pull requests    | Read and write | Receive pull request events; reading pull requests, `update_pull_request`, reviews and review comments, `request_reviewers` |
+| Repository → Metadata         | Read-only      | Required by GitHub; lists the repositories an install covers                                                |
+| Account → Email addresses     | Read-only      | Sign in with GitHub reads the verified email                                                                |
 
-If you never post comments from Scarn, **Issues: Read-only** is enough.
+If you never post comments from Scarn, **Issues: Read-only** is enough for
+syncing, though the `github-app` connector's issue writes then fail.
+
+Each `github-app` connector operation needs exactly one of these permissions.
+The write access on Actions, Checks, Commit statuses and Pull requests is only
+for that connector: until an installation's owner approves it, those
+operations fail with `GITHUB_APP_PERMISSION_MISSING` and everything else keeps
+working.
 
 ### Events
 
 Subscribe to **Issues** (`issues`), **Issue comment** (`issue_comment`),
-**Pull request** (`pull_request`), **Workflow run** (`workflow_run`) and
-**Check suite** (`check_suite`). GitHub always sends the installation events, which
+**Pull request** (`pull_request`), **Workflow run** (`workflow_run`),
+**Check suite** (`check_suite`) and **Check run** (`check_run`). GitHub always sends the installation events, which
 Scarn uses to unlink repositories when the App is uninstalled or loses access
 to them.
 

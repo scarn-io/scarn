@@ -123,7 +123,7 @@ const nextId = (): string => {
 
 /**
  * A fake `context.files` for a code step with `features`, for unit tests:
- * `fn(input, { artifactsDir, fail: failStep, files: createFakeFiles(step features) })`.
+ * `fn(input, { artifactsDir, fail: failStep, run: createFakeRun(), files: createFakeFiles(step features) })`.
  */
 export function createFakeFiles<
   const TFeatures extends readonly CodeStepFeature[],

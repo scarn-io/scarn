@@ -79,11 +79,20 @@ export const githubAppProjectIntegrationSchema =
      * Repository → Contents level GitHub has granted the App (`none` until an
      * owner approves it), and the GitHub page where an owner reviews the
      * installation's permissions. Null when the response didn't look it up.
+     * `missingPermissions` lists each permission a `github-app` connector
+     * operation needs that the grants don't hold yet, at the highest level
+     * an operation needs; every one while the grants are unknown.
      */
     repoAccess: z
       .object({
         contents: z.enum(["none", "read", "write"]),
         installationSettingsUrl: z.url(),
+        missingPermissions: z.array(
+          z.object({
+            permission: z.string().min(1),
+            level: z.enum(["read", "write"]),
+          }),
+        ),
       })
       .nullable(),
   });

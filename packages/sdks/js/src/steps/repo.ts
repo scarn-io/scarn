@@ -66,7 +66,17 @@ export type ReadWriteRepoSpec = {
 } & GitCredentialsOpt &
   BranchOpts;
 
-export type RepoSpec = ReadOnlyRepoSpec | ReadWriteRepoSpec;
+/** Checks out exactly one commit, detached; creates no branch, commits and pushes nothing. */
+export type CommitRepoSpec = {
+  readonly mode: "commit";
+  /**
+   * The full commit SHA (40 or 64 lowercase hex characters), or a single-line
+   * template that renders to one: `{{input.…}}` and `{{env.NAME}}` tokens only.
+   */
+  readonly sha: string;
+} & GitCredentialsOpt;
+
+export type RepoSpec = ReadOnlyRepoSpec | ReadWriteRepoSpec | CommitRepoSpec;
 
 /** The default `env` of a repo function: any variable, as a token. */
 export type RepoEnvDefault = PromptInputProxy<
@@ -85,7 +95,7 @@ export type RepoFn<
 > = (context: {
   input: PromptInputProxy<TInput>;
   result: PromptInputProxy<TResult>;
-  /** The step's environment variables, for `baseBranch`: `{{env.NAME}}`. */
+  /** The step's environment variables, for `baseBranch` or `sha`: `{{env.NAME}}`. */
   env: TEnv;
 }) => TSpec;
 
@@ -98,6 +108,7 @@ export type RepoField<
 
 export type ReadOnlyRepoOpts = Omit<ReadOnlyRepoSpec, "mode">;
 export type ReadWriteRepoOpts = Omit<ReadWriteRepoSpec, "mode">;
+export type CommitRepoOpts = Omit<CommitRepoSpec, "mode" | "sha">;
 
 export const Repo = {
   /**
@@ -115,6 +126,15 @@ export const Repo = {
    */
   readWrite(opts?: ReadWriteRepoOpts): ReadWriteRepoSpec {
     return { mode: "readWrite", ...opts };
+  },
+
+  /**
+   * Checks out exactly the commit `sha`, detached, whatever branch it is on.
+   * Creates no work branch, commits nothing and pushes nothing. For a SHA from
+   * the step's input: `repo: ({ input }) => Repo.commit(input.sha)`.
+   */
+  commit(sha: string, opts?: CommitRepoOpts): CommitRepoSpec {
+    return { mode: "commit", sha, ...opts };
   },
 } as const;
 
@@ -144,8 +164,8 @@ export type CompileRepoContext = {
 /**
  * Runs the authored `repo` once (the function form against `input`, `result`
  * and `env` proxies) and returns the wire shape, or `undefined`
- * when the step declares no `repo`. Throws when its `mode` is neither
- * `readOnly` nor `readWrite`; the server checks the rest of the format (e.g.
+ * when the step declares no `repo`. Throws when its `mode` is not `readOnly`,
+ * `readWrite` or `commit`; the server checks the rest of the format (e.g.
  * a `{{result.…}}` token in `baseBranch`) at push.
  */
 export function compileRepo<TInput, TResult, TEnv = RepoEnvDefault>(
@@ -179,33 +199,44 @@ function toRepoConfigInput(
         ...gitCredentialsOf(spec),
         ...branchOptsOf(spec),
       };
+    case "commit":
+      return {
+        mode: "commit",
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-template-expression -- a bare input or env reference is a proxy object typed as string; the template coerces it to its {{…}} token
+        sha: `${spec.sha}`,
+        ...gitCredentialsOf(spec),
+      };
   }
   const where = ctx.stepKey ? `Step "${ctx.stepKey}" repo` : "repo";
   throw new AuthoringError(
     "STEP_REPO_INVALID",
-    `${where}: repo mode must be readOnly or readWrite`,
+    `${where}: repo mode must be readOnly, readWrite or commit`,
   );
 }
 
 /**
- * Throws when the compiled `repo.baseBranch` has an `{{env.X}}` token the
+ * Throws when the compiled `repo.baseBranch` or `repo.sha` has an `{{env.X}}` token the
  * step's environment doesn't allow (undeclared, or secret). `vars` is the
  * environment's var list, or `undefined` for an environment known only by
  * name: the server checks that one at publish.
  */
-export function assertBaseBranchFitsEnvironment(
+export function assertRepoFitsEnvironment(
   repo: RepoConfigInput | undefined,
   vars: readonly BaseBranchEnvVar[] | undefined,
   ctx: CompileRepoContext = {},
 ): void {
-  const baseBranch = repo?.baseBranch;
-  if (baseBranch == null || vars === undefined) return;
-  const problems = findBaseBranchEnvProblems(baseBranch, vars);
+  if (repo === undefined || vars === undefined) return;
+  const field = repo.mode === "commit" ? "sha" : "baseBranch";
+  const template = repo.mode === "commit" ? repo.sha : repo.baseBranch;
+  if (template == null) return;
+  const problems = findBaseBranchEnvProblems(template, vars);
   if (problems.length === 0) return;
   const where = ctx.stepKey ? `Step "${ctx.stepKey}" repo` : "repo";
   throw new AuthoringError(
-    "STEP_REPO_BASE_BRANCH_INVALID",
-    `${where}: baseBranch ${problems.map(describeBaseBranchEnvProblem).join("; ")}`,
+    field === "sha"
+      ? "STEP_REPO_COMMIT_INVALID"
+      : "STEP_REPO_BASE_BRANCH_INVALID",
+    `${where}: ${field} ${problems.map((problem) => describeBaseBranchEnvProblem(problem, field)).join("; ")}`,
   );
 }
 

@@ -92,7 +92,7 @@ export type CatalogStepDefinition = {
   resultSchemaJson: unknown;
   errors: string[];
   grants: { action: string }[];
-  repo: { mode: "readOnly" | "readWrite" };
+  repo: { mode: "readOnly" | "readWrite" | "commit" };
 };
 
 const resultSchemaJsonSchema = z.record(z.string(), z.unknown()).nullable();

@@ -7,6 +7,7 @@ import type {
 import { startManagedConnection } from "@/connections/managed-mcp-connection/application/start-managed-connection";
 import type { ManagedConnectionDefinition } from "@/connections/managed-mcp-connection/domain/managed-connection-server";
 import {
+  currentPresetKey,
   managedConnectionPresetCatalog,
   requireManagedConnectionPreset,
 } from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
@@ -71,7 +72,7 @@ export const presetsWithFake = (
     get: (key, choices = {}) => {
       if (key === FAKE_PRESET_KEY) return fakePreset;
       const preset = managedConnectionPresetCatalog.get(key, choices);
-      return preset === null ? null : pointedAt(key, preset);
+      return preset === null ? null : pointedAt(currentPresetKey(key), preset);
     },
     list: () => [
       ...managedConnectionPresetCatalog
@@ -88,10 +89,10 @@ export type HarnessConfidentialClient = FakeMcpConfidentialClient & {
 };
 
 /**
- * {@link presetsWithFake}, with the catalog's `github` preset also pointed at
+ * {@link presetsWithFake}, with the catalog's `github-mcp` preset also pointed at
  * the fake when it runs with a confidential `client` (a basic-auth client
  * drops the preset's own auth method, so the one metadata advertises is
- * used), and the operator's confidential clients: `client` as GitHub's unless
+ * used), and the operator's confidential clients: `client` under GitHub's client key `github` unless
  * `operatorSetsClient` is false.
  */
 export const confidentialPresetsWithFake = (
@@ -109,7 +110,7 @@ export const confidentialPresetsWithFake = (
   return {
     presets: presetsWithFake(fake, {
       ...presetFakes,
-      ...(client === undefined ? {} : { github }),
+      ...(client === undefined ? {} : { "github-mcp": github }),
     }),
     confidentialClients: new InMemoryConfidentialClients(
       client === undefined || client.operatorSetsClient === false

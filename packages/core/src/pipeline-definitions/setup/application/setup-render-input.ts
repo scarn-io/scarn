@@ -10,6 +10,14 @@ import type { StepDefinitionContract } from "@scarn/core/pipeline-definitions/st
 const authoredRepo = (
   repo: StepDefinitionContract["repo"],
 ): StepSpecUpsertBody["repo"] => {
+  if (repo.mode === "commit") {
+    const { mode, sha, gitCredentials } = repo;
+    return {
+      mode,
+      sha,
+      ...(gitCredentials === "auto" ? {} : { gitCredentials }),
+    };
+  }
   const defaults: Record<string, unknown> = resolveRepoConfig({
     mode: repo.mode,
   });

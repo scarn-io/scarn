@@ -252,8 +252,8 @@ describe("relay streaming", () => {
     const stored = await appContext.managedLaunchRepo.loadByCapabilityDigest(
       relayCapabilityDigest(target.capability),
     );
-    if (!stored) {
-      throw new Error("expected a stored launch");
+    if (!stored?.connectionId) {
+      throw new Error("expected a stored connection-served launch");
     }
     const response = await callStreamTool(target, {
       events: 4,

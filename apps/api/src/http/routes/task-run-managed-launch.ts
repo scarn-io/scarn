@@ -31,7 +31,7 @@ export const createTaskRunManagedLaunchRoutes = (appContext: AppContext) =>
           operationId: "registerTaskRunManagedLaunch",
           tags: ["TaskRuns"],
           description:
-            "Registers the task run's launch with the project's managed MCP connections. Returns one entry per MCP server in the run's config whose `auth` names a connection: the relay URL to call and the relay capability to send as its bearer. Capabilities are shown only in this response; registering again under the same claim rotates them. Requires the claim token and `executions:write`. The body carries the URL the worker resolved for each of those servers (`entries`) and for every other enabled remote server (`remotesWithoutAuth`). Responds 400 `MANAGED_LAUNCH_ENTRY_URL_MISSING` when `entries` lacks one of the run's connection-auth servers; 409 `MANAGED_CONNECTION_NOT_READY` (with `state`, `reasonCode`, `key`, `connection` and the connection's `label`, null when the project has no such connection) when a referenced connection is missing or not serving; 422 `SCARN_MCP_CONNECTION_AUTH_INVALID` (with `key` and `connection`) when a server's URL isn't its connection's, or a server without `auth` points at a connection's URL.",
+            "Registers the task run's launch with the project's managed MCP connections. Returns one entry per MCP server in the run's config whose `auth` names a connection: the relay URL to call and the relay capability to send as its bearer. Capabilities are shown only in this response; registering again under the same claim rotates them. Requires the claim token and `executions:write`. The body carries the URL the worker resolved for each of those servers (`entries`) and for every other enabled remote server (`remotesWithoutAuth`). Responds 400 `MANAGED_LAUNCH_ENTRY_URL_MISSING` when `entries` lacks one of the run's connection-auth servers; 409 `MANAGED_CONNECTION_NOT_READY` (with `state`, `reasonCode`, `key`, `connection` and the connection's `label`, null when the project has no such connection) when a referenced connection is missing or not serving; 409 `GITHUB_APP_NOT_INSTALLED` (with `key`, `connection` and the connector's `label`) when a server uses the `github-app` connector and the project has no active GitHub App integration; 422 `SCARN_MCP_CONNECTION_AUTH_INVALID` (with `key` and `connection`) when a server's URL isn't its connection's, or a server without `auth` points at a connection's URL.",
         },
       },
       async ({ params, body, auth }) =>
@@ -46,6 +46,7 @@ export const createTaskRunManagedLaunchRoutes = (appContext: AppContext) =>
               managedConnectionRepo: appContext.managedConnectionRepo,
               managedLaunchRepo: appContext.managedLaunchRepo,
               managedConnectionEventRepo: appContext.managedConnectionEventRepo,
+              projectIntegrationRepo: appContext.projectIntegrationRepo,
               timeProvider: appContext.timeProvider,
               apiBaseUrl: appContext.apiBaseUrl,
             },

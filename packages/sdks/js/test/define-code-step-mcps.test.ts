@@ -9,7 +9,7 @@ import {
   type ConnectorClients,
   type StepDefinitionSpec,
 } from "../src/steps";
-import { createFakeConnectorClients } from "../src/testing";
+import { createFakeConnectorClients, createFakeRun } from "../src/testing";
 import type { McpToolContentResult } from "../src/pipelines/types";
 import { validateDefinitionSpecs } from "../src/validation";
 import { defineConnector, Mcp } from "../src/connectors";
@@ -149,7 +149,7 @@ describe("defineCodeStep — connectors compile", () => {
     });
     const result = await spec.entrypoint?.fn(
       {},
-      { artifactsDir: "/a", fail: failStep },
+      { artifactsDir: "/a", fail: failStep, run: createFakeRun() },
     );
     expect(result).toEqual({ ok: true });
     expect(seen).toEqual({ artifactsDir: "/a", hasClient: true });
@@ -177,7 +177,7 @@ describe("defineCodeStep — connectors compile", () => {
       try {
         await spec.entrypoint?.fn(
           { title: "x" },
-          { artifactsDir: "/a", fail: failStep },
+          { artifactsDir: "/a", fail: failStep, run: createFakeRun() },
         );
       } catch (error) {
         failure = error;

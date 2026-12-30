@@ -16,6 +16,7 @@ export const GITHUB_AUTOMATION_EVENTS = [
   "integrations.github.pull_request",
   "integrations.github.workflow_run",
   "integrations.github.check_suite",
+  "integrations.github.check_run",
 ] as const;
 
 /**

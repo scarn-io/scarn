@@ -230,7 +230,7 @@ Runtime-specific behavior to know about:
 Before managed runtimes, a code step's working directory was whatever the container image set (for example `/home/bun/app` or `/`), so relative paths in `fn` behaved differently per image. It is now always the workspace. A step that relied on the old directory needs updating.
 :::
 
-A managed step has no `config`, and `repo` follows the usual rules: `Repo.readWrite()` (the default) or `Repo.readOnly()`.
+A managed step has no `config`, and `repo` follows the usual rules: `Repo.readWrite()` (the default), `Repo.readOnly()` or `Repo.commit(sha)`.
 
 With `Runtime.devcontainer()` the runner script executes in your container. A container selected with a non-default `config` must provide a JavaScript runtime for it: the runner uses `bun` if it is on `PATH`, otherwise `node`. That is up to the author of the config.
 
@@ -251,22 +251,23 @@ export const reviewStep = defineStep({
 ```
 
 - Automatic runtime selection follows the [environment defaults](/scarn/guides/environments/#defaults).
-- Top-level `repo` is `Repo.readWrite()` (the default) or `Repo.readOnly()`, with the same commit and push behavior as a devcontainer step.
+- Top-level `repo` is `Repo.readWrite()` (the default), `Repo.readOnly()` or `Repo.commit(sha)`, with the same commit and push behavior as a devcontainer step.
 - The image has only the runtime its identifier names (Bun or Node) and the clone. If the agent needs your project's toolchain, services or setup commands, use `Runtime.devcontainer()`.
 - Multi-turn steps restore their agent session across hand-offs, as on a devcontainer.
 
 ### Repo access
 
-Top-level `repo` controls what the worker does with the repository clone: whether the step gets a [work branch](/scarn/guides/workers/#work-branches), and whether its changes are committed and pushed. Pick one of two modes:
+Top-level `repo` controls what the worker does with the repository clone: whether the step gets a [work branch](/scarn/guides/workers/#work-branches), and whether its changes are committed and pushed. Pick one of three modes:
 
 | Mode               | What the worker does                                                                                                                         | Use for                                              |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
 | `Repo.readWrite()` | Creates a work branch, then commits the agent's changes and pushes the branch when the step succeeds. This is the default for every runtime. | Steps that change code.                              |
 | `Repo.readOnly()`  | Clones and checks out the base branch, but creates no work branch, commits nothing, pushes nothing, and reports no `workBranch`.             | Steps that only read code: triage, analysis, review. |
+| `Repo.commit(sha)` | Clones and checks out exactly that commit, detached. Creates no work branch, commits nothing, pushes nothing, and reports no `workBranch`.   | Steps that must run on one commit: CI checks.        |
 
-Both modes are supported on every runtime, including host. [`defineCodeStep()`](#code-steps) accepts the same top-level option.
+All modes are supported on every runtime, including host. [`defineCodeStep()`](#code-steps) accepts the same top-level option.
 
-A `readWrite` step's Task holds the [repo grant](/scarn/guides/repo-access/#the-repo-grant), so starting one needs the project permission `code:write` (the **Write** and **Admin** roles have it); without it the start is refused with `CODE_WRITE_REQUIRED`. Only a worker whose owner has `code:write` claims its runs. A `readOnly` step needs neither.
+A `readWrite` step's Task holds the [repo grant](/scarn/guides/repo-access/#the-repo-grant), so starting one needs the project permission `code:write` (the **Write** and **Admin** roles have it); without it the start is refused with `CODE_WRITE_REQUIRED`. Only a worker whose owner has `code:write` claims its runs. A `readOnly` or `commit` step needs neither.
 
 ```typescript
 import { defineStep, Repo } from "@scarn/sdk";
@@ -299,7 +300,7 @@ export const implement = defineStep({
 | `baseBranch`     | `string`                                     | none                   | The branch to start from. See [Branches](#branches)                                                     |
 | `workBranch`     | `WorkBranch.create()` \| `WorkBranch.base()` | `WorkBranch.create()`  | Which branch the step commits to. See [Branches](#branches)                                             |
 
-`Repo.readOnly()` takes `gitCredentials` and `baseBranch`.
+`Repo.readOnly()` takes `gitCredentials` and `baseBranch`. `Repo.commit(sha)` takes `gitCredentials`.
 
 **Commit message.** `repo` is a function of `{ input, result, env }`, the same way `vars` is a function of `{ input }`: both are typed from the step's `input` and `result` schemas, and a template literal built from them (`` `fix: ${result.summary}` ``) becomes a `{{result.summary}}` token that the worker renders when the step finishes. Write the string with a prefix before the interpolation, since a bare `` `${result.summary}` `` trips a lint rule. A static `Repo.readWrite({ message: "fix: {{result.summary}}" })` is the same thing, and the common case when the message needs no tokens.
 
@@ -315,10 +316,10 @@ export const implement = defineStep({
 
 Three settings pick the branch a step starts from and the branch it commits to. Each default matches what a step does without them.
 
-| Setting      | Modes       | Values                                                                                                             | Default                                                                               |
-| ------------ | ----------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
-| `baseBranch` | both        | A single-line template for the branch to start from. When set, it beats the previous step's work branch            | none: the previous step's work branch, else the worker's, project's or remote default |
-| `workBranch` | `readWrite` | `WorkBranch.create()`: a new `scarn/<key>-<id>`. `WorkBranch.base()`: commit onto the branch the step started from | `WorkBranch.create()`                                                                 |
+| Setting      | Modes                   | Values                                                                                                             | Default                                                                               |
+| ------------ | ----------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| `baseBranch` | `readWrite`, `readOnly` | A single-line template for the branch to start from. When set, it beats the previous step's work branch            | none: the previous step's work branch, else the worker's, project's or remote default |
+| `workBranch` | `readWrite`             | `WorkBranch.create()`: a new `scarn/<key>-<id>`. `WorkBranch.base()`: commit onto the branch the step started from | `WorkBranch.create()`                                                                 |
 
 The full order, and how the previous step's branch is chosen, is in [Base branch](/scarn/guides/workers/#base-branch). The same Task continuing its own work (a yielded run, a retry after success) always starts from its own branch, even when `baseBranch` is set.
 
@@ -419,6 +420,24 @@ Two runs that commit onto the same branch at once race, and the loser's push fai
 
 **Failures.** A missing branch (`SCARN_REPO_BRANCH_NOT_FOUND`), a template that renders empty or to an invalid name (`SCARN_REPO_BRANCH_INVALID`) or a missing variable (`SCARN_ENVIRONMENT_UNRESOLVED`) fails the run at startup. It never falls back to the next rule. `scarn work --dry-run` renders `baseBranch` when it only uses `{{env.…}}` tokens; otherwise it warns "base branch depends on input; not checked".
 
+#### Exact commits
+
+`Repo.commit(sha)` runs a step on one commit, whatever branch it is on, even none (a pull request's head from a fork, for example):
+
+```typescript
+export const test = defineCodeStep({
+  key: "test",
+  name: "Test",
+  inputSchema: z.object({ sha: z.string() }),
+  repo: ({ input }) => Repo.commit(input.sha),
+  fn: async () => {
+    // …
+  },
+});
+```
+
+`sha` is the full commit SHA in lowercase, or a template that renders to one, with the same `{{input.…}}` and `{{env.X}}` tokens as `baseBranch`. No base branch rule applies, and later steps skip a `commit` step as they do a `readOnly` one. A commit that `origin` doesn't have fails the run with `Scarn.CommitNotFound`, which a [`catch`](/scarn/guides/pipelines/#errors-retries-and-timeouts) can handle; anything that isn't a full SHA fails it with `Scarn.RepoBranchInvalid`.
+
 #### `readOnly` is a policy, not a sandbox
 
 `Repo.readOnly()` tells the worker not to publish anything. It does not mount the repository read-only and does not revert edits, so an agent can still write files in its workspace. Those edits live and die with the workspace, which is deleted after the step. The guarantee you can rely on is the observable one: no branch appears on your remote and no `workBranch` is reported for the step.
@@ -427,7 +446,7 @@ A read-only step checks out the same base branch a `readWrite` step would be cre
 
 #### Git credentials
 
-By default (`gitCredentials: "auto"`), git inside a `readOnly` or `readWrite` step's container can fetch private repositories through the worker: private submodules (`git submodule update --init` in `postCreateCommand`), private git dependencies in a package install, or a `git fetch` from another private repo. This works when the worker has git credentials enabled, which is the default (see [`SCARN_GIT_CREDENTIALS`](/scarn/guides/workers/#git-credentials)), and it works the same way in a [`defineCodeStep()`](#code-steps).
+By default (`gitCredentials: "auto"`), git inside a step's container can fetch private repositories through the worker: private submodules (`git submodule update --init` in `postCreateCommand`), private git dependencies in a package install, or a `git fetch` from another private repo. This works when the worker has git credentials enabled, which is the default (see [`SCARN_GIT_CREDENTIALS`](/scarn/guides/workers/#git-credentials)), and it works the same way in a [`defineCodeStep()`](#code-steps).
 
 The worker answers git's credential requests with the worker machine's own git credentials, for your repo's host and any hosts listed in [`SCARN_GIT_CREDENTIAL_HOSTS`](/scarn/guides/workers/#git-credentials). Credential helpers already set up in your image or gitconfig are tried first; the worker is the fallback. Unless your dev container's `containerEnv` sets `SSH_AUTH_SOCK`, SSH URLs on those hosts are fetched over HTTPS. Pushing from inside the container is blocked; the worker pushes the work branch itself.
 
@@ -563,7 +582,7 @@ Here `init-subrepos.sh` reads `INIT_SUBREPOS` on the host, and the `containerEnv
 - **Inputs are stored in the database.** A secret `value` that interpolates `{{input.…}}` is only as private as that input is.
 - **Masking applies to logs only.** Registered secrets are redacted from the shipped log feed; they are not hidden from the agent or from your code. Values shorter than 4 characters (`MIN_MASKABLE_LENGTH`) are never masked.
 - **A secret is not isolated from the agent.** The agent process has the variable in its environment and can read or print it.
-- **Failure messages are not log-masked.** The code-step runner redacts step env values from its exec error message, but for an AI step, if starting OpenCode in a container fails, the error can include the `-e KEY=VALUE` arguments. This is a known limitation, tracked as a follow-up. It does not apply to code steps, which never start OpenCode. A code step's own stdout/stderr is likewise included, unmasked, in its failure message, so avoid printing secrets.
+- **Failure messages are not log-masked.** The code-step runner redacts step env values from its exec error message, but for an AI step, if starting OpenCode in a container fails, the error can include the `-e KEY=VALUE` arguments. This is a known limitation, tracked as a follow-up. It does not apply to code steps, which never start OpenCode. A code step's own stdout/stderr is shipped to the run's live log line by line, masked, but the end of each (up to 64 KB) is also included, unmasked, in its failure message, so avoid printing secrets.
 - **Prompts see declared, non-secret keys only.** `env.X` for a secret is a type error, and a raw `{{env.X}}` token for it renders empty. Optional entries without a `default` are typed `string | undefined`.
 
 #### Pulling steps
@@ -779,7 +798,7 @@ export const triage = defineStep({
 });
 ```
 
-Push sends every connector you define to Scarn as a [project connector](/scarn/reference/connectors/#project-connectors). The `id` must not be a catalog connector's id, such as `github` or `notion`; mount the catalog's own connector instead.
+Push sends every connector you define to Scarn as a [project connector](/scarn/reference/connectors/#project-connectors). The `id` must not be a catalog connector's id, such as `github-mcp` or `notion`; mount the catalog's own connector instead. Only catalog connectors may declare `events` (push fails with `CONNECTOR_EVENTS_UNSUPPORTED`) or sign in with `Auth.githubApp()` (`PROJECT_CONNECTOR_AUTH_UNSUPPORTED`).
 
 A compiled check is named `<connectorsKey>.<checkName>` (`postgres.listSchemas`). Checks on the same server run one at a time, as if they shared `serialGroup: <connectorsKey>`; give one an explicit `serialGroup` to change that. Different servers still run in parallel. `enabled: false` defines a check that only runs on steps that call `.enableCheck()`. A step that shouldn't run a server doesn't mount it.
 
@@ -1442,15 +1461,45 @@ The worker resolves the step with `@scarn/sdk/code-step-lookup` from the SDK ins
 
 During a run the worker writes a temporary `.code-step-runner-<uuid>.mjs` next to `sourceFile` and removes it afterwards.
 
-`fn(input, { artifactsDir, fail })` also gets the absolute path of the step's artifacts folder. Write files there and return `Artifact.path("<relative path>")` in a `z.artifact` field to declare them (see [Returning a file from a code step](#returning-a-file-from-a-code-step)). `fail` fails the step with a named error (see [Failing with a named error](#failing-with-a-named-error)). A step that declares `connectors` also gets `connectors` (see [Calling connector tools from a code step](#calling-connector-tools-from-a-code-step)), and one with work item features on `project` gets `workItems` (see [Writing work items from a code step](#writing-work-items-from-a-code-step)). Store features add `store` (see [Keep data between runs](#keep-data-between-runs)) and files features add `files` (see [Keep files between runs](#keep-files-between-runs)).
+`fn(input, { artifactsDir, fail, run })` also gets the absolute path of the step's artifacts folder. Write files there and return `Artifact.path("<relative path>")` in a `z.artifact` field to declare them (see [Returning a file from a code step](#returning-a-file-from-a-code-step)). Files in the folder are saved even when the step fails, unless the run was cancelled. `fail` fails the step with a named error (see [Failing with a named error](#failing-with-a-named-error)). `run` says which run the step is in (see [Linking back to the run](#linking-back-to-the-run)). A step that declares `connectors` also gets `connectors` (see [Calling connector tools from a code step](#calling-connector-tools-from-a-code-step)), and one with work item features on `project` gets `workItems` (see [Writing work items from a code step](#writing-work-items-from-a-code-step)). Store features add `store` (see [Keep data between runs](#keep-data-between-runs)) and files features add `files` (see [Keep files between runs](#keep-files-between-runs)).
 
 See [`defineCodeStep(options)`](/scarn/reference/sdk/#definecodestepoptions) for the full option table, including `errors`.
 
 `defineCodeStep()` also accepts [`features`](#features) — only each feature's result-schema extension applies (there's no prompt to append to on a code step). Of the work item features, a code step may hold only `read`, `create` and `update` on `project`; any other throws when the step is defined. See [Building notifications at runtime — `Notify`](#building-notifications-at-runtime--notify) for the `Features.notifications()` + `Notify` + code-step pairing.
 
-`defineCodeStep()` also accepts [`environment`](#environment), with the same `vars` forms and rules as `defineStep()` and a `runtime` of `Runtime.managed.<id>()` (the default, `bun1`) or `Runtime.devcontainer()` (see [Runtime for code steps](#runtime-for-code-steps)). It takes `repo` with the same rules too (see [Repo access](#repo-access)): a code step that edits files is committed and pushed like an agent step, unless it uses `Repo.readOnly()`. There is no typed env argument to `fn`: the function reads the resolved variables from `process.env`.
+`defineCodeStep()` also accepts [`environment`](#environment), with the same `vars` forms and rules as `defineStep()` and a `runtime` of `Runtime.managed.<id>()` (the default, `bun1`) or `Runtime.devcontainer()` (see [Runtime for code steps](#runtime-for-code-steps)). It takes `repo` with the same rules too (see [Repo access](#repo-access)): a code step that edits files is committed and pushed like an agent step, unless it uses `Repo.readOnly()` or `Repo.commit(sha)`. There is no typed env argument to `fn`: the function reads the resolved variables from `process.env`.
 
 A code step never starts OpenCode. The worker launches the step's container (a managed runtime, or your devcontainer), runs the entrypoint, and reads the findings file the runner wrote, so a code step needs no AI provider credentials, and Scarn neither exports nor injects any for it. Scarn does not inject the OpenCode runtime mount, published port or host-gateway run args into its devcontainer, and writes no `.opencode/` files into the workspace. Those injections are what reject `docker-compose`-based devcontainer configs for AI steps, so a code step is not subject to that restriction, unless it declares `connectors` (see [Where the servers run](#where-the-servers-run)). If the runner finishes without writing its findings file, the step fails immediately.
+
+### Linking back to the run
+
+Every code step gets `context.run`, so a comment, check or message it sends can link to the run that sent it:
+
+```typescript
+import { defineCodeStep, z } from "@scarn/sdk/steps";
+
+export const announce = defineCodeStep({
+  key: "announce",
+  name: "Announce",
+  resultSchema: z.object({ message: z.string() }),
+  fn: (_input, { run }) => ({
+    message: run.taskRunUrl
+      ? `Nightly sync finished: ${run.taskRunUrl}`
+      : "Nightly sync finished",
+  }),
+});
+```
+
+| Field           | What it is                                                                                         | `null` when                                                                   |
+| --------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `taskId`        | The Task's id                                                                                      | Only with an older server                                                     |
+| `pipelineRunId` | The pipeline run the step belongs to                                                               | The Task is standalone, not part of a pipeline run                            |
+| `nodeId`        | The step's node in the pipeline                                                                    | The Task is standalone                                                        |
+| `taskRunUrl`    | The full link to the run in the web app: the pipeline run focused on this step, or the Task's page | The server has no base URL configured, or the project's owner has no username |
+
+Retries of a step keep the same `taskId` and link. All four fields are `null` when the Scarn server is too old to send them, so handle `null` before using one. `run` also needs an up-to-date worker: on an older one it can be missing altogether, so update your workers before using it.
+
+In a unit test, pass `createFakeRun({ taskRunUrl: "https://example.com/run" })` from `@scarn/sdk/testing` as `run`. Fields you leave out are `null`.
 
 ### Calling connector tools from a code step
 
@@ -1543,7 +1592,7 @@ Outside a run there is no bridge, so every `context.connectors` call throws `Mcp
 
 ```typescript
 import { failStep, McpToolError } from "@scarn/sdk/steps";
-import { createFakeConnectorClients } from "@scarn/sdk/testing";
+import { createFakeConnectorClients, createFakeRun } from "@scarn/sdk/testing";
 import { notion } from "./connectors";
 import { fileReportFn } from "./file-report";
 
@@ -1559,7 +1608,12 @@ const connectors = createFakeConnectorClients(
 
 const result = await fileReportFn(
   { title: "Crash", body: "…" },
-  { artifactsDir: "/tmp/artifacts", fail: failStep, connectors },
+  {
+    artifactsDir: "/tmp/artifacts",
+    fail: failStep,
+    run: createFakeRun(),
+    connectors,
+  },
 );
 ```
 
@@ -1569,6 +1623,57 @@ const result = await fileReportFn(
 - A fake can throw any of the MCP error classes, such as `new McpToolError("not found", [])`, to test an error path.
 
 There is no way yet to make real MCP calls outside a run.
+
+#### Call GitHub as the App
+
+The catalog's `githubApp` connector calls GitHub's REST API as the project's [GitHub App](/scarn/how-to/integrations/#github-in-steps-github-app-or-github-mcp), so comments, labels, reviews and check runs come from the Scarn bot. There's nothing to connect beyond installing the App. Its events start automations too, so one file can answer every new issue:
+
+```typescript
+import { defineAutomation, equal, onEvent } from "@scarn/sdk/automations";
+import { defineCodeStep, z } from "@scarn/sdk/steps";
+import { githubApp } from "@scarn/sdk/connectors";
+
+export const greet = defineCodeStep({
+  key: "greet",
+  name: "Greet a new issue",
+  inputSchema: z.object({ owner: z.string(), repo: z.string(), number: z.number() }),
+  connectors: { github: githubApp },
+  fn: async ({ owner, repo, number }, ctx) => {
+    await ctx.connectors.github.create_issue_comment({
+      owner,
+      repo,
+      issue_number: number,
+      body: { body: "Thanks! A maintainer will look soon." },
+    });
+  },
+});
+
+export default defineAutomation({
+  key: "welcome",
+  scope: "project",
+  rules: [
+    onEvent({
+      key: "opened",
+      event: githubApp.events.issues,
+      routes: [
+        {
+          when: (r) => equal(r.event.github.action, "opened"),
+          to: (r) =>
+            greet({
+              owner: r.event.payload.repository.owner.login,
+              repo: r.event.payload.repository.name,
+              number: r.event.payload.issue.number,
+            }),
+        },
+      ],
+    }),
+  ],
+});
+```
+
+- Every operation takes `owner` and `repo`, and works only on a repo one of the project's App installations covers. Path parameters such as `issue_number` sit next to them; the request body goes in `body`.
+- Each call gets a token for that repo and the one permission the operation needs. An uncovered repo or an unapproved permission throws `McpToolError`, whose content names the code, such as `GITHUB_APP_REPO_NOT_COVERED`. A project with no installation fails the run before it starts, with `GITHUB_APP_NOT_INSTALLED`. See the [errors](/scarn/how-to/integrations/#github-in-steps-github-app-or-github-mcp).
+- The step never sees the token, and `githubApp` can't push code. The operations and the permission each needs are listed in the [connector catalog](/scarn/reference/connectors/#catalog).
 
 ### Writing work items from a code step
 
@@ -1632,12 +1737,17 @@ To unit test `fn`, pass `createFakeWorkItems(features, { items? })` from `@scarn
 
 ```typescript
 import { failStep } from "@scarn/sdk/steps";
-import { createFakeWorkItems } from "@scarn/sdk/testing";
+import { createFakeWorkItems, createFakeRun } from "@scarn/sdk/testing";
 
 const workItems = createFakeWorkItems(features);
 await importFn(
   {},
-  { artifactsDir: "/tmp/artifacts", fail: failStep, workItems },
+  {
+    artifactsDir: "/tmp/artifacts",
+    fail: failStep,
+    run: createFakeRun(),
+    workItems,
+  },
 );
 expect(workItems.items().map((item) => item.platformKey)).toEqual(["acme:42"]);
 ```
@@ -1650,13 +1760,13 @@ Declare each namespace the step uses with `Features.store.read({ namespace })` o
 
 ```typescript
 import { defineCodeStep, Features, z } from "@scarn/sdk/steps";
+import { githubMcp, slack } from "@scarn/sdk/connectors";
 import { formatDigest } from "./format-digest";
-import { github, slack } from "./connectors";
 
 export const closedDigest = defineCodeStep({
   key: "closed-digest",
   name: "Post issues closed since the last digest",
-  connectors: { github, slack },
+  connectors: { github: githubMcp, slack },
   features: [Features.store.write({ namespace: "closed-digest" })],
   fn: async (_input, ctx) => {
     const entry = await ctx.store.get("last-sent");
@@ -1776,7 +1886,7 @@ Outside a run, every `ctx.store` call throws `StoreError` with code `STORE_UNAVA
 
 ```typescript
 import { failStep } from "@scarn/sdk/steps";
-import { createFakeStore } from "@scarn/sdk/testing";
+import { createFakeStore, createFakeRun } from "@scarn/sdk/testing";
 
 const store = createFakeStore(features, {
   entries: [
@@ -1789,7 +1899,13 @@ const store = createFakeStore(features, {
 });
 await digestFn(
   {},
-  { artifactsDir: "/tmp/artifacts", fail: failStep, mcp, store },
+  {
+    artifactsDir: "/tmp/artifacts",
+    fail: failStep,
+    run: createFakeRun(),
+    mcp,
+    store,
+  },
 );
 expect(store.entries().map((entry) => entry.version)).toEqual([2]);
 ```
@@ -1817,13 +1933,13 @@ An agent step takes the same features and uses the folders through Scarn tools i
 
 ```typescript
 import { defineCodeStep, Features } from "@scarn/sdk/steps";
+import { githubMcp } from "@scarn/sdk/connectors";
 import { renderReport } from "./render-report";
-import { github } from "./connectors";
 
 export const weeklyReport = defineCodeStep({
   key: "weekly-report",
   name: "Write the weekly report",
-  connectors: { github },
+  connectors: { github: githubMcp },
   features: [Features.files.write({ path: "/reports/weekly" })],
   fn: async (_input, ctx) => {
     const day = new Date().toISOString().slice(0, 10);
@@ -1942,7 +2058,7 @@ Outside a run, every `ctx.files` call throws `FilesError` with code `FILES_UNAVA
 
 ```typescript
 import { failStep } from "@scarn/sdk/steps";
-import { createFakeFiles } from "@scarn/sdk/testing";
+import { createFakeFiles, createFakeRun } from "@scarn/sdk/testing";
 
 const files = createFakeFiles(features, {
   files: [
@@ -1951,7 +2067,13 @@ const files = createFakeFiles(features, {
 });
 await weeklyFn(
   {},
-  { artifactsDir: "/tmp/artifacts", fail: failStep, mcp, files },
+  {
+    artifactsDir: "/tmp/artifacts",
+    fail: failStep,
+    run: createFakeRun(),
+    mcp,
+    files,
+  },
 );
 expect(files.files().map((file) => file.path)).toContain(
   "/reports/weekly/2026-12-20.html",
@@ -1984,7 +2106,7 @@ export const rejectReport = defineCodeStep({
 - The Task's error carries the name, the message and `code`, which defaults to `SCARN_STEP_ERROR`.
 - A `StepError` is recognised by a brand, not `instanceof`, so one from another copy of the SDK still counts. `isStepError(value)` checks for it.
 - The MCP error classes above are `StepError`s with built-in names, which is why an uncaught one keeps its name.
-- When calling `fn` from a unit test, pass `failStep` as `fail`.
+- When calling `fn` from a unit test, pass `failStep` as `fail` and `createFakeRun()` from `@scarn/sdk/testing` as `run`.
 
 ## Pushing steps
 

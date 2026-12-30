@@ -100,6 +100,7 @@ describe("startProcessClaimedTaskRun code step with only work-item features", ()
       attachOpencodeTail: vi.fn(),
       attachConversationStream: vi.fn(),
       shipDevcontainerLogLine: vi.fn(),
+      shipCodeStepOutputLine: vi.fn(),
     };
     await startProcessClaimedTaskRun(
       {

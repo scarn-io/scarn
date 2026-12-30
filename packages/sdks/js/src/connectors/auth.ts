@@ -9,6 +9,7 @@ import {
   signInMethodProblems,
   type ApiKeyField,
   type ApiKeySignInMethod,
+  type GitHubAppSignInMethod,
   type OAuthClient,
   type OAuthSignInMethod,
 } from "./define-connector";
@@ -26,6 +27,10 @@ export type ApiKeyOptions = {
   readonly fields: Readonly<Record<string, ApiKeyField>>;
   /** Header name → template over the method's fields and the connector's options. */
   readonly headers: Readonly<Record<string, string>>;
+};
+
+export type GitHubAppOptions = {
+  readonly label?: string;
 };
 
 function checked<T extends OAuthSignInMethod | ApiKeySignInMethod>(
@@ -59,5 +64,16 @@ export const Auth = {
       fields: { ...options.fields },
       headers: { ...options.headers },
     });
+  },
+
+  /**
+   * Sign in as the project's GitHub App installation. Only for an `Http.api`
+   * backend on `https://api.github.com`, as the connector's only method.
+   */
+  githubApp(options: GitHubAppOptions = {}): GitHubAppSignInMethod {
+    return {
+      type: "githubApp",
+      ...(options.label === undefined ? {} : { label: options.label }),
+    };
   },
 };

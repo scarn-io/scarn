@@ -1,9 +1,12 @@
 import { describe, expect, test } from "bun:test";
+import { resolveRepoConfig, type RepoConfig } from "@scarn/shared-core/steps";
 import {
   BASE_BRANCH_DEPENDS_ON_INPUT_NOTE,
   BaseBranchEnvUndeclaredError,
+  COMMIT_REPO_DRY_RUN_NOTE,
   assertBaseBranchFitsEnvironment,
   dryRunBaseBranch,
+  dryRunRepoBaseBranch,
   environmentRefVars,
   renderBaseBranch,
   type BaseBranchEnvVar,
@@ -79,6 +82,37 @@ describe("dryRunBaseBranch", () => {
     const result = render("{{env.TEAM}}", { WORKER_TEAM: "bad name" });
     expect(result.baseWorkBranch).toBeNull();
     expect(result.baseBranchNote).toContain("not a valid branch name");
+  });
+});
+
+describe("dryRunRepoBaseBranch", () => {
+  const forRepo = (repo: RepoConfig | null) =>
+    dryRunRepoBaseBranch({ repo, envVars: vars, workerEnv: {} });
+
+  test("a commit step uses no branch of its own and always says so", () => {
+    for (const sha of ["a".repeat(40), "{{input.sha}}", "{{env.TICKET}}"]) {
+      expect(forRepo({ mode: "commit", sha, gitCredentials: "auto" })).toEqual({
+        baseWorkBranch: null,
+        baseBranchNote: COMMIT_REPO_DRY_RUN_NOTE,
+      });
+    }
+  });
+
+  test("other steps render their baseBranch", () => {
+    expect(
+      forRepo(
+        resolveRepoConfig({
+          mode: "readOnly",
+          baseBranch: "b-{{env.TICKET}}",
+        }),
+      ),
+    ).toEqual({ baseWorkBranch: "b-123", baseBranchNote: null });
+    for (const repo of [null, resolveRepoConfig()]) {
+      expect(forRepo(repo)).toEqual({
+        baseWorkBranch: null,
+        baseBranchNote: null,
+      });
+    }
   });
 });
 

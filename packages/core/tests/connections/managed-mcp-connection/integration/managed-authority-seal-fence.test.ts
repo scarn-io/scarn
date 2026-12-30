@@ -10,6 +10,7 @@ import { acquireManagedAccessToken } from "@/connections/managed-mcp-connection/
 import type { ManagedOAuthProvider } from "@/connections/managed-mcp-connection/application/oauth-provider";
 import { createManagedOperation } from "@/connections/managed-mcp-connection/domain/managed-launch-connection-entity";
 import { MANAGED_REFRESH_STALE_MS } from "@/connections/managed-mcp-connection/domain/managed-oauth-grant-entity";
+import { GitHubAppProjectIntegration } from "@/integrations/project-integration/domain/project-integration-entity";
 import { getDb } from "@/lib/db";
 import { unwrapAsync, unwrapStartedTaskAsync } from "tests/utils";
 import {
@@ -347,5 +348,106 @@ describe("managed authority fence at the seal", () => {
         spy.mockRestore();
       }
     }
+  });
+  describe("App-served launches", () => {
+    const githubApp = { gh: { type: "ref", auth: { connection: "github-app" } } };
+    const notion = { notion: { type: "ref", auth: { connection: "notion" } } };
+    const appEntry = { gh: { url: "https://api.github.com" } };
+
+    const appProject = async (label: string, mcp: object) => {
+      const target = await seal.project(label, mcp);
+      await appContext.projectIntegrationRepo.create(
+        GitHubAppProjectIntegration.create({
+          projectId: target.projectId,
+          installationId: String(Math.floor(Math.random() * 1e9)),
+          scope: { repos: [{ id: 1, fullName: "acme/app" }] },
+        }),
+      );
+      return target;
+    };
+
+    test("a run with only App-served launches seals, even with the project's connection disconnected", async () => {
+      const target = await appProject("seal-app-only", githubApp);
+      const run = await seal.launchRun(target, { entries: appEntry, key: "gh" });
+      await seal.disconnect(target);
+
+      const completed = await unwrapAsync(seal.complete(target, run));
+
+      expect(completed.status).toBe("succeeded");
+      expect(await seal.commentsOn(run.workItemId)).toEqual([
+        { body: "From the run" },
+      ]);
+    });
+
+    test("an App-served launch's operation in flight holds the seal back", async () => {
+      const target = await appProject("seal-app-in-flight", githubApp);
+      const run = await seal.launchRun(target, { entries: appEntry, key: "gh" });
+      const now = clock.now();
+      const operation = createManagedOperation({
+        launchConnectionId: run.launchConnectionId,
+        startedAt: now,
+        deadlineAt: new Date(now.getTime() + 60_000),
+      });
+      await getDb().transaction((tx) =>
+        appContext.managedLaunchRepo.insertOperation(operation, tx),
+      );
+
+      const blocked = await seal.complete(target, run);
+      expect(blocked.error?.value).toMatchObject({
+        code: "MANAGED_OPERATION_IN_FLIGHT",
+      });
+
+      await appContext.managedLaunchRepo.deleteOperation(operation.id);
+      expect((await unwrapAsync(seal.complete(target, run))).status).toBe(
+        "succeeded",
+      );
+    });
+
+    test("an App-served operation past its deadline fails the run with operation_unknown", async () => {
+      const target = await appProject("seal-app-unknown", githubApp);
+      const run = await seal.launchRun(target, { entries: appEntry, key: "gh" });
+      const now = clock.now();
+      await getDb().transaction((tx) =>
+        appContext.managedLaunchRepo.insertOperation(
+          createManagedOperation({
+            launchConnectionId: run.launchConnectionId,
+            startedAt: now,
+            deadlineAt: new Date(now.getTime() + 1_000),
+          }),
+          tx,
+        ),
+      );
+      clock.advance(2_000);
+
+      const completed = await unwrapAsync(seal.complete(target, run));
+
+      expect(completed.status).toBe("failed");
+      await expectFailedUnapplied(target, run, "operation_unknown");
+      expect(await seal.authorityLostEvents(target.connectionId)).toEqual([]);
+    });
+
+    test("mixed launches still fail on a lost connection", async () => {
+      const target = await appProject("seal-app-mixed", {
+        ...githubApp,
+        ...notion,
+      });
+      const run = await seal.launchRun(target, {
+        entries: { ...appEntry, notion: { url: fake.resource } },
+        key: "notion",
+      });
+      await seal.disconnect(target);
+
+      const completed = await unwrapAsync(seal.complete(target, run));
+
+      expect(completed.status).toBe("failed");
+      await expectFailedUnapplied(target, run, "disconnected");
+      expect(await seal.authorityLostEvents(target.connectionId)).toEqual([
+        {
+          type: "authority_lost",
+          taskRunId: run.taskRunId,
+          reasonCode: "disconnected",
+        },
+      ]);
+    });
   });
 });

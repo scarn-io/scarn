@@ -48,7 +48,7 @@ import {
   type HasFilesClient,
 } from "./code-step-files-client";
 import {
-  assertBaseBranchFitsEnvironment,
+  assertRepoFitsEnvironment,
   compileRepo,
   type RepoField,
   type RepoSpec,
@@ -60,6 +60,7 @@ import {
   createCodeStepMcpClient,
   type ConnectorClients,
 } from "./code-step-mcp-client";
+import { UNKNOWN_CODE_STEP_RUN, type CodeStepRun } from "./code-step-run";
 import type { StepErrorOptions } from "./step-error";
 import { AuthoringError } from "../pipelines/errors";
 
@@ -107,6 +108,11 @@ export type CodeStepContext<
    * name as `Scarn.StepFailed`. In a unit test, pass `failStep`.
    */
   fail: CodeStepFail<TErrors>;
+  /**
+   * The run the step is in, so it can link back to itself with
+   * `run.taskRunUrl`. In a unit test, pass `createFakeRun(...)`.
+   */
+  run: CodeStepRun;
 } & ([keyof TConnectors] extends [never]
   ? unknown
   : { connectors: ConnectorClients<TConnectors> }) &
@@ -178,6 +184,9 @@ export type DefineCodeStepInput<
    * With `Features.files.*` grants, the context also carries `files`, whose
    * writes commit when they return. In a unit test, pass
    * `createFakeFiles(features)`.
+   *
+   * `context.run` says which run the step is in. In a unit test, pass
+   * `createFakeRun()`.
    *
    * The fakes are exported from `@scarn/sdk/testing`.
    */
@@ -264,8 +273,9 @@ type EntrypointFn = NonNullable<StepDefinitionSpec["entrypoint"]>["fn"];
  * The function the worker runs. With `connectors` it wraps `fn` to add
  * `connectors` to the worker's context, and with work item grants on `project` to add
  * `workItems`; the clients read the bridge env on their first call, so the
- * runner script stays unaware of them. Otherwise it is `fn` itself. The
- * runner supplies `artifactsDir` and `fail`.
+ * runner script stays unaware of them. Otherwise it is `fn` itself, which step
+ * lookup compares by reference. The runner supplies `artifactsDir`, `fail` and
+ * `run`; the wrapper fills `run` with nulls for a worker too old to send it.
  */
 function entrypointFn(
   fn: (input: never, context: never) => unknown,
@@ -287,7 +297,12 @@ function entrypointFn(
     extras["files"] = createCodeStepFilesClient(grants);
   }
   if (Object.keys(extras).length === 0) return run;
-  return (input, context) => run(input, { ...context, ...extras });
+  return (input, context) =>
+    run(input, {
+      ...context,
+      run: context.run ?? UNKNOWN_CODE_STEP_RUN,
+      ...extras,
+    });
 }
 
 /** Throws for a work item grant a code step may not hold. Store and files grants all fit. */
@@ -344,7 +359,8 @@ function assertCodeStepGrants(stepKey: string, grants: readonly Grant[]): void {
  * `STEP_RETRY_INVALID` / `STEP_RETRY_ERROR_UNKNOWN`,
  * `STEP_CONCURRENCY_INVALID` / `STEP_CONCURRENCY_GROUP_DUPLICATE`,
  * `STEP_LOGS_INVALID`, `STEP_REPO_INVALID` /
- * `STEP_REPO_BASE_BRANCH_INVALID`, `STEP_FILES_GRANT_MISSING`,
+ * `STEP_REPO_BASE_BRANCH_INVALID` / `STEP_REPO_COMMIT_INVALID`,
+ * `STEP_FILES_GRANT_MISSING`,
  * `STEP_CONNECTOR_INVALID` (and the mounted connector's own `CONNECTOR_*`
  * codes), `ENV_SECRET_STATIC` / `ENV_HEADER_ONLY` for `environment.vars`,
  * and the `ENVIRONMENT_*` codes for a misused `environment`.
@@ -428,7 +444,7 @@ export function defineCodeStep<
     defaultRuntime: Runtime.managed[DEFAULT_CODE_STEP_RUNTIME_ID](),
   });
   const repo = compileRepo(config.repo, { stepKey: config.key });
-  assertBaseBranchFitsEnvironment(
+  assertRepoFitsEnvironment(
     repo,
     knownEnvironmentVars(config.environment, environment),
     { stepKey: config.key },

@@ -66,6 +66,7 @@ export const createHandOverHarness = (
   options: {
     objectStore?: ObjectStore | null;
     timeProvider?: TimeProvider;
+    appUrl?: string | null;
     /** The work item grants every step definition gives its Tasks. */
     grants?: Grant[];
     /** Whether every step definition's Tasks may ask for more grants. */

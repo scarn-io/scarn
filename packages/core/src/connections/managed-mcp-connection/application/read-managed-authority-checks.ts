@@ -17,7 +17,8 @@ export type ReadManagedAuthorityChecksDeps = {
  * Reads what the authority fence checks for `run`: takes each distinct
  * pinned connection `FOR SHARE`, in ID order, and reads the serving grant of
  * every launch the connection still authorizes (a key connection has none).
- * A run with no open launch connection costs one query.
+ * An App-served launch pins no connection: it is checked with none. A run
+ * with no open launch connection costs one query.
  */
 export const readManagedAuthorityChecks = async (
   run: Pick<TaskRunEntity, "id" | "projectId">,
@@ -29,19 +30,24 @@ export const readManagedAuthorityChecks = async (
     return [];
   }
   const connectionIds = [
-    ...new Set(launches.map((launch) => launch.connectionId)),
+    ...new Set(launches.flatMap(({ connectionId }) => connectionId ?? [])),
   ].sort();
   const connections = new Map<string, ManagedConnectionEntity>(
-    (
-      await deps.managedConnectionRepo.loadManyForShare(
-        run.projectId,
-        connectionIds,
-        tx,
-      )
-    ).map((connection) => [connection.id, connection]),
+    connectionIds.length === 0
+      ? []
+      : (
+          await deps.managedConnectionRepo.loadManyForShare(
+            run.projectId,
+            connectionIds,
+            tx,
+          )
+        ).map((connection) => [connection.id, connection]),
   );
   const authorized = launches.map((launch) => {
-    const connection = connections.get(launch.connectionId) ?? null;
+    const connection =
+      launch.connectionId === null
+        ? null
+        : (connections.get(launch.connectionId) ?? null);
     return {
       launch,
       connection,
@@ -51,7 +57,7 @@ export const readManagedAuthorityChecks = async (
   const grants = await deps.managedOAuthGrantRepo.findManyByIds(
     run.projectId,
     authorized.flatMap(({ serving, launch }) =>
-      serving && launch.grantId !== null
+      serving && launch.connectionId !== null && launch.grantId !== null
         ? [{ connectionId: launch.connectionId, grantId: launch.grantId }]
         : [],
     ),

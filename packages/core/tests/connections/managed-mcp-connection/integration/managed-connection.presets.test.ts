@@ -128,7 +128,7 @@ describe("managed connections from presets", () => {
   test("a confidential preset whose client the operator hasn't set is 409 and creates nothing", async () => {
     const { owner, projectId } = await newProject("preset-not-configured");
 
-    const { error } = await start(owner, projectId, { preset: "github" });
+    const { error } = await start(owner, projectId, { preset: "github-mcp" });
 
     expect(error?.status).toBe(409);
     expect(error?.value).toMatchObject({
@@ -315,8 +315,8 @@ describe("managed connections from presets", () => {
           removalUrl: "https://id.atlassian.com/manage-profile/apps",
         },
         {
-          key: "github",
-          label: "GitHub",
+          key: "github-mcp",
+          label: "GitHub MCP",
           resource: "https://api.githubcopilot.com/mcp",
           removalUrl: null,
         },

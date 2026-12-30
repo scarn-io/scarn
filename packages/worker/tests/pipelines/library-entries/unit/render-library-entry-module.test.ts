@@ -27,7 +27,10 @@ import {
 } from "../../../../src/pipelines/library-entries/application/use-library-entry";
 import type { LibraryEntry } from "@scarn/sdk/library";
 
-const WORKER_NODE_MODULES = resolve(import.meta.dir, "../../../../node_modules");
+const WORKER_NODE_MODULES = resolve(
+  import.meta.dir,
+  "../../../../node_modules",
+);
 
 const dirs: string[] = [];
 
@@ -62,6 +65,7 @@ describe("listLibraryEntries", () => {
       "web-repro-playwright",
       "jira-import",
       "github-import",
+      "github-ci",
     ]);
   });
 

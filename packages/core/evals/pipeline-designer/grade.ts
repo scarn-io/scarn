@@ -43,7 +43,7 @@ type EffectiveStep = {
   resultSchemaJson: AnyJsonObject | null;
   errors: string[];
   grants: Grant[];
-  repo?: { mode: "readOnly" | "readWrite" } | undefined;
+  repo?: { mode: "readOnly" | "readWrite" | "commit" } | undefined;
 };
 
 /** What decides a step's behaviour, as `draftStep` compares it with the active version. */

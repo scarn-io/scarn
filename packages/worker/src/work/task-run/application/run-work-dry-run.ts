@@ -32,7 +32,7 @@ import {
   type StepDefinitionForDryRun,
 } from "./fetch-dry-run-definitions";
 import { computeDryRunOk } from "./compute-dry-run-ok";
-import { dryRunBaseBranch, environmentRefVars } from "./render-base-branch";
+import { dryRunRepoBaseBranch, environmentRefVars } from "./render-base-branch";
 import { planDryRunStepEnv } from "./plan-step-env-with-secrets";
 import type { DryRunSecretReport } from "./resolve-secret-env";
 import { createDryRunSecretAccessLoader } from "./fetch-dry-run-secret-access";
@@ -111,8 +111,9 @@ export type WorkDryRunReport = {
   secretsNote?: string | undefined;
   /**
    * Set when the step's `baseBranch` could not be rendered without a run
-   * (see `renderEnvOnlyBaseBranch`), so the dry run checked out the
-   * configured or remote default branch instead.
+   * (see `renderEnvOnlyBaseBranch`), or the step checks out an exact commit,
+   * so the dry run checked out the configured or remote default branch
+   * instead.
    */
   baseBranchNote?: string | undefined;
   /** Set when runtime launch failed; server-side managed startup reports still apply. */
@@ -149,6 +150,19 @@ const DRY_RUN_GLOBAL_REPO: RepoConfig = resolveRepoConfig({
   gitCredentials: "none",
 });
 
+/**
+ * A `commit` step launches read-only on a branch: a dry run has no step
+ * input to render its `sha` from (see `COMMIT_REPO_DRY_RUN_NOTE`).
+ */
+function dryRunLaunchRepo(repo: RepoConfig): RepoConfig {
+  return repo.mode === "commit"
+    ? resolveRepoConfig({
+        mode: "readOnly",
+        gitCredentials: repo.gitCredentials,
+      })
+    : repo;
+}
+
 export function buildWorkDryRunRuntimeInput(
   stepDefinition: DryRunLaunchStep | null,
 ): Pick<
@@ -157,7 +171,9 @@ export function buildWorkDryRunRuntimeInput(
 > {
   return {
     environment: stepDefinition?.environment ?? null,
-    repo: stepDefinition?.repo ?? DRY_RUN_GLOBAL_REPO,
+    repo: stepDefinition
+      ? dryRunLaunchRepo(stepDefinition.repo)
+      : DRY_RUN_GLOBAL_REPO,
   };
 }
 
@@ -235,8 +251,8 @@ export async function runWorkDryRun(
   };
 
   const scope = buildWorkDryRunScope(stepDefinition);
-  const { baseWorkBranch, baseBranchNote } = dryRunBaseBranch({
-    template: stepDefinition?.repo.baseBranch ?? null,
+  const { baseWorkBranch, baseBranchNote } = dryRunRepoBaseBranch({
+    repo: stepDefinition?.repo ?? null,
     envVars: launchStep ? environmentRefVars(launchStep.environment) : [],
     workerEnv: { ...process.env, ...options.localEnvVars },
   });

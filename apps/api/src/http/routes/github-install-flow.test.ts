@@ -228,7 +228,7 @@ describe("GitHub App install round-trip (intent: create)", () => {
       expect(location.origin).toBe(appUrl);
       expect(location.pathname).toBe("/connected");
       expect(location.searchParams.get("status")).toBe("error");
-      expect(location.searchParams.get("service")).toBe("github");
+      expect(location.searchParams.get("service")).toBe("github-app");
       expect(location.searchParams.get("backTo")).toBe("/dashboard");
       expect(location.searchParams.has("error")).toBe(false);
     });

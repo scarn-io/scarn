@@ -22,8 +22,8 @@
  *
  * The runner script dynamically `import()`s the entrypoint module, finds the
  * code step by key (see `code-step-runner-script.ts`), calls it with the
- * parsed input JSON and `{ artifactsDir }` (the runner-visible
- * `.scarn/step-artifacts` folder), and writes the result to
+ * step's input and `{ artifactsDir, fail, run }` (`artifactsDir` is the
+ * runner-visible `.scarn/step-artifacts` folder), and writes the result to
  * `.scarn/step-findings-submission.json` in the exact shape the OpenCode
  * plugin's `scarn-submit-step-findings` tool already writes (see
  * `buildFindingsSubmissionPath` / `process-project-work-findings.ts`, reused
@@ -41,10 +41,8 @@
  * `.scarn/library-cache/`, removed afterwards, since only the workspace is
  * mounted.
  */
-import { execFile } from "node:child_process";
 import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { promisify } from "node:util";
 import { buildStepArtifactsDir } from "@scarn/opencode-plugin";
 import type { PackageEntrypoint } from "@scarn/shared-core/steps";
 import { createUuidV7 } from "../../../common/contracts/uuid-v7";
@@ -53,17 +51,19 @@ import {
   createLibraryCache,
   type LibraryCache,
 } from "../../library-cache/library-cache";
-import {
-  buildDockerEnvByName,
-  dockerProcessEnv,
-} from "../../../runtime/runtime-service/infra/docker-env-flags";
 import { CODE_STEP_RUNNER_SCRIPT_SOURCE } from "./code-step-runner-script";
 import { codeStepFailure } from "./named-step-error";
 import { buildFindingsSubmissionPath } from "./process-project-work-findings";
 import { shQuote } from "./process-project-work-monitor-helpers";
-import type { CodeTaskEntrypoint } from "../contracts/task-run-contracts";
-
-const execFileAsync = promisify(execFile);
+import {
+  defaultRunCodeStepCommand,
+  type OnCodeStepOutputLine,
+  type RunCodeStepCommand,
+} from "./run-code-step-command";
+import type {
+  CodeTaskEntrypoint,
+  TaskRunLocation,
+} from "../contracts/task-run-contracts";
 
 /** Relative (POSIX) location under the workspace root for the step's input file. */
 const CODE_STEP_TMP_RELATIVE_DIR = ".scarn/tmp";
@@ -71,12 +71,31 @@ const CODE_STEP_TMP_RELATIVE_DIR = ".scarn/tmp";
 const CODE_STEP_RUNNER_PREFIX = ".code-step-runner-";
 const CODE_STEP_RUNNER_SUFFIX = ".mjs";
 
+export {
+  defaultRunCodeStepCommand,
+  type OnCodeStepOutputLine,
+  type RunCodeStepCommand,
+  type RunCodeStepCommandResult,
+} from "./run-code-step-command";
+
 export type CodeStepRuntime = "bun" | "node";
 
 export type CodeStepEntrypoint = CodeTaskEntrypoint;
 
 /** Workspace-relative folder where a container run's copy of a cached package lives. */
 export const LIBRARY_CACHE_WORKSPACE_RELATIVE_DIR = ".scarn/library-cache";
+
+/** `context.run` as the step sees it: an older server sends no location at all. */
+type CodeStepRunContext = {
+  [Field in keyof TaskRunLocation]: TaskRunLocation[Field] | null;
+};
+
+const UNKNOWN_RUN: CodeStepRunContext = {
+  taskId: null,
+  pipelineRunId: null,
+  nodeId: null,
+  taskRunUrl: null,
+};
 
 export type ExecuteCodeStepInput = {
   environment: {
@@ -97,6 +116,8 @@ export type ExecuteCodeStepInput = {
   /** The error names the step declares, besides the built-in ones. */
   declaredErrors: readonly string[];
   inputJson: unknown;
+  /** The step's `context.run`; every field is null when omitted. */
+  run?: TaskRunLocation | undefined;
   /**
    * The runtime a managed step's image provides, invoked directly. Omitted for
    * a step in the project's own devcontainer, where bun, then node, is
@@ -105,89 +126,10 @@ export type ExecuteCodeStepInput = {
   runtime?: CodeStepRuntime | undefined;
   /**
    * The step's resolved environment variables (`resolveStepEnv`), visible to
-   * the entrypoint through `process.env`. May carry secrets: they travel as
-   * `docker exec -e` argv / the `execFile` env option and never enter
-   * `shellCommand`.
+   * the entrypoint through `process.env`. May carry secrets: they travel only
+   * in the child process's environment and never enter `shellCommand`.
    */
   stepEnv?: Readonly<Record<string, string>> | undefined;
-};
-
-export type RunCodeStepCommandResult = {
-  exitCode: number;
-  stdout: string;
-  stderr: string;
-};
-
-/**
- * Injectable command-runner seam, mirroring `process-project-work-monitor-
- * helpers.ts`'s `runDockerExec` param: unit tests inject a fake here so they
- * can assert on the constructed command without ever shelling out to a real
- * `docker`/`sh` binary.
- */
-export type RunCodeStepCommand = (input: {
-  runtimeContainerId: string | null;
-  shellCommand: string;
-  /** Extra environment for the runner process; see {@link ExecuteCodeStepInput.stepEnv}. */
-  env?: Readonly<Record<string, string>> | undefined;
-}) => Promise<RunCodeStepCommandResult>;
-
-function redactEnvValues(
-  text: string,
-  env: Readonly<Record<string, string>> | undefined,
-): string {
-  return Object.values(env ?? {}).reduce(
-    (redacted, value) =>
-      value.length > 0 ? redacted.replaceAll(value, "***") : redacted,
-    text,
-  );
-}
-
-/**
- * Default command runner: `docker exec [-e NAME ...] <containerId> sh -lc
- * "<cmd>"` for workspace mode, a plain `sh -lc "<cmd>"` on the host for
- * `no_workspace` mode. Either way the values travel only in the child
- * process's environment (`env` merged over `process.env`), never in argv.
- * Normalizes a non-zero exit into a result rather than throwing, since
- * `execFile` throws on non-zero exit but still carries `stdout`/`stderr` on the
- * thrown error — the same shape callers need to build a clear error message
- * either way. The thrown message embeds the shell command, so `env` values are
- * still redacted from it before it can reach a failure payload.
- */
-export const defaultRunCodeStepCommand: RunCodeStepCommand = async (input) => {
-  const byName = buildDockerEnvByName(input.env);
-  const [executable, args] =
-    input.runtimeContainerId === null
-      ? (["sh", ["-lc", input.shellCommand]] as const)
-      : ([
-          "docker",
-          [
-            "exec",
-            ...byName.flags,
-            input.runtimeContainerId,
-            "sh",
-            "-lc",
-            input.shellCommand,
-          ],
-        ] as const);
-
-  try {
-    const { stdout, stderr } = await execFileAsync(executable, [...args], {
-      env: dockerProcessEnv(byName),
-    });
-    return { exitCode: 0, stdout, stderr };
-  } catch (error) {
-    const execError = error as {
-      code?: number | string;
-      stdout?: string;
-      stderr?: string;
-      message: string;
-    };
-    return {
-      exitCode: typeof execError.code === "number" ? execError.code : 1,
-      stdout: execError.stdout ?? "",
-      stderr: execError.stderr || redactEnvValues(execError.message, input.env),
-    };
-  }
 };
 
 /**
@@ -343,6 +285,8 @@ export async function executeCodeStep(
   deps: {
     runCommand?: RunCodeStepCommand;
     onLog?: (message: string, details: Record<string, unknown>) => void;
+    /** Receives the step's raw output; the caller masks secrets in it. */
+    onOutputLine?: OnCodeStepOutputLine | undefined;
     /** Installs package entrypoints; defaults to `~/.scarn/library-cache`. */
     libraryCache?: LibraryCache;
   } = {},
@@ -447,7 +391,10 @@ export async function executeCodeStep(
     await mkdir(path.dirname(hostInputFilePath), { recursive: true });
     await writeFile(
       hostInputFilePath,
-      JSON.stringify(input.inputJson ?? null),
+      JSON.stringify({
+        inputJson: input.inputJson ?? null,
+        run: input.run ?? UNKNOWN_RUN,
+      }),
       "utf8",
     );
     if ("kind" in entrypoint) {
@@ -484,6 +431,7 @@ export async function executeCodeStep(
       runtimeContainerId: input.environment.runtimeContainerId,
       shellCommand,
       env: input.stepEnv,
+      onOutputLine: deps.onOutputLine,
     });
 
     if (result.exitCode !== 0) {

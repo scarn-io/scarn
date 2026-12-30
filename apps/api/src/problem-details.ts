@@ -13,6 +13,7 @@ import {
   ManagedConnectionRequiresCliError,
 } from "@scarn/core/connections/managed-mcp-connection/application/managed-connection-access";
 import { ManagedConnectionIssuerChangedError } from "@scarn/core/connections/managed-mcp-connection/application/managed-mcp-server-prober";
+import { GitHubAppNotInstalledError } from "@scarn/core/connections/managed-mcp-connection/application/register-managed-launch";
 import { ManagedRelayError } from "@scarn/core/connections/managed-mcp-connection/application/relay-managed-mcp-call";
 import {
   CoreError,
@@ -303,6 +304,7 @@ function getPublicErrorMeta(error: unknown): ApiErrorResponse["meta"] {
     error instanceof ManagedConnectionRequiresCliError ||
     error instanceof ManagedConnectionIssuerChangedError ||
     error instanceof ManagedRelayError ||
+    error instanceof GitHubAppNotInstalledError ||
     error instanceof ManagedLoopbackCompletionFailedError ||
     error instanceof StoreProjectFullError ||
     error instanceof StoreRunCallLimitError ||

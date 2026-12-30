@@ -20,7 +20,7 @@ import {
   type NamedStepEnvironment,
 } from "./runtime";
 import {
-  assertBaseBranchFitsEnvironment,
+  assertRepoFitsEnvironment,
   compileRepo,
   type RepoField,
   type RepoSpec,
@@ -269,7 +269,8 @@ export function saveOutputsField(
  * `STEP_ERROR_NAME_DUPLICATE`, `STEP_RETRY_INVALID` /
  * `STEP_RETRY_ERROR_UNKNOWN`, `STEP_CONCURRENCY_INVALID` /
  * `STEP_CONCURRENCY_GROUP_DUPLICATE`, `STEP_REPO_INVALID` /
- * `STEP_REPO_BASE_BRANCH_INVALID`, `STEP_FILES_GRANT_MISSING`,
+ * `STEP_REPO_BASE_BRANCH_INVALID` / `STEP_REPO_COMMIT_INVALID`,
+ * `STEP_FILES_GRANT_MISSING`,
  * `STEP_CONNECTOR_INVALID` / `STEP_CONNECTOR_BASIC_UNSUPPORTED` (and the
  * mounted connector's own `CONNECTOR_*` codes), `ENV_SECRET_STATIC` /
  * `ENV_HEADER_ONLY` for `environment.vars`, and the `ENVIRONMENT_*` codes
@@ -360,7 +361,7 @@ export function defineStep<
     inputSchemaJson,
   });
   const repo = compileRepo(config.repo, { stepKey: config.key });
-  assertBaseBranchFitsEnvironment(
+  assertRepoFitsEnvironment(
     repo,
     knownEnvironmentVars(config.environment, environment),
     { stepKey: config.key },

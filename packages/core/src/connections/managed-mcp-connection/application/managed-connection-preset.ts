@@ -25,6 +25,12 @@ export type ManagedConnectionPreset = {
    */
   clientRegistration: Exclude<ManagedConnectionClientRegistration, "supplied">;
   /**
+   * The key a `confidential` preset's client is stored and configured under,
+   * shared by the provider's connectors (`github` for `github-mcp`). When
+   * absent, the preset's connector id.
+   */
+  confidentialClient?: string;
+  /**
    * The scopes every sign-in asks for, copied onto the connection. When
    * absent, a sign-in asks for what the server's metadata advertises.
    */
@@ -97,6 +103,12 @@ export interface ManagedConnectionPresets {
   list(): { key: string; preset: ManagedConnectionPreset }[];
 }
 
+/** The key preset `key`'s confidential client is stored under. */
+export const confidentialClientKey = (
+  key: string,
+  preset: Pick<ManagedConnectionPreset, "confidentialClient">,
+): string => preset.confidentialClient ?? key;
+
 /** A new connection's definition from preset `key`, named `name`. */
 export function managedConnectionDefinitionOf(
   key: string,
@@ -119,7 +131,10 @@ export function managedConnectionDefinitionOf(
       resource,
       issuerOrigin: preset.issuerOrigin,
       ...(preset.clientRegistration === "confidential"
-        ? { clientRegistration: "confidential", confidentialConnector: key }
+        ? {
+            clientRegistration: "confidential",
+            confidentialConnector: confidentialClientKey(key, preset),
+          }
         : { clientRegistration: preset.clientRegistration }),
       ...(preset.scopes === undefined ? {} : { scopes: [...preset.scopes] }),
       ...(preset.discovery === undefined

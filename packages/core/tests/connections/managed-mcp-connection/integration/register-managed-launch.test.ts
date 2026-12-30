@@ -9,6 +9,7 @@ import { parseUuidV7 } from "@/common/contracts/uuid-v7";
 import { isServingManagedConnection } from "@/connections/managed-mcp-connection/domain/managed-connection-entity";
 import { relayCapabilityDigest } from "@/connections/managed-mcp-connection/domain/managed-launch-digests";
 import { getDb } from "@/lib/db";
+import { GitHubAppProjectIntegration } from "@/integrations/project-integration/domain/project-integration-entity";
 import {
   createProjectSecretsTestProject,
   createProjectSecretsTestUser,
@@ -20,7 +21,10 @@ import {
 } from "./managed-connection-test-support";
 import {
   createLaunchTestClient,
+  GITHUB_API_URL,
+  githubAppRef,
   notionRef,
+  renameConnection,
 } from "./register-managed-launch-test-support";
 
 describe("POST /task-runs/:taskRunId/managed-launch", () => {
@@ -185,6 +189,31 @@ describe("POST /task-runs/:taskRunId/managed-launch", () => {
     });
   });
 
+  test("a step pushed naming the github connection registers against the renamed github-mcp row", async () => {
+    const { owner, projectId, connectionId } = await harness.connectToReady(
+      "launch-legacy-github",
+    );
+    await renameConnection(connectionId, "github-mcp");
+    const { taskRunId, claimToken } = await startAndClaim(owner, projectId, {
+      github: {
+        type: "remote",
+        url: fake.resource,
+        auth: { connection: "github" },
+      },
+    });
+
+    const launch = await unwrapAsync(
+      register(owner, taskRunId, claimToken, {
+        entries: { github: { url: fake.resource } },
+      }),
+    );
+
+    expect(Object.keys(launch.entries)).toEqual(["github"]);
+    expect(
+      await launchByCapability(launch.entries["github"]?.capability ?? ""),
+    ).toMatchObject({ entryKey: "github", connectionId, state: "open" });
+  });
+
   test("registering again under the same claim rotates the capability", async () => {
     const { owner, projectId } = await harness.connectToReady("launch-rotate");
     const { taskRunId, claimToken } = await startAndClaim(
@@ -235,4 +264,133 @@ describe("POST /task-runs/:taskRunId/managed-launch", () => {
       await launchByCapability(launch.entries["notion"]?.capability ?? ""),
     ).toMatchObject({ state: "closed" });
   }, 30_000);
+  describe("App-served entries", () => {
+    const installApp = async (
+      projectId: ReturnType<typeof parseUuidV7>,
+      status: "active" | "error" = "active",
+    ) => {
+      const integration = GitHubAppProjectIntegration.create({
+        projectId,
+        installationId: String(Math.floor(Math.random() * 1e9)),
+        scope: { repos: [{ id: 1, fullName: "acme/app" }] },
+      });
+      await appContext.projectIntegrationRepo.create(
+        status === "active"
+          ? integration
+          : integration.withSyncError("sync failed", new Date()),
+      );
+    };
+
+    test("registration fails without an active GitHub App installation", async () => {
+      const { owner, projectId } = await harness.connectToReady(
+        "launch-app-missing",
+      );
+      const { taskRunId, claimToken } = await startAndClaim(
+        owner,
+        projectId,
+        githubAppRef,
+      );
+
+      const { data, error } = await register(owner, taskRunId, claimToken, {
+        entries: { gh: { url: GITHUB_API_URL } },
+      });
+
+      expect(data).toBeNull();
+      expect(error?.status).toBe(409);
+      expect(error?.value).toMatchObject({
+        code: "GITHUB_APP_NOT_INSTALLED",
+        meta: { key: "gh", connection: "github-app", label: "GitHub App" },
+      });
+      expect(
+        await appContext.managedLaunchRepo.listOpenForRun(taskRunId, getDb()),
+      ).toEqual([]);
+    });
+
+    test("a GitHub App integration that isn't active doesn't count as installed", async () => {
+      const { owner, projectId } = await harness.connectToReady(
+        "launch-app-inactive",
+      );
+      await installApp(projectId, "error");
+      const { taskRunId, claimToken } = await startAndClaim(
+        owner,
+        projectId,
+        githubAppRef,
+      );
+
+      const { error } = await register(owner, taskRunId, claimToken, {
+        entries: { gh: { url: GITHUB_API_URL } },
+      });
+
+      expect(error?.value).toMatchObject({ code: "GITHUB_APP_NOT_INSTALLED" });
+    });
+
+    test("with an installation, the entry gets a relay URL and pins no connection", async () => {
+      const { owner, projectId, connectionId } =
+        await harness.connectToReady("launch-app-served");
+      await installApp(projectId);
+      const { taskRunId, claimToken } = await startAndClaim(owner, projectId, {
+        ...githubAppRef,
+        ...notionRef,
+      });
+
+      const launch = await unwrapAsync(
+        register(owner, taskRunId, claimToken, {
+          entries: {
+            gh: { url: GITHUB_API_URL },
+            notion: { url: fake.resource },
+          },
+        }),
+      );
+
+      expect(Object.keys(launch.entries).sort()).toEqual(["gh", "notion"]);
+      const entry = launch.entries["gh"];
+      const stored = await launchByCapability(entry?.capability ?? "");
+      expect(stored).toMatchObject({
+        projectId,
+        taskRunId,
+        entryKey: "gh",
+        servedBy: "github_app",
+        connectionId: null,
+        generation: 0,
+        grantId: null,
+        state: "open",
+      });
+      expect(entry?.relayUrl).toBe(
+        `${MANAGED_CONNECTION_APP_URL}/api/mcp-relay/${stored?.id ?? ""}`,
+      );
+      expect(
+        (
+          await appContext.managedConnectionEventRepo.listByConnection(
+            projectId,
+            connectionId,
+          )
+        ).filter(
+          (event) =>
+            event.type === "launch_registered" && event.taskRunId === taskRunId,
+        ),
+      ).toHaveLength(1);
+    });
+
+    test("a machine override doesn't apply to an App-served entry", async () => {
+      const { owner, projectId } = await harness.connectToReady(
+        "launch-app-override",
+      );
+      await installApp(projectId);
+      const { taskRunId, claimToken } = await startAndClaim(
+        owner,
+        projectId,
+        githubAppRef,
+      );
+
+      const launch = await unwrapAsync(
+        register(owner, taskRunId, claimToken, {
+          entries: { gh: { url: GITHUB_API_URL } },
+          machineOverrides: ["gh"],
+        }),
+      );
+
+      expect(Object.keys(launch.entries)).toEqual(["gh"]);
+      expect(launch.connectionChoices).toBeUndefined();
+    });
+  });
 });

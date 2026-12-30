@@ -1,4 +1,5 @@
 import { describe, expect } from "bun:test";
+import { sql } from "drizzle-orm";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import {
   mcpSessionIdDigest,
@@ -11,6 +12,7 @@ import {
   connectionRepo,
   insertOperation,
   insertTaskRun,
+  newAppServedLaunch,
   newLaunch,
   newOperation,
   NOW,
@@ -212,4 +214,123 @@ describe("DrizzleManagedLaunchRepo", () => {
       ).toBeNull();
     },
   );
+
+  describe("App-served launches", () => {
+    concurrentTest(
+      "round-trips with no connection, and admission finds it with none",
+      async () => {
+        const seeded = await seed();
+        const { capability, launch } = newAppServedLaunch(seeded);
+        const stored = await repo.upsertOpen(launch, getDb());
+        expect(stored.toJSON()).toEqual(launch.toJSON());
+        expect(stored.toJSON()).toMatchObject({
+          servedBy: "github_app",
+          connectionId: null,
+        });
+
+        const admission = await getDb().transaction((tx) =>
+          repo.loadAdmission(relayCapabilityDigest(capability), NOW, tx),
+        );
+        expect(admission?.launch.toJSON()).toEqual(launch.toJSON());
+        expect(admission?.connection).toBeNull();
+        expect(admission?.run).not.toBeNull();
+        expect(await countOpenRuns(seeded)).toBe(0);
+      },
+    );
+
+    concurrentTest(
+      "admission of a connection-served launch still reads its connection",
+      async () => {
+        const seeded = await seed();
+        const { capability, launch } = newLaunch(seeded);
+        await repo.upsertOpen(launch, getDb());
+
+        const admission = await getDb().transaction((tx) =>
+          repo.loadAdmission(relayCapabilityDigest(capability), NOW, tx),
+        );
+        expect(admission?.connection?.id).toBe(seeded.connection.id);
+      },
+    );
+
+    concurrentTest(
+      "its operations list with no connection, beside a pinned launch's",
+      async () => {
+        const seeded = await seed();
+        const app = await repo.upsertOpen(
+          newAppServedLaunch(seeded).launch,
+          getDb(),
+        );
+        const pinned = await repo.upsertOpen(newLaunch(seeded).launch, getDb());
+        await insertOperation(newOperation(app.id));
+        await insertOperation(newOperation(pinned.id));
+
+        const operations = await getDb().transaction((tx) =>
+          repo.lockOperationsForSeal(seeded.taskRunId, tx),
+        );
+        expect(
+          operations
+            .map((operation) => ({
+              launchConnectionId: operation.launchConnectionId,
+              connectionId: operation.connectionId,
+            }))
+            .sort((a, b) =>
+              a.launchConnectionId.localeCompare(b.launchConnectionId),
+            ),
+        ).toEqual(
+          [
+            { launchConnectionId: app.id, connectionId: null },
+            { launchConnectionId: pinned.id, connectionId: seeded.connection.id },
+          ].sort((a, b) =>
+            a.launchConnectionId.localeCompare(b.launchConnectionId),
+          ),
+        );
+      },
+    );
+
+    concurrentTest(
+      "a row written without served_by reads as connection-served",
+      async () => {
+        const seeded = await seed();
+        const { launch } = newLaunch(seeded);
+        const row = launch.toJSON();
+        await getDb().execute(sql`
+          insert into app.managed_mcp_launch_connections
+            (id, project_id, task_run_id, claim_token_digest, entry_key,
+             connection_id, generation, grant_id, capability_digest, state, created_at)
+          values
+            (${row.id}, ${row.projectId}, ${row.taskRunId}, ${row.claimTokenDigest},
+             ${row.entryKey}, ${row.connectionId}, ${row.generation}, ${row.grantId},
+             ${row.capabilityDigest}, 'open', ${row.createdAt})
+        `);
+
+        const [listed] = await repo.listOpenForRun(seeded.taskRunId, getDb());
+        expect(listed?.toJSON()).toEqual(launch.toJSON());
+        expect(listed?.servedBy).toBe("connection");
+      },
+    );
+
+    concurrentTest(
+      "the database refuses a connection-served row with no connection",
+      async () => {
+        const seeded = await seed();
+        const row = newAppServedLaunch(seeded).launch.toJSON();
+        let failure: unknown = null;
+        try {
+          await getDb().execute(sql`
+            insert into app.managed_mcp_launch_connections
+              (id, project_id, task_run_id, claim_token_digest, entry_key,
+               served_by, connection_id, generation, capability_digest, state, created_at)
+            values
+              (${row.id}, ${row.projectId}, ${row.taskRunId}, ${row.claimTokenDigest},
+               ${row.entryKey}, 'connection', null, 0, ${row.capabilityDigest}, 'open', ${row.createdAt})
+          `);
+        } catch (error) {
+          failure = error;
+        }
+        expect(String((failure as { cause?: unknown }).cause ?? failure)).toContain(
+          "managed_mcp_launch_connections_served_by_check",
+        );
+      },
+    );
+  });
 });

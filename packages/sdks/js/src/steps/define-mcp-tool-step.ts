@@ -34,7 +34,7 @@ import type { StepConcurrencySetting, StepDefinitionSpec } from "./define-step";
 import type { EnvRecord, PromptEnvContext } from "./env";
 import { hasGrantRequests, type AnyStepFeature } from "./step-features";
 import {
-  assertBaseBranchFitsEnvironment,
+  assertRepoFitsEnvironment,
   compileRepo,
   type RepoField,
   type RepoSpec,
@@ -358,7 +358,7 @@ function defineMcpToolStep(
   });
   const knownVars = knownEnvironmentVars(options.environment, environment);
   const repo = compileRepo(options.repo, { stepKey: key });
-  assertBaseBranchFitsEnvironment(repo, knownVars, { stepKey: key });
+  assertRepoFitsEnvironment(repo, knownVars, { stepKey: key });
 
   const argsTemplate: ArgsTemplate =
     options.args === undefined

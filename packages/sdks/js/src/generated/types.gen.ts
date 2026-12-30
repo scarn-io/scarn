@@ -296,7 +296,7 @@ export type FailNode = {
  */
 export type GitHubEventRule = {
     key: string;
-    event: 'integrations.github.issues' | 'integrations.github.issue_comment' | 'integrations.github.pull_request' | 'integrations.github.workflow_run' | 'integrations.github.check_suite';
+    event: 'integrations.github.issues' | 'integrations.github.issue_comment' | 'integrations.github.pull_request' | 'integrations.github.workflow_run' | 'integrations.github.check_suite' | 'integrations.github.check_run';
     concurrency?: IntegrationConcurrency;
     concurrencyGroups?: Array<string>;
     conversation?: {
@@ -1100,7 +1100,7 @@ export type ProjectConnectorDefinition = {
 };
 
 /**
- * A way to connect to a project connector, with its id: `oauth`, or `apiKey` with the fields a key connection fills and the header templates over them.
+ * A way to connect to a project connector, with its id: `oauth`, or `apiKey` with the fields a key connection fills and the header templates over them. `githubApp` is accepted in the body only so push can refuse it with `PROJECT_CONNECTOR_AUTH_UNSUPPORTED`: the project's GitHub App installation signs in only the catalog `github-app` connector.
  */
 export type ProjectConnectorSignInMethod = {
     id: string;
@@ -1123,6 +1123,10 @@ export type ProjectConnectorSignInMethod = {
     headers: {
         [key: string]: string;
     };
+} | {
+    id: string;
+    type: 'githubApp';
+    label?: string;
 };
 
 /**
@@ -1139,10 +1143,14 @@ export type RepoConfig = {
     gitCredentials: RepoGitCredentials;
     baseBranch: string | null;
     workBranch: RepoWorkBranch;
+} | {
+    mode: 'commit';
+    sha: string;
+    gitCredentials: RepoGitCredentials;
 };
 
 /**
- * A step's repository access as sent: `readOnly` clones and checks out the base branch; `readWrite` also creates a work branch, commits and pushes. Omitted fields take their defaults.
+ * A step's repository access as sent: `readOnly` clones and checks out the base branch; `readWrite` also creates a work branch, commits and pushes; `commit` checks out exactly the commit `sha`, detached, and pushes nothing. Omitted fields take their defaults.
  */
 export type RepoConfigInput = {
     mode: 'readOnly';
@@ -1155,10 +1163,14 @@ export type RepoConfigInput = {
     gitCredentials?: RepoGitCredentials;
     baseBranch?: string | null;
     workBranch?: RepoWorkBranch;
+} | {
+    mode: 'commit';
+    sha: string;
+    gitCredentials?: RepoGitCredentials;
 };
 
 /**
- * A step's repository access as sent: `readOnly` clones and checks out the base branch; `readWrite` also creates a work branch, commits and pushes. Omitted fields take their defaults.
+ * A step's repository access as sent: `readOnly` clones and checks out the base branch; `readWrite` also creates a work branch, commits and pushes; `commit` checks out exactly the commit `sha`, detached, and pushes nothing. Omitted fields take their defaults.
  */
 export type RepoConfigInputOutput = {
     mode: 'readOnly';
@@ -1171,6 +1183,10 @@ export type RepoConfigInputOutput = {
     gitCredentials?: RepoGitCredentials;
     baseBranch?: string | null;
     workBranch?: RepoWorkBranch;
+} | {
+    mode: 'commit';
+    sha: string;
+    gitCredentials?: RepoGitCredentials;
 };
 
 /**
@@ -8210,6 +8226,12 @@ export type PostApiTaskRunsByTaskRunIdWorkerContextResponses = {
     200: {
         projectId: string;
         projectPath: string | null;
+        run: {
+            taskId: string;
+            pipelineRunId: string | null;
+            nodeId: string | null;
+            taskRunUrl: string | null;
+        };
         gitUrl: string;
         baseWorkBranch: string | null;
         baseCommit: string | null;
@@ -34276,6 +34298,10 @@ export type GetApiProjectsByProjectIdIntegrationsResponses = {
         repoAccess: {
             contents: 'none' | 'read' | 'write';
             installationSettingsUrl: string;
+            missingPermissions: Array<{
+                permission: string;
+                level: 'read' | 'write';
+            }>;
         } | null;
     } | {
         id: string;
@@ -34532,6 +34558,10 @@ export type PostApiProjectsByProjectIdIntegrationsResponses = {
         repoAccess: {
             contents: 'none' | 'read' | 'write';
             installationSettingsUrl: string;
+            missingPermissions: Array<{
+                permission: string;
+                level: 'read' | 'write';
+            }>;
         } | null;
     } | {
         id: string;

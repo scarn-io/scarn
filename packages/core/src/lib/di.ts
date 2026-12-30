@@ -252,6 +252,7 @@ import { ManagedGrantCrypto } from "@scarn/core/connections/managed-mcp-connecti
 import type { ManagedMcpToolLister } from "@scarn/core/connections/managed-mcp-connection/application/managed-mcp-tool-lister";
 import { ManagedMcpToolCache } from "@scarn/core/connections/managed-mcp-connection/application/managed-mcp-tool-cache";
 import { ManagedAccessTokenCache } from "@scarn/core/connections/managed-mcp-connection/application/managed-access-token-cache";
+import { GitHubAppTokenCache } from "@scarn/core/connections/managed-mcp-connection/application/github-app-token-cache";
 import { SdkManagedMcpToolLister } from "@scarn/core/connections/managed-mcp-connection/infra/sdk-managed-mcp-tool-lister";
 import type { ManagedMcpPassthrough } from "@scarn/core/connections/managed-mcp-connection/application/managed-mcp-passthrough";
 import type { ManagedHttpMcpAdapter } from "@scarn/core/connections/managed-mcp-connection/application/managed-http-mcp-adapter";
@@ -402,6 +403,7 @@ export type CreateAppContextOverrides = {
   managedMcpToolLister?: ManagedMcpToolLister;
   managedMcpToolCache?: ManagedMcpToolCache;
   managedAccessTokenCache?: ManagedAccessTokenCache;
+  githubAppTokenCache?: GitHubAppTokenCache;
   managedMcpPassthrough?: ManagedMcpPassthrough;
   managedHttpMcpAdapter?: ManagedHttpMcpAdapter;
   openApiSpecFetcher?: OpenApiSpecFetcher;
@@ -721,6 +723,8 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     overrides?.managedMcpToolCache ?? new ManagedMcpToolCache();
   const managedAccessTokenCache =
     overrides?.managedAccessTokenCache ?? new ManagedAccessTokenCache();
+  const githubAppTokenCache =
+    overrides?.githubAppTokenCache ?? new GitHubAppTokenCache();
   const managedMcpPassthrough =
     overrides?.managedMcpPassthrough ??
     new GuardedMcpPassthrough({ guards: managedConnectionGuards });
@@ -1114,6 +1118,8 @@ export function createAppContext(overrides?: CreateAppContextOverrides) {
     managedMcpToolCache,
     /** Decrypted access tokens the relay reuses while admission still allows them. */
     managedAccessTokenCache,
+    /** Narrowed GitHub App installation tokens the relay reuses for App-served calls (ADR 0043). */
+    githubAppTokenCache,
     managedMcpPassthrough,
     /** Answers relayed MCP requests for HTTP connections (ADR 0040). */
     managedHttpMcpAdapter,

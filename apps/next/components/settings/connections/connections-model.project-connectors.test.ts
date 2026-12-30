@@ -196,7 +196,7 @@ describe("source badges", () => {
   test("catalog services and custom connections carry their source", () => {
     const custom = managedConnection();
     const rows = buildAllServices(input({ mcpConnections: [custom] }));
-    expect(rows.find((row) => row.key === "github")?.source).toBe("catalog");
+    expect(rows.find((row) => row.key === "github-app")?.source).toBe("catalog");
     expect(rows.find((row) => row.key === `custom-${custom.id}`)?.source).toBe(
       "custom",
     );

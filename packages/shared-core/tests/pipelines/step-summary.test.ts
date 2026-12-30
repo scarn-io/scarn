@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { github, playwright } from "@scarn/sdk/connectors";
+import { githubMcp, playwright } from "@scarn/sdk/connectors";
 import {
   stepSummarySchema,
   summarizeNode,
@@ -93,11 +93,13 @@ describe("summarizeStep connectors", () => {
       step({
         kind: "mcp_tool",
         environment: { kind: "inline", runtime: { kind: "host" } },
-        opencodeMcpJson: mcpJson({ github }),
+        opencodeMcpJson: mcpJson({ "github-mcp": githubMcp }),
       }),
     );
     expect(summary.environment).toEqual({ kind: "worker" });
-    expect(summary.connectors).toEqual([{ id: "github", server: "github" }]);
+    expect(summary.connectors).toEqual([
+      { id: "github-mcp", server: "github-mcp" },
+    ]);
   });
 
   test.concurrent(
@@ -105,10 +107,26 @@ describe("summarizeStep connectors", () => {
     () => {
       const summary = summarizeStep(
         step({
-          opencodeMcpJson: mcpJson({ gh: github }),
+          opencodeMcpJson: mcpJson({ gh: githubMcp }),
         }),
       );
-      expect(summary.connectors).toEqual([{ id: "github", server: "gh" }]);
+      expect(summary.connectors).toEqual([{ id: "github-mcp", server: "gh" }]);
+    },
+  );
+
+  test.concurrent(
+    "a server pushed before the github rename reports github-mcp",
+    () => {
+      const summary = summarizeStep(
+        step({
+          opencodeMcpJson: {
+            github: { type: "remote", auth: { connection: "github" } },
+          },
+        }),
+      );
+      expect(summary.connectors).toEqual([
+        { id: "github-mcp", server: "github" },
+      ]);
     },
   );
 

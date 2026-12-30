@@ -178,7 +178,7 @@ describe("repo conversations: branches", () => {
       );
 
       expect(context.baseWorkBranch).toBe("develop");
-      expect(context.runtime.repo.baseBranch).toBe("develop");
+      expect(context.runtime.repo).toMatchObject({ baseBranch: "develop" });
       expect(context.baseCommit).toBeNull();
       expect(context.agentPrompt.promptText).toContain("branch develop,");
     },

@@ -4,7 +4,7 @@
  * the template preview) builds it with `summarizeStep`, so they agree.
  */
 import { z } from "zod";
-import { isCatalogConnectorIdName } from "../../connections/catalog-connector-ids";
+import { currentCatalogConnectorId } from "../../connections/catalog-connector-ids";
 import { environmentRuntimeReadSchema } from "../../environment";
 import type { NodeEnvironment } from "./schema";
 
@@ -203,15 +203,15 @@ function summarizeEnvironment(
  * catalog handle sets to the connector id. A serialized local entry keeps
  * no connector id (`openCodeMcpLocalConfigSchema` is strict), so the server
  * key is matched against the catalog instead: a catalog handle's server
- * name is its connector id, e.g. `playwright`.
+ * name is its connector id, e.g. `playwright`. A connector's id before a
+ * rename (`github`) names its current one.
  */
 function catalogConnectorId(
   server: string,
   entry: SummarizableMcpServer,
 ): string | null {
   const connection = entry.auth?.connection;
-  if (connection !== undefined && isCatalogConnectorIdName(connection)) {
-    return connection;
-  }
-  return isCatalogConnectorIdName(server) ? server : null;
+  const fromConnection =
+    connection === undefined ? null : currentCatalogConnectorId(connection);
+  return fromConnection ?? currentCatalogConnectorId(server);
 }

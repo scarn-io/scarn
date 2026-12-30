@@ -302,6 +302,11 @@ describe("project connectors routes", () => {
     ["a catalog id", [{ ...wiki, id: "linear" }], "CONNECTOR_ID_RESERVED"],
     ["an id sent twice", [wiki, wiki], "PROJECT_CONNECTOR_DUPLICATE"],
     [
+      "a githubApp sign-in method",
+      [{ ...wiki, auth: [{ id: "app", type: "githubApp" }] }],
+      "PROJECT_CONNECTOR_AUTH_UNSUPPORTED",
+    ],
+    [
       "an invalid definition",
       [{ ...wiki, label: "" }],
       "PROJECT_CONNECTOR_INVALID",

@@ -57,6 +57,7 @@ export type ProjectConnectorProblem = {
   connectorId: string | null;
   code:
     | "CONNECTOR_ID_RESERVED"
+    | "PROJECT_CONNECTOR_AUTH_UNSUPPORTED"
     | "PROJECT_CONNECTOR_INVALID"
     | "PROJECT_CONNECTOR_DUPLICATE";
   problems: readonly string[];
@@ -64,8 +65,9 @@ export type ProjectConnectorProblem = {
 
 /**
  * Parses every definition (`parseProjectConnectorDefinition`) and returns
- * the valid ones with every problem: a catalog connector's id, an invalid
- * definition, or a valid one whose id an earlier valid one already sent.
+ * the valid ones with every problem: a catalog connector's id, a sign-in
+ * method a project connector can't have, an invalid definition, or a valid
+ * one whose id an earlier valid one already sent.
  */
 export const findProjectConnectorProblems = (
   connectors: readonly Record<string, unknown>[],
@@ -83,9 +85,7 @@ export const findProjectConnectorProblems = (
       problems.push({
         index,
         connectorId,
-        code: result.reserved
-          ? "CONNECTOR_ID_RESERVED"
-          : "PROJECT_CONNECTOR_INVALID",
+        code: result.code,
         problems: result.problems,
       });
       continue;
@@ -109,6 +109,7 @@ export const findProjectConnectorProblems = (
 /**
  * Checks every definition and returns them, or throws the first failure:
  * `CONNECTOR_ID_RESERVED` for a catalog connector's id,
+ * `PROJECT_CONNECTOR_AUTH_UNSUPPORTED` for a `githubApp` sign-in method,
  * `PROJECT_CONNECTOR_DUPLICATE` for an id sent twice, and
  * `PROJECT_CONNECTOR_INVALID` naming each invalid connector and its
  * problems. All are 422.
@@ -126,6 +127,20 @@ export const checkProjectConnectorDefinitions = (
       `CONNECTOR_ID_RESERVED: connector "${id}" uses the id of a catalog connector. Import the catalog connector from "@scarn/sdk/connectors" instead, or give your connector another id.`,
       "CONNECTOR_ID_RESERVED",
       { connectorId: id },
+    );
+  }
+  const unsupported = problems.find(
+    (problem) => problem.code === "PROJECT_CONNECTOR_AUTH_UNSUPPORTED",
+  );
+  if (unsupported) {
+    const connector =
+      unsupported.connectorId === null
+        ? `at index ${String(unsupported.index)}`
+        : `"${unsupported.connectorId}"`;
+    throw new CoreValidationError(
+      `PROJECT_CONNECTOR_AUTH_UNSUPPORTED: connector ${connector}: ${unsupported.problems.join("; ")}`,
+      "PROJECT_CONNECTOR_AUTH_UNSUPPORTED",
+      { connectorId: unsupported.connectorId, problems: unsupported.problems },
     );
   }
   const invalid = problems

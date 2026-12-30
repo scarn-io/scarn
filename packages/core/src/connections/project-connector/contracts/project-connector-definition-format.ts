@@ -70,11 +70,16 @@ export const projectConnectorSignInMethodSchema = z
       ),
       headers: z.record(z.string(), z.string()),
     }),
+    z.object({
+      id: z.string(),
+      type: z.literal("githubApp"),
+      label: z.string().optional(),
+    }),
   ])
   .meta({
     id: "ProjectConnectorSignInMethod",
     description:
-      "A way to connect to a project connector, with its id: `oauth`, or `apiKey` with the fields a key connection fills and the header templates over them.",
+      "A way to connect to a project connector, with its id: `oauth`, or `apiKey` with the fields a key connection fills and the header templates over them. `githubApp` is accepted in the body only so push can refuse it with `PROJECT_CONNECTOR_AUTH_UNSUPPORTED`: the project's GitHub App installation signs in only the catalog `github-app` connector.",
   });
 
 /** The JSON shape of a project connector; unknown top-level keys are dropped. */

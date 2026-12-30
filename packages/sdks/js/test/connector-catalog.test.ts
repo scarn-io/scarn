@@ -13,6 +13,8 @@ import {
   datadogConnector,
   defineConnector,
   github,
+  githubMcp,
+  githubMcpConnector,
   healthchecks,
   healthchecksConnector,
   isSetOnEachMachine,
@@ -43,7 +45,7 @@ const NOT_PULLED_YET = new Set([
   "atlassian",
   "cloudflare-observability",
   "datadog",
-  "github",
+  "github-mcp",
   "gitlab",
   "grafana",
   "linear",
@@ -94,14 +96,15 @@ const acme = (overrides: Record<string, unknown> = {}) =>
   };
 
 describe("the connector catalog", () => {
-  test("lists the managed presets plus datadog, playwright, github and slack", () => {
+  test("lists the managed presets plus datadog, playwright, github-mcp and slack", () => {
     expect(Object.keys(CONNECTORS).sort()).toEqual([
       "airtable",
       "atlassian",
       "cloudflare-observability",
       "datadog",
       "discord",
-      "github",
+      "github-app",
+      "github-mcp",
       "gitlab",
       "google-docs",
       "google-sheets",
@@ -122,7 +125,9 @@ describe("the connector catalog", () => {
       "vercel",
     ]);
     expect(connectorById("datadog")).toBe(datadogConnector);
+    expect(connectorById("github")).toBe(githubMcpConnector);
     expect(connectorById("nope")).toBeUndefined();
+    expect(connectorById("toString")).toBeUndefined();
   });
 
   for (const connector of listConnectors()) {
@@ -237,7 +242,11 @@ describe("the connector catalog", () => {
       url: "https://mcp.notion.com/mcp",
       auth: { connection: "notion" },
     });
-    expect(server(github)).toMatchObject({ auth: { connection: "github" } });
+    expect(server(githubMcp)).toMatchObject({
+      auth: { connection: "github-mcp" },
+    });
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- checks the alias
+    expect(github).toBe(githubMcp);
     expect(server(playwright).type).toBe("local");
     expect(playwright.tools.browserNavigate.tool.name).toBe("browser_navigate");
   });

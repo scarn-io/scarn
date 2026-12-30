@@ -107,6 +107,7 @@ describe("automation document stored read", () => {
         "pull_request",
         "workflow_run",
         "check_suite",
+        "check_run",
       ]) {
         const read = readStoredAutomationDocument(1, {
           document: {

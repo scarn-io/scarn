@@ -8,7 +8,8 @@ import { atlassianConnector } from "./catalog/atlassian";
 import { cloudflareObservabilityConnector } from "./catalog/cloudflare-observability";
 import { datadogConnector } from "./catalog/datadog";
 import { discordConnector } from "./catalog/discord";
-import { githubConnector } from "./catalog/github";
+import { githubAppConnector } from "./catalog/github-app";
+import { githubMcpConnector } from "./catalog/github-mcp";
 import { gitlabConnector } from "./catalog/gitlab";
 import { googleDocsConnector } from "./catalog/google-docs";
 import { googleSheetsConnector } from "./catalog/google-sheets";
@@ -27,7 +28,10 @@ import { slackConnector } from "./catalog/slack";
 import { stripeConnector } from "./catalog/stripe";
 import { supabaseConnector } from "./catalog/supabase";
 import { vercelConnector } from "./catalog/vercel";
-import type { CatalogConnectorIdName } from "./catalog-ids";
+import {
+  currentCatalogConnectorId,
+  type CatalogConnectorIdName,
+} from "./catalog-ids";
 import { markBuiltInConnector } from "./connector-handle";
 import type { Connector } from "./define-connector";
 
@@ -37,7 +41,8 @@ export {
   cloudflareObservabilityConnector,
   datadogConnector,
   discordConnector,
-  githubConnector,
+  githubAppConnector,
+  githubMcpConnector,
   gitlabConnector,
   googleDocsConnector,
   googleSheetsConnector,
@@ -65,7 +70,8 @@ export const CONNECTORS = Object.freeze({
   "cloudflare-observability": cloudflareObservabilityConnector,
   datadog: datadogConnector,
   discord: discordConnector,
-  github: githubConnector,
+  "github-app": githubAppConnector,
+  "github-mcp": githubMcpConnector,
   gitlab: gitlabConnector,
   "google-docs": googleDocsConnector,
   "google-sheets": googleSheetsConnector,
@@ -96,9 +102,10 @@ export function isCatalogConnectorId(id: string): id is CatalogConnectorId {
   return Object.hasOwn(CONNECTORS, id);
 }
 
-/** The catalog connector `id`, or `undefined`. */
+/** The catalog connector `id` (or a legacy id it had), or `undefined`. */
 export function connectorById(id: string): Connector | undefined {
-  return isCatalogConnectorId(id) ? CONNECTORS[id] : undefined;
+  const current = currentCatalogConnectorId(id);
+  return current === null ? undefined : CONNECTORS[current];
 }
 
 /** Every catalog connector, in id order. */
@@ -111,7 +118,10 @@ export const atlassian = atlassianConnector;
 export const cloudflareObservability = cloudflareObservabilityConnector;
 export const datadog = datadogConnector;
 export const discord = discordConnector;
-export const github = githubConnector;
+export const githubApp = githubAppConnector;
+export const githubMcp = githubMcpConnector;
+/** @deprecated Use githubMcp */
+export const github = githubMcpConnector;
 export const gitlab = gitlabConnector;
 export const googleDocs = googleDocsConnector;
 export const googleSheets = googleSheetsConnector;

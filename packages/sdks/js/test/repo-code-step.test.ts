@@ -39,6 +39,6 @@ describe("defineCodeStep — repo", () => {
         // @ts-expect-error none is not a current repository mode
         repo: { mode: "none" },
       }),
-    ).toThrow(/repo mode must be readOnly or readWrite/);
+    ).toThrow(/repo mode must be readOnly, readWrite or commit/);
   });
 });

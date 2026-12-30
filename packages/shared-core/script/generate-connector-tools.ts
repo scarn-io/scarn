@@ -43,7 +43,7 @@ const CONNECTOR_SERVERS = [
   "atlassian",
   "cloudflare-observability",
   "datadog",
-  "github",
+  "github-mcp",
   "gitlab",
   "google-docs",
   "google-sheets",
@@ -64,7 +64,7 @@ const CONNECTOR_SERVERS = [
 ];
 
 /** Every catalog connector with an `http` server, its tools built from its operations. */
-const HTTP_CONNECTORS: string[] = ["discord", "healthchecks"];
+const HTTP_CONNECTORS: string[] = ["discord", "github-app", "healthchecks"];
 
 const NOT_PULLED_MARKER = (server: string) =>
   `// NOT PULLED YET: ${server}'s server needs a sign-in to list its tools, so this catalog is empty. Pull it with \`bun packages/shared-core/script/generate-connector-tools.ts ${server} <tools.json>\`.`;

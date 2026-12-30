@@ -29,6 +29,27 @@ export type ConnectionTarget =
       connection: NonNullable<ProjectConnectorContract["connection"]>;
     };
 
+export type PendingPermission = { permission: string; level: "read" | "write" };
+
+/** What the GitHub App dialog shows beyond the generic capability card. */
+export type GitHubAppView = {
+  installations: {
+    installationId: string;
+    /** Where an owner reviews or changes the installation; null before access was checked. */
+    settingsUrl: string | null;
+    missingPermissions: PendingPermission[];
+  }[];
+  /** Every installation's pending permissions, at the highest level asked for. */
+  missingPermissions: PendingPermission[];
+  webhookCount: number;
+  operationCount: number;
+  also: string;
+  usedBy: {
+    automations: { key: string; title: string }[];
+    steps: { key: string; name: string }[];
+  };
+};
+
 export type Capability = {
   key: CapabilityKey;
   purpose: string;
@@ -43,6 +64,14 @@ export type Capability = {
   unavailableText?: string;
   targets: ConnectionTarget[];
   connector?: ProjectConnectorContract;
+  githubApp?: GitHubAppView;
+};
+
+/** A step's latest active version and the catalog connectors it mounts. */
+export type StepConnectorUsage = {
+  key: string;
+  name: string;
+  connectorIds: readonly string[];
 };
 
 /** Where a row comes from: Scarn's catalog, the project's code, or a URL saved in the app. */
@@ -68,6 +97,8 @@ export type ConnectionsInput = {
     AutomationListItemContract,
     "key" | "title" | "enabled" | "latestVersion"
   >[];
+  /** The project's steps, for "Used by"; left out where steps aren't loaded. */
+  steps?: readonly StepConnectorUsage[];
   githubAppConfigured: boolean;
   slackConfigured: boolean;
 };

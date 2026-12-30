@@ -27,6 +27,12 @@ export type SealProject = {
   stepKey: string;
 };
 
+/** The URLs a launch registers, and the entry whose launch connection the run tracks. */
+export type LaunchEntries = {
+  entries: Record<string, { url: string }>;
+  key: string;
+};
+
 export type SealRun = {
   taskRunId: UuidV7;
   claimToken: string;
@@ -45,6 +51,11 @@ export const createSealTestClient = (
   harness: ReturnType<typeof createManagedConnectionHarness>,
 ) => {
   const { apiClient, origin } = harness;
+
+  const defaultEntries = (): LaunchEntries => ({
+    entries: { notion: { url: harness.fake.resource } },
+    key: "notion",
+  });
 
   const createStep = async (
     owner: ProjectSecretsTestUser,
@@ -165,27 +176,29 @@ export const createSealTestClient = (
     };
   };
 
-  /** Registers the run's launch; its Notion launch connection and relay entry. */
+  /**
+   * Registers the run's launch with `entries` (by default its Notion entry);
+   * the launch connection and relay entry of `key`.
+   */
   const register = async (
     target: SealProject,
     taskRunId: UuidV7,
     claimToken: string,
+    { entries, key }: LaunchEntries = defaultEntries(),
   ) => {
     const registered = await unwrapAsync(
       apiClient.api["task-runs"]({ taskRunId })["managed-launch"].post(
-        {
-          claimToken,
-          entries: { notion: { url: harness.fake.resource } },
-          remotesWithoutAuth: {},
-        },
+        { claimToken, entries, remotesWithoutAuth: {} },
         { headers: target.owner.authHeaders },
       ),
     );
-    const entry = registered.entries["notion"];
-    const [launch] = await harness.appContext.managedLaunchRepo.listOpenForRun(
-      taskRunId,
-      getDb(),
-    );
+    const entry = registered.entries[key];
+    const launch = (
+      await harness.appContext.managedLaunchRepo.listOpenForRun(
+        taskRunId,
+        getDb(),
+      )
+    ).find((candidate) => candidate.entryKey === key);
     if (!launch || !entry) {
       throw new Error("expected an open launch connection");
     }
@@ -193,7 +206,10 @@ export const createSealTestClient = (
   };
 
   /** A standalone Task of the project's step on a new native work item, claimed and launched. */
-  const launchRun = async (target: SealProject): Promise<SealRun> => {
+  const launchRun = async (
+    target: SealProject,
+    entries?: LaunchEntries,
+  ): Promise<SealRun> => {
     const workItemId = await seedNativeWorkItem(target.projectId);
     await unwrapStartedTaskAsync(
       apiClient.api.tasks.post(
@@ -213,6 +229,7 @@ export const createSealTestClient = (
       target,
       claimed.taskRunId,
       claimed.claimToken,
+      entries,
     );
     return {
       ...claimed,

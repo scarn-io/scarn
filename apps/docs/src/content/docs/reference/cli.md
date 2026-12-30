@@ -399,7 +399,7 @@ setup "jira-import" graduated: everything it owned is now in git
 
 See [Move a setup into git by hand](/scarn/how-to/move-a-setup-into-git/).
 
-Push also replaces the project's [project connectors](/scarn/reference/connectors/#project-connectors) with every `defineConnector` the builder files define, other than catalog connectors. A connector whose `id` is a catalog connector's fails the push with `CONNECTOR_ID_RESERVED`. When something changed, push prints a **Connectors** section:
+Push also replaces the project's [project connectors](/scarn/reference/connectors/#project-connectors) with every `defineConnector` the builder files define, other than catalog connectors. A connector whose `id` is a catalog connector's fails the push with `CONNECTOR_ID_RESERVED`, one that declares `events` with `CONNECTOR_EVENTS_UNSUPPORTED`, and one that signs in with `Auth.githubApp()` with `PROJECT_CONNECTOR_AUTH_UNSUPPORTED`; only catalog connectors may do either. When something changed, push prints a **Connectors** section:
 
 ```text
 Connectors
@@ -1816,7 +1816,8 @@ These are the CLI's own failures. A push the server rejects fails with `push_fai
 aborted by [`scarn worker stop --force`](#scarn-worker-stop) fails with `WORKER_STOPPED`. A run whose base
 branch isn't on `origin` fails with `SCARN_REPO_BRANCH_NOT_FOUND`; one whose `baseBranch` renders empty or to an
 invalid branch name, names a secret variable, or uses `WorkBranch.base()` on a base the step didn't name fails
-with `SCARN_REPO_BRANCH_INVALID` — see [Base branch](/scarn/guides/workers/#base-branch). A run that needs a
+with `SCARN_REPO_BRANCH_INVALID` — see [Base branch](/scarn/guides/workers/#base-branch). A `Repo.commit(sha)` run
+whose commit isn't on `origin` fails with `SCARN_COMMIT_NOT_FOUND`. A run that needs a
 project secret Scarn won't send to the worker fails before launch with `SCARN_SECRET_WITHHELD` — see
 [Sending values to workers](/scarn/guides/secrets/#sending-values-to-workers). A run whose connector has no machine key and no ready project connection, including one that [needs approval](/scarn/reference/connectors/#approval-on-change), fails before launch with `MANAGED_CONNECTION_NOT_READY`. The environment codes
 are in [Failure codes](/scarn/guides/environments/#failure-codes).

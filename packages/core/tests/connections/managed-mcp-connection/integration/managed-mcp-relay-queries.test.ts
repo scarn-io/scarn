@@ -95,10 +95,11 @@ describe("managed MCP relay admission query count", () => {
     const admission = firstTransaction(statements);
     const [first] = admission;
     expect(first).toMatch(/from "app"\."managed_mcp_launch_connections"/);
-    expect(first).toMatch(/join "app"\."managed_mcp_connections"/);
+    expect(first).toMatch(
+      /left join lateral \(select .* from "app"\."managed_mcp_connections" .* for share\) "pinned_connection" on true/,
+    );
     expect(first).toMatch(/join "app"\."task_runs"/);
     expect(first).toMatch(/"capability_digest" = \$1/);
-    expect(first).toMatch(/for share of "managed_mcp_connections"$/);
     expect(
       admission.filter(
         (text) =>

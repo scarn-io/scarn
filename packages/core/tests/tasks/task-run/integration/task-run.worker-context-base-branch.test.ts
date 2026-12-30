@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { taskRuns, tasks } from "@/lib/db/schema";
 import type { PipelineDocument } from "@scarn/shared-core/pipelines";
+import type { RepoConfigInput } from "@scarn/shared-core/steps";
 import { createApp } from "@scarn/api/app";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { AnyJsonObject } from "@scarn/core/common/contracts/json";
@@ -37,6 +38,7 @@ describe("task worker context: base work branch", () => {
   let stepDefinitionId: UuidV7 | undefined;
   let stepKey: string | undefined;
   let basedStepKey: string | undefined;
+  let commitStepKey: string | undefined;
   let authHeaders: { authorization: string } | undefined;
 
   beforeAll(async () => {
@@ -54,35 +56,34 @@ describe("task worker context: base work branch", () => {
         { headers: { ...owner.authHeaders } },
       ),
     );
-    projectId = parseUuidV7(project.id);
-    const stepDefinition = await unwrapAsync(
-      apiClient.api["step-definitions"].post(
-        {
-          ...buildStepDefinitionPayload(
-            projectId,
-            `base_branch_step_${crypto.randomUUID()}`,
-          ),
-          maxTurns: 2,
-        },
-        { headers: { ...owner.authHeaders } },
-      ),
-    );
+    const ownedProjectId = parseUuidV7(project.id);
+    projectId = ownedProjectId;
+    const createStep = (keyPrefix: string, repo?: RepoConfigInput) =>
+      unwrapAsync(
+        apiClient.api["step-definitions"].post(
+          {
+            ...buildStepDefinitionPayload(
+              ownedProjectId,
+              `${keyPrefix}_${crypto.randomUUID()}`,
+            ),
+            ...(repo === undefined ? {} : { repo }),
+            maxTurns: 2,
+          },
+          { headers: { ...owner.authHeaders } },
+        ),
+      );
+    const stepDefinition = await createStep("base_branch_step");
     stepDefinitionId = stepDefinition.id;
     stepKey = stepDefinition.key;
-    const withBaseBranch = await unwrapAsync(
-      apiClient.api["step-definitions"].post(
-        {
-          ...buildStepDefinitionPayload(
-            projectId,
-            `with_base_branch_step_${crypto.randomUUID()}`,
-          ),
-          repo: { mode: "readWrite", baseBranch: "ephemeral-main" },
-          maxTurns: 2,
-        },
-        { headers: { ...owner.authHeaders } },
-      ),
-    );
-    basedStepKey = withBaseBranch.key;
+    basedStepKey = (
+      await createStep("with_base_branch_step", {
+        mode: "readWrite",
+        baseBranch: "ephemeral-main",
+      })
+    ).key;
+    commitStepKey = (
+      await createStep("commit_step", { mode: "commit", sha: "a".repeat(40) })
+    ).key;
   });
 
   const requireSetup = () => {
@@ -264,6 +265,27 @@ describe("task worker context: base work branch", () => {
       const second = await claimOne(workItemId);
       expect(await baseWorkBranchOf(second)).toBeNull();
       await complete(second, "scarn/second-work");
+    },
+  );
+
+  serialTest(
+    "a second step on an exact commit gets no base work branch",
+    async () => {
+      const { stepKey } = requireSetup();
+      if (!commitStepKey) throw new Error("Expected setup to complete");
+      const { workItemId } = await startPipelineRun(
+        chainedPipelineDocument(`commit-pipeline-${crypto.randomUUID()}`, [
+          { nodeId: "first", stepKey },
+          { nodeId: "second", stepKey: commitStepKey },
+        ]),
+      );
+
+      const first = await claimOne(workItemId);
+      await complete(first, "scarn/first-work");
+
+      const second = await claimOne(workItemId);
+      expect(await baseWorkBranchOf(second)).toBeNull();
+      await complete(second, null);
     },
   );
 

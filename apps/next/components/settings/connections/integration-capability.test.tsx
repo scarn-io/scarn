@@ -143,6 +143,7 @@ test("read-only details preserve all installations and their own repository appr
     repoAccess: {
       contents: "read",
       installationSettingsUrl: "https://github.com/settings/installations/456",
+      missingPermissions: [],
     },
   };
   const view = show([issueTarget(), issueTarget(second)], false);

@@ -13,7 +13,8 @@ export const CATALOG_CONNECTOR_IDS = [
   "cloudflare-observability",
   "datadog",
   "discord",
-  "github",
+  "github-app",
+  "github-mcp",
   "gitlab",
   "google-docs",
   "google-sheets",
@@ -44,4 +45,23 @@ export function isCatalogConnectorIdName(
   id: string,
 ): id is CatalogConnectorIdName {
   return CATALOG_CONNECTOR_ID_SET.has(id);
+}
+
+/**
+ * Ids catalog connectors had before a rename, mapped to their current ids,
+ * so step summaries and configs pushed before the rename still resolve. A
+ * project connector can't take one either.
+ */
+export const LEGACY_CONNECTOR_IDS: Readonly<
+  Record<string, CatalogConnectorIdName>
+> = Object.freeze({ github: "github-mcp" });
+
+/** The catalog connector id `id` names, through a legacy id it had, or null. */
+export function currentCatalogConnectorId(
+  id: string,
+): CatalogConnectorIdName | null {
+  if (isCatalogConnectorIdName(id)) return id;
+  return Object.hasOwn(LEGACY_CONNECTOR_IDS, id)
+    ? (LEGACY_CONNECTOR_IDS[id] ?? null)
+    : null;
 }

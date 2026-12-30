@@ -11,6 +11,7 @@ import {
 } from "./resolve-step-env";
 import { EnvironmentInputError } from "./resolve-environment-inputs";
 import { ProjectSecretsRequestError } from "./resolve-secret-env";
+import { CommitNotFoundError } from "./commit-not-found-error";
 import { RepoBranchNotFoundError } from "./repo-branch-not-found-error";
 import { RepoBranchInvalidError } from "./repo-branch-invalid-error";
 import {
@@ -109,6 +110,7 @@ function failureIdentity(error: TaskRunFailureInputError): {
     return { name: `Scarn.${error.kind}`, code: error.code };
   }
   if (
+    error instanceof CommitNotFoundError ||
     error instanceof RepoBranchNotFoundError ||
     error instanceof RepoBranchInvalidError
   ) {

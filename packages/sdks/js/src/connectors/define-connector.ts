@@ -34,6 +34,7 @@ import {
 import { reviveConnectorBackend, type ConnectorBackend } from "./backend";
 import { connectorConfigProblems } from "./connector-config-problems";
 import { AuthoringError } from "../pipelines/errors";
+import type { AutomationEvent } from "../automations/events";
 
 export * from "./connector-config-problems";
 export * from "./connector-urls";
@@ -76,12 +77,32 @@ export type ApiKeySignInMethod = {
   readonly headers: Readonly<Record<string, string>>;
 };
 
-export type SignInMethod = OAuthSignInMethod | ApiKeySignInMethod;
+/**
+ * Sign in as the project's GitHub App installation. It has no fields or
+ * headers: the credential is the project's `github_app` integration, so it
+ * only signs in an `Http.api` backend on `https://api.github.com`.
+ */
+export type GitHubAppSignInMethod = {
+  readonly type: "githubApp";
+  readonly label?: string;
+};
+
+export type SignInMethod =
+  | OAuthSignInMethod
+  | ApiKeySignInMethod
+  | GitHubAppSignInMethod;
 
 /** Sign-in methods keyed by method id; the first listed is the one the connect dialog suggests. */
 export type ConnectorAuth = Readonly<Record<string, SignInMethod>>;
 
 export type SignInMethodType = SignInMethod["type"];
+
+/**
+ * The automation events a connector's integration delivers, keyed by a short
+ * name (`githubApp.events.issues` is `"integrations.github.issues"`). Only
+ * catalog connectors may declare them.
+ */
+export type ConnectorEvents = Readonly<Record<string, AutomationEvent>>;
 
 export type ConnectorConfigBase = {
   readonly id: string;
@@ -90,6 +111,8 @@ export type ConnectorConfigBase = {
   readonly options?: Readonly<Record<string, ConnectorOption>>;
   /** How to sign in to the service; left out when there's nothing to sign in to. */
   readonly auth?: ConnectorAuth;
+  /** The automation events the connector's integration delivers. */
+  readonly events?: ConnectorEvents;
   /**
    * The host names of the service's own REST API (e.g. `api.github.com`).
    * A custom HTTP connection to one of them is pointed at this connector.
@@ -125,21 +148,28 @@ type ShapeFields<S extends ConnectorShape> = {
   any: { readonly backend?: ConnectorBackend };
 }[S];
 
-type ConnectorFields = ConnectorConfigBase & {
+type ConnectorFields = Omit<ConnectorConfigBase, "events"> & {
   readonly options: Readonly<Record<string, ConnectorOption>>;
   /** The health-check op log the builder methods append to. */
   readonly overrides: readonly McpOp[];
 };
 
+/** The events a connector declares: an `events` map, or `undefined` without one. */
+export type ConnectorEventsParam = ConnectorEvents | undefined;
+
 export type ConnectorMethods<
   S extends ConnectorShape,
   TTools extends ConnectorTools,
+  TEvents extends ConnectorEventsParam = ConnectorEventsParam,
 > = {
-  overrideCheck(name: string, patch: McpCheckPatch): ConnectorOf<S, TTools>;
-  disableCheck(name: string): ConnectorOf<S, TTools>;
-  enableCheck(name: string): ConnectorOf<S, TTools>;
-  addCheck(name: string, check: McpCheckInput): ConnectorOf<S, TTools>;
-  disableAllChecks(): ConnectorOf<S, TTools>;
+  overrideCheck(
+    name: string,
+    patch: McpCheckPatch,
+  ): ConnectorOf<S, TTools, TEvents>;
+  disableCheck(name: string): ConnectorOf<S, TTools, TEvents>;
+  enableCheck(name: string): ConnectorOf<S, TTools, TEvents>;
+  addCheck(name: string, check: McpCheckInput): ConnectorOf<S, TTools, TEvents>;
+  disableAllChecks(): ConnectorOf<S, TTools, TEvents>;
   /**
    * Binds `catalog` and returns a new connector whose `tools` has one tool
    * reference per catalog entry. Replaces any earlier catalog; throws on a
@@ -147,7 +177,7 @@ export type ConnectorMethods<
    */
   withTools<TCatalogTools extends Record<string, McpTool>>(
     catalog: McpToolCatalog<TCatalogTools>,
-  ): ConnectorOf<S, TCatalogTools>;
+  ): ConnectorOf<S, TCatalogTools, TEvents>;
 };
 
 type ConnectorToolRefs<TTools extends ConnectorTools> =
@@ -155,28 +185,45 @@ type ConnectorToolRefs<TTools extends ConnectorTools> =
     ? { readonly tools: McpToolRefs<TTools> }
     : unknown;
 
+/** `events` typed as the declared map, so each entry keeps its literal. */
+type ConnectorEventRefs<TEvents extends ConnectorEventsParam> = [
+  TEvents,
+] extends [undefined]
+  ? { readonly events?: undefined }
+  : [ConnectorEvents] extends [TEvents]
+    ? { readonly events?: ConnectorEvents }
+    : { readonly events: TEvents };
+
 type ConnectorOf<
   S extends ConnectorShape,
   TTools extends ConnectorTools,
+  TEvents extends ConnectorEventsParam = ConnectorEventsParam,
 > = ConnectorFields &
   ShapeFields<S> &
-  ConnectorMethods<S, TTools> &
-  ConnectorToolRefs<TTools>;
+  ConnectorMethods<S, TTools, TEvents> &
+  ConnectorToolRefs<TTools> &
+  ConnectorEventRefs<TEvents>;
 
 /**
  * A catalog entry: its fields, health-check op log and builder methods and,
  * with a catalog bound, its tool references (`tools`). `backend` is
  * `undefined` for a connector that can't be mounted.
  */
-export type Connector<TTools extends ConnectorTools = ConnectorTools> =
-  ConnectorOf<"any", TTools>;
+export type Connector<
+  TTools extends ConnectorTools = ConnectorTools,
+  TEvents extends ConnectorEventsParam = ConnectorEventsParam,
+> = ConnectorOf<"any", TTools, TEvents>;
 
 /** A connector written with `backend`: one a step can mount. */
-export type BackendConnector<TTools extends ConnectorTools = ConnectorTools> =
-  ConnectorOf<"backend", TTools>;
+export type BackendConnector<
+  TTools extends ConnectorTools = ConnectorTools,
+  TEvents extends ConnectorEventsParam = ConnectorEventsParam,
+> = ConnectorOf<"backend", TTools, TEvents>;
 
 /** A connector without a `backend`: library code only. */
-export type LibraryConnector = ConnectorOf<"library", undefined>;
+export type LibraryConnector<
+  TEvents extends ConnectorEventsParam = ConnectorEventsParam,
+> = ConnectorOf<"library", undefined, TEvents>;
 
 /**
  * A connector a step can mount under `connectors`: one with a `backend`. A
@@ -205,6 +252,7 @@ export function isSetOnEachMachine(
 
 type ConnectorState = ConnectorFields & {
   readonly backend?: ConnectorBackend;
+  readonly events?: ConnectorEvents;
 };
 
 function connectorLabel(state: Pick<ConnectorState, "id">): string {
@@ -265,12 +313,16 @@ export function resolveConnectorChecks(
  * `CONNECTOR_CHECK_UNKNOWN`, `CONNECTOR_CHECK_DUPLICATE`,
  * `CONNECTOR_CHECK_INVALID` and `CONNECTOR_CATALOG_INVALID`.
  */
-export function defineConnector<TTools extends Record<string, McpTool>>(
+export function defineConnector<
+  TTools extends Record<string, McpTool>,
+  const TEvents extends ConnectorEventsParam = undefined,
+>(
   config: DefineConnectorConfig<TTools> & {
     readonly backend: ConnectorBackend;
     readonly tools: McpToolCatalog<TTools>;
+    readonly events?: TEvents;
   },
-): BackendConnector<TTools>;
+): BackendConnector<TTools, TEvents>;
 /**
  * Defines a connector: a service Scarn knows, with what serves it
  * (`backend`), how it signs in (`auth`) and its health checks. Returns an
@@ -306,12 +358,15 @@ export function defineConnector<TTools extends Record<string, McpTool>>(
  * `CONNECTOR_CHECK_UNKNOWN`, `CONNECTOR_CHECK_DUPLICATE`,
  * `CONNECTOR_CHECK_INVALID` and `CONNECTOR_CATALOG_INVALID`.
  */
-export function defineConnector(
+export function defineConnector<
+  const TEvents extends ConnectorEventsParam = undefined,
+>(
   config: DefineConnectorConfig & {
     readonly backend: ConnectorBackend;
     readonly tools?: undefined;
+    readonly events?: TEvents;
   },
-): BackendConnector<undefined>;
+): BackendConnector<undefined, TEvents>;
 /**
  * Defines a connector without a `backend`: one library code uses (its
  * `auth` and `options`), which a step can't mount.
@@ -341,9 +396,14 @@ export function defineConnector(
  * `backend`). The returned handle's `withTools` throws
  * `CONNECTOR_TOOLS_NO_BACKEND`.
  */
-export function defineConnector(
-  config: DefineConnectorConfig & { readonly backend?: undefined },
-): LibraryConnector;
+export function defineConnector<
+  const TEvents extends ConnectorEventsParam = undefined,
+>(
+  config: DefineConnectorConfig & {
+    readonly backend?: undefined;
+    readonly events?: TEvents;
+  },
+): LibraryConnector<TEvents>;
 export function defineConnector(config: DefineConnectorConfig): Connector {
   const problems = connectorConfigProblems(config);
   if (problems.length > 0) {
@@ -369,6 +429,9 @@ export function defineConnector(config: DefineConnectorConfig): Connector {
     description: config.description,
     options: deepFreeze(options),
     ...(auth === undefined ? {} : { auth: deepFreeze(auth) }),
+    ...(config.events === undefined
+      ? {}
+      : { events: Object.freeze({ ...config.events }) }),
     ...(config.apiHosts === undefined
       ? {}
       : { apiHosts: Object.freeze([...config.apiHosts]) }),

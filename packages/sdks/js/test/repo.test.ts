@@ -53,7 +53,7 @@ describe("compileRepo — modes", () => {
       compileRepo({ mode: "none" } as unknown as RepoSpec, {
         stepKey: "build",
       }),
-    ).toThrow(/repo mode must be readOnly or readWrite/);
+    ).toThrow(/repo mode must be readOnly, readWrite or commit/);
   });
 });
 
@@ -377,7 +377,7 @@ describe("defineStep — repo", () => {
         }),
     ];
     for (const pair of pairs)
-      expect(pair).toThrow(/repo mode must be readOnly or readWrite/);
+      expect(pair).toThrow(/repo mode must be readOnly, readWrite or commit/);
   });
 
   test("a produced spec passes validateDefinitionSpecs", () => {

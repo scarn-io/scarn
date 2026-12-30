@@ -1,7 +1,10 @@
 import { getGitHubAppConfig, isSlackConfigured } from "@scarn/identity";
 import { parseUuidV7 } from "@scarn/api/frontend-contracts";
 import { ProjectConnections } from "@/components/settings/connections/project-connections";
-import { stepGrantsByKey } from "@/components/automation-graph/step-grants";
+import {
+  stepConnectorUsage,
+  stepGrantsByKey,
+} from "@/components/automation-graph/step-grants";
 import {
   loadSettingsProject,
   SettingsPage,
@@ -11,8 +14,9 @@ import {
 export default async function ProjectConnectionsSettingsPage({
   params,
 }: SettingsPageProps) {
-  const { project, requestHeaders, scarnApiClient } =
-    await loadSettingsProject(await params);
+  const { project, requestHeaders, scarnApiClient } = await loadSettingsProject(
+    await params,
+  );
   const projectId = project.id;
   const [
     integrationsResponse,
@@ -45,6 +49,9 @@ export default async function ProjectConnectionsSettingsPage({
   const integrations = Array.isArray(integrationsResponse.data)
     ? integrationsResponse.data
     : [];
+  const stepDefinitions = Array.isArray(stepDefinitionsResponse.data)
+    ? stepDefinitionsResponse.data
+    : [];
   return (
     <SettingsPage
       title="Connections"
@@ -67,25 +74,18 @@ export default async function ProjectConnectionsSettingsPage({
             : []
         }
         presets={
-          Array.isArray(mcpPresetsResponse.data)
-            ? mcpPresetsResponse.data
-            : []
+          Array.isArray(mcpPresetsResponse.data) ? mcpPresetsResponse.data : []
         }
         connectors={
-          Array.isArray(connectorsResponse.data)
-            ? connectorsResponse.data
-            : []
+          Array.isArray(connectorsResponse.data) ? connectorsResponse.data : []
         }
         automations={
           Array.isArray(automationsResponse.data)
             ? automationsResponse.data
             : []
         }
-        stepGrants={stepGrantsByKey(
-          Array.isArray(stepDefinitionsResponse.data)
-            ? stepDefinitionsResponse.data
-            : [],
-        )}
+        stepGrants={stepGrantsByKey(stepDefinitions)}
+        steps={stepConnectorUsage(stepDefinitions)}
       />
     </SettingsPage>
   );

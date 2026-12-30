@@ -1,5 +1,6 @@
 import {
   findBaseBranchEnvProblems,
+  repoCheckoutTemplate,
   type BaseBranchEnvVar,
 } from "@scarn/shared-core/steps";
 import { parseUuidV7 } from "@scarn/core/common/contracts/uuid-v7";
@@ -21,7 +22,7 @@ import {
   assertToolCallFitsMcpServers,
 } from "../domain/step-definition-entity";
 import {
-  RepoBaseBranchInvalidError,
+  RepoCheckoutInvalidError,
   StepEnvironmentNotFoundError,
 } from "../domain/step-named-environment-errors";
 
@@ -36,8 +37,8 @@ export type ResolveStepDefinitionTaskExecutionConfigDeps =
 /**
  * Checks a named environment against the project's latest version of it:
  * the name must exist and not be deleted, the step's input bindings must
- * fit its inputs (`checkEnvironmentInputBindings`), and `repo.baseBranch`
- * may only read its declared, non-secret vars.
+ * fit its inputs (`checkEnvironmentInputBindings`), and `repo.baseBranch` or
+ * `repo.sha` may only read its declared, non-secret vars.
  */
 const assertNamedEnvironmentFits = async (
   input: StepDefinitionContentInput,
@@ -60,23 +61,27 @@ const assertNamedEnvironmentFits = async (
     ),
   );
   if (bindingsError !== null) throw bindingsError;
-  assertBaseBranchFitsVars(input, found.latestVersion.content.vars ?? [], name);
+  assertRepoFitsVars(input, found.latestVersion.content.vars ?? [], name);
 };
 
 /**
- * Every `{{env.X}}` token in `repo.baseBranch` must name a declared,
+ * Every `{{env.X}}` token in `repo.baseBranch` or `repo.sha` must name a declared,
  * non-secret var of the step's environment.
  */
-const assertBaseBranchFitsVars = (
+const assertRepoFitsVars = (
   input: StepDefinitionContentInput,
   vars: readonly BaseBranchEnvVar[],
   environmentName?: string,
 ): void => {
-  const baseBranch = input.repo?.baseBranch;
-  if (baseBranch == null) return;
-  const [problem] = findBaseBranchEnvProblems(baseBranch, vars);
+  const checkout = repoCheckoutTemplate(input.repo);
+  if (checkout === null) return;
+  const [problem] = findBaseBranchEnvProblems(checkout.template, vars);
   if (problem !== undefined) {
-    throw new RepoBaseBranchInvalidError(problem, environmentName);
+    throw new RepoCheckoutInvalidError(
+      checkout.field,
+      problem,
+      environmentName,
+    );
   }
 };
 
@@ -114,7 +119,7 @@ export const resolveStepDefinitionTaskExecutionConfig = async (
       dbExecutor,
     );
   } else {
-    assertBaseBranchFitsVars(
+    assertRepoFitsVars(
       input,
       input.environment?.kind === "inline"
         ? (input.environment.envJson ?? [])

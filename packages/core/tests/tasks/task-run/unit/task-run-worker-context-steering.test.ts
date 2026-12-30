@@ -68,6 +68,7 @@ const promptFor = async (
   baseWorkBranch: string | null = "main",
   stepBaseBranch: string | null = null,
   steered = false,
+  checksOutCommit = false,
 ) => {
   const chain = buildChain(specs);
   const steering = await loadStepSteering({ ...chain, run, steered });
@@ -78,6 +79,7 @@ const promptFor = async (
       steering,
       baseWorkBranch,
       stepBaseBranch,
+      checksOutCommit,
     }).join("\n"),
   };
 };
@@ -217,6 +219,26 @@ describe("task worker context steering: continuing a yielded run", () => {
         "so your work branch starts from the step's base branch.",
       );
       expect(text).not.toContain("upstream branch");
+    },
+  );
+
+  concurrentTest(
+    "a commit step is told it is on that commit, whatever branch an earlier run left",
+    async () => {
+      for (const workBranch of [null, "scarn/propose-fix-1"]) {
+        const { text } = await promptFor(
+          [{ status: "succeeded", workBranch }, { status: "running" }],
+          FIRST,
+          null,
+          null,
+          true,
+          true,
+        );
+        expect(text).toContain(
+          "The repository is checked out at the exact commit this step names, detached, with no work branch.",
+        );
+        expect(text).not.toContain("work branch starts from");
+      }
     },
   );
 });

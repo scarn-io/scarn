@@ -7,8 +7,8 @@
  * checked against the tool health-check format. A key listed twice in one
  * list (an option, a choice, a method, a field or a check) is a problem.
  */
-import type { z } from "zod";
-import { isCatalogConnectorIdName } from "@scarn/shared-core/connections";
+import { z } from "zod";
+import { currentCatalogConnectorId } from "@scarn/shared-core/connections";
 import {
   connectorConfigProblems,
   projectConnectorConfig,
@@ -24,10 +24,44 @@ export type ParseProjectConnectorResult =
   | { readonly success: true; readonly definition: ProjectConnectorDefinition }
   | {
       readonly success: false;
-      /** Why the id can't be used: it is a catalog connector's. */
-      readonly reserved: boolean;
+      /**
+       * `CONNECTOR_ID_RESERVED` for a catalog connector's id,
+       * `PROJECT_CONNECTOR_AUTH_UNSUPPORTED` for a sign-in method a project
+       * connector can't have, `PROJECT_CONNECTOR_INVALID` otherwise.
+       */
+      readonly code:
+        | "CONNECTOR_ID_RESERVED"
+        | "PROJECT_CONNECTOR_AUTH_UNSUPPORTED"
+        | "PROJECT_CONNECTOR_INVALID";
       readonly problems: readonly string[];
     };
+
+const rawAuthSchema = z.looseObject({ auth: z.array(z.unknown()) });
+const githubAppMethodSchema = z.looseObject({
+  type: z.literal("githubApp"),
+  id: z.unknown().optional(),
+});
+
+/**
+ * The raw `auth` entries that sign in with `githubApp` (plan Decision 3),
+ * checked before the shape so a definition that is otherwise malformed is
+ * still refused for them. Such a method signs in with the project's GitHub
+ * App installation, whose token must only reach `api.github.com`, so only
+ * the catalog `github-app` connector can have it.
+ */
+const unsupportedAuthProblems = (json: object): string[] => {
+  const raw = rawAuthSchema.safeParse(json);
+  if (!raw.success) return [];
+  return raw.data.auth.flatMap((entry, index) => {
+    const method = githubAppMethodSchema.safeParse(entry);
+    if (!method.success) return [];
+    const name =
+      typeof method.data.id === "string" ? method.data.id : String(index);
+    return [
+      `auth.${name}: a project connector can't sign in with "githubApp"; only the catalog "github-app" connector uses the project's GitHub App installation`,
+    ];
+  });
+};
 
 const issueProblems = (error: z.ZodError, at: readonly string[] = []) =>
   error.issues.map((issue) => {
@@ -90,32 +124,45 @@ const healthCheckProblems = (
 
 /**
  * The definition in `json` when it is a valid project connector, or its
- * problems: a shape that doesn't parse, a catalog connector's id
- * (`reserved`), a key listed twice, an invalid health check, or anything
- * `connectorConfigProblems` finds.
+ * problems: a `githubApp` sign-in method (`PROJECT_CONNECTOR_AUTH_UNSUPPORTED`,
+ * checked first), a shape that doesn't parse, a catalog connector's id
+ * (`CONNECTOR_ID_RESERVED`), a key listed twice, an invalid health check, or
+ * anything `connectorConfigProblems` finds.
  */
 export const parseProjectConnectorDefinition = (
   json: object,
 ): ParseProjectConnectorResult => {
+  const unsupported = unsupportedAuthProblems(json);
+  if (unsupported.length > 0) {
+    return {
+      success: false,
+      code: "PROJECT_CONNECTOR_AUTH_UNSUPPORTED",
+      problems: unsupported,
+    };
+  }
   const parsed = projectConnectorDefinitionSchema.safeParse(json);
   if (!parsed.success) {
     return {
       success: false,
-      reserved: false,
+      code: "PROJECT_CONNECTOR_INVALID",
       problems: issueProblems(parsed.error),
     };
   }
   const definition = parsed.data as ProjectConnectorDefinition;
-  if (isCatalogConnectorIdName(definition.id)) {
+  if (currentCatalogConnectorId(definition.id) !== null) {
     return {
       success: false,
-      reserved: true,
+      code: "CONNECTOR_ID_RESERVED",
       problems: [`id "${definition.id}" is a catalog connector's id`],
     };
   }
   const duplicates = duplicateKeyProblems(definition);
   if (duplicates.length > 0) {
-    return { success: false, reserved: false, problems: duplicates };
+    return {
+      success: false,
+      code: "PROJECT_CONNECTOR_INVALID",
+      problems: duplicates,
+    };
   }
   const config = projectConnectorConfig(definition);
   const problems = [
@@ -130,7 +177,7 @@ export const parseProjectConnectorDefinition = (
     }),
   ];
   if (problems.length > 0) {
-    return { success: false, reserved: false, problems };
+    return { success: false, code: "PROJECT_CONNECTOR_INVALID", problems };
   }
   return { success: true, definition };
 };

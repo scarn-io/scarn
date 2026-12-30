@@ -16,6 +16,9 @@ import type { RepoContextGit } from "./git-cli-repo-context";
 import { setUpRepoContext } from "./repo-context-setup";
 import { checkoutBaseBranch, prepareWorkBranch } from "./work-branch-manager";
 
+/** A repo config that starts from a branch, not an exact commit. */
+export type BranchRepoConfig = Exclude<RepoConfig, { mode: "commit" }>;
+
 export type LaunchBranchSetup = {
   /** Null when the step creates no work branch. */
   workBranch: string | null;
@@ -23,9 +26,9 @@ export type LaunchBranchSetup = {
   createdFromBranch: string | null;
   /** The branch submodules commit to; null when the step commits nothing. */
   submoduleWorkBranch: string | null;
-  /** The branch the devcontainer config is looked up on. */
+  /** The branch (or exact commit) the devcontainer config is looked up on. */
   devcontainerLookupBranch: string;
-  /** Which branches the run used and why; null for a chat run. */
+  /** Which branches the run used and why; null for a chat run or a `commit` step. */
   branches: LaunchBranchDiagnostics | null;
   /**
    * A chat run only: reads the branch the agent pushed at the end of the run
@@ -79,7 +82,7 @@ export async function setUpLaunchBranches(input: {
   gitCommitPushService: GitCommitPushService;
   workspacePath: string;
   resolvedBranch: string;
-  repo: RepoConfig;
+  repo: BranchRepoConfig;
   stepKey?: string | undefined;
   taskRunId: string;
   baseWorkBranch?: string | null | undefined;
@@ -178,5 +181,29 @@ export async function setUpLaunchBranches(input: {
     submoduleWorkBranch: null,
     devcontainerLookupBranch: base,
     branches: diagnostics(base, null),
+  };
+}
+
+/**
+ * Put a freshly cloned workspace on a `commit` step's exact commit, detached.
+ * No branch rule applies ({@link pickBaseBranch}): the step has no base and no
+ * work branch, so nothing is committed or pushed.
+ */
+export async function setUpCommitCheckout(input: {
+  repoContextGit: RepoContextGit;
+  workspacePath: string;
+  /** The step's rendered `sha` (`renderCommitSha`). */
+  commit: string;
+  /** Read credentials for fetches from `origin`. */
+  auth?: HostGitAuth | undefined;
+}): Promise<LaunchBranchSetup> {
+  const { repoContextGit, workspacePath, commit, auth } = input;
+  await repoContextGit.checkoutDetachedCommit({ workspacePath, commit, auth });
+  return {
+    workBranch: null,
+    createdFromBranch: null,
+    submoduleWorkBranch: null,
+    devcontainerLookupBranch: commit,
+    branches: null,
   };
 }

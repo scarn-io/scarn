@@ -13,7 +13,7 @@
  * into output (env dump, error message, verbose tool output).
  *
  * Known limitation: masking is literal. A secret that has been transformed
- * before it reaches the log (base64/URL-encoded, or split across lines) will
+ * before it reaches the log (base64/URL-encoded, or wrapped at new places) will
  * NOT be caught. Catching those is out of scope here (would require entropy /
  * pattern detection).
  */
@@ -31,6 +31,14 @@ const MIN_MASKABLE_LENGTH = 4;
 /** Escape a literal string for safe use inside a `RegExp`. */
 const escapeRegExp = (value: string): string =>
   value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** A value and, when it spans several lines, each line without indentation. */
+const withLines = (value: string): string[] => {
+  const lines = value.split(/[\r\n]+/);
+  return lines.length > 1
+    ? [value, ...lines.map((line) => line.trim())]
+    : [value];
+};
 
 /**
  * Mutable registry of secret values that redacts them from log content.
@@ -54,10 +62,13 @@ export class SecretMasker {
    * than {@link MIN_MASKABLE_LENGTH} (after trimming) are ignored. The raw
    * (untrimmed) value is what is masked, since that is what appears verbatim in
    * output.
+   *
+   * Output is masked line by line, so a multi-line value (a private key) also
+   * registers each of its lines, under the same length rule.
    */
   register(values: Iterable<string>): void {
     let changed = false;
-    for (const value of values) {
+    for (const value of [...values].flatMap(withLines)) {
       if (value.trim().length < MIN_MASKABLE_LENGTH) {
         continue;
       }

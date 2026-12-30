@@ -89,7 +89,7 @@ const providerWith = (options: {
     }),
     timeProvider: { now: () => NOW, nowIso: () => NOW.toISOString() },
     server: SERVER,
-    preset: { ...requireManagedConnectionPreset("github"), ...options.preset },
+    preset: { ...requireManagedConnectionPreset("github-mcp"), ...options.preset },
     confidentialClients:
       options.clients ??
       new InMemoryConfidentialClients({

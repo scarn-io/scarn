@@ -42,6 +42,7 @@ describe("libraryCatalog", () => {
       "scarn/web-repro-playwright",
       "scarn/jira-import",
       "scarn/github-import",
+      "scarn/github-ci",
     ]);
   });
 

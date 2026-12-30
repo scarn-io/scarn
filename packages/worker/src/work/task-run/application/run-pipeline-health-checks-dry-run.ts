@@ -46,7 +46,7 @@ import {
   resolveStepEnvironmentRef,
 } from "./resolve-step-environment-ref";
 import { logWork, logWorkError } from "./work-logger";
-import { dryRunBaseBranch, environmentRefVars } from "./render-base-branch";
+import { dryRunRepoBaseBranch, environmentRefVars } from "./render-base-branch";
 import { mcpStartupGateServers } from "./mcp-startup-gate";
 import {
   listPinnedStepDefinitionIds,
@@ -315,8 +315,8 @@ export async function runPipelineHealthChecksDryRun(
         environment,
         opencodeMcpJson: step.opencodeMcpJson,
         healthChecksJson: step.healthChecksJson,
-        ...dryRunBaseBranch({
-          template: step.repo.baseBranch,
+        ...dryRunRepoBaseBranch({
+          repo: step.repo,
           envVars: environmentRefVars(environment),
           workerEnv: { ...process.env, ...localEnvVars },
         }),

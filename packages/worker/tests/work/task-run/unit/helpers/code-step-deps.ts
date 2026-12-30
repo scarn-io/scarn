@@ -29,6 +29,7 @@ export function buildCodeStepDeps(input: {
   grants?: TaskRunWorkerContext["task"]["grants"];
   workItems?: TaskRunWorkerClient["workItems"];
   store?: TaskRunWorkerClient["store"];
+  run?: TaskRunWorkerContext["run"];
 }): {
   deps: ProcessProjectWorkDeps;
   tracker: ReturnType<typeof createRunTracker>;
@@ -50,11 +51,14 @@ export function buildCodeStepDeps(input: {
   workerClient.workItems = input.workItems;
   workerClient.store = input.store;
   workerClient.getTaskRunWorkerContext = vi.fn(() => {
-    const context = createCodeStepWorkerContext(
-      input.entrypointJson,
-      input.envJson,
-      input.runtime,
-    );
+    const context = {
+      ...createCodeStepWorkerContext(
+        input.entrypointJson,
+        input.envJson,
+        input.runtime,
+      ),
+      ...(input.run ? { run: input.run } : {}),
+    };
     return Promise.resolve(
       input.grants
         ? { ...context, task: { ...context.task, grants: input.grants } }

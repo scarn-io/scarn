@@ -115,6 +115,46 @@ error says whether the token was rejected or just can't see the repository,
 and nothing is created or saved. Issues map to work items the same way as
 with the App.
 
+### GitHub in steps: GitHub App or GitHub MCP
+
+Steps can call GitHub through two [catalog connectors](/scarn/reference/connectors/).
+**Settings → Connections** shows both, as **GitHub App** and **GitHub MCP**:
+
+|            | GitHub App (`github-app`, import `githubApp`)                                                           | GitHub MCP (`github-mcp`, import `githubMcp`)        |
+| ---------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Talks to   | GitHub's REST API                                                                                       | GitHub's own MCP server                              |
+| Acts as    | The Scarn bot, through the project's App installation                                                   | The person who signed in, or the token's owner       |
+| Sign-in    | Nothing to do: installing the App connects it                                                           | OAuth or a personal access token                     |
+| Offers     | 27 operations on a repo: check runs, commit statuses, pull requests and reviews, issues, comments, labels, Actions runs. Also the GitHub [events](/scarn/guides/automations/#github-events) an automation can start on | GitHub's MCP tools, as broad as the signed-in access |
+| Use it for | Bot replies and checks on repos the App covers                                                          | Anything else, as a person                           |
+
+**Installing the [GitHub App](#connect-the-github-app) connects `github-app`.**
+There's no separate sign-in and no Disconnect: uninstalling the App
+disconnects it. Each call works out which installation covers its
+`owner/repo` and gets a short-lived token for that one repo and the one
+permission the operation needs. A call fails, and the step sees a tool error,
+when:
+
+| Error                              | Why                                                                                                                 |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `GITHUB_APP_NOT_INSTALLED`         | The project has no GitHub App installation. The run fails before it starts                                          |
+| `GITHUB_APP_REPO_NOT_COVERED`      | None of the project's installations covers the repo. Add it on GitHub's side                                        |
+| `GITHUB_APP_PERMISSION_MISSING`    | The installation hasn't approved the permission the operation needs. The error names it; an owner approves it on GitHub |
+| `GITHUB_APP_INSTALLATION_INACTIVE` | The installation is suspended                                                                                       |
+| `GITHUB_APP_NOT_CONFIGURED`        | The server has no GitHub App set up. Self-hosters: [use your own GitHub App](/scarn/self-hosting/github-app/)        |
+
+Writes through `github-app` act as the Scarn bot on any repo the project's
+App covers, for any run in the project. They never change code: the
+connector never asks for **Contents: write**, and pushing stays with
+[repo access](/scarn/guides/repo-access/).
+
+`github-mcp` was called `github` before. Existing connections were renamed,
+and steps that still name `github` keep working; the `github` import is a
+deprecated alias of `githubMcp`.
+
+See [Call GitHub as the App](/scarn/guides/steps/#call-github-as-the-app) for
+a step that comments on an issue.
+
 ## Bitbucket
 
 Bitbucket Cloud repositories (`bitbucket.org`) connect with an Atlassian API

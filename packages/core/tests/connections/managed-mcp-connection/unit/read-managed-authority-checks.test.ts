@@ -273,3 +273,61 @@ describe("readManagedAuthorityChecks", () => {
     },
   );
 });
+
+describe("readManagedAuthorityChecks with App-served launches", () => {
+  const appServed = (projectId: UuidV7, taskRunId: UuidV7, entryKey: string) =>
+    ManagedLaunchConnectionEntity.createAppServed({
+      projectId,
+      taskRunId,
+      claimTokenDigest: launchClaimTokenDigest("claim"),
+      entryKey,
+      capabilityDigest: relayCapabilityDigest(randomRelayCapability()),
+      now: T0,
+    });
+
+  concurrentTest("a run with only App-served launches loads no connection or grant", async () => {
+    const projectId = createUuidV7();
+    const taskRunId = createUuidV7();
+    const launch = appServed(projectId, taskRunId, "gh");
+    const { deps, calls } = depsOf({
+      launches: [launch],
+      connections: [],
+      grants: [],
+    });
+
+    const checks = await readManagedAuthorityChecks(
+      { id: taskRunId, projectId },
+      deps,
+      tx,
+    );
+
+    expect(calls).toEqual({ connections: [], grants: 0 });
+    expect(checks).toEqual([{ launch, connection: null, servingGrant: null }]);
+  });
+
+  concurrentTest("mixed launches load only the pinned connections", async () => {
+    const projectId = createUuidV7();
+    const taskRunId = createUuidV7();
+    const notion = ready(projectId);
+    const app = appServed(projectId, taskRunId, "gh");
+    const pinned = launchFor(taskRunId, notion, "notion");
+    const { deps, calls } = depsOf({
+      launches: [app, pinned],
+      connections: [notion],
+      grants: [grantOf(notion)],
+    });
+
+    const checks = await readManagedAuthorityChecks(
+      { id: taskRunId, projectId },
+      deps,
+      tx,
+    );
+
+    expect(calls.connections).toEqual([[notion.id]]);
+    expect(checks.map((check) => check.connection?.id ?? null)).toEqual([
+      null,
+      notion.id,
+    ]);
+    expect(checks[1]?.servingGrant).not.toBeNull();
+  });
+});

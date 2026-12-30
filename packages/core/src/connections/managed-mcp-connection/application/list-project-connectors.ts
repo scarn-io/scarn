@@ -1,11 +1,10 @@
 import {
-  connectorSignInMethods,
   connectorSignsIn,
   isSetOnEachMachine,
   listConnectors,
   type Connector,
-  type SignInMethod,
 } from "@scarn/sdk/connectors";
+import { currentCatalogConnectorId } from "@scarn/shared-core/connections";
 import type { ProjectConnectorRepo } from "@scarn/core/connections/project-connector/application/project-connector-repo";
 import type { ProjectConnectorEntity } from "@scarn/core/connections/project-connector/domain/project-connector-entity";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
@@ -24,7 +23,10 @@ import {
   managedConnectionToContract,
   type ManagedConnectionContractMapperDeps,
 } from "./managed-connection-contract-mapper";
-import type { ManagedConnectionPresets } from "./managed-connection-preset";
+import {
+  confidentialClientKey,
+  type ManagedConnectionPresets,
+} from "./managed-connection-preset";
 import {
   managedConfidentialClientNotConfigured,
   type ManagedConfidentialClients,
@@ -32,7 +34,9 @@ import {
 import type { ManagedConnectionRepo } from "./managed-connection-repo";
 import {
   AVAILABLE,
+  listedSignInMethods,
   methodBase,
+  type ListedSignInMethod,
   optionContracts,
   projectConnectorEntry,
 } from "./project-connector-entries";
@@ -50,7 +54,7 @@ type ListProjectConnectorsDeps = ManagedConnectionContractMapperDeps & {
 const methodContract = (
   connector: Connector,
   id: string,
-  method: SignInMethod,
+  method: ListedSignInMethod,
   presets: ManagedConnectionPresets,
   configuredClientIds: ReadonlyMap<string, string | null>,
 ): ProjectConnectorMethodContract => {
@@ -90,33 +94,47 @@ const methodContract = (
   }
 };
 
-/** Each confidential preset's operator-set client ID, or null when unset. */
+/**
+ * Each confidential preset's operator-set client ID, read under its client
+ * key and keyed by connector id, or null when unset.
+ */
 const confidentialClientIds = async (
   deps: Pick<
     ListProjectConnectorsDeps,
     "managedConnectionPresets" | "managedConfidentialClients"
   >,
 ): Promise<Map<string, string | null>> => {
-  const ids = listConnectors().flatMap((connector) => {
+  const keys = listConnectors().flatMap((connector) => {
     const resolved = deps.managedConnectionPresets.resolve(connector.id);
     return resolved.status === "ok" &&
       resolved.preset.clientRegistration === "confidential"
-      ? [connector.id]
+      ? [
+          [
+            connector.id,
+            confidentialClientKey(connector.id, resolved.preset),
+          ] as const,
+        ]
       : [];
   });
   return new Map(
     await Promise.all(
-      ids.map(
-        async (id) =>
-          [id, await deps.managedConfidentialClients.clientIdFor(id)] as const,
+      keys.map(
+        async ([id, key]) =>
+          [id, await deps.managedConfidentialClients.clientIdFor(key)] as const,
       ),
     ),
   );
 };
 
+const createdFrom = (connection: ManagedConnectionEntity, connectorId: string) =>
+  connection.preset !== null &&
+  (currentCatalogConnectorId(connection.preset) ?? connection.preset) ===
+    connectorId;
+
 /**
  * The connection a connector's row shows: the one named after the
- * connector, else the first created from it.
+ * connector, else the first created from it, under its current or a legacy
+ * preset key.
  */
 const connectionFor = (
   connectorId: string,
@@ -124,8 +142,8 @@ const connectionFor = (
 ): ManagedConnectionEntity | undefined =>
   connections.find(
     (connection) =>
-      connection.preset === connectorId && connection.name === connectorId,
-  ) ?? connections.find((connection) => connection.preset === connectorId);
+      createdFrom(connection, connectorId) && connection.name === connectorId,
+  ) ?? connections.find((connection) => createdFrom(connection, connectorId));
 
 /**
  * The connection a project connector's row shows: the one named after its
@@ -190,7 +208,7 @@ export const listProjectConnectors = async (
   const now = deps.timeProvider.now();
   const catalog = await Promise.all(
     listConnectors().map(async (connector) => {
-      const auth = connectorSignInMethods(connector).map(([id, method]) =>
+      const auth = listedSignInMethods(connector).map(([id, method]) =>
         methodContract(
           connector,
           id,

@@ -7,9 +7,9 @@ import type {
   ManagedOperation,
 } from "../domain/managed-launch-connection-entity";
 
-/** A leased operation and the connection it relays to, for the authority fence. */
+/** A leased operation and the connection it relays to (null when App-served), for the authority fence. */
 export type ManagedRunOperation = ManagedOperation & {
-  connectionId: UuidV7;
+  connectionId: UuidV7 | null;
 };
 
 /** What admitting a relayed call checks, read together. */
@@ -17,7 +17,10 @@ export type ManagedLaunchAdmission = {
   launch: ManagedLaunchConnectionEntity;
   /** The launch's run, its status evaluated at the `now` it was read with. */
   run: TaskRunClaim | null;
-  /** The pinned connection, or null when it isn't in the launch's project. */
+  /**
+   * The pinned connection, or null when it isn't in the launch's project or
+   * the launch is App-served (it pins none).
+   */
   connection: ManagedConnectionEntity | null;
 };
 
@@ -43,9 +46,9 @@ export interface ManagedLaunchRepo {
     dbExecutor?: DbExecutor,
   ): Promise<ManagedLaunchConnectionEntity | null>;
   /**
-   * In one statement: the launch whose capability digest this is (open or
-   * closed), its run's claim with liveness evaluated at `now`, and its pinned
-   * connection, locked `FOR SHARE` (as `ManagedConnectionRepo.loadForShare`)
+   * The launch whose capability digest this is (open or closed), its run's
+   * claim with liveness evaluated at `now`, and its pinned connection, if it
+   * pins one, locked `FOR SHARE` (as `ManagedConnectionRepo.loadForShare`)
    * for the rest of the transaction. The launch row is not locked.
    */
   loadAdmission(

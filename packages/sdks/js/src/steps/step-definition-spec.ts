@@ -11,6 +11,7 @@ import type {
 import type { ConcurrencyGroupHandle } from "../concurrency-groups/define-concurrency-group";
 import type { JsonSchema } from "../json";
 import type { ArgsTemplate } from "./args-template";
+import type { CodeStepRun } from "./code-step-run";
 import type { SaveOutputsRule } from "./files-features";
 import type { CompiledEnvironment } from "./runtime";
 import type { StepErrorOptions } from "./step-error";
@@ -152,7 +153,8 @@ export type StepDefinitionSpec = {
   /**
    * `kind === "code"` only: the live function of a spec produced by
    * `defineCodeStep()`: the step's `fn`, wrapped to add `connectors` to its context
-   * when the step mounts connectors. The runner supplies `artifactsDir` and `fail`.
+   * when the step mounts connectors. The runner supplies `artifactsDir`, `fail` and
+   * `run`.
    * Code-step discovery (`findCodeStepInModule`) reads it to
    * find the function to run. `collect-definitions.ts` strips it from the
    * copy it pushes, since a function cannot be serialized into the push
@@ -172,6 +174,8 @@ export type StepDefinitionSpec = {
           message: string,
           options?: StepErrorOptions,
         ) => never;
+        /** Absent from a worker older than this SDK. */
+        run?: CodeStepRun;
       },
     ) => unknown;
   };

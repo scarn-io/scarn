@@ -21,6 +21,7 @@ import {
   ServiceIcon,
   StateDot,
 } from "./dialog-chrome";
+import { GitHubAppSection } from "./github-app-section";
 
 export type CapabilityDetailsContext = {
   row: ServiceRow;
@@ -112,6 +113,19 @@ export function ManageStep({
                   <li key={`${String(index)}-${detail}`}>{detail}</li>
                 ))}
               </Box>
+            ) : null}
+            {capability.githubApp ? (
+              <GitHubAppSection
+                view={capability.githubApp}
+                installMethod={capability.methods.find(
+                  (method) => method.type === "popup",
+                )}
+                canWrite={canWrite}
+                offerInstall={capability.state === "disabled"}
+                onConnect={(method) => {
+                  onConnect(capability, method);
+                }}
+              />
             ) : null}
             {renderCapabilityDetails({ row, capability })}
             {canWrite ? (

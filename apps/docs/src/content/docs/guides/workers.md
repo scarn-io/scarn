@@ -136,6 +136,8 @@ Notes:
 
 A step with `Repo.readOnly()` still clones the repo and checks out its base branch (see [Base branch](#base-branch)), but the worker creates no work branch, commits nothing, and pushes nothing. The task reports no work branch, so no branches pile up on your remote for steps that only read code. Edits the agent makes stay in the workspace and are discarded with it. This is a policy, not a sandbox: the repository is not mounted read-only.
 
+A step with [`Repo.commit(sha)`](/scarn/guides/steps/#exact-commits) works the same way, except that it checks out exactly that commit, detached, instead of a base branch.
+
 Host steps follow the same repository policy as container steps.
 
 ### Private submodules and dependencies
@@ -160,11 +162,11 @@ repo: Repo.readWrite({ onPushFailure: "warn" }),
 With `"warn"` the failure is logged and the step finishes as before, except that it reports **no work branch**: the branch is not on the remote, so a later step does not build on it (see [Base branch](#base-branch)) and its work is not handed on. A submodule whose push failed is still left out of the superproject commit, so the superproject never records a commit that cannot be fetched.
 :::
 
-`readOnly` steps never push, so they are not affected.
+`readOnly` and `commit` steps never push, so they are not affected.
 
 ### Base branch
 
-The worker always clones the repo, then checks out the step's **base branch**: the branch the step starts from. A `readWrite` step commits to its work branch: by default a new `scarn/<key>-<id>` created off the base, or the base itself with [`WorkBranch.base()`](/scarn/guides/steps/#branches).
+The worker always clones the repo, then checks out the step's **base branch**: the branch the step starts from. (A `Repo.commit(sha)` step has none: it checks out its commit.) A `readWrite` step commits to its work branch: by default a new `scarn/<key>-<id>` created off the base, or the base itself with [`WorkBranch.base()`](/scarn/guides/steps/#branches).
 
 The base is the first match in this order:
 

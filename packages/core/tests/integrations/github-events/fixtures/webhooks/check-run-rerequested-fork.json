@@ -1,0 +1,91 @@
+{
+  "action": "rerequested",
+  "check_run": {
+    "id": 4,
+    "head_sha": "d6fde92930d4715a2b49857d24b940956b26d2d3",
+    "external_id": "",
+    "url": "https://api.github.com/repos/acme/repo/check-runs/4",
+    "html_url": "https://github.com/acme/repo/runs/4",
+    "status": "completed",
+    "conclusion": "neutral",
+    "started_at": "2018-05-04T01:14:52Z",
+    "completed_at": "2018-05-04T01:14:52Z",
+    "output": {
+      "title": "Report",
+      "summary": "Example summary",
+      "text": "Example text",
+      "annotations_count": 2,
+      "annotations_url": "https://api.github.com/repos/acme/repo/check-runs/4/annotations"
+    },
+    "name": "Example check",
+    "check_suite": {
+      "id": 5,
+      "head_branch": null,
+      "head_sha": "d6fde92930d4715a2b49857d24b940956b26d2d3",
+      "status": "completed",
+      "conclusion": "neutral",
+      "url": "https://api.github.com/repos/acme/repo/check-suites/5",
+      "before": "146e867f55c26428e5f9fade55a9bbf5e95a7912",
+      "after": "d6fde92930d4715a2b49857d24b940956b26d2d3",
+      "pull_requests": [],
+      "app": {
+        "id": 2001,
+        "owner": {
+          "login": "acme",
+          "id": 1001,
+          "type": "Organization",
+          "site_admin": false
+        },
+        "name": "Example CI",
+        "description": "",
+        "external_url": "https://ci.example.com",
+        "html_url": "https://github.com/apps/example-ci",
+        "created_at": "2026-01-01T00:00:00Z",
+        "updated_at": "2026-01-01T00:00:00Z"
+      },
+      "created_at": "2018-05-04T01:14:52Z",
+      "updated_at": "2018-05-04T01:14:52Z"
+    },
+    "app": {
+      "id": 2001,
+      "owner": {
+        "login": "acme",
+        "id": 1001,
+        "type": "Organization",
+        "site_admin": false
+      },
+      "name": "Example CI",
+      "description": "",
+      "external_url": "https://ci.example.com",
+      "html_url": "https://github.com/apps/example-ci",
+      "created_at": "2026-01-01T00:00:00Z",
+      "updated_at": "2026-01-01T00:00:00Z"
+    },
+    "pull_requests": []
+  },
+  "repository": {
+    "id": 999,
+    "name": "repo",
+    "full_name": "acme/repo",
+    "private": false,
+    "owner": {
+      "login": "acme",
+      "id": 1001,
+      "type": "Organization",
+      "site_admin": false
+    },
+    "html_url": "https://github.com/acme/repo",
+    "fork": false,
+    "url": "https://api.github.com/repos/acme/repo",
+    "default_branch": "master"
+  },
+  "sender": {
+    "login": "example-user",
+    "id": 1002,
+    "type": "User",
+    "site_admin": false
+  },
+  "installation": {
+    "id": 3001
+  }
+}

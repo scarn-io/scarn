@@ -10,6 +10,7 @@ export const BUILT_IN_ERRORS = [
   "Scarn.All",
   "Scarn.StepFailed",
   "Scarn.HealthCheckFailed",
+  "Scarn.CommitNotFound",
   "Scarn.Timeout",
   "Scarn.HeartbeatTimeout",
   "Scarn.MaxRunsExceeded",

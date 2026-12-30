@@ -24,6 +24,7 @@ import {
   type Connector,
   type ConnectorAuth,
   type ConnectorOption,
+  type GitHubAppSignInMethod,
   type OAuthSignInMethod,
   type SignInMethod,
 } from "./define-connector";
@@ -47,6 +48,7 @@ export type ProjectConnectorApiKeyFieldDefinition = ApiKeyField & {
 
 export type ProjectConnectorSignInMethodDefinition =
   | (OAuthSignInMethod & { readonly id: string })
+  | (GitHubAppSignInMethod & { readonly id: string })
   | (Omit<ApiKeySignInMethod, "fields"> & {
       readonly id: string;
       readonly fields: readonly ProjectConnectorApiKeyFieldDefinition[];
@@ -85,7 +87,7 @@ function serializeSignInMethod(
   id: string,
   method: SignInMethod,
 ): ProjectConnectorSignInMethodDefinition {
-  if (method.type === "oauth") return { id, ...method };
+  if (method.type !== "apiKey") return { id, ...method };
   return {
     id,
     ...method,
@@ -133,10 +135,10 @@ export function serializeProjectConnector(
 function signInMethodConfig(
   method: ProjectConnectorSignInMethodDefinition,
 ): SignInMethod {
-  if (method.type === "oauth") {
+  if (method.type !== "apiKey") {
     return Object.fromEntries(
       Object.entries(method).filter(([key]) => key !== "id"),
-    ) as OAuthSignInMethod;
+    ) as OAuthSignInMethod | GitHubAppSignInMethod;
   }
   return {
     type: method.type,

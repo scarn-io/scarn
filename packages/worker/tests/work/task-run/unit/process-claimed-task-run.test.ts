@@ -108,6 +108,7 @@ describe("startProcessClaimedTaskRun", () => {
       attachOpencodeTail: vi.fn(),
       attachConversationStream,
       shipDevcontainerLogLine: vi.fn(),
+      shipCodeStepOutputLine: vi.fn(),
     };
 
     const deps = {

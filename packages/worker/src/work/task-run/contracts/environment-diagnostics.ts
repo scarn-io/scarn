@@ -16,8 +16,9 @@ export type EnvironmentDiagnostics = {
   definitionVersion: { name: string; version: number } | null;
   checkoutCommit: string;
   runtime: ResolvedEnvironment["runtime"];
+  /** The base branch; the commit itself for a chat run or a `commit` step. */
   branch: string;
-  /** Null for a chat run, which is parked on a pinned commit. */
+  /** Null for a chat run or a `commit` step, which run on an exact commit. */
   branches: LaunchBranchDiagnostics | null;
   vars: { name: string; source: EnvironmentVarSource }[];
 };

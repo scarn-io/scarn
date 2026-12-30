@@ -60,6 +60,11 @@
       "bun": "./src/work-polling.ts",
       "default": "./src/work-polling.ts"
     },
+    "./task-run-path": {
+      "types": "./src/task-run-path.ts",
+      "bun": "./src/task-run-path.ts",
+      "default": "./src/task-run-path.ts"
+    },
     "./testing": {
       "types": "./tests/testing.ts",
       "bun": "./tests/testing.ts",

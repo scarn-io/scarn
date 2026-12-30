@@ -10,6 +10,7 @@ import { httpBaseUrlProblems } from "./http-urls";
 
 type HttpConnectorMethod =
   | { readonly type: "oauth" }
+  | { readonly type: "githubApp" }
   | {
       readonly type: "apiKey";
       readonly headers: Readonly<Record<string, string>>;
@@ -17,7 +18,8 @@ type HttpConnectorMethod =
 
 /**
  * Problems specific to an `http-api` backend: every `auth` method must be
- * `apiKey` (OAuth comes in phase 5), each filled base URL must be a public
+ * `apiKey` or `githubApp` (OAuth comes in phase 5; `connectorConfigProblems`
+ * checks where `githubApp` may sign in), each filled base URL must be a public
  * `https` URL, and the operations must be valid without declaring a header
  * any method sets. `baseUrls` are the base URL under every option combination.
  */
@@ -32,6 +34,10 @@ export function httpApiBackendProblems(input: {
   const problems: string[] = [];
   const reservedHeaders = new Set<string>();
   for (const [id, method] of Object.entries(input.auth)) {
+    if (method.type === "githubApp") {
+      reservedHeaders.add("Authorization");
+      continue;
+    }
     if (method.type !== "apiKey") {
       problems.push(
         `auth.${id}: an http server signs in with apiKey only for now`,

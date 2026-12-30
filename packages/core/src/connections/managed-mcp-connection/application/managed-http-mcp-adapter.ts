@@ -25,10 +25,22 @@ export type ManagedHttpMcpRequest = {
   authQuery: Readonly<Record<string, string>>;
   /** Every key value (or access token), redacted from everything handed back. */
   secretValues: readonly string[];
-  /** What signs the calls in: a key, or an OAuth access token (`Authorization: Bearer`). */
-  signIn?: "key" | "oauth";
+  /**
+   * What signs the calls in: a key, an OAuth access token, or a GitHub App
+   * installation token (both `Authorization: Bearer`).
+   */
+  signIn?: HttpSignIn;
+  /** Headers the API always needs that aren't secret (not redacted); the auth headers win over them. */
+  fixedHeaders?: Readonly<Record<string, string>>;
+  /**
+   * The tool result text when the API answers 403 because the token lacks a
+   * permission (GitHub's "Resource not accessible by integration").
+   */
+  permissionMissingMessage?: string;
   signal: AbortSignal;
 };
+
+export type HttpSignIn = "key" | "oauth" | "githubApp";
 
 export type ManagedHttpMcpResult = {
   /** The adapter's MCP answer; API failures arrive inside it, never as a status. */

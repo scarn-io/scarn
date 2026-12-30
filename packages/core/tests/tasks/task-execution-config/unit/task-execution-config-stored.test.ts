@@ -205,9 +205,9 @@ describe("task execution config stored v2", () => {
 
         const converted = read.content;
         expect<object>(converted).toEqual(read.content);
-        expect(storedTaskExecutionConfigV4Schema.parse(converted)).toEqual(
-          converted,
-        );
+        expect<object>(
+          storedTaskExecutionConfigV4Schema.parse(converted),
+        ).toEqual(converted);
       }
     },
   );
@@ -233,9 +233,9 @@ describe("task execution config stored v2", () => {
 
       const converted = read.content;
       expect<object>(converted).toEqual(read.content);
-      expect(storedTaskExecutionConfigV4Schema.parse(converted)).toEqual(
-        converted,
-      );
+      expect<object>(
+        storedTaskExecutionConfigV4Schema.parse(converted),
+      ).toEqual(converted);
     }
   });
 

@@ -104,7 +104,13 @@ export function show(
   overrides: Partial<ProjectConnectionsProps>,
   permissions = ADMIN,
 ) {
-  state.search = `service=${service === "jira" ? "atlassian" : service}`;
+  const row =
+    service === "jira"
+      ? "atlassian"
+      : service === "github"
+        ? "github-app"
+        : service;
+  state.search = `service=${row}`;
   return render(
     <ProjectRouteProvider
       username="tester"

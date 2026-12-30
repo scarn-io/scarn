@@ -1,6 +1,7 @@
 import {
   describeBaseBranchEnvProblem,
   findBaseBranchEnvProblems,
+  repoCheckoutTemplate,
 } from "@scarn/shared-core/steps";
 import type { StoredEnvironmentContent } from "@scarn/core/pipeline-definitions/environment/contracts/environment-content-stored";
 import type { AnyJsonObject } from "@scarn/core/common/contracts/json";
@@ -26,7 +27,7 @@ const incompatible = (name: string, reason: string, detail: string) =>
  * Decision 4: whether the named environment `name` (one version's
  * `content`) can replace a step's environment. A `code` step can't run on a
  * `host` or `image` runtime, and every `{{env.X}}` in the step's `repo.baseBranch`
- * must be a non-secret var of the environment. Returns the first problem as a
+ * or `repo.sha` must be a non-secret var of the environment. Returns the first problem as a
  * 422 `ENVIRONMENT_OVERRIDE_INCOMPATIBLE`. Then `bindings` must fit the
  * environment's inputs (`checkEnvironmentInputBindings`; 422
  * `ENVIRONMENT_INPUT_*`); with `stepInputSchemaJson`, every `{{input.X}}`
@@ -62,14 +63,17 @@ export const environmentFitsStep = ({
       "a code step can't run on an image runtime",
     );
   }
-  const baseBranch = stepConfig?.git?.baseBranch ?? null;
-  if (baseBranch !== null) {
-    const [problem] = findBaseBranchEnvProblems(baseBranch, content.vars ?? []);
+  const checkout = repoCheckoutTemplate(stepConfig?.git);
+  if (checkout !== null) {
+    const [problem] = findBaseBranchEnvProblems(
+      checkout.template,
+      content.vars ?? [],
+    );
     if (problem !== undefined) {
       return incompatible(
         name,
-        "base_branch_env",
-        `repo.baseBranch: ${describeBaseBranchEnvProblem(problem)}`,
+        checkout.field === "sha" ? "commit_sha_env" : "base_branch_env",
+        `repo.${checkout.field}: ${describeBaseBranchEnvProblem(problem, checkout.field)}`,
       );
     }
   }

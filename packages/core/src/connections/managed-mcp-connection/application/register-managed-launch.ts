@@ -1,4 +1,6 @@
+import { connectorById } from "@scarn/sdk/connectors";
 import type { UserAuthorizationService } from "@scarn/core/access/authorization/application/user-authorization-service";
+import type { ProjectIntegrationRepo } from "@scarn/core/integrations/project-integration/application/project-integration-repo";
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import { CoreError, ResourceNotFoundError } from "@scarn/core/lib/errors";
@@ -54,6 +56,7 @@ export type RegisterManagedLaunchDeps = {
   >;
   managedLaunchRepo: Pick<ManagedLaunchRepo, "upsertOpen">;
   managedConnectionEventRepo: Pick<ManagedConnectionEventRepo, "append">;
+  projectIntegrationRepo: Pick<ProjectIntegrationRepo, "listByProjectId">;
   timeProvider: TimeProvider;
   /** The API's public base URL, including the `/api` mount. */
   apiBaseUrl: string | null;
@@ -66,6 +69,55 @@ const missingApiBaseUrl = () =>
     message: "APP_URL environment variable is not set",
     status: 500,
   });
+
+/** The catalog connector `name` resolves to signs in as the project's GitHub App. */
+const isAppServedName = (name: string): boolean =>
+  Object.values(connectorById(name)?.auth ?? {}).some(
+    (method) => method.type === "githubApp",
+  );
+
+/**
+ * An App-served entry on a project without an active `github_app`
+ * integration. Its public `meta` names the entry, its connection name and
+ * the connector's label.
+ */
+export class GitHubAppNotInstalledError extends CoreError {
+  constructor(entry: Pick<ReferencedManagedConnection, "key" | "name">) {
+    const label = connectorById(entry.name)?.label ?? entry.name;
+    super({
+      code: "GITHUB_APP_NOT_INSTALLED",
+      message: `MCP server "${entry.key}" uses the ${label} connector ("${entry.name}"), which needs the project's GitHub App: a project admin must install it`,
+      status: 409,
+      meta: { key: entry.key, connection: entry.name, label },
+    });
+  }
+}
+
+/**
+ * Refuses an App-served entry with `GITHUB_APP_NOT_INSTALLED` unless the
+ * project has an active `github_app` integration (decision 5). Which
+ * installation serves a call is decided per call.
+ */
+const requireActiveGitHubApp = async (
+  run: TaskRunEntity,
+  appServed: readonly ReferencedManagedConnection[],
+  deps: RegisterManagedLaunchDeps,
+  tx: DbExecutor,
+): Promise<void> => {
+  const [first] = appServed;
+  if (!first) return;
+  const integrations = await deps.projectIntegrationRepo.listByProjectId(
+    run.projectId,
+    tx,
+  );
+  const installed = integrations.some(
+    (integration) =>
+      integration.kind === "github_app" && integration.status === "active",
+  );
+  if (!installed) {
+    throw new GitHubAppNotInstalledError(first);
+  }
+};
 
 const reasonCodeOf = (connection: ManagedConnectionEntity | null) =>
   connection && "reasonCode" in connection ? connection.reasonCode : null;
@@ -118,6 +170,12 @@ const requireServing = async (
  * under the same claim rotates every capability: the old ones stop
  * matching. Capabilities appear only in this response.
  *
+ * An entry whose connection names a catalog connector that signs in with
+ * the GitHub App (`github-app`) is App-served (ADR 0043): it needs an active
+ * `github_app` integration on the project (`GITHUB_APP_NOT_INSTALLED`, 409),
+ * pins no connection, has no connection URL to match and records no
+ * connection event. A machine override doesn't apply to it.
+ *
  * An entry the worker names in `machineOverrides` is served by its host's
  * own key (ADR 0035 decision 9): it gets no launch connection, so the seal's
  * authority fence never sees it, and its connection need not exist or be
@@ -154,15 +212,20 @@ export const registerManagedLaunch = async (
     assertClaimOwnership(run, claimToken, now);
 
     const referenced = await loadReferencedManagedConnections(run, deps, tx);
+    const appServed = referenced.filter(({ name }) => isAppServedName(name));
+    const connectionServed = referenced.filter(
+      ({ name }) => !isAppServedName(name),
+    );
     const overridden = new Set(machineOverrides);
-    const relayed = referenced.filter(({ key }) => !overridden.has(key));
-    requireEntryUrls(relayed, entryUrls);
+    const relayed = connectionServed.filter(({ key }) => !overridden.has(key));
+    requireEntryUrls([...appServed, ...relayed], entryUrls);
     const connectionChoices = await overrideConnectionChoices(
       run,
-      referenced.filter(({ key }) => overridden.has(key)),
+      connectionServed.filter(({ key }) => overridden.has(key)),
       deps,
       tx,
     );
+    await requireActiveGitHubApp(run, appServed, deps, tx);
     const serving: {
       entry: ReferencedManagedConnection;
       connection: ServingManagedConnectionEntity;
@@ -183,6 +246,24 @@ export const registerManagedLaunch = async (
 
     const claimTokenDigest = launchClaimTokenDigest(claimToken);
     const entries: ManagedLaunchContract["entries"] = {};
+    for (const entry of appServed) {
+      const capability = randomRelayCapability();
+      const launch = await deps.managedLaunchRepo.upsertOpen(
+        ManagedLaunchConnectionEntity.createAppServed({
+          projectId: run.projectId,
+          taskRunId: run.id,
+          claimTokenDigest,
+          entryKey: entry.key,
+          capabilityDigest: relayCapabilityDigest(capability),
+          now,
+        }),
+        tx,
+      );
+      entries[entry.key] = {
+        relayUrl: managedRelayUrlFor(apiBaseUrl, launch.id),
+        capability,
+      };
+    }
     for (const { entry, connection } of serving) {
       const capability = randomRelayCapability();
       const launch = await deps.managedLaunchRepo.upsertOpen(

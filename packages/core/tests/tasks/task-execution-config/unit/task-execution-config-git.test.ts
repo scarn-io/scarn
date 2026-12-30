@@ -69,6 +69,18 @@ describe("task execution config git", () => {
     },
   );
 
+  concurrentTest("a commit repo keeps its sha and fills credentials", () => {
+    expect(
+      resolveTaskExecutionConfigGit({ mode: "commit", sha: "{{input.sha}}" }),
+    ).toEqual({ mode: "commit", sha: "{{input.sha}}", gitCredentials: "auto" });
+    const git = {
+      mode: "commit",
+      sha: "a".repeat(40),
+      gitCredentials: "none",
+    } as const;
+    expect(resolveTaskExecutionConfigGit(git)).toEqual(git);
+  });
+
   concurrentTest(
     "current input schema rejects removed none rather than normalizing it",
     () => {
@@ -87,11 +99,22 @@ describe("task execution config git", () => {
       { mode: "readOnly", onPushFailure: "warn" },
       "TASK_EXECUTION_CONFIG_GIT_ON_PUSH_FAILURE_NOT_ALLOWED",
     ],
-  ] as const)("rejects readOnly commit options %p", (input, code) => {
-    const resolve = () => resolveTaskExecutionConfigGit(input);
-    expect(resolve).toThrow(CoreValidationError);
-    expect(resolve).toThrow(expect.objectContaining({ code }));
-  });
+    [
+      { mode: "commit", sha: "a".repeat(40), message: "fix" },
+      "TASK_EXECUTION_CONFIG_GIT_MESSAGE_NOT_ALLOWED",
+    ],
+    [
+      { mode: "commit", sha: "a".repeat(40), onPushFailure: "warn" },
+      "TASK_EXECUTION_CONFIG_GIT_ON_PUSH_FAILURE_NOT_ALLOWED",
+    ],
+  ] as const)(
+    "rejects push options on a mode that pushes nothing %p",
+    (input, code) => {
+      const resolve = () => resolveTaskExecutionConfigGit(input);
+      expect(resolve).toThrow(CoreValidationError);
+      expect(resolve).toThrow(expect.objectContaining({ code }));
+    },
+  );
 
   concurrentTest("onPushFailure is set exactly for readWrite", () => {
     expect(resolveTaskExecutionConfigGit(undefined)).toHaveProperty(

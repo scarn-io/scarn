@@ -13,7 +13,7 @@ import {
   type StoreReader,
   type StoreWriter,
 } from "../src/steps";
-import { createFakeStore } from "../src/testing";
+import { createFakeStore, createFakeRun } from "../src/testing";
 import { authoringError } from "./test-support";
 
 const digestFeatures = [
@@ -121,6 +121,7 @@ describe("defineCodeStep with store features", () => {
     await step.entrypoint?.fn(undefined, {
       artifactsDir: "/tmp",
       fail: failStep,
+      run: createFakeRun(),
     });
     expect(Object.keys((seen as { store: object }).store).sort()).toEqual([
       "apply",
@@ -150,6 +151,7 @@ describe("defineCodeStep with store features", () => {
     await step.entrypoint?.fn(undefined, {
       artifactsDir: "/tmp",
       fail: failStep,
+      run: createFakeRun(),
     });
     expect(caught).toBeInstanceOf(StoreError);
     expect((caught as StoreError).code).toBe("STORE_UNAVAILABLE");
@@ -248,7 +250,12 @@ describe("context.store types", () => {
     const store = createFakeStore(digestFeatures, {
       entries: [{ namespace: "github.sync", key: "cursor", value: "c1" }],
     });
-    const context: Context = { artifactsDir: "/tmp", fail: failStep, store };
+    const context: Context = {
+      artifactsDir: "/tmp",
+      fail: failStep,
+      run: createFakeRun(),
+      store,
+    };
     expect(await digest({}, context)).toEqual({ cursor: "c1", count: 1 });
     expect(await digest({}, context)).toEqual({ cursor: "c1", count: 2 });
   });

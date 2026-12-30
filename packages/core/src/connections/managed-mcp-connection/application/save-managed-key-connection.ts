@@ -37,7 +37,10 @@ import {
   type ManagedConnectionContractMapperDeps,
 } from "./managed-connection-contract-mapper";
 import type { ManagedConnectionEventRepo } from "./managed-connection-event-repo";
-import type { ManagedConnectionPresets } from "./managed-connection-preset";
+import {
+  confidentialClientKey,
+  type ManagedConnectionPresets,
+} from "./managed-connection-preset";
 import type { ManagedConnectionRepo } from "./managed-connection-repo";
 import type { ManagedKeySecrets } from "./managed-key-secrets";
 import {
@@ -114,7 +117,7 @@ const keyServerFor = (
     ? {
         ...base,
         clientRegistration: "confidential",
-        confidentialConnector: connector.id,
+        confidentialConnector: confidentialClientKey(connector.id, preset),
       }
     : { ...base, clientRegistration: preset?.clientRegistration ?? "dcr" };
 };

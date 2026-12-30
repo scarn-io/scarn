@@ -177,11 +177,13 @@ export const MANAGED_CONNECTION_PRESETS = {
    * but no registration, revocation or token auth methods (checked
    * 2026-12-15). The operator's client must be a GitHub App with expiring
    * user tokens, so grants carry an expiry and a refresh token; GitHub takes
-   * the secret in the form body.
+   * the secret in the form body. The client is keyed `github`, the key it
+   * had before the connector was renamed, and is shared with GitHub sign-in.
    */
-  github: {
+  "github-mcp": {
     issuer: { origin: "https://github.com" },
     clientRegistration: "confidential",
+    confidentialClient: "github",
     tokenEndpointAuthMethod: "client_secret_post",
     requireIssParameter: true,
     revokeReplacedGrants: false,
@@ -314,8 +316,22 @@ export const isManagedConnectionPresetKey = (
 ): key is ManagedConnectionPresetKey =>
   Object.hasOwn(MANAGED_CONNECTION_PRESETS, key);
 
+/** `key`, or the current id of the catalog connector that once had id `key`. */
+export const currentPresetKey = (key: string): string =>
+  connectorById(key)?.id ?? key;
+
 const entryFor = (key: string): ManagedConnectionPresetEntry | null =>
   isManagedConnectionPresetKey(key) ? MANAGED_CONNECTION_PRESETS[key] : null;
+
+/**
+ * The key preset `key`'s confidential client is stored under: the entry's
+ * `confidentialClient`, else its connector id. A legacy key (`github`)
+ * resolves through the connector it now names.
+ */
+export const confidentialClientKeyOf = (key: string): string => {
+  const current = currentPresetKey(key);
+  return entryFor(current)?.confidentialClient ?? current;
+};
 
 /** The issuer origin `entry` names for `choices`, or null when it has none verified. */
 export const presetIssuerOrigin = (
@@ -371,6 +387,9 @@ function resolveServer(
       resource,
       issuerOrigin,
       clientRegistration: entry.clientRegistration,
+      ...(entry.confidentialClient === undefined
+        ? {}
+        : { confidentialClient: entry.confidentialClient }),
       ...(entry.scopes === undefined ? {} : { scopes: entry.scopes }),
       ...(entry.removalUrl === undefined
         ? {}
@@ -431,15 +450,16 @@ export function resolveManagedConnectionPreset(
 /**
  * The server-side behaviour of preset `key` at `choices`, for a connection
  * that already exists: unlike {@link resolveManagedConnectionPreset} it
- * doesn't ask whether the connector still offers OAuth. Null for an unknown
- * key, a choice the connector doesn't list, or a choice with no verified
- * issuer.
+ * doesn't ask whether the connector still offers OAuth, and a key the
+ * connector had before a rename (`github`) finds its current preset. Null
+ * for an unknown key, a choice the connector doesn't list, or a choice with
+ * no verified issuer.
  */
 export function managedConnectionPresetFor(
   key: string,
   choices: ManagedConnectionOptionChoices = {},
 ): ManagedConnectionPreset | null {
-  const resolved = resolveServer(key, choices);
+  const resolved = resolveServer(currentPresetKey(key), choices);
   return resolved.status === "ok" ? resolved.preset : null;
 }
 

@@ -6,10 +6,10 @@
  *
  * Connectors are deduped by id on their serialized definition, so the same
  * connector mounted with different checks or tools is one connector. A
- * project connector can't take a catalog connector's id.
+ * project connector can't take a catalog connector's id or declare `events`.
  */
 import { isDeepStrictEqual } from "node:util";
-import { isCatalogConnectorIdName } from "../connectors/catalog-ids";
+import { currentCatalogConnectorId } from "../connectors/catalog-ids";
 import {
   isBuiltInConnector,
   isConnector,
@@ -56,6 +56,25 @@ export class ConnectorIdReservedError extends ScarnError {
         `or give your connector another id.`,
     );
     this.name = "ConnectorIdReservedError";
+    this.connectorId = connectorId;
+  }
+}
+
+/**
+ * Thrown when a project connector declares `events`: only Scarn's own
+ * integrations deliver events, so only catalog connectors declare them.
+ */
+export class ConnectorEventsUnsupportedError extends ScarnError {
+  declare readonly code: "CONNECTOR_EVENTS_UNSUPPORTED";
+  readonly connectorId: string;
+
+  constructor(connectorId: string, sourceFile: string) {
+    super(
+      "CONNECTOR_EVENTS_UNSUPPORTED",
+      `CONNECTOR_EVENTS_UNSUPPORTED: connector "${connectorId}" (${sourceFile}) declares events. ` +
+        `Only catalog connectors deliver events; remove events from the connector.`,
+    );
+    this.name = "ConnectorEventsUnsupportedError";
     this.connectorId = connectorId;
   }
 }
@@ -112,8 +131,11 @@ export function connectorEntriesForFile(
 ): CollectedConnectorEntry[] {
   const entries: ConnectorEntries = new Map();
   for (const { connector, exported } of found) {
-    if (isCatalogConnectorIdName(connector.id)) {
+    if (currentCatalogConnectorId(connector.id) !== null) {
       throw new ConnectorIdReservedError(connector.id, sourceFile);
+    }
+    if (connector.events !== undefined) {
+      throw new ConnectorEventsUnsupportedError(connector.id, sourceFile);
     }
     const definition = serializeProjectConnector(connector);
     const existing = entries.get(connector.id) ?? collected.get(connector.id);

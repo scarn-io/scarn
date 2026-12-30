@@ -87,7 +87,9 @@ describe("defineStep — baseBranch env tokens", () => {
     const inline = step({
       vars: { LEVEL: "info", KEY: Env.secret("KEY") },
     });
-    expect(inline("{{env.LEVEL}}").repo?.baseBranch).toBe("{{env.LEVEL}}");
+    expect(inline("{{env.LEVEL}}").repo).toMatchObject({
+      baseBranch: "{{env.LEVEL}}",
+    });
     expect(() => inline("{{env.OTHER}}")).toThrow(
       "{{env.OTHER}} names a var the environment does not declare",
     );
@@ -125,17 +127,17 @@ describe("defineCodeStep — baseBranch env tokens", () => {
     });
 
   test("by handle, inline and by name", () => {
-    expect(code(frontend, "{{env.TICKET}}").repo?.baseBranch).toBe(
-      "{{env.TICKET}}",
-    );
+    expect(code(frontend, "{{env.TICKET}}").repo).toMatchObject({
+      baseBranch: "{{env.TICKET}}",
+    });
     expect(() => code(frontend, "{{env.TOKEN}}")).toThrow(
       'Step "code" repo: baseBranch {{env.TOKEN}} names a secret var',
     );
     expect(() => code({ vars: { LEVEL: "info" } }, "{{env.NOPE}}")).toThrow(
       "{{env.NOPE}} names a var the environment does not declare",
     );
-    expect(code("frontend", "{{env.NOPE}}").repo?.baseBranch).toBe(
-      "{{env.NOPE}}",
-    );
+    expect(code("frontend", "{{env.NOPE}}").repo).toMatchObject({
+      baseBranch: "{{env.NOPE}}",
+    });
   });
 });

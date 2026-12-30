@@ -8,7 +8,7 @@
  *     and one embedded only in the default pipeline, and writes its result to
  *     the findings file;
  *   - passes `{ artifactsDir, fail }` as the second argument, creating the
- *     folder;
+ *     folder (`run`: `code-step-run-context.test.ts`);
  *   - writes the error file for a thrown `StepError`, recognised by its brand
  *     (so also one from another SDK copy), and not for any other throw;
  *   - fails with a clear stderr message when the key is not in the module,
@@ -113,7 +113,10 @@ describe("code step runner script", () => {
     const errorPath = path.join(workspacePath, ".scarn", "tmp", "error.json");
     await writeFile(entrypointPath, input.moduleSource);
     await writeFile(runnerPath, CODE_STEP_RUNNER_SCRIPT_SOURCE);
-    await writeFile(inputPath, JSON.stringify(input.stepInput ?? null));
+    await writeFile(
+      inputPath,
+      JSON.stringify({ inputJson: input.stepInput ?? null, run: null }),
+    );
 
     let exitCode = 0;
     let stderr = "";

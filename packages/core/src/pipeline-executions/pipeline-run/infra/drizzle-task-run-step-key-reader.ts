@@ -6,19 +6,25 @@ import {
   pipelineRuns,
   taskRuns,
 } from "@scarn/core/lib/db/schema";
-import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
-import type { TaskRunStepKeyReader } from "@scarn/core/tasks/task-run/application/task-run-step-key-reader";
+import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
+import type {
+  TaskRunPipelineStep,
+  TaskRunStepKeyReader,
+} from "@scarn/core/tasks/task-run/application/task-run-step-key-reader";
 import { readStoredPipelineDocument } from "@scarn/core/pipeline-definitions/pipeline-graph/contracts/pipeline-graph-version-stored";
 import { PersistenceError } from "@scarn/core/lib/errors";
 
 /**
- * A pipeline Task's step key: the `step` of the node its visit is at, read
- * from the run's pinned version document.
+ * A pipeline Task's run, node and step key: the `step` of the node its visit
+ * is at, read from the run's pinned version document.
  */
 export class DrizzleTaskRunStepKeyReader implements TaskRunStepKeyReader {
-  async loadStepKey(taskId: UuidV7): Promise<string | null> {
+  async loadPipelineStep(
+    taskRunId: UuidV7,
+  ): Promise<TaskRunPipelineStep | null> {
     const [row] = await getDb()
       .select({
+        pipelineRunId: nodeVisits.pipelineRunId,
         nodeId: nodeVisits.nodeId,
         pipelineGraphVersionId: pipelineGraphVersions.id,
         definitionJson: pipelineGraphVersions.definitionJson,
@@ -31,7 +37,7 @@ export class DrizzleTaskRunStepKeyReader implements TaskRunStepKeyReader {
         pipelineGraphVersions,
         eq(pipelineGraphVersions.id, pipelineRuns.pipelineGraphVersionId),
       )
-      .where(eq(taskRuns.id, taskId))
+      .where(eq(taskRuns.id, taskRunId))
       .limit(1);
     if (!row) {
       return null;
@@ -44,6 +50,10 @@ export class DrizzleTaskRunStepKeyReader implements TaskRunStepKeyReader {
       );
     }
     const node = read.value.nodes[row.nodeId];
-    return node?.kind === "step" ? node.step : null;
+    return {
+      pipelineRunId: parseUuidV7(row.pipelineRunId),
+      nodeId: row.nodeId,
+      stepKey: node?.kind === "step" ? node.step : null,
+    };
   }
 }

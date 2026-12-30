@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 5,
+  "environmentJson": null,
+  "gitJson": {
+    "mode": "commit",
+    "sha": "{{input.sha}}",
+    "gitCredentials": "auto"
+  },
+  "mcpJson": null,
+  "healthChecksJson": null
+}

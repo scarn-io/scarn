@@ -23,7 +23,7 @@ export type StepCatalog = Readonly<Record<string, StepContract>>;
 export function stepHasSideEffects(step: {
   readonly grants?: readonly { readonly action: string }[] | null | undefined;
   readonly repo?:
-    { readonly mode: "readOnly" | "readWrite" } | null | undefined;
+    { readonly mode: "readOnly" | "readWrite" | "commit" } | null | undefined;
 }): boolean {
   return (
     (step.repo?.mode ?? "readWrite") === "readWrite" ||

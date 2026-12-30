@@ -116,6 +116,7 @@ describe("startProcessClaimedTaskRun code step with only store features", () => 
         attachOpencodeTail: vi.fn(),
         attachConversationStream: vi.fn(),
         shipDevcontainerLogLine: vi.fn(),
+        shipCodeStepOutputLine: vi.fn(),
       },
     );
 

@@ -3,6 +3,7 @@
  * methods, health checks, and the `backend` with how it combines with `auth`
  * (plan decisions 8–10).
  */
+import { isAutomationEvent } from "../automations/events";
 import { ENV_VAR_NAME_PATTERN } from "../env-vars";
 import { normalizeMcpResourceUrl } from "../managed-connections";
 import type { McpToolCatalog } from "../steps/mcp-tool-catalog";
@@ -24,6 +25,8 @@ import type {
 } from "./define-connector";
 import { httpApiBackendProblems } from "./http-connector";
 
+/** The only origin a `githubApp` method signs in. */
+export const GITHUB_API_ORIGIN = "https://api.github.com";
 const CONNECTOR_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 const TEMPLATE_KEY_PATTERN = /^[A-Za-z][A-Za-z0-9_]*$/u;
 
@@ -45,6 +48,7 @@ export function signInMethodProblems(
     }
     return problems;
   }
+  if (method.type === "githubApp") return problems;
   const fields = Object.entries(method.fields);
   if (fields.length === 0) problems.push(`${at}: needs at least one field`);
   const methodEnvs = new Set<string>();
@@ -139,7 +143,11 @@ export function connectorConfigProblems(
   if ("server" in config) {
     return ["server is not supported; write backend: Mcp.* or Http.api(...)"];
   }
-  const problems = [...baseConfigProblems(config)];
+  const problems = [
+    ...baseConfigProblems(config),
+    ...eventProblems(config.events ?? {}),
+    ...githubAppProblems(config),
+  ];
   const backend = config.backend;
   if (backend === undefined) {
     if (config.tools !== undefined) problems.push("tools need a backend");
@@ -152,6 +160,59 @@ export function connectorConfigProblems(
     problems.push("healthChecks need an MCP backend");
   }
   return [...new Set(problems)];
+}
+
+/** Each declared event must be an automation event. */
+function eventProblems(events: Readonly<Record<string, string>>): string[] {
+  return Object.entries(events).flatMap(([name, event]) =>
+    isAutomationEvent(event)
+      ? []
+      : [`events.${name}: "${event}" is not an automation event`],
+  );
+}
+
+/**
+ * A `githubApp` method sends the project's installation token, so it must
+ * be the connector's only method and sign in an `Http.api` backend whose
+ * every base URL is on `https://api.github.com` (plan decision 3).
+ */
+function githubAppProblems(config: ConnectorConfigInput): string[] {
+  const methods = Object.entries(config.auth ?? {});
+  const githubApp = methods.filter(([, method]) => method.type === "githubApp");
+  if (githubApp.length === 0) return [];
+  const problems: string[] = [];
+  for (const [id] of githubApp) {
+    if (methods.length > 1) {
+      problems.push(`auth.${id}: githubApp must be the only sign-in method`);
+    }
+    const backend = config.backend;
+    if (backend?.type !== "http-api") {
+      problems.push(
+        `auth.${id}: githubApp signs in only an Http.api backend on ${GITHUB_API_ORIGIN}`,
+      );
+      continue;
+    }
+    const urls = connectorServerUrls({
+      options: config.options ?? {},
+      backend,
+    });
+    for (const url of urls) {
+      if (urlOrigin(url) !== GITHUB_API_ORIGIN) {
+        problems.push(
+          `auth.${id}: githubApp signs in only ${GITHUB_API_ORIGIN}, not "${url}"`,
+        );
+      }
+    }
+  }
+  return problems;
+}
+
+function urlOrigin(url: string): string | null {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return null;
+  }
 }
 
 /** The backend's URL templates and every URL they fill to. */
@@ -246,7 +307,7 @@ function baseConfigProblems(config: ConnectorConfigInput): string[] {
       problems.push(`${at}: id must be letters, digits and underscores`);
     }
     problems.push(...signInMethodProblems(method, at));
-    if (method.type === "oauth") continue;
+    if (method.type !== "apiKey") continue;
     for (const [name, field] of Object.entries(method.fields)) {
       if (optionNames.has(name)) {
         problems.push(

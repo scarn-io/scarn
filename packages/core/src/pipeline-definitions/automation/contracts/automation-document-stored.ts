@@ -178,6 +178,7 @@ const storedRuleV1Schema = z.discriminatedUnion("event", [
       "integrations.github.pull_request",
       "integrations.github.workflow_run",
       "integrations.github.check_suite",
+      "integrations.github.check_run",
     ]),
     ...storedIntegrationRuleFields,
   }),

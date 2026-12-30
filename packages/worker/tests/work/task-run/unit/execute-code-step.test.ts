@@ -346,8 +346,13 @@ describe("executeCodeStep", () => {
 
     expect(capturedInputFileContents).toHaveLength(1);
     expect(JSON.parse(capturedInputFileContents[0] ?? "null")).toEqual({
-      file: "src/index.ts",
-      priority: "high",
+      inputJson: { file: "src/index.ts", priority: "high" },
+      run: {
+        taskId: null,
+        pipelineRunId: null,
+        nodeId: null,
+        taskRunUrl: null,
+      },
     });
   });
 

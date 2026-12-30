@@ -145,6 +145,45 @@ describe("managed connection versioned columns stored read", () => {
     });
   }
 
+  for (const preset of ["github-mcp", "github"]) {
+    concurrentTest(
+      `maps a confidential ${preset} row to GitHub's client key`,
+      () => {
+        const connection = managedConnectionFromRow(
+          {
+            ...row(4, { optionChoices: {}, preset }),
+            resource: "https://api.githubcopilot.com/mcp",
+            issuerOrigin: "https://github.com",
+            clientRegistration: "confidential",
+          },
+          noopLogger,
+        );
+        expect(connection.server).toMatchObject({
+          clientRegistration: "confidential",
+          confidentialConnector: "github",
+        });
+      },
+    );
+  }
+
+  concurrentTest(
+    "maps a confidential row's client key to its preset when it has no override",
+    () => {
+      const connection = managedConnectionFromRow(
+        {
+          ...row(4, { optionChoices: {}, preset: "gitlab" }),
+          resource: "https://gitlab.com/api/v4/mcp",
+          issuerOrigin: "https://gitlab.com",
+          clientRegistration: "confidential",
+        },
+        noopLogger,
+      );
+      expect(connection.server).toMatchObject({
+        confidentialConnector: "gitlab",
+      });
+    },
+  );
+
   concurrentTest("maps the v4 HTTP fixture to an HTTP server", () => {
     const connection = managedConnectionFromRow(
       row(4, { ...(v4HttpKey as Fixture), preset: null }),

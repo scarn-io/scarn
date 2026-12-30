@@ -76,6 +76,73 @@ const operation = (launchConnectionId: UuidV7, deadlineAt: Date) => ({
   deadlineAt,
 });
 
+const appServed = (key = "gh") =>
+  ManagedLaunchConnectionEntity.createAppServed({
+    projectId,
+    taskRunId: createUuidV7(),
+    claimTokenDigest: launchClaimTokenDigest("claim"),
+    entryKey: key,
+    capabilityDigest: relayCapabilityDigest(randomRelayCapability()),
+    now: T0,
+  });
+
+describe("decideSealAuthority for App-served launches", () => {
+  concurrentTest("an App-served launch with no connection and no operation seals", () => {
+    expect(decideSealAuthority([check(appServed(), null, null)], [], T1)).toEqual(
+      { kind: "authorized" },
+    );
+  });
+
+  concurrentTest("an App-served operation in flight blocks the seal", () => {
+    const launch = appServed();
+    expect(
+      decideSealAuthority(
+        [check(launch, null, null)],
+        [operation(launch.id, new Date(T1.getTime() + 1_000))],
+        T1,
+      ),
+    ).toEqual({ kind: "blocked", code: "MANAGED_OPERATION_IN_FLIGHT" });
+  });
+
+  concurrentTest("an App-served operation past its deadline is operation_unknown, with no connection", () => {
+    const launch = appServed();
+    expect(
+      decideSealAuthority([check(launch, null, null)], [operation(launch.id, T0)], T1),
+    ).toEqual({
+      kind: "lost",
+      losses: [
+        {
+          launchConnectionId: launch.id,
+          connectionId: null,
+          label: null,
+          reason: "operation_unknown",
+        },
+      ],
+    });
+  });
+
+  concurrentTest("mixed launches still fail on a lost connection", () => {
+    const connection = ready();
+    const launch = launchFor(connection);
+    const decision = decideSealAuthority(
+      [check(appServed(), null, null), check(launch, null)],
+      [],
+      T1,
+    );
+    expect(decision).toEqual({
+      kind: "lost",
+      losses: [
+        {
+          launchConnectionId: launch.id,
+          connectionId: connection.id,
+          label: null,
+          reason: "disconnected",
+        },
+      ],
+    });
+  });
+});
+
 describe("decideSealAuthority", () => {
   concurrentTest("no open launch is authorized", () => {
     expect(decideSealAuthority([], [], T1)).toEqual({ kind: "authorized" });

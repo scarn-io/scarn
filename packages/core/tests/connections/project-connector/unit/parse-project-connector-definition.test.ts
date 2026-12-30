@@ -82,14 +82,42 @@ describe("parseProjectConnectorDefinition", () => {
     const json = { ...serializeProjectConnector(acme), id: "linear" };
     expect(parseProjectConnectorDefinition(json)).toMatchObject({
       success: false,
-      reserved: true,
+      code: "CONNECTOR_ID_RESERVED",
+    });
+  });
+
+  test("refuses a githubApp sign-in method, naming it", () => {
+    const serialized = serializeProjectConnector(acme);
+    const result = parseProjectConnectorDefinition({
+      ...serialized,
+      auth: [
+        ...(serialized.auth ?? []),
+        { id: "app", type: "githubApp", label: "GitHub App" },
+      ],
+    });
+    expect(result).toMatchObject({
+      success: false,
+      code: "PROJECT_CONNECTOR_AUTH_UNSUPPORTED",
+      problems: [expect.stringMatching(/^auth\.app: .*githubApp/)],
+    });
+  });
+
+  test("refuses a githubApp method even when the rest doesn't parse", () => {
+    expect(
+      parseProjectConnectorDefinition({
+        id: "x",
+        auth: [{ id: "app", type: "githubApp" }],
+      }),
+    ).toMatchObject({
+      success: false,
+      code: "PROJECT_CONNECTOR_AUTH_UNSUPPORTED",
     });
   });
 
   test("reports shape and config problems", () => {
     expect(parseProjectConnectorDefinition({ id: "x" })).toMatchObject({
       success: false,
-      reserved: false,
+      code: "PROJECT_CONNECTOR_INVALID",
     });
     const badDefault = {
       ...serializeProjectConnector(acme),

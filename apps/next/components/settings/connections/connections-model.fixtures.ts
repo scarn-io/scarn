@@ -40,6 +40,7 @@ export function integration(
           contents: "write",
           installationSettingsUrl:
             "https://github.com/settings/installations/123",
+          missingPermissions: [],
         },
       };
     case "github_token":
@@ -117,10 +118,10 @@ export const managedConnection = (
 export const connector = (
   overrides: Partial<ProjectConnectorContract> = {},
 ): ProjectConnectorContract => ({
-  id: "github",
+  id: "github-mcp",
   source: "catalog",
   orphaned: false,
-  label: "GitHub",
+  label: "GitHub MCP",
   description: "GitHub tools",
   options: [],
   auth: [

@@ -49,7 +49,7 @@ export const redirectToProject = async (
   const path = await resolveProjectSettingsPath(appContext, projectId);
   return Response.redirect(
     connectionCompletionUrl(appContext, request, {
-      service: "github",
+      service: "github-app",
       status: params["integration"] === "connected" ? "ok" : "error",
       backTo: path === "/" ? "/dashboard" : `${path}/connections`,
       ...(params["integration"] === "no_repositories"

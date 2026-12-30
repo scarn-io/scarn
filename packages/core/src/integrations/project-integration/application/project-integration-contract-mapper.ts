@@ -1,6 +1,7 @@
 import { assertNever } from "@scarn/core/lib/assert-never";
 import type { GitHubInstallationEntity } from "@scarn/core/integrations/github-installation/domain/github-installation-entity";
 import {
+  githubAppOperationAccess,
   githubInstallationSettingsUrl,
   installationContentsAccess,
 } from "@scarn/core/integrations/github-installation/contracts/github-installation-grants";
@@ -108,6 +109,9 @@ export const issueTrackerIntegrationToContract = (
                   integration.installationId,
                   githubInstallation,
                 ),
+                missingPermissions: githubAppOperationAccess(
+                  githubInstallation?.grants ?? null,
+                ).missing,
               },
       };
     case "github_token":

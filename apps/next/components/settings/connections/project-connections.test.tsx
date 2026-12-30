@@ -159,12 +159,12 @@ beforeEach(() => {
 afterEach(cleanup);
 
 test.each([
-  ["github", "webhooks", "github_app", "install:github_app:new"],
+  ["github-app", "webhooks", "github_app", "install:github_app:new"],
   ["slack", "webhooks", "slack", "install:slack:new"],
-  ["github", "webhooks", "github_token", "token:github_token:new"],
+  ["github-app", "webhooks", "github_token", "token:github_token:new"],
   ["atlassian", "webhooks", "jira", "token:jira:new"],
   ["bitbucket", "webhooks", "bitbucket", "token:bitbucket:new"],
-  ["github", "tools", "oauth", "mcp:oauth:new"],
+  ["github-mcp", "tools", "oauth", "mcp:oauth:new"],
 ])(
   "routes %s/%s/%s to its live flow",
   (service, capability, method, expected) => {
@@ -175,7 +175,7 @@ test.each([
 );
 
 test("catalog API keys route to key editing, not OAuth", () => {
-  query = "service=github&connectionCapability=tools&connectionMethod=token";
+  query = "service=github-mcp&connectionCapability=tools&connectionMethod=token";
   const view = render(
     <ProjectConnections
       {...props({
@@ -201,11 +201,11 @@ test("catalog API keys route to key editing, not OAuth", () => {
 });
 
 test("reconnecting the second account retains its raw target", () => {
-  query = "service=github";
+  query = "service=github-mcp";
   const data = props({
     mcpConnections: [
-      managedConnection({ id: fixtureId(3), preset: "github", name: "first" }),
-      managedConnection({ id: fixtureId(4), preset: "github", name: "second" }),
+      managedConnection({ id: fixtureId(3), preset: "github-mcp", name: "first" }),
+      managedConnection({ id: fixtureId(4), preset: "github-mcp", name: "second" }),
     ],
   });
   const view = render(<ProjectConnections {...data} />);
@@ -236,18 +236,18 @@ test("custom header management retains the existing connection", () => {
 
 test("read-only viewers see details but no Add, Connect, Reconnect or Disconnect", () => {
   writable = false;
-  query = "service=github&connectionCapability=tools&connectionMethod=oauth";
+  query = "service=github-mcp&connectionCapability=tools&connectionMethod=oauth";
   const view = render(
     <ProjectConnections
       {...props({
         integrations: [integration()],
         slackIntegrations: [slackInstall()],
-        mcpConnections: [managedConnection({ preset: "github" })],
+        mcpConnections: [managedConnection({ preset: "github-mcp" })],
       })}
     />,
   );
-  expect(view.getByText("integration details")).toBeTruthy();
-  expect(view.getAllByText("mcp details")).toHaveLength(2);
+  expect(view.queryByText("integration details")).toBeNull();
+  expect(view.getAllByText("mcp details")).toHaveLength(1);
   expect(view.queryByRole("link", { name: "Add connection" })).toBeNull();
   expect(
     view.queryByRole("button", { name: /Connect|Reconnect|Disconnect/u }),
@@ -256,9 +256,9 @@ test("read-only viewers see details but no Add, Connect, Reconnect or Disconnect
 });
 
 test("MCP mutation updates the live model and fresh server props supersede it", () => {
-  query = "service=github";
+  query = "service=github-mcp";
   const data = props({
-    mcpConnections: [managedConnection({ preset: "github" })],
+    mcpConnections: [managedConnection({ preset: "github-mcp" })],
   });
   const view = render(<ProjectConnections {...data} />);
   fireEvent.click(view.getByRole("button", { name: "Simulate MCP removal" }));
@@ -267,7 +267,7 @@ test("MCP mutation updates the live model and fresh server props supersede it", 
     <ProjectConnections
       {...data}
       mcpConnections={[
-        managedConnection({ preset: "github", version: 3, state: "ready" }),
+        managedConnection({ preset: "github-mcp", version: 3, state: "ready" }),
       ]}
     />,
   );
@@ -275,7 +275,7 @@ test("MCP mutation updates the live model and fresh server props supersede it", 
 });
 
 test("integration disconnect notices survive the last integration disappearing on refresh", () => {
-  query = "service=github";
+  query = "service=github-app";
   const data = props({ integrations: [integration()] });
   const view = render(<ProjectConnections {...data} />);
   fireEvent.click(

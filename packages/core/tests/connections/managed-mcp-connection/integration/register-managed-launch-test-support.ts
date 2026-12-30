@@ -1,4 +1,7 @@
+import { eq } from "drizzle-orm";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
+import { getDb } from "@/lib/db";
+import { managedMcpConnections } from "@/lib/db/schema";
 import { seedWorkItem } from "tests/lib/db/seed-task-prerequisites";
 import type { ProjectSecretsTestUser } from "tests/secrets/secret/integration/project-secret-test-support";
 import { unwrapAsync, unwrapStartedTaskAsync } from "tests/utils";
@@ -7,6 +10,21 @@ import type { createManagedConnectionHarness } from "./managed-connection-test-s
 export const notionRef = {
   notion: { type: "ref", auth: { connection: "notion" } },
 };
+
+/** Renames a connection in place, as the `github_mcp_connector_rename` migration does. */
+export const renameConnection = async (connectionId: UuidV7, name: string) => {
+  await getDb()
+    .update(managedMcpConnections)
+    .set({ name })
+    .where(eq(managedMcpConnections.id, connectionId));
+};
+
+/** A step entry served by the project's GitHub App (ADR 0043). */
+export const githubAppRef = {
+  gh: { type: "ref", auth: { connection: "github-app" } },
+};
+
+export const GITHUB_API_URL = "https://api.github.com";
 
 type LaunchUrls = Record<string, { url: string }>;
 

@@ -237,8 +237,8 @@ describe("POST|DELETE /mcp-relay/:launchConnectionId", () => {
   test("a connection that lost its authority is refused with the reason", async () => {
     const target = await launch("relay-authority");
     const stored = await storedLaunch(target.capability);
-    if (!stored) {
-      throw new Error("expected a stored launch");
+    if (!stored?.connectionId) {
+      throw new Error("expected a stored connection-served launch");
     }
     const connection = await appContext.managedConnectionRepo.findById(
       stored.projectId,

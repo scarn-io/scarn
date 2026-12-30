@@ -8,6 +8,8 @@ to the project's repository. Token integrations cannot receive events.
 An installation owner must approve any requested permission updates; self-hosters
 must also configure the [App subscriptions](/scarn/self-hosting/github-app/#permissions).
 
+To run CI itself on Scarn, see [Run CI on your workers](/scarn/how-to/run-ci-on-your-workers/).
+
 ## Triage failed CI
 
 Save `.scarn/pipeline-builder/github-ci.ts`, targeting your own pipeline:
@@ -68,6 +70,11 @@ onEvent({
   }],
 });
 ```
+
+`event` can also be written `githubApp.events.pull_request`, imported from
+`@scarn/sdk/connectors`: it's the same string. To answer on the pull
+request, have the step call the
+[`githubApp` connector](/scarn/guides/steps/#call-github-as-the-app).
 
 On public repositories, add trust restrictions before allowing untrusted PR
 content to launch privileged work.

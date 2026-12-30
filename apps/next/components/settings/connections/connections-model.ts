@@ -1,7 +1,6 @@
-import { z } from "zod";
 import type { ProjectConnectorContract } from "@scarn/api/frontend-contracts";
+import { githubApp } from "@scarn/sdk/connectors";
 import type {
-  Capability,
   CapabilityKey,
   CapabilityState,
   ConnectionsInput,
@@ -15,12 +14,9 @@ import {
   customToolsCapability,
   needsApproval,
 } from "./tools-capability";
-import {
-  bitbucketRow,
-  GITHUB_TOKEN_WARNING,
-  keyOnlyWebhooks,
-  keyWebhooksOff,
-} from "./token-webhooks";
+import { bitbucketRow, keyOnlyWebhooks } from "./token-webhooks";
+import { githubAppRow } from "./github-app-row";
+import { FLAG_LABELS, plural, startsAutomationLines } from "./row-helpers";
 
 export type {
   Capability,
@@ -29,11 +25,19 @@ export type {
   ConnectMethod,
   ConnectionTarget,
   ConnectionsInput,
+  GitHubAppView,
   RowFlag,
   RowSource,
   ServiceRow,
+  StepConnectorUsage,
 } from "./connection-types";
 export { toolsPurpose } from "./tools-capability";
+export {
+  GITHUB_APP_ALSO,
+  GITHUB_APP_OPERATION_COUNT,
+  GITHUB_APP_WEBHOOK_COUNT,
+} from "./github-app-row";
+export { FLAG_LABELS, plural };
 
 export const CAPABILITY_LABELS: Record<CapabilityKey, string> = {
   webhooks: "Webhooks",
@@ -46,178 +50,17 @@ export const SOURCE_LABELS: Record<ServiceRow["source"], string> = {
   custom: "Custom",
 };
 
-export const FLAG_LABELS: Record<RowFlag, string> = {
-  needs_approval: "Needs approval",
-  orphaned: "No longer in code",
-  set_on_each_machine: "Set on each machine",
-};
-
 /** A project connector's row key can't collide with a catalog service's. */
 export const connectorRowKey = (connector: ProjectConnectorContract) =>
   connector.source === "project" ? `project-${connector.id}` : connector.id;
 
-export const plural = (count: number, word: string) =>
-  `${String(count)} ${word}${count === 1 ? "" : "s"}`;
-
-const ruleEventsSchema = z.object({
-  rules: z.array(z.object({ event: z.string() }).loose()),
-});
-
-const automationsListening = (
-  automations: ConnectionsInput["automations"],
-  prefix: string,
-) =>
-  automations
-    .filter((automation) => {
-      if (!automation.enabled) return false;
-      const parsed = ruleEventsSchema.safeParse(
-        automation.latestVersion?.document,
-      );
-      return (
-        parsed.success &&
-        parsed.data.rules.some((rule) => rule.event.startsWith(prefix))
-      );
-    })
-    .map(
-      (automation) =>
-        `Starts automation: ${automation.title ?? automation.key}`,
-    );
-
-const integrationDetails = (integrations: ConnectionsInput["integrations"]) =>
-  integrations.flatMap((integration) => [
-    ...(integration.status !== "active"
-      ? [`${integration.id}: Import ${integration.status}`]
-      : []),
-    ...(integration.lastError ? [integration.lastError] : []),
-  ]);
-
-function githubRow(input: ConnectionsInput): ServiceRow {
-  const apps = input.integrations.filter(
-    (integration) => integration.kind === "github_app",
-  );
-  const tokens = input.integrations.filter(
-    (integration) => integration.kind === "github_token",
-  );
-  const integrations = [...apps, ...tokens];
-  const notApproved = apps.filter((app) => app.repoAccess?.contents === "none");
-  const unhealthy = integrations.some(
-    (integration) => integration.status !== "active",
-  );
-  const tokenOnly = apps.length === 0 && tokens.length > 0;
-  const repos = [
-    ...new Set(
-      apps.flatMap((app) =>
-        app.externalScope.repos.map((repo) => repo.fullName),
-      ),
-    ),
-  ];
-  const webhooks: Capability = {
-    key: "webhooks",
-    purpose:
-      "Installs the Scarn GitHub App: GitHub events start automations, and runs get git access to the repositories you pick.",
-    methods: [
-      ...(input.githubAppConfigured
-        ? [{ type: "popup" as const, id: "github_app", install: true }]
-        : []),
-      {
-        type: "apiKey",
-        id: "github_token",
-        label: "Personal access token",
-        fields: [
-          { name: "token", label: "Personal access token" },
-          { name: "repos", label: "Repositories" },
-        ],
-        warning: GITHUB_TOKEN_WARNING,
-      },
-    ],
-    state: tokenOnly
-      ? "disabled"
-      : !apps.length
-        ? "off"
-        : notApproved.length || unhealthy
-          ? "attention"
-          : "on",
-    summary: tokenOnly
-      ? "Off: connected with a token"
-      : !apps.length
-        ? "Not installed"
-        : notApproved.length
-          ? "Repository access not approved"
-          : unhealthy
-            ? "Needs attention"
-            : plural(repos.length, "repo"),
-    ...(tokenOnly
-      ? {
-          disabledReason: keyWebhooksOff(
-            "GitHub",
-            "a personal access token",
-            input.githubAppConfigured
-              ? "Install the Scarn GitHub App to turn them on; you can remove the token afterwards."
-              : "This server has no GitHub App set up, so ask an admin to configure one.",
-          ),
-        }
-      : {}),
-    signsInWith: input.githubAppConfigured
-      ? "the Scarn GitHub App, installed on your organization's repositories"
-      : "the GitHub App, which isn't set up on this server",
-    details: [
-      ...apps.flatMap((app) => [
-        ...app.externalScope.repos.map((repo) => repo.fullName),
-        app.repoAccess?.contents === "none"
-          ? `${app.installationId}: An owner must approve Repository contents permission.`
-          : app.repoAccess?.contents === "write"
-            ? `${app.installationId}: Runs can read and push`
-            : app.repoAccess?.contents === "read"
-              ? `${app.installationId}: Runs can read, not push`
-              : `${app.installationId}: Repository access hasn't been checked`,
-      ]),
-      ...tokens.flatMap((token) =>
-        token.externalScope.repos.map(
-          (repo) => `${repo.fullName} (personal access token)`,
-        ),
-      ),
-      ...integrationDetails(integrations),
-      ...(apps.length
-        ? automationsListening(input.automations, "integrations.github.")
-        : []),
-    ],
-    action: notApproved.length
-      ? "Approve repository access on GitHub"
-      : !apps.length && input.githubAppConfigured
-        ? "Install the GitHub App"
-        : unhealthy
-          ? "Manage imports"
-          : null,
-    targets: integrations.map((integration) => ({
-      type: "integration",
-      integration,
-    })),
-  };
-  return {
-    key: "github",
-    label: "GitHub",
-    accounts: [
-      ...new Set(
-        apps.flatMap((app) =>
-          app.externalScope.repos.map(
-            (repo) =>
-              `${repo.fullName.split("/")[0] ?? repo.fullName} (GitHub App)`,
-          ),
-        ),
-      ),
-      ...(tokens.length ? ["Personal access token"] : []),
-    ],
-    capabilities: [webhooks],
-    source: "catalog",
-    flags: [],
-  };
-}
+/** Catalog connectors whose row is built from the project's integrations, not from the connector list. */
+const INTEGRATION_ROW_CONNECTORS = new Set(["bitbucket", githubApp.id]);
 
 function slackRow(input: ConnectionsInput): ServiceRow {
   const installs = input.slackIntegrations;
   const unfinished = installs.some(
-    (install) =>
-      !install.setup.installed || install.status !== "active",
+    (install) => !install.setup.installed || install.status !== "active",
   );
   return {
     key: "slack",
@@ -242,7 +85,7 @@ function slackRow(input: ConnectionsInput): ServiceRow {
           ...installs.flatMap((install) =>
             install.lastError ? [install.lastError] : [],
           ),
-          ...automationsListening(input.automations, "integrations.slack."),
+          ...startsAutomationLines(input.automations, "integrations.slack."),
         ],
         action: unfinished
           ? "Add Scarn to Slack again"
@@ -285,7 +128,7 @@ export function buildAllServices(input: ConnectionsInput): ServiceRow[] {
     (integration) => integration.kind === "jira",
   );
   const rows: ServiceRow[] = [
-    githubRow(input),
+    githubAppRow(input),
     slackRow(input),
     {
       key: "atlassian",
@@ -305,7 +148,11 @@ export function buildAllServices(input: ConnectionsInput): ServiceRow[] {
     bitbucketRow(input),
   ];
   for (const connector of input.connectors) {
-    if (connector.id === "bitbucket") continue;
+    if (
+      connector.source === "catalog" &&
+      INTEGRATION_ROW_CONNECTORS.has(connector.id)
+    )
+      continue;
     const tools = agentToolsCapability(connector, input.mcpConnections);
     if (!tools) continue;
     const key = connectorRowKey(connector);

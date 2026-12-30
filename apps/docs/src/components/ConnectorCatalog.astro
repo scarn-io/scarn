@@ -6,8 +6,11 @@
 */
 import {
   connectorSignInMethods,
+  githubAppOperationPermission,
   isSetOnEachMachine,
   listConnectors,
+  type Connector,
+  type HttpOperation,
   type SignInMethod,
 } from "@scarn/sdk/connectors";
 
@@ -16,10 +19,29 @@ const connectors = listConnectors().sort((a, b) => a.id.localeCompare(b.id));
 const METHOD_TYPE_LABELS: Record<SignInMethod["type"], string> = {
   oauth: "OAuth",
   apiKey: "API key",
+  githubApp: "GitHub App",
 };
 
 const methodLabel = (method: SignInMethod): string =>
   method.label ?? METHOD_TYPE_LABELS[method.type];
+
+const httpOperations = (connector: Connector): readonly HttpOperation[] =>
+  connector.backend?.type === "http-api" ? connector.backend.operations : [];
+
+const permissionLabel = (
+  connector: Connector,
+  operation: HttpOperation,
+): string | undefined => {
+  if (connector.id !== "github-app") return undefined;
+  const permission = githubAppOperationPermission(operation.name);
+  if (permission === undefined) return undefined;
+  return Object.entries(permission)
+    .map(([name, level]) => `${name}: ${level}`)
+    .join(", ");
+};
+
+const connectorEvents = (connector: Connector): string[] =>
+  Object.values(connector.events ?? {});
 ---
 
 {
@@ -51,6 +73,38 @@ const methodLabel = (method: SignInMethod): string =>
               )}
             </td>
           </tr>
+          {httpOperations(connector).length > 0 && (
+            <tr>
+              <th scope="row">Operations</th>
+              <td>
+                <ul>
+                  {httpOperations(connector).map((operation) => {
+                    const permission = permissionLabel(connector, operation);
+                    return (
+                      <li>
+                        <code>{operation.name}</code>
+                        {permission !== undefined && ` (${permission})`}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </td>
+            </tr>
+          )}
+          {connectorEvents(connector).length > 0 && (
+            <tr>
+              <th scope="row">Events</th>
+              <td>
+                <ul>
+                  {connectorEvents(connector).map((event) => (
+                    <li>
+                      <code>{event}</code>
+                    </li>
+                  ))}
+                </ul>
+              </td>
+            </tr>
+          )}
         </tbody>
       </table>
     </section>

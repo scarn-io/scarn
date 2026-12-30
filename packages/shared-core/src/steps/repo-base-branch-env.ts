@@ -1,5 +1,5 @@
 /**
- * The check that a step's `repo.baseBranch` `{{env.X}}` tokens fit its
+ * The check that a step's `repo.baseBranch` or `repo.sha` `{{env.X}}` tokens fit its
  * environment: declared, and not secret. The SDK keeps a copy for its
  * define-time check (`tests/steps/sdk-copies.test.ts`).
  */
@@ -45,11 +45,11 @@ export function findBaseBranchEnvProblems(
 }
 
 /** One line per problem, e.g. `{{env.TOKEN}} names a secret var`. */
-export function describeBaseBranchEnvProblem({
-  token,
-  reason,
-}: BaseBranchEnvProblem): string {
+export function describeBaseBranchEnvProblem(
+  { token, reason }: BaseBranchEnvProblem,
+  field: "baseBranch" | "sha" = "baseBranch",
+): string {
   return reason === "secret"
-    ? `{{${token}}} names a secret var; branch names end up in logs, git and the UI`
+    ? `{{${token}}} names a secret var; ${field === "sha" ? "commit SHAs" : "branch names"} end up in logs, git and the UI`
     : `{{${token}}} names a var the environment does not declare`;
 }

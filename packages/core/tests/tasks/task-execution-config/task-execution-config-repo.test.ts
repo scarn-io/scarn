@@ -354,4 +354,27 @@ describe("task execution config stored versions", () => {
       expect(withoutCredentials?.id).not.toBe(resolved?.id);
     },
   );
+
+  concurrentTest("a commit repo survives resolve, store and load", async () => {
+    const projectId = await createProject();
+    const resolve = (sha: string) =>
+      resolveTaskExecutionConfig(
+        { ...inlineConfig(projectId), repo: { mode: "commit", sha } },
+        deps,
+      );
+
+    const resolved = await resolve("{{input.sha}}");
+    const loaded = await taskExecutionConfigRepo.load(
+      resolved?.id ?? createUuidV7(),
+    );
+
+    expect(loaded?.git).toEqual({
+      mode: "commit",
+      sha: "{{input.sha}}",
+      gitCredentials: "auto",
+    });
+    expect(loaded?.toJSON()).toEqual(resolved?.toJSON());
+    expect(loaded?.contentHash()).toBe(resolved?.contentHash());
+    expect((await resolve("{{input.head}}"))?.id).not.toBe(resolved?.id);
+  });
 });

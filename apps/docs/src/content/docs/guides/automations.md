@@ -247,11 +247,68 @@ From a terminal, [`scarn automations list`](/scarn/reference/cli/#scarn-automati
 
 A project automation can react to `integrations.github.issues`,
 `integrations.github.issue_comment`, `integrations.github.pull_request`,
-`integrations.github.workflow_run` and `integrations.github.check_suite`.
+`integrations.github.workflow_run`, `integrations.github.check_suite` and
+`integrations.github.check_run`.
 These are GitHub's event names, not synthetic triggers such as `ci.failed`;
 filter actions and payload fields with `when`.
+
+The [`githubApp` connector](/scarn/how-to/integrations/#github-in-steps-github-app-or-github-mcp)
+names the same events: `githubApp.events.issues` is the string
+`"integrations.github.issues"`, typed as that literal. Use whichever reads
+better; both store the same automation.
+
+```typescript
+import { githubApp } from "@scarn/sdk/connectors";
+
+onEvent({ key: "opened", event: githubApp.events.issues, routes: [/* … */] });
+// the same rule as
+onEvent({ key: "opened", event: "integrations.github.issues", routes: [/* … */] });
+```
+
+[Call GitHub as the App](/scarn/guides/steps/#call-github-as-the-app) has a
+full automation that answers new issues.
+
 Start with [CI and PR examples](/scarn/how-to/github-events/), or the
 [`onWorkflowFailed` helper](/scarn/reference/sdk/#onworkflowfailedoptions).
+
+### Run CI on a push
+
+GitHub asks for a commit's checks with `check_suite`: action `requested` on a
+push, `rerequested` when someone re-runs all checks. This rule starts your own
+`ci` pipeline for both:
+
+```typescript
+import { all, any, equal, onEvent, skip } from "@scarn/sdk/automations";
+import { githubApp } from "@scarn/sdk/connectors";
+import { exists } from "@scarn/sdk/pipelines";
+
+onEvent({
+  key: "check-suite",
+  event: githubApp.events.check_suite,
+  concurrency: { max: 3, waiting: 100 },
+  routes: [{
+    when: (r) => all(
+      any(
+        equal(r.event.payload.action, "requested"),
+        equal(r.event.payload.action, "rerequested"),
+      ),
+      exists(r.event.payload.check_suite.head_branch),
+    ),
+    to: (r) => ci({
+      owner: r.event.payload.repository.owner.login,
+      repo: r.event.payload.repository.name,
+      sha: r.event.payload.check_suite.head_sha,
+      branch: r.event.payload.check_suite.head_branch,
+    }),
+  }],
+  otherwise: skip,
+});
+```
+
+A `null` `head_branch` marks a push to a fork, so `exists` skips those.
+The `scarn/github-ci` Library entry has this rule and the pipeline that runs
+your commands and reports the check: see
+[Run CI on your workers](/scarn/how-to/run-ci-on-your-workers/).
 
 ### Event context
 
@@ -353,7 +410,10 @@ repo scope, enabled automation, rule filters and granted events when nothing
 starts. Missing App permissions require an installation owner's approval;
 self-hosted App owners must first update the
 [permissions and subscriptions](/scarn/self-hosting/github-app/#permissions).
-No GitHub comment or check reply is posted automatically.
+No GitHub comment or check reply is posted automatically. To reply, have a
+step call the [`githubApp` connector](/scarn/guides/steps/#call-github-as-the-app).
+The [`scarn/github-ci` entry](/scarn/how-to/run-ci-on-your-workers/) reports
+its check this way.
 
 ## Slack mentions
 

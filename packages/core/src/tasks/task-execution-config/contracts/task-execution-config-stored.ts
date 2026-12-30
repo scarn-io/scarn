@@ -218,6 +218,19 @@ const storedGitV4Schema = z.discriminatedUnion("mode", [
   }),
 ]);
 
+/**
+ * v5 git: v4's modes plus `commit`, added without a version bump since it
+ * only widens the union (no stored v5 row changes meaning).
+ */
+const storedGitV5Schema = z.discriminatedUnion("mode", [
+  ...storedGitV4Schema.options,
+  z.object({
+    mode: z.literal("commit"),
+    sha: z.string(),
+    gitCredentials: z.enum(["auto", "none"]),
+  }),
+]);
+
 /** v4 inline environments have no `branch`: it moved to `git.baseBranch`. */
 const storedEnvironmentV4Schema = z.discriminatedUnion("kind", [
   storedEnvironmentFieldsV3Schema.extend({ kind: z.literal("inline") }),
@@ -251,7 +264,7 @@ const storedEnvironmentV5Schema = z.discriminatedUnion("kind", [
 
 export const storedTaskExecutionConfigV5Schema = z.object({
   environment: storedEnvironmentV5Schema.nullable(),
-  git: storedGitV4Schema.nullable(),
+  git: storedGitV5Schema.nullable(),
   mcp: storedOpenCodeMcpServersSchema.nullable(),
   healthChecks: storedHealthChecksV1Schema.nullable(),
 });

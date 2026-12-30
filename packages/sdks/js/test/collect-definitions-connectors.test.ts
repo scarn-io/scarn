@@ -181,6 +181,23 @@ export const mine = defineConnector({
     );
   });
 
+  test("throws CONNECTOR_EVENTS_UNSUPPORTED for a project connector with events", async () => {
+    const message = await collectionError(
+      write({
+        "connectors.js": `
+import { defineConnector, Mcp } from ${CONNECTORS};
+export const mine = defineConnector({
+  id: "mine", label: "Mine", description: "Mine.",
+  backend: Mcp.ref("mine"),
+  events: { issues: "integrations.github.issues" },
+});
+`,
+      }),
+    );
+    expect(message).toContain("CONNECTOR_EVENTS_UNSUPPORTED");
+    expect(message).toContain("connectors.js");
+  });
+
   test("leaves out catalog connectors, derived ones and library connectors", async () => {
     const collected = await collectDefinitionsFromDirectory(
       write({

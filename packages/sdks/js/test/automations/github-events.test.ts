@@ -234,6 +234,16 @@ describe("GitHub integration authoring", () => {
         },
       }),
       onEvent({
+        key: "check-runs",
+        event: "integrations.github.check_run",
+        to: (r) => {
+          expectTypeOf(r.event.payload).toEqualTypeOf<
+            Placeholder<WebhookEventMap["check_run"]>
+          >();
+          return skip;
+        },
+      }),
+      onEvent({
         key: "workflows",
         event: "integrations.github.workflow_run",
         to: (r) => {
@@ -247,7 +257,7 @@ describe("GitHub integration authoring", () => {
     expect(
       defineAutomation({ key: "types", scope: "project", rules }).document
         .rules,
-    ).toHaveLength(5);
+    ).toHaveLength(6);
     typeOnly(() => {
       onEvent({
         key: "no-attach",

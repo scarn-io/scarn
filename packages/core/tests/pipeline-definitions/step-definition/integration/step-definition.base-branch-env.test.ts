@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect } from "bun:test";
+import type { RepoConfigInput } from "@scarn/shared-core/steps";
 import { createApp } from "@scarn/api/app";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { createAppContext } from "@/lib/di";
@@ -30,7 +31,7 @@ const vars = [
   { name: "TOKEN", source: "secret", secretName: "TOKEN", applies: "agent" },
 ] as const;
 
-describe("step definition repo.baseBranch env tokens at publish", () => {
+describe("step definition repo.baseBranch and repo.sha env tokens at publish", () => {
   let apiClient: ReturnType<typeof createScarnApiClient>;
   let projectId: UuidV7;
   let headers: { authorization: string };
@@ -54,12 +55,17 @@ describe("step definition repo.baseBranch env tokens at publish", () => {
     projectId = parseUuidV7(project.id);
   });
 
-  const putStep = async (
-    environment:
-      | { kind: "named"; name: string }
-      | { kind: "inline"; envJson: typeof vars }
-      | null,
-    baseBranch: string,
+  type StepEnvironment =
+    | { kind: "named"; name: string }
+    | { kind: "inline"; envJson: typeof vars }
+    | null;
+
+  const putStep = async (environment: StepEnvironment, baseBranch: string) =>
+    await putRepoStep(environment, { mode: "readOnly", baseBranch });
+
+  const putRepoStep = async (
+    environment: StepEnvironment,
+    repo: RepoConfigInput,
   ) =>
     await apiClient.api["step-definitions"].put(
       {
@@ -74,7 +80,7 @@ describe("step definition repo.baseBranch env tokens at publish", () => {
         resultSchemaJson: null,
         status: "active",
         environment: environment as never,
-        repo: { mode: "readOnly", baseBranch },
+        repo,
       },
       { headers },
     );
@@ -94,12 +100,11 @@ describe("step definition repo.baseBranch env tokens at publish", () => {
     result: Awaited<ReturnType<typeof putStep>>,
     token: string,
     reason: "undeclared" | "secret",
+    code = "REPO_BASE_BRANCH_INVALID",
   ) => {
     expect(result.data).toBeNull();
     expect(result.error?.status).toBe(400);
-    expect(result.error?.value).toMatchObject({
-      code: "REPO_BASE_BRANCH_INVALID",
-    });
+    expect(result.error?.value).toMatchObject({ code });
     expect(JSON.stringify(result.error?.value)).toContain(
       reason === "secret"
         ? `{{${token}}} names a secret var`
@@ -180,4 +185,56 @@ describe("step definition repo.baseBranch env tokens at publish", () => {
   concurrentTest("no environment: an env token is undeclared", async () => {
     expectRejected(await putStep(null, "{{env.X}}"), "env.X", "undeclared");
   });
+
+  concurrentTest("sha: a declared non-secret var is stored", async () => {
+    const name = await publishNamed();
+    for (const environment of [
+      { kind: "named", name },
+      { kind: "inline", envJson: vars },
+    ] as const) {
+      const created = await unwrapAsync(
+        putRepoStep(environment, { mode: "commit", sha: "{{env.TICKET}}" }),
+      );
+      expect(created.repo).toEqual({
+        mode: "commit",
+        sha: "{{env.TICKET}}",
+        gitCredentials: "auto",
+      });
+    }
+  });
+
+  concurrentTest("sha: undeclared and secret vars are rejected", async () => {
+    const name = await publishNamed();
+    for (const environment of [
+      { kind: "named", name },
+      { kind: "inline", envJson: vars },
+    ] as const) {
+      for (const [token, reason] of [
+        ["env.MISSING", "undeclared"],
+        ["env.TOKEN", "secret"],
+        ["env.HIDDEN", "secret"],
+      ] as const) {
+        expectRejected(
+          await putRepoStep(environment, {
+            mode: "commit",
+            sha: `{{${token}}}`,
+          }),
+          token,
+          reason,
+          "REPO_COMMIT_INVALID",
+        );
+      }
+    }
+  });
+
+  concurrentTest(
+    "sha: a value that is not a full SHA is rejected",
+    async () => {
+      const result = await putRepoStep(null, { mode: "commit", sha: "main" });
+      expect(result.data).toBeNull();
+      expect(JSON.stringify(result.error?.value)).toContain(
+        "must be a full commit SHA",
+      );
+    },
+  );
 });

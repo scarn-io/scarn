@@ -10,17 +10,23 @@ import {
 import type { HostGitAuth } from "../../../runtime/runtime-service/application/host-git-auth";
 import type { LaunchedRuntimeOrchestrator } from "../contracts/process-project-work-types";
 import type { LocalProjectRuntimeEnvironmentDeps } from "./local-project-runtime-environment-deps";
-import { setUpLaunchBranches } from "./launch-branch-setup";
+import {
+  setUpCommitCheckout,
+  setUpLaunchBranches,
+} from "./launch-branch-setup";
 import { resolveLaunchEnvironment } from "./resolve-launch-environment";
 import { buildEnvironmentDiagnostics } from "../contracts/environment-diagnostics";
 import { withInferredMcpEnv } from "../application/resolve-step-env";
-import { renderBaseBranch } from "../application/render-base-branch";
+import {
+  renderBaseBranch,
+  renderCommitSha,
+} from "../application/render-base-branch";
 
 /**
  * The environment's vars with its inputs applied (`applyEnvironmentInputs`),
- * before `repo.baseBranch` reads them. A launch without step input (a dry
- * run) renders only literal bindings and defaults. Input values are logged:
- * they are not secret.
+ * before `repo.baseBranch` or `repo.sha` reads them. A launch without step
+ * input (a dry run) renders only literal bindings and defaults. Input values
+ * are logged: they are not secret.
  */
 function withEnvironmentInputs(
   input: Parameters<LaunchedRuntimeOrchestrator["launch"]>[0],
@@ -58,41 +64,46 @@ export async function prepareLaunchEnvironment(
   defaultBranch: string,
   auth?: HostGitAuth,
 ) {
-  const branchInput = {
-    auth,
-    gitCommitPushService: deps.gitCommitPushService,
-    workspacePath,
-    resolvedBranch: defaultBranch,
-    repo: input.repo,
-    stepKey: input.stepKey,
-    taskRunId: input.currentExecutionInfo.taskRunId,
-    baseWorkBranch: input.baseWorkBranch,
-    localEnvVars: input.localEnvVars ?? {},
-    repoContextGit: deps.repoContextGit,
-    repoContext: input.repoContext,
-    logger: input.logger,
-  };
+  const { repo } = input;
   const environmentDefinition = withEnvironmentInputs(
     input,
     readEnvironmentDefinition(input.environment),
   );
-  const stepBaseBranch =
-    input.stepBaseBranch !== undefined
-      ? input.stepBaseBranch
-      : renderBaseBranch(input.repo.baseBranch, {
-          inputJson: input.stepInputJson,
-          envVars: environmentDefinition.envVars,
-          workerEnv: { ...process.env, ...input.localEnvVars },
-          environmentLabel:
-            input.environment?.kind === "named" &&
-            "version" in input.environment
-              ? `environment ${input.environment.name} v${String(input.environment.version)}`
-              : undefined,
+  const renderContext = {
+    inputJson: input.stepInputJson,
+    envVars: environmentDefinition.envVars,
+    workerEnv: { ...process.env, ...input.localEnvVars },
+    environmentLabel:
+      input.environment?.kind === "named" && "version" in input.environment
+        ? `environment ${input.environment.name} v${String(input.environment.version)}`
+        : undefined,
+  };
+  const branches =
+    repo.mode === "commit"
+      ? await setUpCommitCheckout({
+          repoContextGit: deps.repoContextGit,
+          workspacePath,
+          commit: renderCommitSha(repo.sha, renderContext),
+          auth,
+        })
+      : await setUpLaunchBranches({
+          auth,
+          gitCommitPushService: deps.gitCommitPushService,
+          workspacePath,
+          resolvedBranch: defaultBranch,
+          repo,
+          stepKey: input.stepKey,
+          taskRunId: input.currentExecutionInfo.taskRunId,
+          baseWorkBranch: input.baseWorkBranch,
+          stepBaseBranch:
+            input.stepBaseBranch !== undefined
+              ? input.stepBaseBranch
+              : renderBaseBranch(repo.baseBranch, renderContext),
+          localEnvVars: input.localEnvVars ?? {},
+          repoContextGit: deps.repoContextGit,
+          repoContext: input.repoContext,
+          logger: input.logger,
         });
-  const branches = await setUpLaunchBranches({
-    ...branchInput,
-    stepBaseBranch,
-  });
   const resolved = await resolveLaunchEnvironment(
     input,
     workspacePath,

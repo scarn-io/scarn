@@ -67,7 +67,7 @@ function missingFake(call: McpInvocation, faked: string): McpUnavailableError {
 /**
  * Fake `context.connectors` clients for a code step's `connectors`, for unit
  * tests:
- * `fn(input, { artifactsDir, connectors: createFakeConnectorClients({ notion }, { notion: { search: async (args) => … } }) })`.
+ * `fn(input, { artifactsDir, fail: failStep, run: createFakeRun(), connectors: createFakeConnectorClients({ notion }, { notion: { search: async (args) => … } }) })`.
  */
 export function createFakeConnectorClients<
   TConnectors extends Record<string, MountableConnector>,

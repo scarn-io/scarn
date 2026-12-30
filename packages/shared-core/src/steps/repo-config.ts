@@ -9,10 +9,14 @@ import { z } from "zod";
  * - `readWrite`: creates a work branch, commits and pushes. `message` is the
  *   commit message template (`{{input.…}}` and `{{result.…}}` tokens only)
  *   and `onPushFailure` picks whether a failed push fails the step.
+ * - `commit`: checks out exactly the commit `sha`, detached, with no branch;
+ *   commits nothing and pushes nothing. `sha` is a template like `baseBranch`
+ *   that must render to a full commit SHA (`isFullCommitSha`).
  *
- * `readOnly` and `readWrite` also carry `gitCredentials` (`"auto"` or
- * `"none"`): whether git inside the container gets credentials through the
- * worker's credential relay when the worker offers one; `baseBranch`, a branch
+ * Every mode carries `gitCredentials` (`"auto"` or `"none"`): whether git
+ * inside the container gets credentials through the worker's credential relay
+ * when the worker offers one. `readOnly` and `readWrite` also carry
+ * `baseBranch`, a branch
  * template (`{{input.…}}` and `{{env.NAME}}` tokens only) the worker renders,
  * which beats the previous step's work branch when set. `readWrite` also
  * carries `workBranch`: a new branch, or the branch the step started from.
@@ -24,7 +28,7 @@ import { z } from "zod";
  * it read (hence a `null` message is accepted on input), except one stored
  * with a `{{workItem.…}}` token: those are still read but no longer written.
  *
- * Every runtime accepts both repository modes.
+ * Every runtime accepts every repository mode.
  */
 
 export const MAX_REPO_COMMIT_MESSAGE_LENGTH = 500;
@@ -34,7 +38,7 @@ export const REPO_COMMIT_MESSAGE_TOKEN_ROOTS: readonly string[] = [
   "result",
 ];
 
-export type RepoMode = "readOnly" | "readWrite";
+export type RepoMode = "readOnly" | "readWrite" | "commit";
 export type RepoOnPushFailure = "fail" | "warn";
 
 const TOKEN_PATTERN = /\{\{([^}]+)\}\}/g;
@@ -211,6 +215,41 @@ const storedRepoBaseBranchSchema = baseBranchSchema({
   legacyPaths: LEGACY_BASE_BRANCH_WORK_ITEM_PATHS,
 });
 
+export const MAX_REPO_COMMIT_SHA_LENGTH = 255;
+
+/**
+ * Whether `sha` is a full commit SHA as git prints it: 40 lowercase hex
+ * characters, or 64 in a SHA-256 repository.
+ */
+export function isFullCommitSha(sha: string): boolean {
+  return /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(sha);
+}
+
+/**
+ * Whether `template` can render to a full commit SHA: a token-free one must be
+ * a full SHA itself, and the literal text around tokens must be lowercase hex.
+ * The rendered value is checked again by the worker.
+ */
+export function isValidCommitShaTemplate(template: string): boolean {
+  const literal = template.replace(TOKEN_PATTERN, "");
+  return literal === template
+    ? isFullCommitSha(template)
+    : /^[0-9a-f]{0,64}$/.test(literal);
+}
+
+/** A `commit` repo's `sha`; it takes the same tokens as `baseBranch`. */
+export const repoCommitShaSchema = z
+  .string()
+  .max(MAX_REPO_COMMIT_SHA_LENGTH)
+  .refine((sha) => !/[\r\n]/.test(sha), { message: "must be a single line" })
+  .superRefine(
+    checkTemplateTokens(BASE_BRANCH_TOKEN_RULES, BASE_BRANCH_ALLOWED_TOKENS),
+  )
+  .refine(isValidCommitShaTemplate, {
+    message:
+      "must be a full commit SHA (40 or 64 lowercase hex characters) or a template that renders to one",
+  });
+
 /**
  * Which branch a `readWrite` step commits to. `create`: a new
  * `scarn/<key>-<id>` branch. `base`: the branch the step started from.
@@ -286,11 +325,18 @@ export const repoConfigInputSchema = z
         workBranch: repoWorkBranchSchema.optional(),
       })
       .strict(),
+    z
+      .object({
+        mode: z.literal("commit"),
+        sha: repoCommitShaSchema,
+        gitCredentials: repoGitCredentialsSchema.optional(),
+      })
+      .strict(),
   ])
   .meta({
     id: "RepoConfigInput",
     description:
-      "A step's repository access as sent: `readOnly` clones and checks out the base branch; `readWrite` also creates a work branch, commits and pushes. Omitted fields take their defaults.",
+      "A step's repository access as sent: `readOnly` clones and checks out the base branch; `readWrite` also creates a work branch, commits and pushes; `commit` checks out exactly the commit `sha`, detached, and pushes nothing. Omitted fields take their defaults.",
   });
 
 /**
@@ -317,6 +363,13 @@ export const repoConfigSchema = z
         workBranch: repoWorkBranchSchema,
       })
       .strict(),
+    z
+      .object({
+        mode: z.literal("commit"),
+        sha: repoCommitShaSchema,
+        gitCredentials: repoGitCredentialsSchema,
+      })
+      .strict(),
   ])
   .meta({
     id: "RepoConfig",
@@ -327,19 +380,38 @@ export const repoConfigSchema = z
 export type RepoConfigInput = z.input<typeof repoConfigInputSchema>;
 export type RepoConfig = z.output<typeof repoConfigSchema>;
 
+/** The template that decides what a step checks out, and the field it is in. */
+export type RepoCheckoutTemplate = {
+  field: "baseBranch" | "sha";
+  template: string;
+};
+
+/** `repo`'s `sha` or `baseBranch`; null when it sets neither. */
+export function repoCheckoutTemplate(
+  repo: RepoConfigInput | null | undefined,
+): RepoCheckoutTemplate | null {
+  if (repo == null) return null;
+  if (repo.mode === "commit") return { field: "sha", template: repo.sha };
+  return repo.baseBranch == null
+    ? null
+    : { field: "baseBranch", template: repo.baseBranch };
+}
+
 /**
  * Fills what an author left out: an omitted `repo` becomes the runtime's default
  * (`readWrite` for every runtime), an omitted
  * `onPushFailure` becomes `"fail"`, an omitted `message` becomes `null` and an
  * omitted `gitCredentials` becomes `"auto"`, an omitted `baseBranch` becomes
- * `null` and an omitted `workBranch` becomes `{ kind: "create" }`.
+ * `null` and an omitted `workBranch` becomes `{ kind: "create" }`. A `commit`
+ * repo has only `gitCredentials` to fill.
  */
 export function resolveRepoConfig(input?: RepoConfigInput | null): RepoConfig {
   const mode = input?.mode ?? "readWrite";
+  const gitCredentials = input?.gitCredentials ?? "auto";
+  if (input?.mode === "commit") {
+    return { mode: input.mode, sha: input.sha, gitCredentials };
+  }
 
-  const gitCredentials =
-    (input && "gitCredentials" in input ? input.gitCredentials : undefined) ??
-    "auto";
   const baseBranch = input?.baseBranch ?? null;
   if (mode === "readOnly") {
     return { mode, gitCredentials, baseBranch };
@@ -347,7 +419,7 @@ export function resolveRepoConfig(input?: RepoConfigInput | null): RepoConfig {
 
   const readWrite = input?.mode === "readWrite" ? input : undefined;
   return {
-    mode,
+    mode: "readWrite",
     message: readWrite?.message ?? null,
     onPushFailure: readWrite?.onPushFailure ?? "fail",
     gitCredentials,

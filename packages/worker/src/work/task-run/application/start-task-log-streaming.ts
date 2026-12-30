@@ -230,6 +230,19 @@ export class TaskLogStreaming {
   }
 
   /**
+   * Ship one line a code step printed into the `worker` stream, as printed:
+   * stdout at `info`, stderr at `warn`.
+   */
+  shipCodeStepOutputLine(stream: "stdout" | "stderr", line: string): void {
+    this.shipper.enqueue(
+      "worker",
+      line,
+      undefined,
+      stream === "stderr" ? "warn" : "info",
+    );
+  }
+
+  /**
    * Begin tailing the OpenCode log into the `ai-server` stream. For container
    * runs (`runtimeContainerId` set) it tails via `docker exec`; for host
    * (`no_workspace`) runs (`runtimeContainerId` null) it tails the host log file

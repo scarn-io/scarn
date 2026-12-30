@@ -35,6 +35,7 @@ export {
   type CodeStepFn,
   type DefineCodeStepInput,
 } from "./define-code-step";
+export type { CodeStepRun } from "./code-step-run";
 export { toStepSpec, type StepHandle } from "./step-handle";
 export type { StepRef } from "./step-ref";
 export {
@@ -200,6 +201,8 @@ export {
 export {
   Repo,
   WorkBranch,
+  type CommitRepoOpts,
+  type CommitRepoSpec,
   type ReadOnlyRepoOpts,
   type ReadOnlyRepoSpec,
   type ReadWriteRepoOpts,

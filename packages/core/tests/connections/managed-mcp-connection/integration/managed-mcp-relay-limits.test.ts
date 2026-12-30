@@ -149,6 +149,7 @@ describe("relay limits", () => {
       );
       const grant =
         stored?.grantId &&
+        stored.connectionId &&
         (await appContext.managedOAuthGrantRepo.findById(
           stored.projectId,
           stored.connectionId,
@@ -190,6 +191,7 @@ describe("relay limits", () => {
         },
         {
           ...appContext,
+          githubApp: null,
           runAfterResponse: (task) => {
             background.push(task);
           },

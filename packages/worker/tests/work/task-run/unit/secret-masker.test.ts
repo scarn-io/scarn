@@ -63,4 +63,10 @@ describe("SecretMasker", () => {
     masker.register(["dup-secret"]);
     expect(masker.mask("dup-secret")).toBe("***");
   });
+
+  it("masks each line of a multi-line secret", () => {
+    const masker = new SecretMasker(["-----BEGIN KEY-----\nabcdef\nxy\n"]);
+    expect(masker.mask("  abcdef")).toBe("  ***");
+    expect(masker.mask("xy stays")).toBe("xy stays");
+  });
 });

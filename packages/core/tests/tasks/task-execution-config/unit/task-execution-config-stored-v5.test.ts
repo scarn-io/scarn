@@ -13,6 +13,7 @@ import { concurrentTest } from "tests/utils";
 import v3Fixture from "../fixtures/v3.json";
 import v4ConnectorsFixture from "../fixtures/v4-connectors.json";
 import v4Fixture from "../fixtures/v4.json";
+import v5CommitFixture from "../fixtures/v5-commit.json";
 import v5ImageFixture from "../fixtures/v5-image.json";
 import v5Fixture from "../fixtures/v5.json";
 import v5MachineKeysFixture from "../fixtures/v5-machine-keys.json";
@@ -65,6 +66,24 @@ describe("task execution config stored v5 (no inline connectors)", () => {
         healthChecks: v5ImageFixture.healthChecksJson,
       },
     });
+  });
+
+  concurrentTest("reads the v5 commit repo fixture as stored", () => {
+    expect<object>(readStoredTaskExecutionConfig(5, v5CommitFixture)).toEqual({
+      success: true,
+      content: {
+        environment: null,
+        git: v5CommitFixture.gitJson,
+        mcp: null,
+        healthChecks: null,
+      },
+    });
+  });
+
+  concurrentTest("v4 has no commit repo", () => {
+    expect(readStoredTaskExecutionConfig(4, v5CommitFixture).success).toBe(
+      false,
+    );
   });
 
   concurrentTest("reads a v5 server's machine keys as stored", () => {

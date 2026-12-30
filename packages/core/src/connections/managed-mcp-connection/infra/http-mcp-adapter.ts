@@ -6,6 +6,7 @@ import type {
   AnyJsonObject,
   AnyJsonValue,
 } from "@scarn/core/common/contracts/json";
+import type { HttpSignIn } from "../application/managed-http-mcp-adapter";
 import type { HttpConnectionDefinition } from "../contracts/http-connection-definition";
 import {
   GUARDED_FETCH_TIMEOUT_MS,
@@ -52,7 +53,13 @@ export type HttpMcpAdapterRequest = {
   /** Every key value (or access token), redacted from all output. */
   secretValues: readonly string[];
   /** What signs the calls in; picks the message a 401 gets. `key` when absent. */
-  signIn?: "key" | "oauth";
+  signIn?: HttpSignIn;
+  /**
+   * The tool result text, in place of the API's answer, when it answers 403
+   * "Resource not accessible by integration" (a GitHub App token lacking a
+   * permission).
+   */
+  permissionMissingMessage?: string;
   /** The connection's guard, allowed only `baseUrl`'s origin. */
   guard: Pick<GuardedFetch, "open">;
   /** The most one API request may take, response body included. */
@@ -81,6 +88,22 @@ export const keyRejectedMessage = (label: string) =>
 
 export const tokenRejectedMessage = (label: string) =>
   `${label} refused this connection's sign-in. Ask a project admin to reconnect it.`;
+
+export const appTokenRejectedMessage = (label: string) =>
+  `${label} refused the project's GitHub App token. Ask a project admin to check the App's installation.`;
+
+const rejectedMessage = (context: Context): string => {
+  switch (context.signIn) {
+    case "oauth":
+      return tokenRejectedMessage(context.label);
+    case "githubApp":
+      return appTokenRejectedMessage(context.label);
+    default:
+      return keyRejectedMessage(context.label);
+  }
+};
+
+const NOT_ACCESSIBLE_BY_INTEGRATION = "Resource not accessible by integration";
 
 const JSONRPC_PARSE_ERROR = -32700;
 const JSONRPC_INVALID_REQUEST = -32600;
@@ -186,17 +209,27 @@ const sendRequest = async (
     if (response.status === 401) {
       await response.body?.cancel().catch(() => undefined);
       return {
-        result: toolResult(
-          context,
-          context.signIn === "oauth"
-            ? tokenRejectedMessage(context.label)
-            : keyRejectedMessage(context.label),
-          true,
-        ),
+        result: toolResult(context, rejectedMessage(context), true),
         keyRejected: true,
       };
     }
     const body = await readResponseBody(response, signal);
+    if (
+      response.status === 403 &&
+      context.permissionMissingMessage !== undefined &&
+      new TextDecoder()
+        .decode(body.bytes)
+        .includes(NOT_ACCESSIBLE_BY_INTEGRATION)
+    ) {
+      return {
+        result: toolResult(
+          context,
+          `${echo} → HTTP 403\n\n${context.permissionMissingMessage}`,
+          true,
+        ),
+        keyRejected: false,
+      };
+    }
     const link = response.headers.get("link");
     const head = [
       `${echo} → HTTP ${String(response.status)}${response.statusText === "" ? "" : ` ${response.statusText}`}`,

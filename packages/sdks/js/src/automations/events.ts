@@ -35,6 +35,58 @@ export type AutomationSubject = NonNullable<
   Extract<AutomationTargetDocument, { kind: "step" }>["on"]
 >;
 
+/** Every automation event; the SDK's copy of the shared-core allowlist. */
+export const AUTOMATION_EVENTS = [
+  "self.attached",
+  "child.created",
+  "child.ready",
+  "child.closed",
+  "workItem.created",
+  "workItem.ready",
+  "workItem.label.added",
+  "schedule",
+  "integrations.slack.mention",
+  "integrations.github.issues",
+  "integrations.github.issue_comment",
+  "integrations.github.pull_request",
+  "integrations.github.workflow_run",
+  "integrations.github.check_suite",
+  "integrations.github.check_run",
+] as const satisfies readonly AutomationEvent[];
+
+/** GitHub webhook events supported by project automations; the SDK's copy of shared-core's. */
+export const GITHUB_AUTOMATION_EVENTS = [
+  "integrations.github.issues",
+  "integrations.github.issue_comment",
+  "integrations.github.pull_request",
+  "integrations.github.workflow_run",
+  "integrations.github.check_suite",
+  "integrations.github.check_run",
+] as const satisfies readonly GitHubAutomationEvent[];
+
+/** Fails to compile when `GITHUB_AUTOMATION_EVENTS` misses a GitHub event of the document. */
+const GITHUB_AUTOMATION_EVENTS_COMPLETE: Exclude<
+  GitHubAutomationEvent,
+  (typeof GITHUB_AUTOMATION_EVENTS)[number]
+> extends never
+  ? true
+  : false = true;
+void GITHUB_AUTOMATION_EVENTS_COMPLETE;
+
+/** Fails to compile when `AUTOMATION_EVENTS` misses an event of the document. */
+const AUTOMATION_EVENTS_COMPLETE: Exclude<
+  AutomationEvent,
+  (typeof AUTOMATION_EVENTS)[number]
+> extends never
+  ? true
+  : false = true;
+void AUTOMATION_EVENTS_COMPLETE;
+
+/** Whether `value` names an automation event. */
+export function isAutomationEvent(value: string): value is AutomationEvent {
+  return (AUTOMATION_EVENTS as readonly string[]).includes(value);
+}
+
 /** Integration deliveries allow a small bounded backlog by default. */
 export const DEFAULT_INTEGRATION_CONCURRENCY: ScheduleConcurrency = {
   max: 3,
