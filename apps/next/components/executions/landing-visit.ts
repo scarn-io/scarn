@@ -54,6 +54,21 @@ export function landingVisit(execution: RunVisits): NodeVisitContract | null {
   );
 }
 
+/**
+ * The visit a URL without `?step=` opens: the one it names (`?visit=`, or an
+ * old link's `?details=<visitId>`) when the run has it, else the landing visit.
+ */
+export function openingVisit(
+  execution: RunVisits,
+  namedVisitId: string | null,
+): NodeVisitContract | null {
+  const named =
+    namedVisitId === null
+      ? undefined
+      : execution.visits.find((visit) => visit.id === namedVisitId);
+  return named ?? landingVisit(execution);
+}
+
 /** The run's visits so far, leaving out those a rerun superseded. */
 export function stepsSoFar(execution: RunVisits): number {
   return liveVisits(execution).length;

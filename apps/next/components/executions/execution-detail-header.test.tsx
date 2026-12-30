@@ -18,7 +18,7 @@ Object.assign(globalThis, {
   sessionStorage: dom.window.sessionStorage,
 });
 
-const { cleanup, fireEvent, render, within } =
+const { cleanup, fireEvent, render } =
   await import("@testing-library/react");
 const { ExecutionDetailHeader } = await import("./execution-detail-header");
 const { ProjectRouteProvider } =
@@ -151,34 +151,5 @@ describe("ExecutionDetailHeader", () => {
     expect(
       view.queryByRole("button", { name: "Re-run from start" }),
     ).toBeNull();
-  });
-
-  test("with a step selected, adds the step bar and the ⋯ menu", async () => {
-    const onViewChange = mock(() => {});
-    const onStepRerun = mock(() => {});
-
-    const view = renderHeader({
-      step: {
-        name: "quality-gate",
-        status: "abandoned",
-        view: "conversation",
-        onViewChange,
-        onRerun: onStepRerun,
-      },
-    });
-
-    expect(
-      view.getByRole("heading", { level: 2, name: "quality-gate" }),
-    ).toBeTruthy();
-    expect(view.getByText("· Abandoned")).toBeTruthy();
-
-    fireEvent.click(view.getByRole("tab", { name: "Logs" }));
-    expect(onViewChange).toHaveBeenCalledWith("logs");
-
-    fireEvent.click(view.getByRole("button", { name: "Run actions" }));
-    const menu = await within(document.body).findByRole("menu");
-    fireEvent.click(within(menu).getByText("Rerun from this step"));
-    expect(onStepRerun).toHaveBeenCalledTimes(1);
-    expect(onRerun).not.toHaveBeenCalled();
   });
 });

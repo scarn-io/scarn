@@ -3,7 +3,12 @@ import {
   buildVisit,
   buildVisitTask,
 } from "./execution-detail-view.test-helpers";
-import { landingVisit, placesAtOnce, stepsSoFar } from "./landing-visit";
+import {
+  landingVisit,
+  openingVisit,
+  placesAtOnce,
+  stepsSoFar,
+} from "./landing-visit";
 
 const id = (suffix: string) =>
   `019e9a92-b432-73e8-9341-${suffix.padStart(12, "0")}`;
@@ -107,6 +112,17 @@ describe("landingVisit", () => {
 
   test("is null for a run with no visits", () => {
     expect(landingVisit(run())).toBeNull();
+  });
+});
+
+describe("openingVisit", () => {
+  test("opens the named visit, even when it isn't where the run lands", () => {
+    expect(openingVisit(run(review, done), review.id)?.id).toBe(review.id);
+  });
+
+  test("lands as usual with no name or an unknown one", () => {
+    expect(openingVisit(run(review, done), null)?.id).toBe(done.id);
+    expect(openingVisit(run(review, done), id("99"))?.id).toBe(done.id);
   });
 });
 

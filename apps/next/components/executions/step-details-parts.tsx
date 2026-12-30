@@ -1,59 +1,10 @@
 "use client";
 
-/** Building blocks of the step Details drawer's sections. */
+/** Building blocks of the step page's detail sections. */
 
-import { Box, Button, Stack, Typography } from "@mui/material";
-import OpenInFullIcon from "@mui/icons-material/OpenInFull";
+import { Box, Typography } from "@mui/material";
 import { useState, type ReactNode } from "react";
 import { SectionHeader } from "./thread-parts";
-import { useTaskRunLogs } from "./use-task-run-logs";
-
-/** One line in place of the logs themselves; **Open logs** shows them. */
-export function LogsSummary({
-  taskRunId,
-  live,
-  onOpen,
-}: {
-  taskRunId: string;
-  live: boolean;
-  onOpen: () => void;
-}) {
-  const logs = useTaskRunLogs(taskRunId, live);
-  const warnings = logs.lines.filter((line) => line.level === "warn").length;
-  const lineCount = logs.lines.length;
-  return (
-    <Stack direction="row" alignItems="center" spacing={1}>
-      <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
-        {logs.error ? (
-          <Box component="span" sx={{ color: "error.main" }}>
-            {logs.error}
-          </Box>
-        ) : logs.loading && lineCount === 0 ? (
-          "Loading logs…"
-        ) : (
-          <>
-            {lineCount} {lineCount === 1 ? "line" : "lines"}
-            {warnings > 0 ? (
-              <Box component="span" sx={{ color: "warning.main" }}>
-                {" "}
-                · {warnings} {warnings === 1 ? "warning" : "warnings"}
-              </Box>
-            ) : null}
-          </>
-        )}
-      </Typography>
-      <Button
-        size="small"
-        variant="outlined"
-        endIcon={<OpenInFullIcon sx={{ fontSize: "16px !important" }} />}
-        onClick={onOpen}
-        sx={{ textTransform: "none" }}
-      >
-        Open logs
-      </Button>
-    </Stack>
-  );
-}
 
 function SectionTitle({
   children,

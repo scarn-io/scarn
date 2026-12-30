@@ -63,7 +63,7 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
   }),
 }));
 
-const { TaskRunLogsCacheProvider, useTaskRunLogs } =
+const { TaskRunLogsCacheProvider, useTaskRunLogs, useTaskRunLogsSnapshot } =
   await import("./use-task-run-logs");
 
 const ARCHIVED_LINE: LogLineContract = {
@@ -153,6 +153,35 @@ describe("useTaskRunLogs archive", () => {
     rerender({ id: taskId });
     expect(result.current.complete).toBe(true);
     expect(result.current.lines).toEqual([ARCHIVED_LINE]);
+    expect(getLogsMock).toHaveBeenCalledTimes(1);
+    expect(getArchiveMock).toHaveBeenCalledTimes(1);
+  });
+
+  test("a snapshot reads loaded lines from the cache without a request", async () => {
+    globalThis.fetch = mock(() =>
+      Promise.resolve(new Response(`${JSON.stringify(ARCHIVED_LINE)}\n`)),
+    ) as unknown as typeof fetch;
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <TaskRunLogsCacheProvider>{children}</TaskRunLogsCacheProvider>
+    );
+    const { result } = renderHook(
+      () => ({
+        logs: useTaskRunLogs(taskId, false),
+        read: useTaskRunLogsSnapshot(),
+      }),
+      { wrapper },
+    );
+    expect(result.current.read("019e9a92-0000-7000-8000-000000000000")).toBe(
+      null,
+    );
+    await waitFor(() => {
+      expect(result.current.logs.complete).toBe(true);
+    });
+
+    expect(result.current.read(taskId)).toEqual({
+      lines: [ARCHIVED_LINE],
+      complete: true,
+    });
     expect(getLogsMock).toHaveBeenCalledTimes(1);
     expect(getArchiveMock).toHaveBeenCalledTimes(1);
   });

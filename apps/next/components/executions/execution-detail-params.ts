@@ -15,25 +15,36 @@ export type StepNavSelection =
 
 /**
  * URL-param parsing/href-building for `ExecutionDetailView`'s step selection
- * and step page (`?step=<nodeId>&visit=<visitId>`, then
- * `?view=`, `?filter=`, `?run=`, `?details=` and `?focus=`), plus the
- * rail's `?rail=graph`.
+ * and step page (`?step=<nodeId>&visit=<visitId>`, then `?view=`, `?filter=`
+ * and `?run=`), the Details drawer's `?details=run`, and the rail's
+ * `?rail=graph`.
  *
  * Selection and the step page's view live entirely in the URL — no local
  * `useState` — so every change is `router.replace`d and the resulting link
  * is copy-paste shareable
- * (`docs/demo-showcase-implementation-plan.md` Phase 2a). `?focus=` is a
- * one-shot deep link to a section, spent by the first step-page change.
+ * (`docs/demo-showcase-implementation-plan.md` Phase 2a).
+ *
+ * Old links keep working: `?details=<visitId>` (the drawer's Step tab) reads
+ * as `?visit=<visitId>&view=io`, and `?focus=artifacts` as `?view=artifacts`
+ * (see {@link normalizeLegacyStepParams}).
  *
  * `?visit=` selects one visit of the node (a lane's visit, or one superseded
  * by a rerun — `ExecutionStepItem.visits`). Absent means the node's default
  * visit: its latest current one.
  */
 
-/** The step page's two views (`?view=`). */
-export type StepView = "conversation" | "logs";
+/**
+ * The step page's tabs (`?view=`): Conversation (absent), Logs, Input &
+ * output (`io`) and Artifacts.
+ */
+export type StepView = "conversation" | "logs" | "io" | "artifacts";
 
-const STEP_VIEW_VALUES: readonly StepView[] = ["conversation", "logs"];
+const STEP_VIEW_VALUES: readonly StepView[] = [
+  "conversation",
+  "logs",
+  "io",
+  "artifacts",
+];
 
 /** How the run rail shows its steps (`?rail=`). */
 export type RailMode = "list" | "graph";
@@ -55,10 +66,15 @@ export const buildRailHref = (
   return query.length > 0 ? `${pathname}?${query}` : pathname;
 };
 
-/** An absent or unrecognised `?view=` is the Conversation view. */
-export const parseStepView = (searchParams: URLSearchParams): StepView =>
-  STEP_VIEW_VALUES.find((value) => value === searchParams.get("view")) ??
-  "conversation";
+/**
+ * An absent or unrecognised `?view=` is the Conversation view. Old links'
+ * `?focus=artifacts` and `?details=<visitId>` read as Artifacts and Input &
+ * output.
+ */
+export const parseStepView = (searchParams: URLSearchParams): StepView => {
+  const view = normalizeLegacyStepParams(searchParams).get("view");
+  return STEP_VIEW_VALUES.find((value) => value === view) ?? "conversation";
+};
 
 const LOG_FILTER_VALUES: readonly LogStreamFilter[] = [
   "all",
@@ -87,46 +103,68 @@ const parsePositiveInteger = (raw: string | null): number | null => {
 export const parseRunParam = (searchParams: URLSearchParams): number | null =>
   parsePositiveInteger(searchParams.get("run"));
 
-/**
- * What a `?focus=` deep link lands on: `artifacts` opens the Details drawer on
- * the selected visit, scrolled to Artifacts.
- */
-const FOCUS_TARGET_VALUES = ["artifacts"] as const;
-export type FocusTarget = (typeof FOCUS_TARGET_VALUES)[number];
-
-/** An absent or unrecognised `?focus=` means no section is requested. */
-export const parseFocusParam = (
-  searchParams: URLSearchParams,
-): FocusTarget | null =>
-  FOCUS_TARGET_VALUES.find((value) => value === searchParams.get("focus")) ??
-  null;
+/** A section a step link lands on (`buildStepFocusHref`): its Artifacts tab. */
+export type FocusTarget = "artifacts";
 
 /** `?details=run`: the Details drawer is open on the run's overview. */
 export const RUN_DETAILS = "run";
 
+/** Whether the Details drawer is open on the run's overview (`?details=run`). */
+export const parseRunDetailsOpen = (searchParams: URLSearchParams): boolean =>
+  searchParams.get("details") === RUN_DETAILS;
+
 /**
- * `?details=<visitId>`: the Details drawer is open on that visit of the
- * selected node, or on the run's overview for {@link RUN_DETAILS}. Absent or
- * empty means it's closed.
+ * Rewrites an old link's params as the step page's tabs: `?focus=artifacts`
+ * becomes `?view=artifacts`, and `?details=<visitId>` (the drawer's former
+ * Step tab) becomes `?visit=<visitId>&view=io`. The old param names the
+ * section the link was opened on, so it wins over a `?view=` beside it.
+ * `?details=run` (the drawer's Run tab) stays as it is.
  */
-export const parseDetailsParam = (
+export const normalizeLegacyStepParams = (
   searchParams: URLSearchParams,
-): string | null => searchParams.get("details") || null;
+): URLSearchParams => {
+  const next = new URLSearchParams(searchParams.toString());
+  const focus = next.get("focus");
+  const details = next.get("details");
+  next.delete("focus");
+  if (details !== RUN_DETAILS) next.delete("details");
+  if (details && details !== RUN_DETAILS) {
+    next.set("visit", details);
+    next.set("view", "io");
+  }
+  if (focus === "artifacts") next.set("view", "artifacts");
+  return next;
+};
 
 /**
  * An absent `?step=` parses as the overview; the view then lands on
  * `landingVisit` and pins it with {@link pinSelection} before any change.
+ * An old link's `?details=<visitId>` selects that visit.
  */
 export const parseExecutionDetailSelection = (
   searchParams: URLSearchParams,
 ): StepNavSelection => {
-  const nodeId = searchParams.get("step");
+  const params = normalizeLegacyStepParams(searchParams);
+  const nodeId = params.get("step");
   if (!nodeId) return { kind: "overview" };
   return {
     kind: "step",
     nodeId,
-    visitId: searchParams.get("visit") || null,
+    visitId: params.get("visit") || null,
   };
+};
+
+/**
+ * A visit named without its node: `?visit=`, or an old link's
+ * `?details=<visitId>`, with no `?step=`. Only the run knows which node it
+ * belongs to, so the view resolves it (`selectionForVisit`).
+ */
+export const parseUnplacedVisitId = (
+  searchParams: URLSearchParams,
+): string | null => {
+  const params = normalizeLegacyStepParams(searchParams);
+  if (params.get("step")) return null;
+  return params.get("visit") || null;
 };
 
 /** The step page's own params, cleared whenever the selection changes. */
@@ -134,10 +172,10 @@ const STEP_PAGE_PARAMS = ["view", "filter", "run", "details", "focus"];
 
 /**
  * Builds the href for a new step/overview selection. Selecting a step clears
- * the step page's params (`?view=`/`?filter=`/`?run=`/`?details=`/`?focus=`)
- * left over from the previous step — a step picked from the nav (rather than
- * followed as a link) opens on its conversation with the Details drawer
- * closed; selecting the overview clears them too, along with `?step=`.
+ * the step page's params (`?view=`/`?filter=`/`?run=`/`?details=`, and an
+ * old link's `?focus=`) left over from the previous step — a step picked from
+ * the nav (rather than followed as a link) opens on its conversation with the
+ * Details drawer closed; selecting the overview clears them too, along with `?step=`.
  * `?visit=` is set only when the selection names a visit and cleared
  * otherwise, so selecting a node can't leave a stale visit selection behind.
  */
@@ -184,22 +222,23 @@ export type StepPagePatch = {
   filter?: LogStreamFilter;
   /** `null` shows the latest run. */
   run?: number | null;
-  /** `null` closes the Details drawer. */
-  details?: string | null;
+  /** Selects another visit of the node; `null` its default visit. */
+  visit?: string | null;
+  /** {@link RUN_DETAILS} opens the run's Details drawer; `null` closes it. */
+  details?: typeof RUN_DETAILS | null;
 };
 
 /**
  * Patches the step page's params on the current selection. Defaults
- * (`conversation`, `all`, `null`) are written as an absent param. Any patch
- * spends the one-shot `?focus=` deep link, so it's cleared.
+ * (`conversation`, `all`, `null`) are written as an absent param. An old
+ * link's params are rewritten first ({@link normalizeLegacyStepParams}).
  */
 export const buildStepPageHref = (
   pathname: string,
   searchParams: URLSearchParams,
   patch: StepPagePatch,
 ): string => {
-  const next = new URLSearchParams(searchParams.toString());
-  next.delete("focus");
+  const next = normalizeLegacyStepParams(searchParams);
   const write = (param: string, value: string | null) => {
     if (value === null) {
       next.delete(param);
@@ -215,6 +254,9 @@ export const buildStepPageHref = (
   }
   if (patch.run !== undefined) {
     write("run", patch.run === null ? null : String(patch.run));
+  }
+  if (patch.visit !== undefined) {
+    write("visit", patch.visit);
   }
   if (patch.details !== undefined) {
     write("details", patch.details);
@@ -255,8 +297,8 @@ export const buildStepViewHref = (
 };
 
 /**
- * Builds a deep link that selects a step and scrolls to a section on load,
- * e.g. `…/executions/<id>?step=reproduce&focus=artifacts`.
+ * Builds a deep link that selects a step and opens the tab for a section,
+ * e.g. `…/executions/<id>?step=reproduce&view=artifacts`.
  * For callers (like the guided tour's Playwright-trace card) that only care
  * about landing on a step's Artifacts.
  */
@@ -265,23 +307,4 @@ export const buildStepFocusHref = (
   searchParams: URLSearchParams,
   nodeId: string,
   focus: FocusTarget,
-): string => {
-  const selectionHref = buildSelectionHref(pathname, searchParams, {
-    kind: "step",
-    nodeId,
-    visitId: null,
-  });
-  const [selectionPath = pathname, selectionQuery = ""] =
-    selectionHref.split("?");
-  return appendFocusParam(selectionPath, selectionQuery, focus);
-};
-
-const appendFocusParam = (
-  pathname: string,
-  query: string,
-  focus: FocusTarget,
-): string => {
-  const next = new URLSearchParams(query);
-  next.set("focus", focus);
-  return `${pathname}?${next.toString()}`;
-};
+): string => buildStepViewHref(pathname, searchParams, nodeId, focus);

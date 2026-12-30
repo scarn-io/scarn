@@ -129,6 +129,49 @@ describe("useFollowScroll", () => {
     expect(hook.result.current.unseen).toBe(0);
   });
 
+  test("a scroll event with nothing to scroll leaves an unpinned view unpinned", () => {
+    const el = stubContainer(0);
+    const hook = renderFollow(el, 0, false);
+    scrollTo(el, 0);
+
+    addLines(el, hook, 100);
+
+    expect(el.scrollTop).toBe(0);
+    expect(hook.result.current.unseen).toBe(100);
+  });
+
+  test("unpin (a jump to a line) stops following, even when it lands near the bottom", () => {
+    const el = stubContainer(100);
+    const hook = renderFollow(el, 100);
+
+    act(() => {
+      hook.result.current.unpin();
+    });
+    scrollTo(el, 100 * LINE_HEIGHT - CLIENT_HEIGHT - 20);
+    addLines(el, hook, 110);
+
+    expect(el.scrollTop).toBe(100 * LINE_HEIGHT - CLIENT_HEIGHT - 20);
+    expect(hook.result.current.unseen).toBe(10);
+  });
+
+  test("after unpin, the reader scrolling back to the bottom resumes following", () => {
+    const el = stubContainer(100);
+    const hook = renderFollow(el, 100);
+    act(() => {
+      hook.result.current.unpin();
+    });
+    scrollTo(el, 0);
+
+    act(() => {
+      el.dispatchEvent(new window.Event("wheel"));
+    });
+    scrollTo(el, 100 * LINE_HEIGHT);
+    addLines(el, hook, 110);
+
+    expect(el.scrollTop).toBe(110 * LINE_HEIGHT - CLIENT_HEIGHT);
+    expect(hook.result.current.unseen).toBe(0);
+  });
+
   test("does not scroll on mount when it starts unpinned", () => {
     const el = stubContainer(100);
     const hook = renderFollow(el, 100, false);

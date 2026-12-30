@@ -3,6 +3,7 @@
 import {
   createContext,
   createElement,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -108,6 +109,39 @@ const conversationEventKey = (event: ConversationEvent): string => {
       return `session-error:${event.message}`;
   }
 };
+
+/** A task's log lines as already loaded, read without subscribing. */
+export type TaskRunLogsSnapshot = {
+  lines: LogLineContract[];
+  complete: boolean;
+};
+
+/**
+ * Reads what `TaskRunLogsCacheProvider` already holds for a task (a cached
+ * archive, or a feed a mounted view is following) without starting a feed,
+ * so it never sends a request. `null` when nothing is loaded, or without a
+ * provider. For a one-off read such as "Download logs" from a menu.
+ */
+export function useTaskRunLogsSnapshot(): (
+  taskRunId: string,
+) => TaskRunLogsSnapshot | null {
+  const cache = useContext(TaskRunLogsCacheContext);
+  return useCallback(
+    (taskRunId: string) => {
+      if (!cache) return null;
+      const archived = cache.complete.get(taskRunId);
+      if (archived) return { lines: archived, complete: true };
+      for (const active of [true, false]) {
+        const shared = cache.running.get(`${taskRunId}:${String(active)}`);
+        if (!shared) continue;
+        const { lines, complete } = shared.feed.getState();
+        if (lines.length > 0) return { lines, complete };
+      }
+      return null;
+    },
+    [cache],
+  );
+}
 
 const INITIAL_STATE: TaskRunLogFeedState = {
   lines: [],

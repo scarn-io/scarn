@@ -118,7 +118,7 @@ describe("project Overview", () => {
       const view = renderTour(fullTour);
 
       expect(hrefOf(view, /drive a real browser/)).toBe(
-        "/demo/demo/runs/019e709b-574f-742c-8fda-00a1bcc71b02?step=reproduce&focus=artifacts",
+        "/demo/demo/runs/019e709b-574f-742c-8fda-00a1bcc71b02?step=reproduce&view=artifacts",
       );
     });
 

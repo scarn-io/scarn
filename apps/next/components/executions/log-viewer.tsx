@@ -1,14 +1,27 @@
 "use client";
 
-import { useMemo, type RefObject } from "react";
-import { alpha, Box, Chip, Typography } from "@mui/material";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
+import { Box, Chip, Typography } from "@mui/material";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
-import type {
-  LogLineContract,
-  TaskLogStream,
-} from "@scarn/api/frontend-contracts";
+import type { LogLineContract } from "@scarn/api/frontend-contracts";
 import type { TaskRunLogsData } from "./use-task-run-logs";
-import { formatDateTime } from "./format-datetime";
+import {
+  centerRow,
+  clearLineHash,
+  logLineId,
+  logSearchNeedle,
+  parseLogLineHash,
+  writeHash,
+  type LogScrollTarget,
+} from "./log-lines";
+import { LogRow } from "./log-row";
 import { useFollowScroll } from "./use-follow-scroll";
 
 /**
@@ -17,33 +30,6 @@ import { useFollowScroll } from "./use-follow-scroll";
  * and `ai-server` show a single source.
  */
 export type LogStreamFilter = "all" | "worker" | "ai-server";
-
-/** Human-readable label for each persisted stream. */
-const STREAM_LABELS: Record<TaskLogStream, string> = {
-  worker: "worker",
-  "ai-server": "ai server",
-  conversation: "agent",
-};
-
-const STREAM_COLORS: Record<TaskLogStream, string> = {
-  worker: "info.main",
-  "ai-server": "success.main",
-  conversation: "secondary.main",
-};
-
-/**
- * Severity is derived from the structured `level` the worker assigns at the
- * source and which is persisted through the feed and archive — not from the
- * message text. `error` and `warn` are surfaced; `debug`/`info` render normally.
- * (Archives predating persisted levels default to `info` on read.)
- */
-type LogSeverity = "error" | "warning" | "normal";
-
-function classifySeverity(line: LogLineContract): LogSeverity {
-  if (line.level === "error") return "error";
-  if (line.level === "warn") return "warning";
-  return "normal";
-}
 
 /** The lines `filter` shows. */
 export function filterLogLines(
@@ -62,6 +48,13 @@ export function filterLogLines(
  * The lines flow inside the caller's `scrollRef` container, which follows new
  * lines while pinned to its bottom (`useFollowScroll`); the "N new lines" chip
  * sticks to that container's bottom edge.
+ *
+ * Each row has the id `L{n}` (numbers count the filtered lines) and its
+ * number links to `#L{n}`, like GitHub: clicking it writes the hash (the
+ * page's `?filter=` already names the filter the number counts in), and a
+ * `#L{n}` present on load scrolls to that line once it has arrived. `query`
+ * highlights its matches; `activeLine` marks the current one; `scrollTarget`
+ * brings a line into view. Moving to a line, by any of these, stops follow.
  */
 export function LogViewer({
   logs,
@@ -69,6 +62,9 @@ export function LogViewer({
   filter,
   showTimestamps = false,
   scrollRef,
+  query = "",
+  activeLine = null,
+  scrollTarget = null,
 }: {
   logs: TaskRunLogsData;
   active: boolean;
@@ -76,18 +72,103 @@ export function LogViewer({
   showTimestamps?: boolean;
   /** The scroll container the log body flows in; auto-tail follows it. */
   scrollRef: RefObject<HTMLElement | null>;
+  /** Search text whose matches are highlighted. */
+  query?: string;
+  /** The current search match or error, marked more strongly. */
+  activeLine?: number | null;
+  /** Brings a line into view and stops follow. */
+  scrollTarget?: LogScrollTarget | null;
 }) {
   const { lines, loading, complete, error } = logs;
+  const needle = logSearchNeedle(query);
 
   const visibleLines = useMemo(
     () => filterLogLines(lines, filter),
     [lines, filter],
   );
 
-  const { unseen, jumpToLatest } = useFollowScroll(
+  const { unseen, jumpToLatest, unpin } = useFollowScroll(
     scrollRef,
     visibleLines.length,
     { initiallyPinned: active },
+  );
+
+  const [linkedLine, setLinkedLine] = useState<number | null>(null);
+  const [hashLine, setHashLine] = useState(() =>
+    typeof window === "undefined"
+      ? null
+      : parseLogLineHash(window.location.hash),
+  );
+  const hashHandledRef = useRef(false);
+  useEffect(() => {
+    const onHashChange = () => {
+      hashHandledRef.current = false;
+      setHashLine(parseLogLineHash(window.location.hash));
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => {
+      window.removeEventListener("hashchange", onHashChange);
+    };
+  }, []);
+
+  const scrollToLine = useCallback(
+    (lineNumber: number) => {
+      const scroller = scrollRef.current;
+      const row = scroller?.querySelector<HTMLElement>(
+        `#${logLineId(lineNumber)}`,
+      );
+      unpin();
+      if (scroller && row) centerRow(scroller, row);
+    },
+    [scrollRef, unpin],
+  );
+
+  // A passive effect, so it runs after the step page's layout effect that
+  // resets the scroll on a tab or run change: the hash wins.
+  useEffect(() => {
+    if (hashHandledRef.current || hashLine === null) return;
+    if (visibleLines.length < hashLine) {
+      if (complete || (error && !loading)) hashHandledRef.current = true;
+      return;
+    }
+    hashHandledRef.current = true;
+    setLinkedLine(hashLine);
+    scrollToLine(hashLine);
+  }, [hashLine, visibleLines.length, complete, error, loading, scrollToLine]);
+
+  useEffect(() => {
+    if (scrollTarget) scrollToLine(scrollTarget.line);
+  }, [scrollTarget, scrollToLine]);
+
+  // A line number counts the filtered lines, so `#L{n}` only holds for the
+  // filter and run it was written in: drop it when either changes.
+  const linkedFilterRef = useRef(filter);
+  useEffect(() => {
+    if (linkedFilterRef.current === filter) return;
+    linkedFilterRef.current = filter;
+    clearLineHash();
+    setLinkedLine(null);
+  }, [filter]);
+  // Leaving the view (another tab or run) drops the hash too. Deferred, so a
+  // development StrictMode remount doesn't strip a hash it is about to use.
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      queueMicrotask(() => {
+        if (!mountedRef.current) clearLineHash();
+      });
+    };
+  }, []);
+
+  const linkLine = useCallback(
+    (lineNumber: number) => {
+      writeHash(`#${logLineId(lineNumber)}`);
+      setLinkedLine(lineNumber);
+      scrollToLine(lineNumber);
+    },
+    [scrollToLine],
   );
 
   const showJumpToLatest = active && !complete && unseen > 0;
@@ -129,6 +210,14 @@ export function LogViewer({
               line={line}
               lineNumber={index + 1}
               showTimestamp={showTimestamps}
+              needle={
+                needle && line.content.toLowerCase().includes(needle)
+                  ? needle
+                  : ""
+              }
+              current={activeLine === index + 1}
+              linked={linkedLine === index + 1}
+              onLink={linkLine}
             />
           ))
         )}
@@ -155,118 +244,6 @@ export function LogViewer({
           />
         </Box>
       ) : null}
-    </Box>
-  );
-}
-
-function LogRow({
-  line,
-  lineNumber,
-  showTimestamp,
-}: {
-  line: LogLineContract;
-  lineNumber: number;
-  showTimestamp: boolean;
-}) {
-  const streamColor = STREAM_COLORS[line.stream];
-  const severity = classifySeverity(line);
-  const isFlagged = severity !== "normal";
-  // Match GitHub Actions: instead of coloring the whole message red (which is
-  // hard to read against a dark terminal), flagged rows get a subtle tinted
-  // background, a colored left-border accent, and a bold "Error:"/"Warning:"
-  // prefix — while the message text itself stays at normal readability.
-  const accentColor = severity === "warning" ? "warning.main" : "error.main";
-  const severityLabel = severity === "warning" ? "Warning:" : "Error:";
-  return (
-    <Box
-      component="div"
-      sx={{
-        display: "grid",
-        // A fixed line-number gutter, an optional timestamp column (toggled by
-        // the "Show timestamps" control and hidden on mobile), and the message
-        // column. The stream label lives inline at the start of the message
-        // (rendered once), so it stays visible at every breakpoint without a
-        // duplicate fixed column.
-        gridTemplateColumns: showTimestamp
-          ? { xs: "32px 1fr", sm: "36px auto 1fr" }
-          : "32px 1fr",
-        columnGap: 1.5,
-        px: { xs: 1.5, sm: 2 },
-        whiteSpace: "pre-wrap",
-        overflowWrap: "anywhere",
-        ...(isFlagged
-          ? {
-              // A very subtle tinted band plus a left accent bar; the 3px inset
-              // accent is drawn via box-shadow so it doesn't shift the grid
-              // columns. Kept low-alpha to match GitHub's understated look.
-              backgroundColor: (theme) =>
-                alpha(
-                  theme.palette[severity === "warning" ? "warning" : "error"]
-                    .main,
-                  0.06,
-                ),
-              boxShadow: (theme) =>
-                `inset 3px 0 0 0 ${theme.palette[severity === "warning" ? "warning" : "error"].main}`,
-            }
-          : {}),
-        "&:hover": {
-          backgroundColor: isFlagged
-            ? (theme) =>
-                alpha(
-                  theme.palette[severity === "warning" ? "warning" : "error"]
-                    .main,
-                  0.1,
-                )
-            : "action.hover",
-        },
-      }}
-    >
-      <Box
-        component="span"
-        aria-hidden
-        sx={{
-          color: isFlagged ? accentColor : "text.disabled",
-          textAlign: "right",
-          userSelect: "none",
-        }}
-      >
-        {lineNumber}
-      </Box>
-      {showTimestamp ? (
-        <Box
-          component="span"
-          sx={{
-            color: "text.disabled",
-            display: { xs: "none", sm: "block" },
-            whiteSpace: "nowrap",
-          }}
-        >
-          {formatDateTime(line.ts)}
-        </Box>
-      ) : null}
-      <Box
-        component="span"
-        // On flagged rows the message text is muted to a gray so it reads as
-        // secondary to the bold red severity prefix (mirroring GitHub Actions),
-        // while normal rows keep the default terminal foreground.
-        sx={{ minWidth: 0, color: isFlagged ? "text.secondary" : undefined }}
-      >
-        <Box
-          component="span"
-          sx={{ color: streamColor, fontWeight: 600, mr: 1 }}
-        >
-          {STREAM_LABELS[line.stream]}
-        </Box>
-        {isFlagged ? (
-          <Box
-            component="span"
-            sx={{ color: accentColor, fontWeight: 700, mr: 0.75 }}
-          >
-            {severityLabel}
-          </Box>
-        ) : null}
-        {line.content}
-      </Box>
     </Box>
   );
 }

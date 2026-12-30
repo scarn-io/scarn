@@ -14,6 +14,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type RefObject,
 } from "react";
@@ -54,6 +55,7 @@ export function StepTimeline({
   onOpenLogs,
   onOpenDetails,
   agentMessages = "all",
+  focusRunNumber = null,
 }: {
   runs: StepThreadRun[];
   /** The visits whose results may belong to these runs. */
@@ -74,6 +76,8 @@ export function StepTimeline({
    * ends with (`buildStepTimeline`).
    */
   agentMessages?: TimelineAgentMessages;
+  /** Scrolls to this run's divider (the status line's run picker, `?run=`). */
+  focusRunNumber?: number | null;
 }) {
   const messages = conversation?.conversation?.messages;
   const [openWork, setOpenWork] = useState<Record<string, boolean>>({});
@@ -129,6 +133,17 @@ export function StepTimeline({
     }
     setShownTaskId(null);
   }, [shownTaskId, scrollRef]);
+  const focusTaskId =
+    focusRunNumber === null
+      ? null
+      : (runs.find((run) => run.runNumber === focusRunNumber)?.taskRunId ??
+        null);
+  const focusedTaskId = useRef<string | null>(null);
+  useEffect(() => {
+    if (focusTaskId === focusedTaskId.current) return;
+    focusedTaskId.current = focusTaskId;
+    if (focusTaskId !== null) setShownTaskId(focusTaskId);
+  }, [focusTaskId]);
 
   const renderItem = (item: StepTimelineItem) => {
     switch (item.type) {

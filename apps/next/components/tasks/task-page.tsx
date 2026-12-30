@@ -16,7 +16,7 @@ import {
   useRouter,
   useSearchParams,
 } from "next/navigation";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { authClient } from "@/app/_lib/auth-client";
 import { ConversationScroller } from "@/components/conversations/conversation-scroller";
 import {
@@ -29,7 +29,7 @@ import {
 import { StepLogsView } from "@/components/executions/step-logs-view";
 import type { StepThreadRun } from "@/components/executions/step-thread-model";
 import { StepTimeline } from "@/components/executions/step-timeline-view";
-import { taskKindHasTranscript } from "./task-display";
+import { taskDisplayName, taskKindHasTranscript } from "./task-display";
 import { TaskReplyArea } from "./task-reply-area";
 import { TaskSidebar, type TaskPageView } from "./task-sidebar";
 import { TaskSummaryBar } from "./task-summary-bar";
@@ -80,7 +80,6 @@ function TaskPageBody({ data }: { data: TaskPageData }) {
   const logFilter = parseLogFilter(searchParams);
   const { threadRuns } = data;
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [fullScreen, setFullScreen] = useState(false);
 
   const navigate = (patch: StepPagePatch) => {
     router.replace(buildStepPageHref(pathname, searchParams, patch), {
@@ -114,11 +113,9 @@ function TaskPageBody({ data }: { data: TaskPageData }) {
         flexDirection: { xs: "column", lg: "row" },
       }}
     >
-      {fullScreen ? null : (
-        <Box sx={{ display: { lg: "none" } }}>
-          <TaskSummaryBar {...sidebarProps} />
-        </Box>
-      )}
+      <Box sx={{ display: { lg: "none" } }}>
+        <TaskSummaryBar {...sidebarProps} />
+      </Box>
       <Box
         component="section"
         aria-label={view === "transcript" ? "Transcript" : "Logs"}
@@ -175,6 +172,7 @@ function TaskPageBody({ data }: { data: TaskPageData }) {
           </>
         ) : (
           <StepLogsView
+            stepName={taskDisplayName(data.task)}
             runs={threadRuns}
             loading={false}
             runNumber={logsRunNumber}
@@ -185,16 +183,12 @@ function TaskPageBody({ data }: { data: TaskPageData }) {
             onFilterChange={(filter) => {
               navigate({ filter });
             }}
-            fullScreen={fullScreen}
-            onFullScreenChange={setFullScreen}
           />
         )}
       </Box>
-      {fullScreen ? null : (
-        <Box sx={{ display: { xs: "none", lg: "flex" }, minHeight: 0 }}>
-          <TaskSidebar {...sidebarProps} />
-        </Box>
-      )}
+      <Box sx={{ display: { xs: "none", lg: "flex" }, minHeight: 0 }}>
+        <TaskSidebar {...sidebarProps} />
+      </Box>
     </Box>
   );
 }

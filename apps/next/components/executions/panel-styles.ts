@@ -1,20 +1,6 @@
 import type { SxProps, Theme } from "@mui/material";
 
 /**
- * Subtle inset panel used to group related metadata/blocks on the execution
- * detail pages. Reads from theme palette tokens instead of inline `color-mix`
- * so the surface stays consistent and themeable.
- */
-export const insetPanelSx: SxProps<Theme> = {
-  py: 1.5,
-  px: 2,
-  borderRadius: 1.5,
-  border: 1,
-  borderColor: "divider",
-  backgroundColor: "action.hover",
-};
-
-/**
  * Emphasised callout panel for a single message (e.g. "step not run",
  * "accepted by user"). `tone` selects the accent border + tint.
  */

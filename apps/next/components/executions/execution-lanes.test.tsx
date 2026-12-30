@@ -10,7 +10,9 @@ import {
   buildRunExecution,
   buildVisit,
 } from "./execution-detail-view.test-helpers";
+import { buildExecutionStepItems } from "./execution-step-items";
 import { laneLabel, visitLabel } from "./visit-labels";
+import { buildVisitTimeline } from "./visit-timeline-entries";
 import { installDom } from "@/tests/support/install-dom";
 
 const EXECUTION_ID = "019e0000-0000-7000-8000-000000000a01";
@@ -211,6 +213,26 @@ describe("laneLabel", () => {
       "Merged (Reproduce bug + Notify security)",
     );
     expect(visitLabel(allExecution, classifyVisit, 2)).toBe("Visit 3");
+  });
+});
+
+describe("buildVisitTimeline with lanes", () => {
+  test("gives each route's step its own row and notes the merge", () => {
+    const steps = buildVisitTimeline(
+      allExecution,
+      buildExecutionStepItems({ execution: allExecution, version: null }),
+    );
+
+    expect(steps.map((step) => step.nodeId)).toEqual([
+      "classify",
+      "reproduce",
+      "security",
+      "backlog",
+      "writeTest",
+    ]);
+    expect(steps.every((step) => step.passes.length === 1)).toBe(true);
+    expect(steps.at(-1)?.entry.mergedLanes).toBe(2);
+    expect(steps.at(-1)?.entry.laneName).toBe("Merged (reproduce + security)");
   });
 });
 

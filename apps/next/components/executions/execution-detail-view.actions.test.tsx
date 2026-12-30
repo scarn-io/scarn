@@ -29,17 +29,17 @@ describe("ExecutionDetailView", () => {
   setUpDetailViewTests();
 
   describe("rerun", () => {
-    test("Rerun from this step posts to the visit's rerun route and reloads", async () => {
+    test("Re-run from here, in the step's ⋯ menu, posts to the visit's rerun route and reloads", async () => {
       fx.currentSearchParamsString = "step=review";
       const view = renderDetailView(WRITER);
 
       await waitFor(() => {
-        expect(view.getByRole("button", { name: "Run actions" })).toBeTruthy();
+        expect(view.getByRole("button", { name: "Step actions" })).toBeTruthy();
       });
-      fireEvent.click(view.getByRole("button", { name: "Run actions" }));
+      fireEvent.click(view.getByRole("button", { name: "Step actions" }));
       fireEvent.click(
         within(document.body).getByRole("menuitem", {
-          name: "Rerun from this step",
+          name: "Re-run from here",
         }),
       );
 
@@ -58,13 +58,13 @@ describe("ExecutionDetailView", () => {
       const view = renderDetailView(WRITER);
 
       await waitFor(() => {
-        expect(view.getByRole("button", { name: "Run actions" })).toBeTruthy();
+        expect(view.getByRole("button", { name: "Step actions" })).toBeTruthy();
       });
       getExecutionMock.mockImplementationOnce(() => new Promise(() => {}));
-      fireEvent.click(view.getByRole("button", { name: "Run actions" }));
+      fireEvent.click(view.getByRole("button", { name: "Step actions" }));
       fireEvent.click(
         within(document.body).getByRole("menuitem", {
-          name: "Rerun from this step",
+          name: "Re-run from here",
         }),
       );
 
@@ -85,7 +85,11 @@ describe("ExecutionDetailView", () => {
       await waitFor(() => {
         expect(view.getAllByText("Review").length).toBeGreaterThan(0);
       });
-      expect(view.queryByRole("button", { name: "Run actions" })).toBeNull();
+      fireEvent.click(view.getByRole("button", { name: "Step actions" }));
+      const menu = await within(document.body).findByRole("menu");
+      expect(
+        within(menu).queryByRole("menuitem", { name: "Re-run from here" }),
+      ).toBeNull();
       await flushAsyncWork();
     });
 
@@ -95,7 +99,11 @@ describe("ExecutionDetailView", () => {
       await waitFor(() => {
         expect(view.getAllByText("Review").length).toBeGreaterThan(0);
       });
-      expect(view.queryByRole("button", { name: "Run actions" })).toBeNull();
+      fireEvent.click(view.getByRole("button", { name: "Step actions" }));
+      const menu = await within(document.body).findByRole("menu");
+      expect(
+        within(menu).queryByRole("menuitem", { name: "Re-run from here" }),
+      ).toBeNull();
       await flushAsyncWork();
     });
   });

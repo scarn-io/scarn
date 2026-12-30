@@ -159,6 +159,9 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
         artifacts: {
           get: () => Promise.resolve({ data: [], error: null }),
         },
+        "artifact-bundles": {
+          get: () => Promise.resolve({ data: [], error: null }),
+        },
         "artifact-failures": {
           get: () => Promise.resolve({ data: [], error: null }),
         },

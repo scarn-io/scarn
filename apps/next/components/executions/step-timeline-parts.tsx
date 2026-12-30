@@ -54,7 +54,7 @@ export function RunDivider({
       spacing={1.5}
       data-run-start={run.runNumber}
       data-task-id={run.taskRunId}
-      sx={{ color: "text.disabled", scrollMarginTop: 16 }}
+      sx={{ color: "text.disabled", scrollMarginTop: 64 }}
     >
       <Box sx={{ flex: 1, borderTop: 1, borderColor: "divider" }} />
       <Stack direction="row" alignItems="center" spacing={0.75}>

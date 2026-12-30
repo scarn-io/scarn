@@ -65,9 +65,9 @@ const transcriptHref = (
 };
 
 /**
- * Deep link to the step that recorded the trace, scrolled straight to its
- * Artifacts section (`focus: "artifacts"`) rather than leaving the visitor to
- * find it themselves. Stops one click short of the Playwright viewer on
+ * Deep link to the step that recorded the trace, open on its Artifacts tab
+ * (`focus: "artifacts"`) rather than leaving the visitor to find it
+ * themselves. Stops one click short of the Playwright viewer on
  * purpose: opening a trace needs a freshly minted, short-lived download URL,
  * which a server-rendered href cannot carry. The step page expands its
  * Artifacts section for a completed step (Phase 2d), so the labeled "View

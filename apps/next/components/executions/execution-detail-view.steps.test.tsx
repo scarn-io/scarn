@@ -23,6 +23,7 @@ import {
   replaceMock,
   setUpDetailViewTests,
   waitFor,
+  within,
 } from "./execution-detail-view-fixtures-dom";
 import {
   buildRunExecution,
@@ -143,7 +144,7 @@ describe("ExecutionDetailView", () => {
     await flushAsyncWork();
   });
 
-  test("a step's result shows as a findings card that opens the details", async () => {
+  test("a step's result shows as a findings card that opens Input & output", async () => {
     fx.currentSearchParamsString = "step=review";
 
     const view = renderDetailView();
@@ -153,11 +154,128 @@ describe("ExecutionDetailView", () => {
     });
     fireEvent.click(view.getByRole("button", { name: "Open in details" }));
 
-    expect(replaceMock).toHaveBeenLastCalledWith(
-      expect.stringContaining(`details=${reviewVisitId}`),
-      { scroll: false },
-    );
+    expect(replaceMock).toHaveBeenLastCalledWith("/?step=review&view=io", {
+      scroll: false,
+    });
     await flushAsyncWork();
+  });
+
+  describe("tabs", () => {
+    test("an agent step opens on Conversation, and each tab writes ?view=", async () => {
+      fx.currentSearchParamsString = "step=review";
+
+      const view = renderDetailView();
+
+      const tabs = await view.findByRole("tablist", { name: "Step view" });
+      await waitFor(() => {
+        expect(
+          within(tabs)
+            .getAllByRole("tab")
+            .map((tab) => tab.textContent),
+        ).toEqual(["Conversation", "Logs", "Input & output", "Artifacts (0)"]);
+      });
+      expect(
+        within(tabs).getByRole("tab", { name: "Conversation" }).ariaSelected,
+      ).toBe("true");
+
+      fireEvent.click(
+        within(tabs).getByRole("tab", { name: "Input & output" }),
+      );
+      expect(replaceMock).toHaveBeenLastCalledWith("/?step=review&view=io", {
+        scroll: false,
+      });
+      fireEvent.click(within(tabs).getByRole("tab", { name: "Artifacts (0)" }));
+      expect(replaceMock).toHaveBeenLastCalledWith(
+        "/?step=review&view=artifacts",
+        { scroll: false },
+      );
+      await flushAsyncWork();
+    });
+
+    test("leaving a tab for Conversation clears ?view=", async () => {
+      fx.currentSearchParamsString = "step=review&view=io";
+
+      const view = renderDetailView();
+
+      fireEvent.click(await view.findByRole("tab", { name: "Conversation" }));
+      expect(replaceMock).toHaveBeenLastCalledWith("/?step=review", {
+        scroll: false,
+      });
+      await flushAsyncWork();
+    });
+
+    test("an old ?focus=artifacts link opens the Artifacts tab", async () => {
+      fx.currentSearchParamsString = "step=review&focus=artifacts";
+
+      const view = renderDetailView();
+
+      await waitFor(() => {
+        expect(view.getByText("No artifacts")).toBeTruthy();
+      });
+      expect(
+        view.getByRole("tab", { name: /^Artifacts/, selected: true }),
+      ).toBeTruthy();
+      expect(view.queryByRole("dialog")).toBeNull();
+      await flushAsyncWork();
+    });
+
+    test("an old ?details=<visitId> link opens Input & output, not the drawer", async () => {
+      fx.currentSearchParamsString = `step=review&details=${reviewVisitId}`;
+
+      const view = renderDetailView();
+
+      await waitFor(() => {
+        expect(view.getByRole("heading", { name: "Result" })).toBeTruthy();
+      });
+      expect(
+        view.getByRole("tab", { name: "Input & output", selected: true }),
+      ).toBeTruthy();
+      expect(view.queryByRole("dialog")).toBeNull();
+      await flushAsyncWork();
+    });
+
+    test("an old ?details=<visitId> link without ?step= opens that visit's step", async () => {
+      fx.currentSearchParamsString = `details=${reviewVisitId}`;
+
+      const view = renderDetailView();
+
+      await waitFor(() => {
+        expect(
+          view.getByRole("heading", { level: 2, name: "Review" }),
+        ).toBeTruthy();
+      });
+      expect(
+        view.getByRole("tab", { name: "Input & output", selected: true }),
+      ).toBeTruthy();
+      await flushAsyncWork();
+    });
+
+    test("a ?visit= without ?step= opens that visit's step", async () => {
+      fx.currentSearchParamsString = `visit=${reviewVisitId}`;
+
+      const view = renderDetailView();
+
+      await waitFor(() => {
+        expect(
+          view.getByRole("heading", { level: 2, name: "Review" }),
+        ).toBeTruthy();
+      });
+      await flushAsyncWork();
+    });
+
+    test("a wait node opens on its panel, with Input & output beside it", async () => {
+      fx.currentSearchParamsString = "step=approve";
+
+      const view = renderDetailView();
+
+      const tabs = await view.findByRole("tablist", { name: "Step view" });
+      expect(
+        within(tabs)
+          .getAllByRole("tab")
+          .map((tab) => tab.textContent),
+      ).toEqual(["Overview", "Input & output"]);
+      await flushAsyncWork();
+    });
   });
 
   test("a wait node reads no thread", async () => {

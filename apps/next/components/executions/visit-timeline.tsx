@@ -1,167 +1,270 @@
 "use client";
 
-import { Box, ButtonBase, Stack, Typography } from "@mui/material";
-import { alpha, type Theme } from "@mui/material/styles";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import { Box, ButtonBase, Collapse, Stack, Typography } from "@mui/material";
 import { useState } from "react";
-import { Elapsed } from "./elapsed";
 import { StepRunStatusIcon } from "./step-run-status-icon";
 import { visitTiming } from "./visit-labels";
 import type { VisitDisplayStatus } from "./visit-status";
-import type { VisitTimelineEntry } from "./visit-timeline-entries";
+import {
+  RowButton,
+  RowDuration,
+  RowText,
+  type RowTiming,
+} from "./visit-timeline-row";
+import {
+  findTimelineStep,
+  type VisitTimelineEntry,
+  type VisitTimelinePass,
+  type VisitTimelineStep,
+} from "./visit-timeline-entries";
 
-const LOUD_COLOR: Partial<Record<VisitDisplayStatus, string>> = {
-  waiting: "warning.main",
-  failed: "error.main",
-  timeout: "error.main",
-  abandoned: "warning.main",
+const OPEN_STATUSES: ReadonlySet<VisitDisplayStatus> = new Set([
+  "failed",
+  "timeout",
+  "abandoned",
+  "waiting",
+]);
+
+/** One nested row under a step: a lane, a pass, or a superseded visit. */
+type ChildRow = {
+  key: string;
+  entry: VisitTimelineEntry;
+  status: VisitDisplayStatus;
+  label: string;
+  note: string;
+  timing: RowTiming;
+  depth: 1 | 2;
 };
 
-function TimelineRow({
-  entry,
-  active,
-  sameNode,
-  last,
+function passLabel(pass: VisitTimelinePass): string {
+  const lanes = pass.lanes.length;
+  return lanes > 0
+    ? `pass ${String(pass.number)} · ${String(lanes)} ${lanes === 1 ? "lane" : "lanes"}`
+    : `pass ${String(pass.number)}`;
+}
+
+function laneRows(lanes: readonly VisitTimelineEntry[], depth: 1 | 2) {
+  return lanes.map((lane): ChildRow => ({
+    key: lane.visit.id,
+    entry: lane,
+    status: lane.status,
+    label: lane.laneName ?? lane.label,
+    note: lane.note,
+    timing: visitTiming(lane.visit),
+    depth,
+  }));
+}
+
+/**
+ * A step's nested rows: earlier passes folded to "pass N" (their lanes under
+ * them), the latest pass's lanes by name, or "pass N" for a lone latest pass
+ * after a loop. Superseded visits follow when shown.
+ */
+function childRows(
+  step: VisitTimelineStep,
+  showSuperseded: boolean,
+): ChildRow[] {
+  const rows: ChildRow[] = [];
+  const latest = step.passes.at(-1);
+  const multiple = step.passes.length > 1;
+  for (const pass of step.passes) {
+    const isLatest = pass === latest;
+    if (isLatest && pass.lanes.length > 0) {
+      if (multiple) rows.push(passRow(pass));
+      rows.push(...laneRows(pass.lanes, multiple ? 2 : 1));
+    } else if (multiple) {
+      rows.push(passRow(pass));
+      if (!isLatest) rows.push(...laneRows(pass.lanes, 2));
+    }
+  }
+  if (showSuperseded) {
+    for (const { entry, label } of step.superseded) {
+      rows.push({
+        key: entry.visit.id,
+        entry,
+        status: entry.status,
+        label,
+        note: entry.note,
+        timing: visitTiming(entry.visit),
+        depth: 1,
+      });
+    }
+  }
+  return rows;
+}
+
+function passRow(pass: VisitTimelinePass): ChildRow {
+  return {
+    key: `pass:${pass.entry.visit.id}`,
+    entry: pass.entry,
+    status: pass.status,
+    label: passLabel(pass),
+    note: pass.entry.note,
+    timing: pass.timing,
+    depth: 1,
+  };
+}
+
+function StepGroup({
+  step,
+  selectedVisitId,
+  open,
+  showSuperseded,
+  onToggle,
   onSelect,
   onHover,
 }: {
-  entry: VisitTimelineEntry;
-  active: boolean;
-  sameNode: boolean;
-  last: boolean;
-  onSelect: () => void;
+  step: VisitTimelineStep;
+  selectedVisitId: string | null;
+  open: boolean;
+  showSuperseded: boolean;
+  onToggle: () => void;
+  onSelect: (entry: VisitTimelineEntry) => void;
   onHover: (nodeId: string | null) => void;
 }) {
-  const { visit, status } = entry;
-  const superseded = status === "superseded";
-  const loudColor = LOUD_COLOR[status];
-  const timing = visitTiming(visit);
+  const rows = childRows(step, showSuperseded);
+  const childSelected =
+    open && rows.some((row) => row.entry.visit.id === selectedVisitId);
+  const stepActive =
+    !childSelected &&
+    step.entries.some((entry) => entry.visit.id === selectedVisitId);
+  const hover = (hovering: boolean) => {
+    onHover(hovering ? step.nodeId : null);
+  };
+  const mergedLanes = step.entry.mergedLanes;
+  const note =
+    mergedLanes > 1
+      ? `${step.note} · merges ${String(mergedLanes)} lanes`
+      : step.note;
+  const listId = `visit-timeline-${step.nodeId}`;
   return (
     <Box component="li">
-      <ButtonBase
-        onClick={onSelect}
-        onMouseEnter={() => {
-          onHover(visit.nodeId);
-        }}
-        onMouseLeave={() => {
-          onHover(null);
-        }}
-        aria-current={active ? "step" : undefined}
-        sx={{
-          width: "100%",
-          display: "grid",
-          gridTemplateColumns: "22px minmax(0, 1fr) auto",
-          columnGap: 1.25,
-          alignItems: "start",
-          textAlign: "left",
-          pl: entry.inLane ? 3.5 : 2,
-          pr: 2,
-          py: 0.875,
-          opacity: superseded ? 0.55 : 1,
-          backgroundColor: (theme: Theme) =>
-            active
-              ? alpha(theme.palette.text.primary, 0.08)
-              : sameNode
-                ? alpha(theme.palette.text.primary, 0.03)
-                : "transparent",
-          boxShadow: (theme: Theme) =>
-            active ? `inset 2px 0 0 ${theme.palette.primary.main}` : "none",
-          "&:hover": {
-            backgroundColor: (theme: Theme) =>
-              alpha(theme.palette.text.primary, 0.06),
-          },
-          "&.Mui-focusVisible": {
-            outline: "2px solid",
-            outlineColor: "primary.main",
-            outlineOffset: -2,
-          },
-        }}
-      >
-        <Box
-          sx={{
-            position: "relative",
-            alignSelf: "stretch",
-            display: "flex",
-            justifyContent: "center",
+      <Stack direction="row" alignItems="stretch" sx={{ px: 1 }}>
+        <RowButton
+          active={stepActive}
+          indent={1}
+          dimmed={step.status === "superseded"}
+          onSelect={() => {
+            onSelect(step.entry);
           }}
+          onHover={hover}
         >
-          {last ? null : (
-            <Box
-              aria-hidden
-              sx={{
-                position: "absolute",
-                top: 24,
-                bottom: -12,
-                width: "1px",
-                backgroundColor: "divider",
-              }}
-            />
-          )}
-          <StepRunStatusIcon status={status} />
-        </Box>
-        <Box sx={{ minWidth: 0 }}>
-          <Typography
-            component="div"
-            variant="body2"
-            sx={{
-              fontFamily: "var(--font-mono)",
-              fontSize: 12.5,
-              fontWeight: active || loudColor ? 600 : 400,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-              textDecoration: superseded ? "line-through" : "none",
-            }}
-          >
-            {entry.inLane ? (
-              <Box component="span" aria-hidden sx={{ color: "text.disabled" }}>
-                ⑂{" "}
-              </Box>
+          <StepRunStatusIcon status={step.status} />
+          <RowText
+            label={step.title}
+            note={note}
+            status={step.status}
+            mono={false}
+            struck={step.status === "superseded"}
+          />
+          <Stack alignItems="flex-end" sx={{ pt: 0.25 }}>
+            <RowDuration timing={step.timing} running={step.running} />
+            {step.lanes ? (
+              <Typography
+                component="span"
+                variant="caption"
+                color="text.secondary"
+                aria-label={`${String(step.lanes.done)} of ${String(step.lanes.total)} lanes succeeded`}
+                sx={{ fontVariantNumeric: "tabular-nums" }}
+              >
+                {step.lanes.done}/{step.lanes.total}
+              </Typography>
             ) : null}
-            {entry.label}
-          </Typography>
-          <Typography
-            component="div"
-            variant="caption"
+          </Stack>
+        </RowButton>
+        {rows.length > 0 ? (
+          <ButtonBase
+            onClick={onToggle}
+            aria-expanded={open}
+            aria-controls={listId}
+            aria-label={`${open ? "Collapse" : "Expand"} ${step.title}`}
             sx={{
-              color: loudColor ?? "text.secondary",
-              display: "block",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
+              width: 28,
+              flexShrink: 0,
+              alignSelf: "flex-start",
+              mt: 0.5,
+              height: 28,
+              borderRadius: 1.5,
+              color: "text.secondary",
+              "&:hover": { bgcolor: "var(--color-bg-hover)" },
             }}
           >
-            {entry.note}
-            {entry.mergedLanes > 1
-              ? ` · merges ${String(entry.mergedLanes)} lanes`
-              : ""}
-          </Typography>
-        </Box>
-        <Typography
-          component="span"
-          variant="caption"
-          color="text.secondary"
-          sx={{
-            pt: 0.25,
-            fontFamily: "var(--font-mono)",
-            whiteSpace: "nowrap",
-          }}
-        >
-          {timing ? (
-            <Elapsed
-              startedAt={timing.startedAt}
-              completedAt={timing.completedAt}
-              isRunning={status === "running"}
-            />
-          ) : null}
-        </Typography>
-      </ButtonBase>
+            {open ? (
+              <ExpandMoreIcon fontSize="small" />
+            ) : (
+              <ChevronRightIcon fontSize="small" />
+            )}
+          </ButtonBase>
+        ) : (
+          <Box sx={{ width: 28, flexShrink: 0 }} />
+        )}
+      </Stack>
+      {rows.length > 0 ? (
+        <Collapse in={open} unmountOnExit>
+          <Box
+            component="ol"
+            id={listId}
+            aria-label={`${step.title} visits`}
+            sx={{ listStyle: "none", m: 0, p: 0 }}
+          >
+            {rows.map((row) => {
+              const superseded = row.status === "superseded";
+              return (
+                <Box
+                  component="li"
+                  key={row.key}
+                  sx={{ display: "flex", pl: 1, pr: 4.5 }}
+                >
+                  <RowButton
+                    active={row.entry.visit.id === selectedVisitId}
+                    indent={row.depth === 1 ? 3.5 : 5.5}
+                    dimmed={superseded}
+                    onSelect={() => {
+                      onSelect(row.entry);
+                    }}
+                    onHover={hover}
+                  >
+                    <Box sx={{ display: "flex", transform: "scale(0.85)" }}>
+                      <StepRunStatusIcon status={row.status} />
+                    </Box>
+                    <RowText
+                      label={row.label}
+                      note={row.note}
+                      status={row.status}
+                      mono
+                      struck={superseded}
+                    />
+                    <Box sx={{ pt: 0.25 }}>
+                      <RowDuration
+                        timing={row.timing}
+                        running={row.status === "running"}
+                      />
+                    </Box>
+                  </RowButton>
+                </Box>
+              );
+            })}
+          </Box>
+        </Collapse>
+      ) : null}
     </Box>
   );
 }
 
+const opensByDefault = (
+  step: VisitTimelineStep,
+  selectedNodeId: string | null,
+) =>
+  step.nodeId === selectedNodeId ||
+  OPEN_STATUSES.has(step.status) ||
+  step.passes.some((pass) => OPEN_STATUSES.has(pass.status));
+
 /**
- * Every visit of a run in the order it happened: loops, lanes (indented,
- * marked ⑂) and the visits a rerun superseded (struck through, hideable).
+ * The run rail's steps: one row per step the run reached, in the order it
+ * reached them, with its loop passes and lanes nested and collapsible under
+ * it. Visits a rerun superseded nest under their step, behind a toggle.
  */
 export function VisitTimeline({
   entries,
@@ -169,21 +272,21 @@ export function VisitTimeline({
   onSelect,
   onHover = () => {},
 }: {
-  entries: readonly VisitTimelineEntry[];
+  entries: readonly VisitTimelineStep[];
   selectedVisitId: string | null;
   onSelect: (entry: VisitTimelineEntry) => void;
   onHover?: (nodeId: string | null) => void;
 }) {
-  const [showSuperseded, setShowSuperseded] = useState(true);
-  const supersededCount = entries.filter(
-    (entry) => entry.status === "superseded",
-  ).length;
-  const shown = entries.filter(
-    (entry) => showSuperseded || entry.status !== "superseded",
+  const [showSuperseded, setShowSuperseded] = useState(false);
+  const [toggled, setToggled] = useState<ReadonlyMap<string, boolean>>(
+    new Map(),
+  );
+  const supersededCount = entries.reduce(
+    (count, step) => count + step.superseded.length,
+    0,
   );
   const selectedNodeId =
-    entries.find((entry) => entry.visit.id === selectedVisitId)?.visit.nodeId ??
-    null;
+    findTimelineStep(entries, selectedVisitId)?.nodeId ?? null;
   return (
     <Box sx={{ py: 1 }}>
       <Stack direction="row" alignItems="baseline" sx={{ px: 2, mb: 0.5 }}>
@@ -225,22 +328,26 @@ export function VisitTimeline({
           aria-label="Steps"
           sx={{ listStyle: "none", m: 0, p: 0 }}
         >
-          {shown.map((entry, index) => (
-            <TimelineRow
-              key={entry.visit.id}
-              entry={entry}
-              active={entry.visit.id === selectedVisitId}
-              sameNode={
-                entry.visit.id !== selectedVisitId &&
-                entry.visit.nodeId === selectedNodeId
-              }
-              last={index === shown.length - 1}
-              onSelect={() => {
-                onSelect(entry);
-              }}
-              onHover={onHover}
-            />
-          ))}
+          {entries.map((step) => {
+            const open =
+              toggled.get(step.nodeId) ?? opensByDefault(step, selectedNodeId);
+            return (
+              <StepGroup
+                key={step.nodeId}
+                step={step}
+                selectedVisitId={selectedVisitId}
+                open={open}
+                showSuperseded={showSuperseded}
+                onToggle={() => {
+                  setToggled((previous) =>
+                    new Map(previous).set(step.nodeId, !open),
+                  );
+                }}
+                onSelect={onSelect}
+                onHover={onHover}
+              />
+            );
+          })}
         </Box>
       )}
     </Box>

@@ -1,46 +1,40 @@
-import type { StepPagePatch, StepView } from "./execution-detail-params";
+import type { NodeVisitContract } from "@scarn/api/frontend-contracts";
 import type { ExecutionStepItem } from "./execution-step-items";
 import type { VisitDisplayStatus } from "./visit-status";
 
 /**
- * The selected step as the run page's header shows it: the step bar under
- * the run's title, with the step page's view toggle, and rerunning the
- * selected visit for the `⋯` menu.
+ * The selected step as the step page's status line (`StepStatusLine`) and
+ * sticky tab bar name it, with what its `⋯` menu (`StepActionsMenu`: the
+ * visit's details, Re-run from here, Copy link, the raw visit) needs.
  */
 export type ExecutionHeaderStep = {
   name: string;
+  /** The selected visit's lane name (`laneLabel`); `null` outside a lane. */
+  lane: string | null;
   status: VisitDisplayStatus | null;
-  view: StepView;
-  onViewChange: (view: StepView) => void;
+  /** The selected visit; `null` when the node hasn't been visited. */
+  visit: NodeVisitContract | null;
+  /** A path and query that open this step (Copy link to this step). */
+  href: string;
   /** Reruns the selected visit; `null` when it can't be rerun. */
   onRerun: (() => void) | null;
 };
 
-/** The header's step bar for the selected step and its URL-backed view. */
+/** The status line's step for the selected step. */
 export function buildHeaderStep({
   step,
+  lane = null,
   status,
-  view,
-  onNavigate,
-  onFullScreenChange,
+  visit,
+  href,
   onRerun,
 }: {
   step: ExecutionStepItem;
+  lane?: string | null;
   status: VisitDisplayStatus | null;
-  view: StepView;
-  onNavigate: (patch: StepPagePatch) => void;
-  onFullScreenChange: (fullScreen: boolean) => void;
+  visit: NodeVisitContract | null;
+  href: string;
   onRerun: (() => void) | null;
 }): ExecutionHeaderStep {
-  return {
-    name: step.title,
-    status,
-    view,
-    onViewChange: (next) => {
-      if (next === view) return;
-      if (next === "conversation") onFullScreenChange(false);
-      onNavigate({ view: next });
-    },
-    onRerun,
-  };
+  return { name: step.title, lane, status, visit, href, onRerun };
 }

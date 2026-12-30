@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The step Details drawer's "Route" section for a step visit: the routes it
+ * The step page's Input & output "Route" section for a step visit: the routes it
  * took (by label), the conditions it checked, past overrules, and the
  * Overrule button. The run page provides what it needs through
  * `OverruleProvider`, so the step page and drawer don't thread it through.
@@ -132,6 +132,13 @@ function PastOverrules({
       ))}
     </Stack>
   );
+}
+
+/** A visit's node's routes, by label; empty outside an `OverruleProvider`. */
+export function useVisitRouteChoices(visit: NodeVisitContract): RouteChoice[] {
+  const context = useContext(OverruleContext);
+  if (!context) return [];
+  return routeChoices(context.version, nodeNext(context.version, visit.nodeId));
 }
 
 /** The Route section, for a step visit that has routed; nothing outside an `OverruleProvider`. */

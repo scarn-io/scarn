@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import {
-  buildExecution,
   buildThreadRun,
   followUpTaskId,
   fx,
@@ -17,14 +16,13 @@ import {
   rerenderDetailView,
   setUpDetailViewTests,
   waitFor,
-  within,
 } from "./execution-detail-view-fixtures-dom";
 
 describe("ExecutionDetailView", () => {
   setUpDetailViewTests();
 
   describe("Details drawer", () => {
-    test("the Details button writes ?details=<visitId> and the drawer shows the visit", async () => {
+    test("on a step, the Details button writes ?details=run and the drawer shows the run", async () => {
       fx.currentSearchParamsString = "step=review";
 
       const view = renderDetailView();
@@ -35,130 +33,20 @@ describe("ExecutionDetailView", () => {
       expect(view.queryByRole("dialog")).toBeNull();
       fireEvent.click(view.getByRole("button", { name: "Details" }));
       expect(replaceMock).toHaveBeenLastCalledWith(
-        `/?step=review&details=${reviewVisitId}`,
+        "/?step=review&details=run",
         { scroll: false },
       );
 
-      fx.currentSearchParamsString = `step=review&details=${reviewVisitId}`;
+      fx.currentSearchParamsString = "step=review&details=run";
       rerenderDetailView(view);
       await waitFor(() => {
-        expect(view.getByRole("dialog")).toBeTruthy();
+        expect(view.getByRole("dialog", { name: "Run details" })).toBeTruthy();
       });
-      const drawer = within(view.getByRole("dialog"));
-      expect(drawer.getByRole("heading", { name: "Result" })).toBeTruthy();
-      expect(drawer.getByText(/"ok": true/)).toBeTruthy();
 
       fireEvent.click(view.getByRole("button", { name: "Close details" }));
       expect(replaceMock).toHaveBeenLastCalledWith("/?step=review", {
         scroll: false,
       });
-      await flushAsyncWork();
-    });
-
-    test("shows the visit's Tasks and work branch", async () => {
-      fx.currentExecution = buildExecution("succeeded", {
-        workBranch: "scarn/review-abc123",
-      });
-      fx.currentSearchParamsString = `step=review&details=${reviewVisitId}`;
-
-      const view = renderDetailView();
-
-      await waitFor(() => {
-        expect(view.getByRole("dialog")).toBeTruthy();
-      });
-      const drawer = within(view.getByRole("dialog"));
-      expect(drawer.getByText("scarn/review-abc123")).toBeTruthy();
-      expect(drawer.getByText("Attempt 1")).toBeTruthy();
-      expect(drawer.getByText("Done")).toBeTruthy();
-      await flushAsyncWork();
-    });
-
-    test("a routing record that took no route says the path ended", async () => {
-      const execution = buildExecution();
-      fx.currentExecution = {
-        ...execution,
-        visits: execution.visits.map((visit) =>
-          visit.id === reviewVisitId
-            ? { ...visit, routing: { checked: [], taken: [], notes: [] } }
-            : visit,
-        ),
-      };
-      fx.currentSearchParamsString = `step=review&details=${reviewVisitId}`;
-
-      const view = renderDetailView();
-
-      await waitFor(() => {
-        expect(view.getByRole("dialog")).toBeTruthy();
-      });
-      const drawer = within(view.getByRole("dialog"));
-      expect(drawer.getByText("No route matched, path ended")).toBeTruthy();
-      await flushAsyncWork();
-    });
-
-    test("a routing record that took a route doesn't say the path ended", async () => {
-      const execution = buildExecution();
-      fx.currentExecution = {
-        ...execution,
-        visits: execution.visits.map((visit) =>
-          visit.id === reviewVisitId
-            ? {
-                ...visit,
-                routing: {
-                  checked: [],
-                  taken: [{ kind: "route", index: 0 }],
-                  notes: [],
-                },
-              }
-            : visit,
-        ),
-      };
-      fx.currentSearchParamsString = `step=review&details=${reviewVisitId}`;
-
-      const view = renderDetailView();
-
-      await waitFor(() => {
-        expect(view.getByRole("dialog")).toBeTruthy();
-      });
-      const drawer = within(view.getByRole("dialog"));
-      expect(drawer.getByRole("heading", { name: "Routing" })).toBeTruthy();
-      expect(drawer.queryByText("No route matched, path ended")).toBeNull();
-      await flushAsyncWork();
-    });
-
-    test("summarises the visit's logs and Open logs switches to Logs on that run", async () => {
-      fx.currentSearchParamsString = `step=review&details=${reviewVisitId}`;
-      fx.logLines = [
-        {
-          seq: 1,
-          stream: "worker",
-          ts: "2026-06-05T12:00:06.000Z",
-          content: "starting",
-          level: "info",
-        },
-        {
-          seq: 2,
-          stream: "worker",
-          ts: "2026-06-05T12:00:07.000Z",
-          content: "slow disk",
-          level: "warn",
-        },
-      ];
-
-      const view = renderDetailView();
-
-      await waitFor(() => {
-        expect(view.getByText(/2 lines/)).toBeTruthy();
-      });
-      expect(view.getByText(/1 warning/)).toBeTruthy();
-      fireEvent.click(
-        within(view.getByRole("dialog")).getByRole("button", {
-          name: "Open logs",
-        }),
-      );
-      expect(replaceMock).toHaveBeenLastCalledWith(
-        "/?step=review&view=logs&run=1",
-        { scroll: false },
-      );
       await flushAsyncWork();
     });
   });
@@ -181,7 +69,7 @@ describe("ExecutionDetailView", () => {
       },
     ];
 
-    test("the toggle writes ?view=logs, and Logs shows the latest run's lines", async () => {
+    test("the Logs tab writes ?view=logs, and Logs shows the latest run's lines", async () => {
       fx.currentSearchParamsString = "step=review";
       fx.logLines = workerLines;
 
@@ -229,8 +117,9 @@ describe("ExecutionDetailView", () => {
       expect(view.queryByText("ai server says hi")).toBeNull();
       expect(getLogsMock.mock.calls.map(([id]) => id)).toEqual([taskId]);
       expect(
-        view.getByRole("combobox", { name: "Logs run" }).textContent,
-      ).toContain("Run 1");
+        view.getByRole("combobox", { name: "Step run" }).textContent,
+      ).toBe("run 1 of 2");
+      expect(view.queryByRole("combobox", { name: "Logs run" })).toBeNull();
       fireEvent.click(view.getByRole("button", { name: "AI server" }));
       expect(replaceMock).toHaveBeenLastCalledWith(
         "/?step=review&view=logs&run=1&filter=ai-server",
@@ -252,7 +141,7 @@ describe("ExecutionDetailView", () => {
       fx.currentSearchParamsString = "step=review&view=logs";
       rerenderDetailView(view, WRITER);
       await waitFor(() => {
-        expect(view.getByRole("combobox", { name: "Logs run" })).toBeTruthy();
+        expect(view.getByRole("group", { name: "Streams" })).toBeTruthy();
       });
       expect(
         view.queryByRole("button", { name: "Retry with steering" }),

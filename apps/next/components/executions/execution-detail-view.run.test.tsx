@@ -31,9 +31,7 @@ describe("ExecutionDetailView", () => {
       await waitFor(() => {
         expect(within(drawer).getByText("Run overview")).toBeTruthy();
       });
-      expect(
-        within(drawer).getByRole("tab", { name: "Run", selected: true }),
-      ).toBeTruthy();
+      expect(drawer.getAttribute("aria-label")).toBe("Run details");
       void view;
       await flushAsyncWork();
     });

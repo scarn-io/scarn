@@ -5,25 +5,51 @@ import {
   buildStepPageHref,
   pinSelection,
   buildStepViewHref,
+  normalizeLegacyStepParams,
   parseExecutionDetailSelection,
-  parseDetailsParam,
-  parseFocusParam,
   parseLogFilter,
+  parseRunDetailsOpen,
   parseRunParam,
   parseStepView,
+  parseUnplacedVisitId,
 } from "./execution-detail-params";
 
-describe("parseDetailsParam", () => {
+describe("parseRunDetailsOpen", () => {
   const parse = (query: string) =>
-    parseDetailsParam(new URLSearchParams(query));
+    parseRunDetailsOpen(new URLSearchParams(query));
 
-  test("reads the visit id the drawer is open on", () => {
-    expect(parse("details=visit-3")).toBe("visit-3");
+  test("only ?details=run opens the drawer", () => {
+    expect(parse("details=run")).toBe(true);
+    expect(parse("")).toBe(false);
+    expect(parse("details=")).toBe(false);
+    expect(parse("step=review&details=visit-3")).toBe(false);
+  });
+});
+
+describe("normalizeLegacyStepParams", () => {
+  const normalize = (query: string) =>
+    normalizeLegacyStepParams(new URLSearchParams(query)).toString();
+
+  test("?details=<visitId> becomes that visit's Input & output", () => {
+    expect(normalize("step=review&details=v2")).toBe(
+      "step=review&visit=v2&view=io",
+    );
   });
 
-  test("treats an absent or empty ?details= as closed", () => {
-    expect(parse("")).toBeNull();
-    expect(parse("details=")).toBeNull();
+  test("?focus=artifacts becomes the Artifacts tab", () => {
+    expect(normalize("step=review&focus=artifacts")).toBe(
+      "step=review&view=artifacts",
+    );
+  });
+
+  test("keeps ?details=run and drops an unknown ?focus=", () => {
+    expect(normalize("details=run&focus=logs")).toBe("details=run");
+  });
+
+  test("leaves a current link alone", () => {
+    expect(normalize("step=review&visit=v1&view=logs&run=2")).toBe(
+      "step=review&visit=v1&view=logs&run=2",
+    );
   });
 });
 
@@ -47,14 +73,53 @@ describe("parseExecutionDetailSelection", () => {
       visitId: "v1",
     });
   });
+
+  test("an old link's ?details=<visitId> selects that visit", () => {
+    expect(parse("step=review&visit=v1&details=v2")).toEqual({
+      kind: "step",
+      nodeId: "review",
+      visitId: "v2",
+    });
+    expect(parse("step=review&details=run")).toEqual({
+      kind: "step",
+      nodeId: "review",
+      visitId: null,
+    });
+  });
+});
+
+describe("parseUnplacedVisitId", () => {
+  const parse = (query: string) =>
+    parseUnplacedVisitId(new URLSearchParams(query));
+
+  test("reads a visit named without its node", () => {
+    expect(parse("visit=v1")).toBe("v1");
+    expect(parse("details=v2")).toBe("v2");
+  });
+
+  test("is null when ?step= places it, or for the run's details", () => {
+    expect(parse("step=review&visit=v1")).toBeNull();
+    expect(parse("step=review&details=v2")).toBeNull();
+    expect(parse("details=run")).toBeNull();
+    expect(parse("")).toBeNull();
+  });
 });
 
 describe("parseStepView", () => {
   const parse = (query: string) => parseStepView(new URLSearchParams(query));
 
-  test("parses the Logs view", () => {
+  test("parses each tab", () => {
     expect(parse("view=logs")).toBe("logs");
     expect(parse("view=conversation")).toBe("conversation");
+    expect(parse("view=io")).toBe("io");
+    expect(parse("view=artifacts")).toBe("artifacts");
+  });
+
+  test("reads old links' ?details= and ?focus= as their tabs", () => {
+    expect(parse("step=review&details=v2")).toBe("io");
+    expect(parse("step=review&focus=artifacts")).toBe("artifacts");
+    expect(parse("step=review&view=logs&focus=artifacts")).toBe("artifacts");
+    expect(parse("details=run")).toBe("conversation");
   });
 
   test("falls back to the Conversation view", () => {
@@ -96,15 +161,6 @@ describe("parseRunParam", () => {
   });
 });
 
-describe("parseFocusParam", () => {
-  test("only artifacts is a focus target", () => {
-    expect(parseFocusParam(new URLSearchParams("focus=artifacts"))).toBe(
-      "artifacts",
-    );
-    expect(parseFocusParam(new URLSearchParams("focus=logs"))).toBeNull();
-  });
-});
-
 describe("buildStepPageHref", () => {
   test("sets ?view=, ?filter= and ?run=", () => {
     expect(
@@ -130,32 +186,56 @@ describe("buildStepPageHref", () => {
     expect(
       buildStepPageHref(
         "/runs/1",
-        new URLSearchParams("step=build&view=logs&filter=worker&details=1"),
+        new URLSearchParams("step=build&view=logs&filter=worker&details=run"),
         { run: 3 },
       ),
-    ).toBe("/runs/1?step=build&view=logs&filter=worker&details=1&run=3");
+    ).toBe("/runs/1?step=build&view=logs&filter=worker&details=run&run=3");
   });
 
-  test("sets ?details= and spends a ?focus= deep link", () => {
+  test("opens and closes the run's Details drawer", () => {
+    expect(
+      buildStepPageHref("/runs/1", new URLSearchParams("step=build"), {
+        details: "run",
+      }),
+    ).toBe("/runs/1?step=build&details=run");
+    expect(
+      buildStepPageHref(
+        "/runs/1",
+        new URLSearchParams("step=build&details=run"),
+        { details: null },
+      ),
+    ).toBe("/runs/1?step=build");
+  });
+
+  test("sets and clears ?visit=", () => {
+    expect(
+      buildStepPageHref("/runs/1", new URLSearchParams("step=build"), {
+        view: "io",
+        visit: "v2",
+      }),
+    ).toBe("/runs/1?step=build&view=io&visit=v2");
+    expect(
+      buildStepPageHref("/runs/1", new URLSearchParams("step=build&visit=v2"), {
+        visit: null,
+      }),
+    ).toBe("/runs/1?step=build");
+  });
+
+  test("rewrites an old link's params before patching them", () => {
     expect(
       buildStepPageHref(
         "/runs/1",
         new URLSearchParams("step=build&focus=artifacts"),
-        { details: "visit-2" },
+        { run: 2 },
       ),
-    ).toBe("/runs/1?step=build&details=visit-2");
-  });
-
-  test("closing the drawer clears ?details=", () => {
+    ).toBe("/runs/1?step=build&view=artifacts&run=2");
     expect(
       buildStepPageHref(
         "/runs/1",
-        new URLSearchParams("step=build&details=2"),
-        {
-          details: null,
-        },
+        new URLSearchParams("step=build&details=v2"),
+        { view: "logs" },
       ),
-    ).toBe("/runs/1?step=build");
+    ).toBe("/runs/1?step=build&visit=v2&view=logs");
   });
 });
 
@@ -217,10 +297,24 @@ describe("buildStepViewHref", () => {
       buildStepViewHref("/runs/1", new URLSearchParams(), "reproduce", "logs"),
     ).toBe("/runs/1?step=reproduce&view=logs");
   });
+
+  test("links a step's Input & output and Artifacts tabs", () => {
+    expect(
+      buildStepViewHref("/runs/1", new URLSearchParams(), "reproduce", "io"),
+    ).toBe("/runs/1?step=reproduce&view=io");
+    expect(
+      buildStepViewHref(
+        "/runs/1",
+        new URLSearchParams("details=run"),
+        "reproduce",
+        "artifacts",
+      ),
+    ).toBe("/runs/1?step=reproduce&view=artifacts");
+  });
 });
 
 describe("buildStepFocusHref", () => {
-  test("links a step scrolled to Artifacts", () => {
+  test("links a step's Artifacts tab", () => {
     expect(
       buildStepFocusHref(
         "/runs/1",
@@ -228,7 +322,7 @@ describe("buildStepFocusHref", () => {
         "reproduce",
         "artifacts",
       ),
-    ).toBe("/runs/1?step=reproduce&focus=artifacts");
+    ).toBe("/runs/1?step=reproduce&view=artifacts");
   });
 });
 

@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import { cleanup, fireEvent, render, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import type { NodeVisitContract } from "@scarn/api/frontend-contracts";
 import { buildExecutionStepItems } from "./execution-step-items";
 import {
@@ -21,11 +27,15 @@ const REVIEW_OLD_ID = "019e0000-0000-7000-8000-000000000901";
 const REVIEW_ID = "019e0000-0000-7000-8000-000000000902";
 const APPROVE_ID = "019e0000-0000-7000-8000-000000000903";
 const DONE_ID = "019e0000-0000-7000-8000-000000000904";
+const REVIEW_PASS_TWO_ID = "019e0000-0000-7000-8000-000000000905";
+const REVIEW_PASS_THREE_ID = "019e0000-0000-7000-8000-000000000906";
 const LANE_ONE_VISIT_ID = "019e0000-0000-7000-8000-000000000911";
 const LANE_TWO_VISIT_ID = "019e0000-0000-7000-8000-000000000912";
+const LANE_THREE_VISIT_ID = "019e0000-0000-7000-8000-000000000913";
 const LANE_GROUP_ID = "019e0000-0000-7000-8000-000000000920";
 const LANE_ONE_ID = "019e0000-0000-7000-8000-000000000921";
 const LANE_TWO_ID = "019e0000-0000-7000-8000-000000000922";
+const LANE_THREE_ID = "019e0000-0000-7000-8000-000000000923";
 const TASK_ID = "019e0000-0000-7000-8000-000000000931";
 const VIEWER_ID = "019e0000-0000-7000-8000-000000000941";
 
@@ -48,10 +58,43 @@ const timelineFor = (
   return buildVisitTimeline(execution, steps, VIEWER_ID);
 };
 
-const rowTexts = (view: ReturnType<typeof render>) =>
+const rowButtons = (view: ReturnType<typeof render>) =>
   within(view.getByRole("list", { name: "Steps" }))
     .getAllByRole("button")
-    .map((row) => row.textContent);
+    .filter((button) => !button.hasAttribute("aria-expanded"));
+
+const rowTexts = (view: ReturnType<typeof render>) =>
+  rowButtons(view).map((row) => row.textContent);
+
+const expectRowsToName = (
+  rows: readonly HTMLElement[],
+  labels: readonly string[],
+) => {
+  expect(rows).toHaveLength(labels.length);
+  rows.forEach((row, index) => {
+    expect(row.textContent).toContain(labels[index] ?? "");
+  });
+};
+
+const laneVisit = (
+  id: string,
+  laneId: string,
+  createdAt: string,
+  overrides: Partial<Parameters<typeof buildVisit>[0]> = {},
+) =>
+  buildVisit({
+    id,
+    nodeId: "review",
+    laneId: laneId as NodeVisitContract["laneId"],
+    createdAt,
+    ...overrides,
+  });
+
+const threeLanes = [
+  buildLane({ id: LANE_ONE_ID, laneGroupId: LANE_GROUP_ID, index: 0 }),
+  buildLane({ id: LANE_TWO_ID, laneGroupId: LANE_GROUP_ID, index: 1 }),
+  buildLane({ id: LANE_THREE_ID, laneGroupId: LANE_GROUP_ID, index: 2 }),
+];
 
 describe("VisitTimeline", () => {
   beforeEach(() => {
@@ -62,7 +105,7 @@ describe("VisitTimeline", () => {
     cleanup();
   });
 
-  test("lists every visit oldest first, with its state note", () => {
+  test("lists one row per step in the order the run reached it, with its state note", () => {
     const entries = timelineFor([
       buildVisit({
         id: DONE_ID,
@@ -96,6 +139,7 @@ describe("VisitTimeline", () => {
 
     expect(view.getByText("3 steps, oldest first")).toBeTruthy();
     const rows = rowTexts(view);
+    expect(rows).toHaveLength(3);
     expect(rows[0]).toContain("Review");
     expect(rows[0]).toContain("succeeded");
     expect(rows[1]).toContain("approve");
@@ -127,34 +171,22 @@ describe("VisitTimeline", () => {
       },
     );
 
-    expect(entries.map((entry) => entry.note)).toEqual([
+    expect(entries.map((step) => step.note)).toEqual([
       "Agent crashed",
       "ended · NotReproduced",
     ]);
   });
 
-  test("indents lane visits behind ⑂ with the lane's name", () => {
+  test("nests a step's lanes under it by name, counting the ones done", async () => {
     const entries = timelineFor(
       [
-        buildVisit({
-          id: LANE_ONE_VISIT_ID,
-          nodeId: "review",
-          laneId: LANE_ONE_ID as NodeVisitContract["laneId"],
-          createdAt: at(10),
-        }),
-        buildVisit({
-          id: LANE_TWO_VISIT_ID,
-          nodeId: "review",
-          laneId: LANE_TWO_ID as NodeVisitContract["laneId"],
-          createdAt: at(11),
+        laneVisit(LANE_ONE_VISIT_ID, LANE_ONE_ID, at(10)),
+        laneVisit(LANE_TWO_VISIT_ID, LANE_TWO_ID, at(11)),
+        laneVisit(LANE_THREE_VISIT_ID, LANE_THREE_ID, at(12), {
+          status: "active",
         }),
       ],
-      {
-        lanes: [
-          buildLane({ id: LANE_ONE_ID, laneGroupId: LANE_GROUP_ID, index: 0 }),
-          buildLane({ id: LANE_TWO_ID, laneGroupId: LANE_GROUP_ID, index: 1 }),
-        ],
-      },
+      { lanes: threeLanes },
     );
     const view = render(
       <VisitTimeline
@@ -164,12 +196,85 @@ describe("VisitTimeline", () => {
       />,
     );
 
-    const [first, second] = rowTexts(view);
-    expect(first).toContain("⑂ Review · Item 1");
-    expect(second).toContain("⑂ Review · Item 2");
+    expect(rowTexts(view)).toHaveLength(1);
+    expect(view.getByLabelText("2 of 3 lanes succeeded").textContent).toBe(
+      "2/3",
+    );
+    fireEvent.click(view.getByRole("button", { name: "Expand Review" }));
+    const nested = within(view.getByRole("list", { name: "Review visits" }));
+    expectRowsToName(nested.getAllByRole("button"), [
+      "Item 1",
+      "Item 2",
+      "Item 3",
+    ]);
+    fireEvent.click(view.getByRole("button", { name: "Collapse Review" }));
+    await waitFor(() => {
+      expect(rowTexts(view)).toHaveLength(1);
+    });
   });
 
-  test("hides and shows superseded visits, and selects a visit", () => {
+  test("opens a step with a failed lane by default", () => {
+    const entries = timelineFor(
+      [
+        laneVisit(LANE_ONE_VISIT_ID, LANE_ONE_ID, at(10)),
+        laneVisit(LANE_TWO_VISIT_ID, LANE_TWO_ID, at(11), {
+          status: "failed",
+          error: { name: "StepFailed", message: "Tests failed" },
+        }),
+      ],
+      { lanes: threeLanes.slice(0, 2) },
+    );
+    const view = render(
+      <VisitTimeline
+        entries={entries}
+        selectedVisitId={null}
+        onSelect={() => {}}
+      />,
+    );
+
+    const rows = rowTexts(view);
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toContain("Tests failed");
+    expect(rows[0]).toContain("1/2");
+    expect(rows[2]).toContain("Item 2");
+    expect(view.getByRole("button", { name: "Collapse Review" })).toBeTruthy();
+  });
+
+  test("folds a loop's visits into passes and opens the selected one", () => {
+    const onSelect = mock((entry: VisitTimelineEntry) => entry.visit.id);
+    const entries = timelineFor([
+      buildVisit({ id: REVIEW_ID, nodeId: "review", createdAt: at(10) }),
+      buildVisit({
+        id: REVIEW_PASS_TWO_ID,
+        nodeId: "review",
+        createdAt: at(20),
+      }),
+      buildVisit({
+        id: REVIEW_PASS_THREE_ID,
+        nodeId: "review",
+        createdAt: at(30),
+      }),
+    ]);
+    const view = render(
+      <VisitTimeline
+        entries={entries}
+        selectedVisitId={REVIEW_PASS_TWO_ID}
+        onSelect={onSelect}
+      />,
+    );
+
+    const rows = rowButtons(view);
+    expectRowsToName(rows, ["Review", "pass 1", "pass 2", "pass 3"]);
+    expect(rows[0]?.getAttribute("aria-current")).toBeNull();
+    expect(rows[2]?.getAttribute("aria-current")).toBe("step");
+    if (!rows[0] || !rows[1]) throw new Error("Expected step and pass rows");
+    fireEvent.click(rows[1]);
+    expect(onSelect.mock.results.at(-1)?.value).toBe(REVIEW_ID);
+    fireEvent.click(rows[0]);
+    expect(onSelect.mock.results.at(-1)?.value).toBe(REVIEW_PASS_THREE_ID);
+  });
+
+  test("keeps superseded visits nested under their step behind the toggle", () => {
     const onSelect = mock((entry: VisitTimelineEntry) => entry.visit.id);
     const entries = timelineFor([
       buildVisit({
@@ -193,20 +298,43 @@ describe("VisitTimeline", () => {
       />,
     );
 
-    expect(rowTexts(view)).toHaveLength(2);
-    fireEvent.click(view.getByRole("button", { name: "Hide 1 superseded" }));
-    const remaining = rowTexts(view);
-    expect(remaining).toHaveLength(1);
-    expect(remaining[0]).toContain("queued");
-    fireEvent.click(view.getByRole("button", { name: "Show 1 superseded" }));
-    expect(rowTexts(view)).toHaveLength(2);
+    const [step] = rowButtons(view);
+    expect(rowTexts(view)).toHaveLength(1);
+    expect(step?.textContent).toContain("queued");
+    expect(step?.getAttribute("aria-current")).toBe("step");
 
-    const [, current] = within(
-      view.getByRole("list", { name: "Steps" }),
-    ).getAllByRole("button");
-    if (!current) throw new Error("Expected the current visit's row");
-    expect(current.getAttribute("aria-current")).toBe("step");
-    fireEvent.click(current);
-    expect(onSelect.mock.results.at(-1)?.value).toBe(REVIEW_ID);
+    fireEvent.click(view.getByRole("button", { name: "Show 1 superseded" }));
+    const nested = within(view.getByRole("list", { name: "Review visits" }));
+    const [old] = nested.getAllByRole("button");
+    expect(old?.textContent).toContain("Visit 1");
+    expect(old?.textContent).toContain("superseded");
+    if (!old) throw new Error("Expected the superseded visit's row");
+    fireEvent.click(old);
+    expect(onSelect.mock.results.at(-1)?.value).toBe(REVIEW_OLD_ID);
+
+    fireEvent.click(view.getByRole("button", { name: "Hide 1 superseded" }));
+    expect(view.queryByRole("list", { name: "Review visits" })).toBeNull();
+  });
+
+  test("hovering a row names its node for the graph", () => {
+    const onHover = mock((nodeId: string | null) => nodeId);
+    const entries = timelineFor([
+      buildVisit({ id: REVIEW_ID, nodeId: "review", createdAt: at(10) }),
+    ]);
+    const view = render(
+      <VisitTimeline
+        entries={entries}
+        selectedVisitId={null}
+        onSelect={() => {}}
+        onHover={onHover}
+      />,
+    );
+
+    const [row] = rowButtons(view);
+    if (!row) throw new Error("Expected the step's row");
+    fireEvent.mouseEnter(row);
+    expect(onHover.mock.results.at(-1)?.value).toBe("review");
+    fireEvent.mouseLeave(row);
+    expect(onHover.mock.results.at(-1)?.value).toBeNull();
   });
 });

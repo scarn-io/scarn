@@ -7,7 +7,7 @@
  * handed over to a person, its conversation).
  */
 
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import type {
   NodeVisitContract,
   PipelineExecutionContract,
@@ -17,11 +17,13 @@ import type {
   StepPagePatch,
   StepView,
 } from "./execution-detail-params";
+import type { ExecutionHeaderStep } from "./execution-header-step";
 import {
   resolveSelectedVisit,
   type ExecutionStepItem,
 } from "./execution-step-items";
 import type { LogStreamFilter } from "./log-viewer";
+import type { StepMenuAction } from "./step-actions-menu";
 import { StepMessageBox } from "./step-message-box";
 import { StepPage } from "./step-page";
 import type { SendStepMessageOutcome } from "./use-execution-detail";
@@ -73,18 +75,16 @@ export function ExecutionStepPane({
   view,
   logFilter,
   logsRunNumber,
-  detailsVisitId,
   onNavigate,
-  focusArtifacts,
-  fullScreen,
-  onFullScreenChange,
+  scrollRef,
+  statusStep,
+  renderStepMenu,
   waitControls,
   isMutating,
   pathname,
   searchParams,
   sendVisitMessage,
   onConversationChanged,
-  runOverview,
 }: {
   execution: PipelineExecutionContract;
   executionId: string;
@@ -95,11 +95,12 @@ export function ExecutionStepPane({
   view: StepView;
   logFilter: LogStreamFilter;
   logsRunNumber: number | null;
-  detailsVisitId: string | null;
   onNavigate: (patch: StepPagePatch) => void;
-  focusArtifacts: boolean;
-  fullScreen: boolean;
-  onFullScreenChange: (fullScreen: boolean) => void;
+  /** The run page's one scroller. */
+  scrollRef: RefObject<HTMLDivElement | null>;
+  statusStep: ExecutionHeaderStep;
+  /** The step's `⋯` menu, given the actions the page adds. */
+  renderStepMenu: (pageActions: readonly StepMenuAction[]) => ReactNode;
   waitControls: WaitControls;
   isMutating: boolean;
   pathname: string;
@@ -110,8 +111,6 @@ export function ExecutionStepPane({
     quoteText?: string,
   ) => Promise<SendStepMessageOutcome>;
   onConversationChanged: () => void;
-  /** The run's overview, for the Details drawer's Run tab. */
-  runOverview: ReactNode;
 }) {
   const latestTask = visit ? latestVisitTask(visit) : null;
   const { taskRun: selectedTask } = useSelectedTaskRun(
@@ -135,14 +134,12 @@ export function ExecutionStepPane({
       view={view}
       logFilter={logFilter}
       logsRunNumber={logsRunNumber}
-      detailsVisitId={detailsVisitId}
       onNavigate={onNavigate}
-      focusArtifacts={focusArtifacts}
-      fullScreen={fullScreen}
-      onFullScreenChange={onFullScreenChange}
+      scrollRef={scrollRef}
+      statusStep={statusStep}
+      renderStepMenu={renderStepMenu}
       waitControls={waitControls}
       onConversationChanged={onConversationChanged}
-      runOverview={runOverview}
       renderMessageBox={
         step.kind === "step"
           ? (quote) => (

@@ -1,34 +1,47 @@
 "use client";
 
 /**
- * The step page's Logs view (decision 5): one run's raw log lines, using the
- * whole main area. A toolbar (run picker, stream filter, Live chip, line and
- * warning counts, timestamps, full screen) sits over `LogViewer`, which
- * scrolls in its own container. Full screen hides the header and the rail;
- * Esc restores them.
+ * The step page's Logs view (decision 5): one run's raw log lines. A toolbar
+ * (stream filter, search with "3 of 12" and up/down, Enter/Shift+Enter and
+ * ⌘F/Ctrl+F, "Jump to error", Live chip, line and warning counts,
+ * timestamps, "Download logs") sits over `LogViewer`. Moving to a match or an
+ * error stops follow. On the run page the lines flow in the page's scroller
+ * (`scrollRef`) and the toolbar sticks under the tab bar (`stickyTop`); the
+ * run picker lives in the step's status line. Without a `scrollRef` (the Task
+ * page) the view scrolls in its own container and the toolbar carries the
+ * run picker (`onRunChange`).
  */
 
+import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
+import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
 import {
   Box,
+  Button,
   Chip,
   CircularProgress,
   IconButton,
-  MenuItem,
-  Select,
   Stack,
   Tooltip,
   Typography,
 } from "@mui/material";
-import CloseFullscreenIcon from "@mui/icons-material/CloseFullscreen";
-import OpenInFullIcon from "@mui/icons-material/OpenInFull";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { formatClockTime } from "./format-datetime";
-import { LogViewer, filterLogLines, type LogStreamFilter } from "./log-viewer";
 import {
-  isRunLive,
-  runStatusWord,
-  type StepThreadRun,
-} from "./step-thread-model";
+  useDeferredValue,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
+import { downloadRunLogs } from "./log-download";
+import {
+  findErrorLines,
+  findLogMatches,
+  logSearchNeedle,
+  type LogScrollTarget,
+} from "./log-lines";
+import { LogSearchField, useFindShortcut } from "./log-search-field";
+import { LogViewer, filterLogLines, type LogStreamFilter } from "./log-viewer";
+import { StepRunPicker } from "./step-run-picker";
+import { isRunLive, type StepThreadRun } from "./step-thread-model";
 import { useTaskRunLogs } from "./use-task-run-logs";
 
 const FILTERS: { value: LogStreamFilter; label: string }[] = [
@@ -45,40 +58,38 @@ export function selectLogsRun(
   return runs.find((run) => run.runNumber === runNumber) ?? runs.at(-1) ?? null;
 }
 
+type LogsScroll = {
+  /** The page's scroller the lines flow in; absent, the view scrolls itself. */
+  scrollRef?: RefObject<HTMLDivElement | null>;
+  /** With `scrollRef`: where the toolbar sticks (px from the top). */
+  stickyTop?: number;
+};
+
 export function StepLogsView({
+  stepName,
   runs,
   loading,
   runNumber,
   onRunChange,
   filter,
   onFilterChange,
-  fullScreen,
-  onFullScreenChange,
+  scrollRef,
+  stickyTop = 0,
 }: {
+  /** Names the downloaded file (`<step>-run<N>.log`). */
+  stepName: string;
   /** The step's runs, oldest first. */
   runs: readonly StepThreadRun[];
   /** The runs are still loading. */
   loading: boolean;
   /** `?run=`; `null` shows the latest run. */
   runNumber: number | null;
-  onRunChange: (runNumber: number) => void;
+  /** Shows the run picker in the toolbar; absent when the page has its own. */
+  onRunChange?: (runNumber: number) => void;
   filter: LogStreamFilter;
   onFilterChange: (filter: LogStreamFilter) => void;
-  fullScreen: boolean;
-  onFullScreenChange: (fullScreen: boolean) => void;
-}) {
+} & LogsScroll) {
   const run = selectLogsRun(runs, runNumber);
-
-  useEffect(() => {
-    if (!fullScreen) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onFullScreenChange(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [fullScreen, onFullScreenChange]);
 
   if (!run) {
     return (
@@ -102,56 +113,146 @@ export function StepLogsView({
   return (
     <RunLogs
       key={run.taskRunId}
+      stepName={stepName}
       runs={runs}
       run={run}
       onRunChange={onRunChange}
       filter={filter}
       onFilterChange={onFilterChange}
-      fullScreen={fullScreen}
-      onFullScreenChange={onFullScreenChange}
+      scrollRef={scrollRef}
+      stickyTop={stickyTop}
     />
   );
 }
 
 function RunLogs({
+  stepName,
   runs,
   run,
   onRunChange,
   filter,
   onFilterChange,
-  fullScreen,
-  onFullScreenChange,
+  scrollRef: pageScrollRef,
+  stickyTop = 0,
 }: {
+  stepName: string;
   runs: readonly StepThreadRun[];
   run: StepThreadRun;
-  onRunChange: (runNumber: number) => void;
+  onRunChange?: (runNumber: number) => void;
   filter: LogStreamFilter;
   onFilterChange: (filter: LogStreamFilter) => void;
-  fullScreen: boolean;
-  onFullScreenChange: (fullScreen: boolean) => void;
-}) {
-  const scrollRef = useRef<HTMLDivElement>(null);
+} & LogsScroll) {
+  const ownScrollRef = useRef<HTMLDivElement>(null);
+  const scrollRef = pageScrollRef ?? ownScrollRef;
+  const pageScroll = pageScrollRef !== undefined;
+  const rootRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const [showTimestamps, setShowTimestamps] = useState(false);
+  const [query, setQuery] = useState("");
+  const [matchIndex, setMatchIndex] = useState(0);
+  const [errorIndex, setErrorIndex] = useState(-1);
+  const [activeLine, setActiveLine] = useState<number | null>(null);
+  const [scrollTarget, setScrollTarget] = useState<LogScrollTarget | null>(
+    null,
+  );
   const live = isRunLive(run.status);
   const logs = useTaskRunLogs(run.taskRunId, live);
-  const lineCount = useMemo(
-    () => filterLogLines(logs.lines, filter).length,
+  const visibleLines = useMemo(
+    () => filterLogLines(logs.lines, filter),
     [logs.lines, filter],
   );
+  const lineCount = visibleLines.length;
   const warnings = useMemo(
     () => logs.lines.filter((line) => line.level === "warn").length,
     [logs.lines],
   );
-  const latestRunNumber = runs.at(-1)?.runNumber;
+  const deferredQuery = useDeferredValue(query);
+  const needle = logSearchNeedle(query);
+  const matches = useMemo(
+    () => findLogMatches(visibleLines, needle),
+    [visibleLines, needle],
+  );
+  const errorLines = useMemo(() => findErrorLines(visibleLines), [visibleLines]);
+
+  const goToLine = (line: number) => {
+    setActiveLine(line);
+    setScrollTarget((previous) => ({
+      line,
+      nonce: (previous?.nonce ?? 0) + 1,
+    }));
+  };
+
+  const stepMatch = (delta: 1 | -1) => {
+    if (matches.length === 0) return;
+    const next =
+      activeLine !== null && matches[matchIndex] === activeLine
+        ? (matchIndex + delta + matches.length) % matches.length
+        : delta > 0
+          ? 0
+          : matches.length - 1;
+    const line = matches[next];
+    if (line === undefined) return;
+    setMatchIndex(next);
+    goToLine(line);
+  };
+
+  const changeQuery = (value: string) => {
+    setQuery(value);
+    setMatchIndex(0);
+    const first = findLogMatches(visibleLines, logSearchNeedle(value))[0];
+    if (first === undefined) {
+      setActiveLine(null);
+      return;
+    }
+    goToLine(first);
+  };
+
+  const jumpToError = () => {
+    if (errorLines.length === 0) return;
+    const next = (errorIndex + 1) % errorLines.length;
+    const line = errorLines[next];
+    if (line === undefined) return;
+    setErrorIndex(next);
+    goToLine(line);
+  };
+
+  const download = () => {
+    downloadRunLogs({
+      stepName,
+      runNumber: run.runNumber,
+      lines: logs.lines,
+      complete: logs.complete,
+    });
+  };
+
+  useFindShortcut(searchRef, rootRef, scrollRef);
+
+  const viewer = (
+    <LogViewer
+      logs={logs}
+      active={live}
+      filter={filter}
+      showTimestamps={showTimestamps}
+      scrollRef={scrollRef}
+      query={deferredQuery}
+      activeLine={activeLine}
+      scrollTarget={scrollTarget}
+    />
+  );
+
+  const shownMatch =
+    activeLine !== null && matches[matchIndex] === activeLine
+      ? matchIndex + 1
+      : 0;
 
   return (
     <Box
-      sx={{
-        flex: 1,
-        minHeight: 0,
-        display: "flex",
-        flexDirection: "column",
-      }}
+      ref={rootRef}
+      sx={
+        pageScroll
+          ? { flex: "1 0 auto" }
+          : { flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }
+      }
     >
       <Stack
         direction="row"
@@ -165,38 +266,24 @@ function RunLogs({
           flexShrink: 0,
           borderBottom: 1,
           borderColor: "divider",
+          ...(pageScroll
+            ? {
+                position: "sticky",
+                top: stickyTop,
+                zIndex: 2,
+                backgroundColor: "background.default",
+              }
+            : {}),
         }}
       >
-        <Select
-          size="small"
-          value={run.runNumber}
-          onChange={(event) => {
-            onRunChange(event.target.value);
-          }}
-          inputProps={{ "aria-label": "Logs run" }}
-          sx={{
-            fontSize: 13,
-            minWidth: 200,
-            "& .MuiSelect-select": { py: 0.5 },
-          }}
-        >
-          {[...runs].reverse().map((candidate) => {
-            const startedAt = formatClockTime(candidate.startedAt);
-            return (
-              <MenuItem
-                key={candidate.taskRunId}
-                value={candidate.runNumber}
-                sx={{ fontSize: 13 }}
-              >
-                Run {candidate.runNumber}
-                <Box component="span" sx={{ color: "text.secondary" }}>
-                  &nbsp;· {startedAt ?? runStatusWord(candidate.status)}
-                  {candidate.runNumber === latestRunNumber ? " · latest" : ""}
-                </Box>
-              </MenuItem>
-            );
-          })}
-        </Select>
+        {onRunChange ? (
+          <StepRunPicker
+            runs={runs}
+            run={run}
+            onChange={onRunChange}
+            ariaLabel="Logs run"
+          />
+        ) : null}
         <Stack direction="row" spacing={0.5} role="group" aria-label="Streams">
           {FILTERS.map((option) => {
             const selected = filter === option.value;
@@ -215,7 +302,29 @@ function RunLogs({
             );
           })}
         </Stack>
+        <LogSearchField
+          inputRef={searchRef}
+          query={query}
+          onQueryChange={changeQuery}
+          onStep={stepMatch}
+          matchCount={matches.length}
+          currentMatch={shownMatch}
+        />
         <Box sx={{ flex: 1 }} />
+        {errorLines.length > 0 ? (
+          <Button
+            size="small"
+            color="error"
+            variant="outlined"
+            startIcon={<ErrorOutlineIcon fontSize="small" />}
+            onClick={jumpToError}
+            sx={{ textTransform: "none", py: 0.125 }}
+          >
+            {errorLines.length > 1 && errorIndex >= 0
+              ? `Next error (${String(errorIndex + 1)} of ${String(errorLines.length)})`
+              : "Jump to error"}
+          </Button>
+        ) : null}
         {live && !logs.complete ? (
           <Chip size="small" color="info" label="Live" />
         ) : null}
@@ -239,39 +348,36 @@ function RunLogs({
           }}
         />
         <Tooltip
-          title={fullScreen ? "Exit full screen (Esc)" : "Full screen"}
-          disableInteractive
+          title={
+            logs.complete
+              ? "Download logs"
+              : "Download the lines received so far"
+          }
         >
-          <IconButton
-            size="small"
-            onClick={() => {
-              onFullScreenChange(!fullScreen);
-            }}
-            aria-label={fullScreen ? "Exit full screen" : "Full screen"}
-            sx={{ color: "text.secondary" }}
-          >
-            {fullScreen ? (
-              <CloseFullscreenIcon fontSize="small" />
-            ) : (
-              <OpenInFullIcon fontSize="small" />
-            )}
-          </IconButton>
+          <span>
+            <IconButton
+              size="small"
+              aria-label="Download logs"
+              disabled={logs.lines.length === 0}
+              onClick={download}
+            >
+              <FileDownloadOutlinedIcon fontSize="small" />
+            </IconButton>
+          </span>
         </Tooltip>
       </Stack>
 
-      <Box
-        ref={scrollRef}
-        data-testid="step-logs-scroll"
-        sx={{ flex: 1, minHeight: 0, overflow: "auto" }}
-      >
-        <LogViewer
-          logs={logs}
-          active={live}
-          filter={filter}
-          showTimestamps={showTimestamps}
-          scrollRef={scrollRef}
-        />
-      </Box>
+      {pageScroll ? (
+        viewer
+      ) : (
+        <Box
+          ref={ownScrollRef}
+          data-testid="step-logs-scroll"
+          sx={{ flex: 1, minHeight: 0, overflow: "auto" }}
+        >
+          {viewer}
+        </Box>
+      )}
     </Box>
   );
 }

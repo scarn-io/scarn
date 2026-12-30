@@ -29,7 +29,10 @@ import {
   formatBundleMeta,
 } from "./format-artifact";
 import { useArtifactActions } from "./use-artifact-actions";
-import { useTaskRunArtifacts } from "./use-task-run-artifacts";
+import {
+  useTaskRunArtifacts,
+  type TaskRunArtifactsData,
+} from "./use-task-run-artifacts";
 import { useTaskRunArtifactFailures } from "./use-task-run-artifact-failures";
 import { humanizeArtifactFailureReason } from "./humanize-artifact-failure-reason";
 import { formatBytes } from "./format-bytes";
@@ -48,15 +51,19 @@ function formatArtifactFailuresBannerText(count: number): string {
  * Always renders the list (with an empty state for zero artifacts) per the
  * product decision to surface the section even when a step produced nothing.
  * Each bundle is one row (its files collapse into it); loose files list
- * individually.
+ * individually. A host that already holds the task's artifacts (to count them
+ * in a tab label) passes them as `data`, so they're listed from one hook.
  */
 export function ExecutionArtifactsSection({
   taskRunId,
+  data,
 }: {
   taskRunId: string | null;
+  data?: TaskRunArtifactsData;
 }) {
+  const ownData = useTaskRunArtifacts(data ? null : taskRunId);
   const { artifacts, bundles, status, loading, error, load, getDownloadUrl } =
-    useTaskRunArtifacts(taskRunId);
+    data ?? ownData;
   const {
     artifactFailures,
     status: failuresStatus,
@@ -73,10 +80,15 @@ export function ExecutionArtifactsSection({
   // Fires once on mount (i.e. on first expand); both hooks ignore repeat
   // calls while their own fetch is in flight, so re-mounts on expand/collapse
   // are safe.
+  // A host's `data` may already be loaded (it counts them), so it's only
+  // loaded here while idle.
+  const hostStatus = data?.status ?? null;
   useEffect(() => {
-    load();
+    if (hostStatus === null || hostStatus === "idle") load();
+  }, [load, hostStatus]);
+  useEffect(() => {
     loadFailures();
-  }, [load, loadFailures]);
+  }, [loadFailures]);
 
   // Only the primary artifacts hook's error blocks the whole section (it
   // owns the list this section exists to show); a failures-list error is

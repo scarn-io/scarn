@@ -15,7 +15,10 @@ import { landingVisit } from "./landing-visit";
 import { overruleEdgeMarks } from "./overrule-routes";
 import { RUN_RAIL_WIDTH } from "./layout-constants";
 import { VisitTimeline } from "./visit-timeline";
-import type { VisitTimelineEntry } from "./visit-timeline-entries";
+import {
+  findTimelineStep,
+  type VisitTimelineStep,
+} from "./visit-timeline-entries";
 
 const RAIL_MODES: readonly { value: RailMode; label: string }[] = [
   { value: "list", label: "List" },
@@ -166,7 +169,7 @@ export function RunRail({
 }: {
   mode: RailMode;
   onModeChange: (mode: RailMode) => void;
-  entries: readonly VisitTimelineEntry[];
+  entries: readonly VisitTimelineStep[];
   selectedVisitId: string | null;
   onSelectVisit: (visit: NodeVisitContract) => void;
   version: PipelineVersionContract | null;
@@ -175,8 +178,7 @@ export function RunRail({
 }) {
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const selectedNodeId =
-    entries.find((entry) => entry.visit.id === selectedVisitId)?.visit.nodeId ??
-    null;
+    findTimelineStep(entries, selectedVisitId)?.nodeId ?? null;
   return (
     <Box
       component="aside"
