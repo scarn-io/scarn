@@ -27,7 +27,7 @@ import {
   Typography,
 } from "@mui/material";
 import { useId, useState } from "react";
-import type { ProjectContract } from "@scarn/core";
+import type { ProjectContract } from "@scarn/api/frontend-contracts";
 import { getBrowserScarnApiClient } from "@/app/_lib/scarn-browser-api-client";
 import { projectPath } from "@/app/(protected)/projects/_lib/project-routing";
 

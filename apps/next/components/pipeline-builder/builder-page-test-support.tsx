@@ -11,8 +11,10 @@ import type { ReactNode } from "react";
 import type { AutomationRoundModel } from "@scarn/pipeline-studio-ui";
 import type { NodeDecoration } from "@scarn/pipeline-studio-ui/view";
 import { libraryCatalog } from "@scarn/sdk/library";
-import { libraryEntryToContract } from "@scarn/core/pipeline-definitions/library/application/list-library-entries";
-import type { LibraryEntryContract } from "@scarn/core/pipeline-definitions/library/contracts/library-contracts";
+import {
+  libraryEntryToContract,
+  type LibraryEntryContract,
+} from "@scarn/core/pipeline-definitions/library/contracts/library-contracts";
 import { installDom } from "@/tests/support/install-dom";
 import {
   PROJECT_ID,

@@ -16,7 +16,7 @@ import FolderOutlinedIcon from "@mui/icons-material/FolderOutlined";
 import PeopleAltOutlinedIcon from "@mui/icons-material/PeopleAltOutlined";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { ProjectContract } from "@scarn/core";
+import type { ProjectContract } from "@scarn/api/frontend-contracts";
 import {
   DEMO_ACCOUNT_USERNAME,
   DEMO_PROJECT_SLUG,
