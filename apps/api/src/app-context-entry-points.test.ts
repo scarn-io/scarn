@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
@@ -9,6 +9,10 @@ import path from "node:path";
  * or they are dropped and workers wait for their next poll. Each such file
  * must either open that scope itself or be listed below with a reason, so a
  * new entry point fails here until someone decides.
+ *
+ * The scan reads files synchronously on purpose: awaiting ~2,400 reads one by
+ * one gives up the CPU each time, which took over 5s when CI ran every
+ * workspace's tests at once.
  */
 const REPO_ROOT = path.resolve(import.meta.dir, "../../..");
 
@@ -42,6 +46,7 @@ const EXCLUDED_SEGMENTS = new Set([
 const TEST_FILE = /\.(test|spec)\.tsx?$/;
 const BLOCK_COMMENT = /\/\*[\s\S]*?\*\//g;
 const LINE_COMMENT = /^\s*\/\/.*$/gm;
+const NAMES_APP_CONTEXT = /createAppContext|DefaultAppContext/;
 const BUILDS_APP_CONTEXT = /\bcreateAppContext\(|\bDefaultAppContext\b/;
 const OPENS_NOTIFY_SCOPE = /\brunWithWorkNotifyScope\(/;
 
@@ -55,15 +60,17 @@ const isSourceFile = (relativePath: string) =>
   !TEST_FILE.test(relativePath) &&
   !relativePath.split("/").some((segment) => EXCLUDED_SEGMENTS.has(segment));
 
-const scanEntryPoints = async () => {
+const scanEntryPoints = () => {
   const entryPoints = new Map<string, string>();
-  for await (const relativePath of SOURCE_GLOB.scan({ cwd: REPO_ROOT })) {
+  for (const relativePath of SOURCE_GLOB.scanSync({ cwd: REPO_ROOT })) {
     if (!isSourceFile(relativePath)) {
       continue;
     }
-    const code = stripComments(
-      await Bun.file(path.join(REPO_ROOT, relativePath)).text(),
-    );
+    const source = readFileSync(path.join(REPO_ROOT, relativePath), "utf8");
+    if (!NAMES_APP_CONTEXT.test(source)) {
+      continue;
+    }
+    const code = stripComments(source);
     if (BUILDS_APP_CONTEXT.test(code)) {
       entryPoints.set(relativePath, code);
     }
@@ -72,8 +79,8 @@ const scanEntryPoints = async () => {
 };
 
 describe("AppContext entry points", () => {
-  test("each one opens a work-notify scope or is allowlisted with a reason", async () => {
-    const entryPoints = await scanEntryPoints();
+  test("each one opens a work-notify scope or is allowlisted with a reason", () => {
+    const entryPoints = scanEntryPoints();
 
     // The public mirror leaves out some apps, so only expect files that exist.
     const wrapped = WRAPPED.filter(existsInRepo);
