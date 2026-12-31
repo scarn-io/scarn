@@ -50,7 +50,7 @@ ENV NEXT_OUTPUT=standalone \
 WORKDIR /app/apps/next
 # Typechecking is CI's job (`bun run typecheck`); skip it here to keep image
 # builds fast.
-RUN E2E_SKIP_TYPECHECK=1 bun run build
+RUN NEXT_SKIP_TYPECHECK=1 bun run build
 
 FROM node:${NODE_VERSION}-slim AS runtime
 WORKDIR /app
