@@ -16,6 +16,7 @@ import {
   loginRedirectPath,
   onboardingRedirectPath,
 } from "@/app/_lib/callback-url";
+import { getPersonalOrganizationId } from "@/app/_lib/personal-organization";
 
 // This route tree is deliberately NOT under `(protected)`: a public project's
 // work items, executions, logs, artifacts, and comments must be reachable by
@@ -72,6 +73,9 @@ export default async function ProjectLayout({
   return (
     <AppShell
       initialUser={session?.user ?? null}
+      personalOrgId={
+        session ? await getPersonalOrganizationId(session.user.id) : null
+      }
       title={project.name}
       currentProject={{
         name: project.name,

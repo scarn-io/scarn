@@ -86,6 +86,7 @@ function useSidebarCollapsed(): [boolean, (collapsed: boolean) => void] {
 function SidebarFrame({
   rail,
   user,
+  personalOrgId,
   currentProject,
   onToggleCollapsed,
   footer,
@@ -93,6 +94,7 @@ function SidebarFrame({
 }: {
   rail: boolean;
   user: AppShellUser | null;
+  personalOrgId: string | null;
   currentProject: CurrentProject | undefined;
   /** Omitted in the mobile drawer, which is never a rail. */
   onToggleCollapsed?: () => void;
@@ -166,6 +168,7 @@ function SidebarFrame({
               userUsername={user.username}
               userEmail={user.email}
               userImage={user.image}
+              personalOrgId={personalOrgId}
             />
           ) : (
             // A non-member public-project viewer (issue #150) has no session
@@ -226,6 +229,7 @@ export function AppShell({
   children,
   currentProject,
   initialUser,
+  personalOrgId = null,
   sidebarContent,
   sidebarFooter,
   title,
@@ -234,6 +238,8 @@ export function AppShell({
   /** The project being viewed; the sidebar top shows "scarn" without it. */
   currentProject?: CurrentProject;
   initialUser?: AppShellUser | null;
+  /** The viewer's own organization, for the profile menu's usage link. */
+  personalOrgId?: string | null;
   /** The middle of the sidebar, between the brand and the profile menu. */
   sidebarContent?: React.ReactNode;
   /** Rows just above the profile menu, e.g. the project's Settings link. */
@@ -297,6 +303,7 @@ export function AppShell({
         <SidebarFrame
           rail={rail}
           user={user}
+          personalOrgId={personalOrgId}
           currentProject={currentProject}
           onToggleCollapsed={toggleRail}
           footer={sidebarFooter}
@@ -315,6 +322,7 @@ export function AppShell({
         <SidebarFrame
           rail={false}
           user={user}
+          personalOrgId={personalOrgId}
           currentProject={currentProject}
           footer={sidebarFooter}
         >

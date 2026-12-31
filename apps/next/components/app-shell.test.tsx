@@ -156,6 +156,41 @@ describe("AppShell", () => {
     ).toBeTruthy();
   });
 
+  test("links to the viewer's organization usage from the profile menu", async () => {
+    const view = render(
+      <AppShell personalOrgId="org-1">
+        <div>content</div>
+      </AppShell>,
+    );
+
+    fireEvent.click(view.getByRole("button", { name: "Open profile menu" }));
+
+    const usageLink = await within(document.body).findByRole("menuitem", {
+      name: "Organization usage",
+    });
+    expect(usageLink.getAttribute("href")).toBe(
+      "/organizations/org-1/settings",
+    );
+  });
+
+  test("hides the organization usage link when the viewer has no organization", async () => {
+    const view = render(
+      <AppShell personalOrgId={null}>
+        <div>content</div>
+      </AppShell>,
+    );
+
+    fireEvent.click(view.getByRole("button", { name: "Open profile menu" }));
+
+    const menu = within(document.body);
+    expect(
+      await menu.findByRole("menuitem", { name: "Account settings" }),
+    ).toBeTruthy();
+    expect(
+      menu.queryByRole("menuitem", { name: "Organization usage" }),
+    ).toBeNull();
+  });
+
   test("renders the user's real profile image when available", () => {
     mockSession = {
       user: {

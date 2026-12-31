@@ -1,5 +1,6 @@
 "use client";
 
+import DataUsageIcon from "@mui/icons-material/DataUsage";
 import LogoutIcon from "@mui/icons-material/Logout";
 import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
 import Link from "next/link";
@@ -25,12 +26,15 @@ export function AppShellProfileMenu({
   userUsername,
   userEmail,
   userImage,
+  personalOrgId,
 }: {
   rail: boolean;
   userName: string | null | undefined;
   userUsername: string | null | undefined;
   userEmail: string | null | undefined;
   userImage: string | null | undefined;
+  /** Null until the user has an organization; the usage link is then hidden. */
+  personalOrgId: string | null;
 }) {
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const [isSigningOut, setIsSigningOut] = useState(false);
@@ -126,6 +130,20 @@ export function AppShellProfileMenu({
           </ListItemIcon>
           <ListItemText>Account settings</ListItemText>
         </MenuItem>
+        {personalOrgId ? (
+          <MenuItem
+            component={Link}
+            href={`/organizations/${personalOrgId}/settings`}
+            onClick={() => {
+              setAnchorEl(null);
+            }}
+          >
+            <ListItemIcon>
+              <DataUsageIcon fontSize="small" />
+            </ListItemIcon>
+            <ListItemText>Organization usage</ListItemText>
+          </MenuItem>
+        ) : null}
         <MenuItem
           disabled={isSigningOut}
           onClick={() => {

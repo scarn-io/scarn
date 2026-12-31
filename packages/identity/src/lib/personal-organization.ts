@@ -44,6 +44,24 @@ const buildMetadata = (userId: string): string =>
   } satisfies PersonalOrganizationMetadata);
 
 /**
+ * The id of the user's personal organization, or null if it hasn't been
+ * provisioned yet (dev-login users and older accounts get theirs when they
+ * create their first project).
+ */
+export const findPersonalOrganizationId = async (
+  db: DbExecutor,
+  userId: string,
+): Promise<string | null> => {
+  const [organization] = await db
+    .select({ id: authOrganizations.id })
+    .from(authOrganizations)
+    .where(eq(authOrganizations.slug, personalOrgSlug(userId)))
+    .limit(1);
+
+  return organization?.id ?? null;
+};
+
+/**
  * Idempotently provision the single personal organization that every user
  * owns. Safe to call repeatedly (e.g. across account-linking signups): if a
  * personal org already exists for the user, it is returned unchanged.
@@ -58,14 +76,10 @@ export const ensurePersonalOrganization = async (
 ): Promise<EnsurePersonalOrganizationResult> => {
   const slug = personalOrgSlug(input.userId);
 
-  const [existing] = await db
-    .select({ id: authOrganizations.id })
-    .from(authOrganizations)
-    .where(eq(authOrganizations.slug, slug))
-    .limit(1);
+  const existingId = await findPersonalOrganizationId(db, input.userId);
 
-  if (existing) {
-    return { organizationId: existing.id, created: false };
+  if (existingId) {
+    return { organizationId: existingId, created: false };
   }
 
   const organizationId = createAuthId();

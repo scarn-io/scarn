@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { ProjectsSidebarNav } from "@/components/sidebar-nav";
 import { getServerSession } from "@/app/_lib/auth";
+import { getPersonalOrganizationId } from "@/app/_lib/personal-organization";
 import {
   loginRedirectPath,
   onboardingRedirectPath,
@@ -31,6 +32,7 @@ export default async function ProtectedLayout({
   return (
     <AppShell
       initialUser={session.user}
+      personalOrgId={await getPersonalOrganizationId(session.user.id)}
       sidebarContent={<ProjectsSidebarNav />}
     >
       {children}
