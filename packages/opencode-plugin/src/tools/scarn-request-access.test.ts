@@ -42,32 +42,29 @@ const workspace = (overrides: Record<string, unknown> = {}) =>
   });
 
 describe("requestAccess", () => {
-  test.concurrent(
-    "writes the request in the yield's shape and tells the agent to end its turn",
-    async () => {
-      const workspacePath = await workspace();
+  test("writes the request in the yield's shape and tells the agent to end its turn", async () => {
+    const workspacePath = await workspace();
 
-      const result = await requestAccess(workspacePath, {
-        reason: "  I need to label the item as a bug.  ",
-        grants: [{ action: "label", scope: "self", labels: ["bug"] }],
-      });
+    const result = await requestAccess(workspacePath, {
+      reason: "  I need to label the item as a bug.  ",
+      grants: [{ action: "label", scope: "self", labels: ["bug"] }],
+    });
 
-      expect(result).toBe(REQUEST_RECORDED_MESSAGE);
-      expect(await readRequest(workspacePath)).toEqual({
-        reason: "I need to label the item as a bug.",
-        grants: [
-          {
-            resource: "workItem",
-            action: "label",
-            scope: "self",
-            labels: ["bug"],
-          },
-        ],
-      });
-    },
-  );
+    expect(result).toBe(REQUEST_RECORDED_MESSAGE);
+    expect(await readRequest(workspacePath)).toEqual({
+      reason: "I need to label the item as a bug.",
+      grants: [
+        {
+          resource: "workItem",
+          action: "label",
+          scope: "self",
+          labels: ["bug"],
+        },
+      ],
+    });
+  });
 
-  test.concurrent("a second call replaces the first request", async () => {
+  test("a second call replaces the first request", async () => {
     const workspacePath = await workspace();
 
     await requestAccess(workspacePath, {
@@ -134,7 +131,7 @@ describe("requestAccess", () => {
   ];
 
   for (const { name, input, message } of REFUSED_CASES) {
-    test.concurrent(`refuses ${name} without writing`, async () => {
+    test(`refuses ${name} without writing`, async () => {
       const workspacePath = await workspace();
 
       expect(await requestAccess(workspacePath, input)).toMatch(message);
@@ -144,29 +141,26 @@ describe("requestAccess", () => {
     });
   }
 
-  test.concurrent(
-    "keeps labels the Task doesn't hold yet on a held grant",
-    async () => {
-      const workspacePath = await workspace({
-        grants: [grant("label", "self", ["bug"])],
-      });
+  test("keeps labels the Task doesn't hold yet on a held grant", async () => {
+    const workspacePath = await workspace({
+      grants: [grant("label", "self", ["bug"])],
+    });
 
-      expect(
-        await requestAccess(workspacePath, {
-          reason: "Why.",
-          grants: [{ action: "label", scope: "self", labels: ["bug", "ui"] }],
-        }),
-      ).toBe(REQUEST_RECORDED_MESSAGE);
-      expect(
-        await requestAccess(workspacePath, {
-          reason: "Why.",
-          grants: [{ action: "label", scope: "self", labels: ["bug"] }],
-        }),
-      ).toMatch(/already hold/);
-    },
-  );
+    expect(
+      await requestAccess(workspacePath, {
+        reason: "Why.",
+        grants: [{ action: "label", scope: "self", labels: ["bug", "ui"] }],
+      }),
+    ).toBe(REQUEST_RECORDED_MESSAGE);
+    expect(
+      await requestAccess(workspacePath, {
+        reason: "Why.",
+        grants: [{ action: "label", scope: "self", labels: ["bug"] }],
+      }),
+    ).toMatch(/already hold/);
+  });
 
-  test.concurrent("refuses when no turns are left", async () => {
+  test("refuses when no turns are left", async () => {
     const workspacePath = await workspace({ turnsRemaining: 0 });
 
     expect(
@@ -192,7 +186,7 @@ describe("requestAccess for the repo grant", () => {
       ...overrides,
     });
 
-  test.concurrent("a chat may ask to push", async () => {
+  test("a chat may ask to push", async () => {
     const workspacePath = await chat();
 
     expect(
@@ -207,26 +201,23 @@ describe("requestAccess for the repo grant", () => {
     });
   });
 
-  test.concurrent(
-    "a Task with turns may ask to push alongside work item grants",
-    async () => {
-      const workspacePath = await workspace();
+  test("a Task with turns may ask to push alongside work item grants", async () => {
+    const workspacePath = await workspace();
 
-      expect(
-        await requestAccess(workspacePath, {
-          reason: "To push the fix and comment.",
-          grants: [repoWrite, { action: "comment", scope: "self" }],
-        }),
-      ).toBe(REQUEST_RECORDED_MESSAGE);
-      expect(await readRequest(workspacePath)).toEqual({
+    expect(
+      await requestAccess(workspacePath, {
         reason: "To push the fix and comment.",
-        grants: [
-          repoWrite,
-          { resource: "workItem", action: "comment", scope: "self" },
-        ],
-      });
-    },
-  );
+        grants: [repoWrite, { action: "comment", scope: "self" }],
+      }),
+    ).toBe(REQUEST_RECORDED_MESSAGE);
+    expect(await readRequest(workspacePath)).toEqual({
+      reason: "To push the fix and comment.",
+      grants: [
+        repoWrite,
+        { resource: "workItem", action: "comment", scope: "self" },
+      ],
+    });
+  });
 
   const REFUSED: {
     name: string;
@@ -263,7 +254,7 @@ describe("requestAccess for the repo grant", () => {
   ];
 
   for (const { name, workspace: make, grants, message } of REFUSED) {
-    test.concurrent(`refuses ${name} without writing`, async () => {
+    test(`refuses ${name} without writing`, async () => {
       const workspacePath = await make();
 
       expect(

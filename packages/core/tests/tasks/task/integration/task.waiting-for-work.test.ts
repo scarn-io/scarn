@@ -1,11 +1,11 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { createScarnTreaty } from "tests/treaty";
 import { createAppContext } from "@/lib/di";
 import type { ProjectContract } from "@/projects/project/contracts/project-contracts";
 import { parseWorkItemId } from "@/work-items/work-item/contracts/work-item-id";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import { seedWorkItem } from "tests/lib/db/seed-task-prerequisites";
 
@@ -145,80 +145,65 @@ describe("tasks waiting for work", () => {
     return { blocked, blocker, blockId: created.id };
   };
 
-  concurrentTest(
-    "POST /tasks on a blocked item creates a waiting Task with no run",
-    async () => {
-      const { blocked } = await seedBlockedItem();
+  test("POST /tasks on a blocked item creates a waiting Task with no run", async () => {
+    const { blocked } = await seedBlockedItem();
 
-      const created = await startTask(blocked);
+    const created = await startTask(blocked);
 
-      expect(created.task.status).toBe("waiting_for_work");
-      expect(created.run).toBeNull();
-      await expectStillWaiting(created.task.id);
-    },
-  );
+    expect(created.task.status).toBe("waiting_for_work");
+    expect(created.run).toBeNull();
+    await expectStillWaiting(created.task.id);
+  });
 
-  concurrentTest(
-    "POST /tasks on an item whose only blocker is closed starts at once",
-    async () => {
-      const { blocked, blocker } = await seedBlockedItem();
-      await setState(blocker, "closed");
+  test("POST /tasks on an item whose only blocker is closed starts at once", async () => {
+    const { blocked, blocker } = await seedBlockedItem();
+    await setState(blocker, "closed");
 
-      const created = await startTask(blocked);
+    const created = await startTask(blocked);
 
-      expect(created.task.status).toBe("queued");
-      expect(created.run).toMatchObject({ turn: 1, attempt: 1 });
-    },
-  );
+    expect(created.task.status).toBe("queued");
+    expect(created.run).toMatchObject({ turn: 1, attempt: 1 });
+  });
 
-  concurrentTest(
-    "a person closing the last blocker gives the waiting Task its run",
-    async () => {
-      const { blocked, blocker } = await seedBlockedItem();
-      const { task } = await startTask(blocked);
+  test("a person closing the last blocker gives the waiting Task its run", async () => {
+    const { blocked, blocker } = await seedBlockedItem();
+    const { task } = await startTask(blocked);
 
-      await setState(blocker, "closed");
+    await setState(blocker, "closed");
 
-      await expectStarted(task.id);
-    },
-  );
+    await expectStarted(task.id);
+  });
 
-  concurrentTest(
-    "removing the last block gives the waiting Task its run",
-    async () => {
-      const { blocked, blockId } = await seedBlockedItem();
-      const { task } = await startTask(blocked);
+  test("removing the last block gives the waiting Task its run", async () => {
+    const { blocked, blockId } = await seedBlockedItem();
+    const { task } = await startTask(blocked);
 
-      await unwrapAsync(
-        apiClient.api["work-item-blocks"]({ blockId }).delete(undefined, {
-          headers: requireSetup().headers,
-        }),
-      );
+    await unwrapAsync(
+      apiClient.api["work-item-blocks"]({ blockId }).delete(undefined, {
+        headers: requireSetup().headers,
+      }),
+    );
 
-      await expectStarted(task.id);
-    },
-  );
+    await expectStarted(task.id);
+  });
 
-  concurrentTest(
-    "adding a block runs nothing, and closing one of two blockers runs nothing",
-    async () => {
-      const { projectId } = requireSetup();
-      const { blocked, blocker } = await seedBlockedItem();
-      const { task } = await startTask(blocked);
-      const secondBlocker = await seedWorkItem(projectId);
+  test("adding a block runs nothing, and closing one of two blockers runs nothing", async () => {
+    const { projectId } = requireSetup();
+    const { blocked, blocker } = await seedBlockedItem();
+    const { task } = await startTask(blocked);
+    const secondBlocker = await seedWorkItem(projectId);
 
-      await block(blocked, secondBlocker);
-      await expectStillWaiting(task.id);
+    await block(blocked, secondBlocker);
+    await expectStillWaiting(task.id);
 
-      await setState(blocker, "closed");
-      await expectStillWaiting(task.id);
+    await setState(blocker, "closed");
+    await expectStillWaiting(task.id);
 
-      await setState(secondBlocker, "closed");
-      await expectStarted(task.id);
-    },
-  );
+    await setState(secondBlocker, "closed");
+    await expectStarted(task.id);
+  });
 
-  concurrentTest("reopening a blocker starts nothing", async () => {
+  test("reopening a blocker starts nothing", async () => {
     const { projectId } = requireSetup();
     const { blocked, blocker } = await seedBlockedItem();
     const secondBlocker = await seedWorkItem(projectId);

@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import { CoreValidationError } from "@/lib/errors";
 import { createStepDefinitionInputSchema } from "@/pipeline-definitions/step-definition/contracts/step-definition-contracts";
@@ -7,7 +7,6 @@ import {
   type CreateStepDefinitionEntityProps,
 } from "@/pipeline-definitions/step-definition/domain/step-definition-entity";
 import type { Grant } from "@/tasks/task/contracts/grants";
-import { concurrentTest } from "tests/utils";
 
 const READ_PROJECT: Grant = {
   resource: "workItem",
@@ -88,16 +87,13 @@ const expectGrantsInvalid = (fn: () => void) => {
 };
 
 describe("step definition grants by kind: contracts", () => {
-  concurrentTest(
-    "a code step may hold read, create and update on project",
-    () => {
-      expect(
-        grantIssues(codeInput([READ_PROJECT, CREATE_PROJECT, UPDATE_PROJECT])),
-      ).toEqual([]);
-    },
-  );
+  test("a code step may hold read, create and update on project", () => {
+    expect(
+      grantIssues(codeInput([READ_PROJECT, CREATE_PROJECT, UPDATE_PROJECT])),
+    ).toEqual([]);
+  });
 
-  concurrentTest.each([
+  test.each([
     ["read on self", { resource: "workItem", action: "read", scope: "self" }],
     [
       "update on self",
@@ -120,21 +116,21 @@ describe("step definition grants by kind: contracts", () => {
     expect(grantIssues(codeInput([grant as Grant]))).toHaveLength(1);
   });
 
-  concurrentTest("an agent step may not hold update on project", () => {
+  test("an agent step may not hold update on project", () => {
     expect(grantIssues(agentInput([UPDATE_PROJECT]))).toHaveLength(1);
     expect(grantIssues(agentInput([READ_PROJECT, CREATE_PROJECT]))).toEqual([]);
   });
 });
 
 describe("step definition grants by kind: entity", () => {
-  concurrentTest("a code step keeps its project grants", () => {
+  test("a code step keeps its project grants", () => {
     const grants = [READ_PROJECT, CREATE_PROJECT, UPDATE_PROJECT];
     expect(
       StepDefinitionEntity.create(entityProps("code", grants)).grants,
     ).toEqual(grants);
   });
 
-  concurrentTest("a code step may not hold grants on self", () => {
+  test("a code step may not hold grants on self", () => {
     expectGrantsInvalid(() =>
       StepDefinitionEntity.create(
         entityProps("code", [
@@ -144,7 +140,7 @@ describe("step definition grants by kind: entity", () => {
     );
   });
 
-  concurrentTest("an agent step may not hold update on project", () => {
+  test("an agent step may not hold update on project", () => {
     expectGrantsInvalid(() =>
       StepDefinitionEntity.create(
         entityProps("user_defined", [UPDATE_PROJECT]),

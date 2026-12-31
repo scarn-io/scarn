@@ -1,5 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
-import { concurrentTest } from "tests/utils";
+import { beforeAll, describe, expect, test } from "bun:test";
 import {
   at,
   createRunsProject,
@@ -19,7 +18,7 @@ describe("project runs: pipeline runs", () => {
     ({ ids, stepTaskId } = await seedPipelineRunCases(project));
   });
 
-  concurrentTest("derives each status and status line", async () => {
+  test("derives each status and status line", async () => {
     const page = await listRuns(project.owner, project.projectId);
     const rows = byId(page);
     const row = (key: keyof typeof ids) => rows.get(ids[key]);
@@ -79,24 +78,21 @@ describe("project runs: pipeline runs", () => {
     );
   });
 
-  concurrentTest("a step Task owned by a visit is not a row", async () => {
+  test("a step Task owned by a visit is not a row", async () => {
     const page = await listRuns(project.owner, project.projectId);
     expect(page.runs.map((run) => run.id)).not.toContain(stepTaskId as never);
     expect(page.runs).toHaveLength(8);
   });
 
-  concurrentTest(
-    "a wait on someone else is waiting, not needs-you",
-    async () => {
-      const rows = byId(await listRuns(project.member, project.projectId));
-      expect(rows.get(ids.waiting)).toMatchObject({
-        status: "waiting",
-        waitingOnYou: false,
-      });
-      expect(rows.get(ids.decision)).toMatchObject({
-        status: "waiting",
-        statusLine: "Waiting for a decision at approve",
-      });
-    },
-  );
+  test("a wait on someone else is waiting, not needs-you", async () => {
+    const rows = byId(await listRuns(project.member, project.projectId));
+    expect(rows.get(ids.waiting)).toMatchObject({
+      status: "waiting",
+      waitingOnYou: false,
+    });
+    expect(rows.get(ids.decision)).toMatchObject({
+      status: "waiting",
+      statusLine: "Waiting for a decision at approve",
+    });
+  });
 });

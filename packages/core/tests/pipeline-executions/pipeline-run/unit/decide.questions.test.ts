@@ -28,7 +28,7 @@ function waitingForDetails() {
 }
 
 describe("decide: reply waits", () => {
-  test.concurrent("entering a reply wait creates the visit, then asks", () => {
+  test("entering a reply wait creates the visit, then asks", () => {
     const run = waitingForDetails();
     const types = run.last.commands.map((command) => command.type);
     const created = types.lastIndexOf("createVisit");
@@ -54,7 +54,7 @@ describe("decide: reply waits", () => {
     expect(run.state.run.status).toBe("waiting");
   });
 
-  test.concurrent("an answer resolves the wait and loops to evaluate", () => {
+  test("an answer resolves the wait and loops to evaluate", () => {
     const run = waitingForDetails();
     const question = run.openQuestion("ask-for-details");
     const result = run.answer(question.id, "Chrome, since Monday");
@@ -88,7 +88,7 @@ describe("decide: reply waits", () => {
     expect(run.state.run.status).toBe("active");
   });
 
-  test.concurrent("an answer to a question that isn't open is ignored", () => {
+  test("an answer to a question that isn't open is ignored", () => {
     const run = waitingForDetails();
     const question = run.openQuestion("ask-for-details");
     run.answer(question.id, "first");
@@ -100,19 +100,16 @@ describe("decide: reply waits", () => {
     expect(unknown.ignored?.message).toContain("nope");
   });
 
-  test.concurrent(
-    "a decision on a reply wait is ignored and leaves the question open",
-    () => {
-      const run = waitingForDetails();
-      const result = run.decide("ask-for-details", "approve");
-      expect(result.commands).toEqual([]);
-      expect(result.ignored?.kind).toBe("not_waiting");
-      expect(run.open("ask-for-details").status).toBe("waiting");
-      expect(run.openQuestion("ask-for-details").status).toBe("open");
-    },
-  );
+  test("a decision on a reply wait is ignored and leaves the question open", () => {
+    const run = waitingForDetails();
+    const result = run.decide("ask-for-details", "approve");
+    expect(result.commands).toEqual([]);
+    expect(result.ignored?.kind).toBe("not_waiting");
+    expect(run.open("ask-for-details").status).toBe("waiting");
+    expect(run.openQuestion("ask-for-details").status).toBe("open");
+  });
 
-  test.concurrent("a rerun upstream marks the open question not needed", () => {
+  test("a rerun upstream marks the open question not needed", () => {
     const run = waitingForDetails();
     run.rerun(run.visits("evaluate")[0]?.id as string);
     expect(run.questions("ask-for-details")).toMatchObject([
@@ -126,7 +123,7 @@ describe("decide: reply waits", () => {
     ]);
   });
 
-  test.concurrent("cancel marks the open question not needed", () => {
+  test("cancel marks the open question not needed", () => {
     const run = waitingForDetails();
     run.send({ type: "cancel", userId: "admin" });
     expect(run.questions("ask-for-details")).toMatchObject([
@@ -138,51 +135,48 @@ describe("decide: reply waits", () => {
     ]);
   });
 
-  test.concurrent(
-    "another lane failing marks a lane's open question not needed",
-    () => {
-      const document = clone(itemsPipeline());
-      document.nodes["edit-file"] = {
-        kind: "step",
-        step: "edit-file",
-        next: {
-          routes: [
-            {
-              to: "ask-reviewer",
-              args: { questions: { value: ["Looks ok?"] } },
+  test("another lane failing marks a lane's open question not needed", () => {
+    const document = clone(itemsPipeline());
+    document.nodes["edit-file"] = {
+      kind: "step",
+      step: "edit-file",
+      next: {
+        routes: [
+          {
+            to: "ask-reviewer",
+            args: { questions: { value: ["Looks ok?"] } },
+          },
+        ],
+      },
+    };
+    document.nodes["ask-reviewer"] = {
+      kind: "wait",
+      for: "reply",
+      next: {
+        routes: [
+          {
+            to: "review-edit",
+            args: {
+              path: "nodes.edit-file.result.path",
+              diff: "nodes.edit-file.result.diff",
             },
-          ],
-        },
-      };
-      document.nodes["ask-reviewer"] = {
-        kind: "wait",
-        for: "reply",
-        next: {
-          routes: [
-            {
-              to: "review-edit",
-              args: {
-                path: "nodes.edit-file.result.path",
-                diff: "nodes.edit-file.result.diff",
-              },
-            },
-          ],
-        },
-      };
-      const run = new RunSimulator(document, itemSteps).start();
-      run.succeed("plan-changes", { files: ["a", "b"], summary: "s" });
-      run.succeed("edit-file", { path: "pa", diff: "+" }, { item: 0 });
-      expect(run.openQuestion("ask-reviewer").status).toBe("open");
-      run.fail("edit-file", { item: 1 });
-      expect(run.questions("ask-reviewer")).toMatchObject([
-        { status: "not_needed" },
-      ]);
-      expect(run.visits("ask-reviewer")[0]?.status).toBe("cancelled");
-      expect(run.state.run.status).toBe("failed");
-    },
-  );
+          },
+        ],
+      },
+    };
+    const run = new RunSimulator(document, itemSteps).start();
+    run.succeed("plan-changes", { files: ["a", "b"], summary: "s" });
+    run.succeed("edit-file", { path: "pa", diff: "+" }, { item: 0 });
+    expect(run.openQuestion("ask-reviewer").status).toBe("open");
+    run.fail("edit-file", { item: 1 });
+    expect(run.questions("ask-reviewer")).toMatchObject([
+      { status: "not_needed" },
+    ]);
+    expect(run.visits("ask-reviewer")[0]?.status).toBe("cancelled");
+    expect(run.state.run.status).toBe("failed");
+  });
 
-  test.concurrent("a rerun of the reply wait posts a new question", () => {
+  test("a rerun of the reply wait posts a new question", () => {
     const run = waitingForDetails();
     const first = run.openQuestion("ask-for-details");
     run.rerun(run.open("ask-for-details").id);
@@ -197,36 +191,33 @@ describe("decide: reply waits", () => {
     });
   });
 
-  test.concurrent(
-    "the third entry fails with MaxRunsExceeded, asks nothing and goes to insufficient-detail",
-    () => {
-      const run = waitingForDetails();
-      run.answer(run.openQuestion("ask-for-details").id, "a");
-      run.succeed("evaluate", vague);
-      run.answer(run.openQuestion("ask-for-details").id, "b");
-      run.succeed("evaluate", vague);
-      expect(run.asked()).toEqual([]);
-      const third = run.visits("ask-for-details").at(-1);
-      expect(third).toMatchObject({
-        status: "failed",
-        error: { name: "Scarn.MaxRunsExceeded" },
-      });
-      expect(
-        run.state.questions.map((question) => question.visitId),
-      ).not.toContain(third?.id);
-      expect(run.visits("insufficient-detail")[0]?.transition).toEqual({
-        kind: "catch",
-        index: 0,
-      });
-      expect(run.state.run).toMatchObject({
-        status: "failed",
-        endNodeId: "insufficient-detail",
-        error: { name: "InsufficientDetail" },
-      });
-    },
-  );
+  test("the third entry fails with MaxRunsExceeded, asks nothing and goes to insufficient-detail", () => {
+    const run = waitingForDetails();
+    run.answer(run.openQuestion("ask-for-details").id, "a");
+    run.succeed("evaluate", vague);
+    run.answer(run.openQuestion("ask-for-details").id, "b");
+    run.succeed("evaluate", vague);
+    expect(run.asked()).toEqual([]);
+    const third = run.visits("ask-for-details").at(-1);
+    expect(third).toMatchObject({
+      status: "failed",
+      error: { name: "Scarn.MaxRunsExceeded" },
+    });
+    expect(
+      run.state.questions.map((question) => question.visitId),
+    ).not.toContain(third?.id);
+    expect(run.visits("insufficient-detail")[0]?.transition).toEqual({
+      kind: "catch",
+      index: 0,
+    });
+    expect(run.state.run).toMatchObject({
+      status: "failed",
+      endNodeId: "insufficient-detail",
+      error: { name: "InsufficientDetail" },
+    });
+  });
 
-  test.concurrent("a rerun resets the reply wait's run count", () => {
+  test("a rerun resets the reply wait's run count", () => {
     const run = waitingForDetails();
     run.answer(run.openQuestion("ask-for-details").id, "a");
     run.succeed("evaluate", vague);
@@ -240,27 +231,24 @@ describe("decide: reply waits", () => {
     expect(run.state.run.status).toBe("waiting");
   });
 
-  test.concurrent(
-    "a questions arg that resolves to nothing asks the default question",
-    () => {
-      const run = new RunSimulator(bugPipeline(), bugSteps).start();
-      run.succeed("evaluate", {
-        quality: vague.quality,
-        hasRumSession: vague.hasRumSession,
-        maxAttempts: vague.maxAttempts,
-        summary: vague.summary,
-      });
-      expect(run.open("ask-for-details").input).toEqual({});
-      expect(run.asked()[0]?.body).toBe(`${PREAMBLE}\n\n- ${DEFAULT_QUESTION}`);
-    },
-  );
+  test("a questions arg that resolves to nothing asks the default question", () => {
+    const run = new RunSimulator(bugPipeline(), bugSteps).start();
+    run.succeed("evaluate", {
+      quality: vague.quality,
+      hasRumSession: vague.hasRumSession,
+      maxAttempts: vague.maxAttempts,
+      summary: vague.summary,
+    });
+    expect(run.open("ask-for-details").input).toEqual({});
+    expect(run.asked()[0]?.body).toBe(`${PREAMBLE}\n\n- ${DEFAULT_QUESTION}`);
+  });
 });
 
 describe("decide: reply wait question limits", () => {
   const many = Array.from({ length: 12 }, (_, index) => `Q${String(index)}?`);
   const long = "x".repeat(MAX_QUESTION_LENGTH + 100);
 
-  test.concurrent.each([
+  test.each([
     ["no questions", [], [DEFAULT_QUESTION], undefined],
     ["only blank questions", ["", "   "], [DEFAULT_QUESTION], undefined],
     [

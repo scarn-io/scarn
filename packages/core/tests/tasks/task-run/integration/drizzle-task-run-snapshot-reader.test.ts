@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import {
   createUuidV7,
@@ -10,7 +10,7 @@ import { createAppContext } from "@/lib/di";
 import { getDb } from "@/lib/db";
 import { taskRuns } from "@/lib/db/schema";
 import { DrizzleTaskRunSnapshotReader } from "@/tasks/task-run/infra/drizzle-task-run-snapshot-reader";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import {
   seedTaskRunParent,
@@ -93,79 +93,73 @@ describe("DrizzleTaskRunSnapshotReader", () => {
     return { taskId, workItemId };
   };
 
-  concurrentTest(
-    "reads the scalar columns, with the liveness overlay on an expired lease",
-    async () => {
-      const task = await seedTask();
-      const done = await insertRun({
-        ...task,
-        number: 1,
-        status: "succeeded",
-        workBranch: "scarn/fix-cart",
-        sessionRestored: true,
-      });
-      const expired = await insertRun({
-        ...task,
-        number: 2,
-        status: "running",
-        leaseExpiresAt: new Date("2026-08-01T11:00:00.000Z"),
-      });
-      const live = await insertRun({
-        ...(await seedTask()),
-        number: 1,
-        status: "running",
-        leaseExpiresAt: new Date("2026-08-01T13:00:00.000Z"),
-      });
+  test("reads the scalar columns, with the liveness overlay on an expired lease", async () => {
+    const task = await seedTask();
+    const done = await insertRun({
+      ...task,
+      number: 1,
+      status: "succeeded",
+      workBranch: "scarn/fix-cart",
+      sessionRestored: true,
+    });
+    const expired = await insertRun({
+      ...task,
+      number: 2,
+      status: "running",
+      leaseExpiresAt: new Date("2026-08-01T11:00:00.000Z"),
+    });
+    const live = await insertRun({
+      ...(await seedTask()),
+      number: 1,
+      status: "running",
+      leaseExpiresAt: new Date("2026-08-01T13:00:00.000Z"),
+    });
 
-      const snapshots = await reader.loadMany([done, expired, live], []);
-      const byId = new Map(snapshots.map((item) => [item.id, item]));
+    const snapshots = await reader.loadMany([done, expired, live], []);
+    const byId = new Map(snapshots.map((item) => [item.id, item]));
 
-      expect(byId.get(done)).toEqual({
-        id: done,
-        status: "succeeded",
-        startedAt: new Date("2026-08-01T10:00:00.000Z"),
-        completedAt: new Date("2026-08-01T10:30:00.000Z"),
-        workBranch: "scarn/fix-cart",
-        sessionRestored: true,
-        resultJson: null,
-      });
-      expect(byId.get(expired)?.status).toBe("abandoned");
-      expect(byId.get(live)?.status).toBe("running");
-    },
-  );
+    expect(byId.get(done)).toEqual({
+      id: done,
+      status: "succeeded",
+      startedAt: new Date("2026-08-01T10:00:00.000Z"),
+      completedAt: new Date("2026-08-01T10:30:00.000Z"),
+      workBranch: "scarn/fix-cart",
+      sessionRestored: true,
+      resultJson: null,
+    });
+    expect(byId.get(expired)?.status).toBe("abandoned");
+    expect(byId.get(live)?.status).toBe("running");
+  });
 
-  concurrentTest(
-    "returns result_json only for the result ids and omits unknown ids",
-    async () => {
-      const task = await seedTask();
-      const asked = await insertRun({
-        ...task,
-        number: 1,
-        status: "succeeded",
-        resultJson: { verdict: "fixed" },
-      });
-      const notAsked = await insertRun({
-        ...task,
-        number: 2,
-        status: "succeeded",
-        resultJson: { verdict: "also fixed" },
-      });
-      const unknown = createUuidV7();
+  test("returns result_json only for the result ids and omits unknown ids", async () => {
+    const task = await seedTask();
+    const asked = await insertRun({
+      ...task,
+      number: 1,
+      status: "succeeded",
+      resultJson: { verdict: "fixed" },
+    });
+    const notAsked = await insertRun({
+      ...task,
+      number: 2,
+      status: "succeeded",
+      resultJson: { verdict: "also fixed" },
+    });
+    const unknown = createUuidV7();
 
-      const snapshots = await reader.loadMany(
-        [asked, notAsked, unknown],
-        [asked, unknown],
-      );
-      const byId = new Map(snapshots.map((item) => [item.id, item]));
+    const snapshots = await reader.loadMany(
+      [asked, notAsked, unknown],
+      [asked, unknown],
+    );
+    const byId = new Map(snapshots.map((item) => [item.id, item]));
 
-      expect(snapshots).toHaveLength(2);
-      expect(byId.get(asked)?.resultJson).toEqual({ verdict: "fixed" });
-      expect(byId.get(notAsked)?.resultJson).toBeNull();
-      expect(byId.has(unknown)).toBe(false);
-    },
-  );
+    expect(snapshots).toHaveLength(2);
+    expect(byId.get(asked)?.resultJson).toEqual({ verdict: "fixed" });
+    expect(byId.get(notAsked)?.resultJson).toBeNull();
+    expect(byId.has(unknown)).toBe(false);
+  });
 
-  concurrentTest("returns nothing for no ids", async () => {
+  test("returns nothing for no ids", async () => {
     expect(await reader.loadMany([], [])).toEqual([]);
   });
 });

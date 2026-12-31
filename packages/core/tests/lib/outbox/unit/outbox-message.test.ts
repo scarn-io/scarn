@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import { InvariantViolationError } from "@/lib/errors";
 import {
@@ -8,7 +8,6 @@ import {
   OutboxMessage,
   outboxRetryDelayMs,
 } from "@/lib/outbox/outbox-message";
-import { concurrentTest } from "tests/utils";
 
 const now = new Date("2026-12-04T12:00:00.000Z");
 const at = (ms: number) => new Date(now.getTime() + ms);
@@ -29,7 +28,7 @@ const createMessage = (maxAgeMs = 24 * hour) =>
   });
 
 describe("OutboxMessage", () => {
-  concurrentTest("is created pending, due now, expiring after maxAge", () => {
+  test("is created pending, due now, expiring after maxAge", () => {
     const message = createMessage(2 * hour);
     expect(message.status).toBe("pending");
     expect(message.attempts).toBe(0);
@@ -38,7 +37,7 @@ describe("OutboxMessage", () => {
     expect(message.sentAt).toBeNull();
   });
 
-  concurrentTest("refuses an empty topic or dedupe key", () => {
+  test("refuses an empty topic or dedupe key", () => {
     expect(() =>
       OutboxMessage.create({
         topic: " ",
@@ -65,30 +64,27 @@ describe("OutboxMessage", () => {
     ).toThrow(InvariantViolationError);
   });
 
-  concurrentTest("claim leases the message and counts the attempt", () => {
+  test("claim leases the message and counts the attempt", () => {
     const claimed = createMessage().claim(now, lease);
     expect(claimed.status).toBe("sending");
     expect(claimed.attempts).toBe(1);
     expect(claimed.claimedUntil).toEqual(at(lease));
   });
 
-  concurrentTest(
-    "claim refuses a message that isn't due or isn't pending",
-    () => {
-      const claimed = createMessage().claim(now, lease);
-      expect(() => claimed.claim(now, lease)).toThrow(InvariantViolationError);
-      const retrying = claimed.scheduleRetry({
-        now,
-        code: "busy",
-        policy: { maxAttempts: 5 },
-        random: midpoint,
-      });
-      expect(() => retrying.claim(now, lease)).toThrow(InvariantViolationError);
-      expect(retrying.claim(retrying.nextAttemptAt, lease).attempts).toBe(2);
-    },
-  );
+  test("claim refuses a message that isn't due or isn't pending", () => {
+    const claimed = createMessage().claim(now, lease);
+    expect(() => claimed.claim(now, lease)).toThrow(InvariantViolationError);
+    const retrying = claimed.scheduleRetry({
+      now,
+      code: "busy",
+      policy: { maxAttempts: 5 },
+      random: midpoint,
+    });
+    expect(() => retrying.claim(now, lease)).toThrow(InvariantViolationError);
+    expect(retrying.claim(retrying.nextAttemptAt, lease).attempts).toBe(2);
+  });
 
-  concurrentTest("markSent records the result and send time", () => {
+  test("markSent records the result and send time", () => {
     const sent = createMessage()
       .claim(now, lease)
       .markSent(at(1000), { echoed: "hi" });
@@ -99,13 +95,13 @@ describe("OutboxMessage", () => {
     expect(sent.isFinished).toBe(true);
   });
 
-  concurrentTest("markSent refuses a message that isn't sending", () => {
+  test("markSent refuses a message that isn't sending", () => {
     expect(() => createMessage().markSent(now, null)).toThrow(
       InvariantViolationError,
     );
   });
 
-  concurrentTest("scheduleRetry backs off and keeps the error", () => {
+  test("scheduleRetry backs off and keeps the error", () => {
     const retrying = createMessage()
       .claim(now, lease)
       .scheduleRetry({
@@ -122,7 +118,7 @@ describe("OutboxMessage", () => {
     expect(retrying.lastErrorMessage).toBe("slow down");
   });
 
-  concurrentTest("scheduleRetry uses a later retryAfter", () => {
+  test("scheduleRetry uses a later retryAfter", () => {
     const retrying = createMessage()
       .claim(now, lease)
       .scheduleRetry({
@@ -135,7 +131,7 @@ describe("OutboxMessage", () => {
     expect(retrying.nextAttemptAt).toEqual(at(45_000));
   });
 
-  concurrentTest("scheduleRetry gives up at maxAttempts", () => {
+  test("scheduleRetry gives up at maxAttempts", () => {
     const failed = createMessage()
       .claim(now, lease)
       .scheduleRetry({
@@ -148,22 +144,19 @@ describe("OutboxMessage", () => {
     expect(failed.lastErrorCode).toBe("busy");
   });
 
-  concurrentTest(
-    "scheduleRetry gives up when the retry would be past expiresAt",
-    () => {
-      const failed = createMessage(5_000)
-        .claim(now, lease)
-        .scheduleRetry({
-          now,
-          code: "busy",
-          policy: { maxAttempts: 10 },
-          random: midpoint,
-        });
-      expect(failed.status).toBe("failed");
-    },
-  );
+  test("scheduleRetry gives up when the retry would be past expiresAt", () => {
+    const failed = createMessage(5_000)
+      .claim(now, lease)
+      .scheduleRetry({
+        now,
+        code: "busy",
+        policy: { maxAttempts: 10 },
+        random: midpoint,
+      });
+    expect(failed.status).toBe("failed");
+  });
 
-  concurrentTest("markFailed truncates the error message", () => {
+  test("markFailed truncates the error message", () => {
     const failed = createMessage()
       .claim(now, lease)
       .markFailed("bad_request", "x".repeat(5000));
@@ -173,14 +166,14 @@ describe("OutboxMessage", () => {
     );
   });
 
-  concurrentTest("markCancelled records the reason", () => {
+  test("markCancelled records the reason", () => {
     const cancelled = createMessage().markCancelled("thread deleted");
     expect(cancelled.status).toBe("cancelled");
     expect(cancelled.lastErrorCode).toBe("cancelled");
     expect(cancelled.lastErrorMessage).toBe("thread deleted");
   });
 
-  concurrentTest("finished messages can't move again", () => {
+  test("finished messages can't move again", () => {
     const sent = createMessage().claim(now, lease).markSent(now, null);
     expect(() => sent.markFailed("x")).toThrow(InvariantViolationError);
     expect(() => sent.markCancelled("x")).toThrow(InvariantViolationError);
@@ -189,7 +182,7 @@ describe("OutboxMessage", () => {
     ).toThrow(InvariantViolationError);
   });
 
-  concurrentTest("rehydrate keeps every field", () => {
+  test("rehydrate keeps every field", () => {
     const props = {
       ...createMessage().claim(now, lease).toProps(),
       id: createUuidV7(),
@@ -199,7 +192,7 @@ describe("OutboxMessage", () => {
 });
 
 describe("outboxRetryDelayMs", () => {
-  concurrentTest("follows 10s, 30s, 2min, 10min, then every 30min", () => {
+  test("follows 10s, 30s, 2min, 10min, then every 30min", () => {
     const delays = [1, 2, 3, 4, 5, 6, 9].map((attempts) =>
       outboxRetryDelayMs(attempts, { random: midpoint }),
     );
@@ -208,7 +201,7 @@ describe("outboxRetryDelayMs", () => {
     ]);
   });
 
-  concurrentTest("stays within the jitter bounds", () => {
+  test("stays within the jitter bounds", () => {
     OUTBOX_RETRY_DELAYS_MS.forEach((base, index) => {
       const low = outboxRetryDelayMs(index + 1, { random: () => 0 });
       const high = outboxRetryDelayMs(index + 1, { random: () => 0.999999 });
@@ -223,7 +216,7 @@ describe("outboxRetryDelayMs", () => {
     }
   });
 
-  concurrentTest("uses retryAfter only when it is later", () => {
+  test("uses retryAfter only when it is later", () => {
     expect(
       outboxRetryDelayMs(1, { retryAfterMs: 1000, random: midpoint }),
     ).toBe(10_000);

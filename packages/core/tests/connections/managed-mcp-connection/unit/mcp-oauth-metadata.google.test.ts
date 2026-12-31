@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import type { ManagedConnectionServer } from "@/connections/managed-mcp-connection/domain/managed-connection-server";
 import { GuardedFetch } from "@/connections/managed-mcp-connection/infra/guarded-fetch";
 import {
@@ -6,7 +6,6 @@ import {
   fetchMcpOAuthMetadata,
   isSameIssuer,
 } from "@/connections/managed-mcp-connection/infra/mcp-oauth-metadata";
-import { concurrentTest } from "tests/utils";
 import authorizationServer from "../fixtures/google/authorization-server.json";
 import docsProtectedResource from "../fixtures/google/docs-protected-resource.json";
 import sheetsProtectedResource from "../fixtures/google/sheets-protected-resource.json";
@@ -75,14 +74,14 @@ const discover = async (
 
 describe("discovery against Google's recorded metadata", () => {
   for (const [product, protectedResource] of products) {
-    concurrentTest(
+    test(
       `${product} names its /mcp/v1self URL as the resource`,
       () => {
         expect(protectedResource.resource).toBe(resourceOf(product));
       },
     );
 
-    concurrentTest(
+    test(
       `${product} passes with oauth2.googleapis.com as an endpoint origin`,
       async () => {
         const { metadata, requests } = await discover(
@@ -105,7 +104,7 @@ describe("discovery against Google's recorded metadata", () => {
       },
     );
 
-    concurrentTest(
+    test(
       `${product} fails without an endpoint origin`,
       async () => {
         const { error } = await discover(product, protectedResource);
@@ -117,7 +116,7 @@ describe("discovery against Google's recorded metadata", () => {
     );
   }
 
-  concurrentTest(
+  test(
     "fails a revocation endpoint off every allowed origin",
     async () => {
       const { error } = await discover("docs", docsProtectedResource, {
@@ -131,7 +130,7 @@ describe("discovery against Google's recorded metadata", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "fails when the authorization server names an issuer with a path",
     async () => {
       const { error } = await discover("docs", docsProtectedResource, {
@@ -146,7 +145,7 @@ describe("discovery against Google's recorded metadata", () => {
 });
 
 describe("isSameIssuer", () => {
-  concurrentTest.each([
+  test.each([
     ["https://accounts.google.com", "https://accounts.google.com/"],
     ["https://accounts.google.com/", "https://accounts.google.com"],
     ["https://accounts.google.com", "https://accounts.google.com"],
@@ -155,7 +154,7 @@ describe("isSameIssuer", () => {
     expect(isSameIssuer(named, listed)).toBe(true);
   });
 
-  concurrentTest.each([
+  test.each([
     ["https://accounts.google.com", "https://accounts.google.com//"],
     ["https://accounts.google.com", "https://accounts.google.com/o"],
     ["https://accounts.google.com/o", "https://accounts.google.com/o/"],

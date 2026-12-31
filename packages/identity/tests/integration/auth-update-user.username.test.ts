@@ -39,61 +39,55 @@ const causeChain = (err: unknown): readonly object[] => {
  * and this fails first.
  */
 describe("auth.api.updateUser username writes", () => {
-  test.concurrent(
-    "returns the refreshed session cookies, including the cookie-cache snapshot",
-    async () => {
-      const user = await createTestUserAndSession({ username: null });
-      const chosen = uniqueUsername();
+  test("returns the refreshed session cookies, including the cookie-cache snapshot", async () => {
+    const user = await createTestUserAndSession({ username: null });
+    const chosen = uniqueUsername();
 
-      const { headers, response } = await updateUsername(
-        user.authHeaders.authorization,
-        chosen,
-      );
+    const { headers, response } = await updateUsername(
+      user.authHeaders.authorization,
+      chosen,
+    );
 
-      // `updateUser` deliberately does NOT return the user — the route reloads
-      // the row instead of trusting this payload.
-      expect(response).toEqual({ status: true });
+    // `updateUser` deliberately does NOT return the user — the route reloads
+    // the row instead of trusting this payload.
+    expect(response).toEqual({ status: true });
 
-      const setCookies = headers.getSetCookie();
-      expect(
-        setCookies.some((cookie) =>
-          cookie.startsWith("better-auth.session_data="),
-        ),
-      ).toBe(true);
-    },
-  );
+    const setCookies = headers.getSetCookie();
+    expect(
+      setCookies.some((cookie) =>
+        cookie.startsWith("better-auth.session_data="),
+      ),
+    ).toBe(true);
+  });
 
-  test.concurrent(
-    "rejects a duplicate username with a nested Postgres unique violation",
-    async () => {
-      const taken = uniqueUsername();
-      await createTestUserAndSession({ username: taken });
-      const claimant = await createTestUserAndSession({ username: null });
+  test("rejects a duplicate username with a nested Postgres unique violation", async () => {
+    const taken = uniqueUsername();
+    await createTestUserAndSession({ username: taken });
+    const claimant = await createTestUserAndSession({ username: null });
 
-      let thrown: unknown;
-      let rejected = false;
-      try {
-        await updateUsername(claimant.authHeaders.authorization, taken);
-      } catch (err) {
-        thrown = err;
-        rejected = true;
-      }
+    let thrown: unknown;
+    let rejected = false;
+    try {
+      await updateUsername(claimant.authHeaders.authorization, taken);
+    } catch (err) {
+      thrown = err;
+      rejected = true;
+    }
 
-      expect(rejected).toBe(true);
+    expect(rejected).toBe(true);
 
-      const chain = causeChain(thrown);
-      // The outer error carries no SQLSTATE — a flat `err.code` check would miss
-      // this entirely and the route would answer 500 instead of 409.
-      expect(chain[0]).not.toHaveProperty("code");
-      expect(
-        chain.some(
-          (link) =>
-            "code" in link &&
-            (link as { code?: unknown }).code === "23505" &&
-            (link as { constraint?: unknown }).constraint ===
-              "identity_user_username_unique",
-        ),
-      ).toBe(true);
-    },
-  );
+    const chain = causeChain(thrown);
+    // The outer error carries no SQLSTATE — a flat `err.code` check would miss
+    // this entirely and the route would answer 500 instead of 409.
+    expect(chain[0]).not.toHaveProperty("code");
+    expect(
+      chain.some(
+        (link) =>
+          "code" in link &&
+          (link as { code?: unknown }).code === "23505" &&
+          (link as { constraint?: unknown }).constraint ===
+            "identity_user_username_unique",
+      ),
+    ).toBe(true);
+  });
 });

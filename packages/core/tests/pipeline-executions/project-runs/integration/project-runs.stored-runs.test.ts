@@ -6,12 +6,12 @@
  * `node_visits.error_json ->> 'message'` and `tasks.error_json ->> 'message'`
  * straight from those rows.
  */
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
 import { nodeVisits } from "@/lib/db/schema";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import {
   seedStoredRun,
   storedRunDefinition,
@@ -75,32 +75,26 @@ describe("project runs: stored v1 runs", () => {
       .map((run) => run.id)
       .sort();
 
-  concurrentTest("search matches the run's error message", async () => {
+  test("search matches the run's error message", async () => {
     expect(await searchIds("out of disk space")).toEqual([failed.runId]);
   });
 
-  concurrentTest("search matches a visit's error message", async () => {
+  test("search matches a visit's error message", async () => {
     expect(await searchIds("container was killed")).toEqual([failed.runId]);
     expect(await searchIds("health probe timed out")).toEqual(
       [finished.runId, retiredKind.runId].sort(),
     );
   });
 
-  concurrentTest(
-    "search matches a standalone Task's error message",
-    async () => {
-      expect(await searchIds("the build broke")).toEqual([failedTaskId]);
-    },
-  );
+  test("search matches a standalone Task's error message", async () => {
+    expect(await searchIds("the build broke")).toEqual([failedTaskId]);
+  });
 
-  concurrentTest(
-    "search matches the error of a visit a rerun superseded",
-    async () => {
-      expect(await searchIds("lost its lease")).toEqual(
-        [finished.runId, retiredKind.runId].sort(),
-      );
-    },
-  );
+  test("search matches the error of a visit a rerun superseded", async () => {
+    expect(await searchIds("lost its lease")).toEqual(
+      [finished.runId, retiredKind.runId].sort(),
+    );
+  });
 
   const getExecution = async (runId: UuidV7) =>
     await unwrapAsync(
@@ -109,7 +103,7 @@ describe("project runs: stored v1 runs", () => {
       }).get({ headers: { ...project.owner.authHeaders } }),
     );
 
-  concurrentTest("the finished run's history reads back", async () => {
+  test("the finished run's history reads back", async () => {
     const execution = await getExecution(finished.runId);
 
     expect(
@@ -153,22 +147,19 @@ describe("project runs: stored v1 runs", () => {
     ).toEqual(["blocked", "plan"]);
   });
 
-  concurrentTest("the failed run's error reads back", async () => {
+  test("the failed run's error reads back", async () => {
     const execution = await getExecution(failed.runId);
 
     expect(execution.error).toEqual(v1FailedRun.run.errorJson);
   });
 
-  concurrentTest(
-    "a transition kind the engine no longer knows still serializes",
-    async () => {
-      const execution = await getExecution(retiredKind.runId);
+  test("a transition kind the engine no longer knows still serializes", async () => {
+    const execution = await getExecution(retiredKind.runId);
 
-      expect(
-        execution.visits.find(
-          (visit) => visit.id === retiredKind.ids.get("shipped"),
-        )?.transition,
-      ).toEqual({ kind: "retired-kind", index: 0 });
-    },
-  );
+    expect(
+      execution.visits.find(
+        (visit) => visit.id === retiredKind.ids.get("shipped"),
+      )?.transition,
+    ).toEqual({ kind: "retired-kind", index: 0 });
+  });
 });

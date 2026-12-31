@@ -21,46 +21,43 @@ import {
 } from "./scarn-create-work-item";
 
 describe("createWorkItem", () => {
-  test.concurrent(
-    "posts the item with a generated UUIDv7 to the run's work-item-creates route",
-    async () => {
-      const workspacePath = await workItemTestWorkspace();
-      const { fetch, calls } = fakeFetch(created());
+  test("posts the item with a generated UUIDv7 to the run's work-item-creates route", async () => {
+    const workspacePath = await workItemTestWorkspace();
+    const { fetch, calls } = fakeFetch(created());
 
-      const output = JSON.parse(
-        await createWorkItem(
-          {
-            title: "Child",
-            description: "Do it",
-            fields: { size: "s" },
-            labels: ["bug"],
-            blockedBy: ["item-other"],
-          },
-          workspacePath,
-          fetch,
-        ),
-      ) as { workItemId: string };
+    const output = JSON.parse(
+      await createWorkItem(
+        {
+          title: "Child",
+          description: "Do it",
+          fields: { size: "s" },
+          labels: ["bug"],
+          blockedBy: ["item-other"],
+        },
+        workspacePath,
+        fetch,
+      ),
+    ) as { workItemId: string };
 
-      expect(output.workItemId).toMatch(UUID_V7);
-      expect(calls).toHaveLength(1);
-      expect(calls[0]?.url).toBe(
-        "http://api.test/api/task-runs/task-run-1/work-item-creates",
-      );
-      expect(calls[0]?.init?.method).toBe("POST");
-      expect(bodyOf(calls[0])).toEqual({
-        claimToken: "claim-1",
-        workItemId: output.workItemId,
-        title: "Child",
-        description: "Do it",
-        fields: { size: "s" },
-        labels: ["bug"],
-        blockedBy: ["item-other"],
-      });
-      expect(await readWorkItemChanges(workspacePath)).toEqual([]);
-    },
-  );
+    expect(output.workItemId).toMatch(UUID_V7);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.url).toBe(
+      "http://api.test/api/task-runs/task-run-1/work-item-creates",
+    );
+    expect(calls[0]?.init?.method).toBe("POST");
+    expect(bodyOf(calls[0])).toEqual({
+      claimToken: "claim-1",
+      workItemId: output.workItemId,
+      title: "Child",
+      description: "Do it",
+      fields: { size: "s" },
+      labels: ["bug"],
+      blockedBy: ["item-other"],
+    });
+    expect(await readWorkItemChanges(workspacePath)).toEqual([]);
+  });
 
-  test.concurrent("omits absent optional fields", async () => {
+  test("omits absent optional fields", async () => {
     const workspacePath = await workItemTestWorkspace();
     const { fetch, calls } = fakeFetch(created());
 
@@ -78,34 +75,31 @@ describe("createWorkItem", () => {
     ]);
   });
 
-  test.concurrent(
-    "returns the new item's web page url and a note on linking it",
-    async () => {
-      const workspacePath = await workItemTestWorkspace({
-        workItemLinks: {
-          appBaseUrl: "https://app.test/",
-          projectPath: "acme/web",
-        },
-      });
-      const { fetch } = fakeFetch(created());
+  test("returns the new item's web page url and a note on linking it", async () => {
+    const workspacePath = await workItemTestWorkspace({
+      workItemLinks: {
+        appBaseUrl: "https://app.test/",
+        projectPath: "acme/web",
+      },
+    });
+    const { fetch } = fakeFetch(created());
 
-      const output = JSON.parse(
-        await createWorkItem(
-          { title: "Child", description: "" },
-          workspacePath,
-          fetch,
-        ),
-      ) as { workItemId: string; url: string; note: string };
+    const output = JSON.parse(
+      await createWorkItem(
+        { title: "Child", description: "" },
+        workspacePath,
+        fetch,
+      ),
+    ) as { workItemId: string; url: string; note: string };
 
-      expect(output.url).toBe(
-        `https://app.test/acme/web/work-items/${output.workItemId}`,
-      );
-      expect(output.note).toBe(CREATED_WORK_ITEM_NOTE);
-      expect(output.note).toContain("[title](url)");
-    },
-  );
+    expect(output.url).toBe(
+      `https://app.test/acme/web/work-items/${output.workItemId}`,
+    );
+    expect(output.note).toBe(CREATED_WORK_ITEM_NOTE);
+    expect(output.note).toContain("[title](url)");
+  });
 
-  test.concurrent("returns a null url without work item links", async () => {
+  test("returns a null url without work item links", async () => {
     const workspacePath = await workItemTestWorkspace();
     const { fetch } = fakeFetch(created());
 
@@ -120,7 +114,7 @@ describe("createWorkItem", () => {
     expect(output.url).toBeNull();
   });
 
-  test.concurrent("treats a replayed create as created", async () => {
+  test("treats a replayed create as created", async () => {
     const workspacePath = await workItemTestWorkspace();
     const { fetch } = fakeFetch(
       new Response(JSON.stringify({ workItemId: "x", created: false }), {
@@ -139,7 +133,7 @@ describe("createWorkItem", () => {
     expect(output.note).toBe(CREATED_WORK_ITEM_NOTE);
   });
 
-  test.concurrent("retries a network error once with the same id", async () => {
+  test("retries a network error once with the same id", async () => {
     const workspacePath = await workItemTestWorkspace();
     const { fetch, calls } = fakeFetch(new Error("socket hang up"), created());
 
@@ -156,7 +150,7 @@ describe("createWorkItem", () => {
     expect(bodyOf(calls[1])).toEqual(bodyOf(calls[0]));
   });
 
-  test.concurrent("retries a 5xx once with the same id", async () => {
+  test("retries a 5xx once with the same id", async () => {
     const workspacePath = await workItemTestWorkspace();
     const { fetch, calls } = fakeFetch(
       new Response("bad gateway", { status: 502 }),
@@ -175,7 +169,7 @@ describe("createWorkItem", () => {
     expect(bodyOf(calls[1])["workItemId"]).toBe(output.workItemId);
   });
 
-  test.concurrent("gives up after the one retry", async () => {
+  test("gives up after the one retry", async () => {
     const workspacePath = await workItemTestWorkspace();
     const { fetch, calls } = fakeFetch(new Error("socket hang up"));
 
@@ -189,52 +183,46 @@ describe("createWorkItem", () => {
     expect(calls).toHaveLength(2);
   });
 
-  test.concurrent(
-    "shows a server refusal as written, without retrying",
-    async () => {
-      const workspacePath = await workItemTestWorkspace();
-      const refusal =
-        "This Task has already created 10 work items, the most one Task may create.";
-      const { fetch, calls } = fakeFetch(
-        new Response(
-          JSON.stringify({
-            type: "about:blank",
-            title: "Conflict",
-            status: 409,
-            detail: refusal,
-          }),
-          { status: 409 },
-        ),
-      );
+  test("shows a server refusal as written, without retrying", async () => {
+    const workspacePath = await workItemTestWorkspace();
+    const refusal =
+      "This Task has already created 10 work items, the most one Task may create.";
+    const { fetch, calls } = fakeFetch(
+      new Response(
+        JSON.stringify({
+          type: "about:blank",
+          title: "Conflict",
+          status: 409,
+          detail: refusal,
+        }),
+        { status: 409 },
+      ),
+    );
 
-      expect(
-        await createWorkItem(
-          { title: "Child", description: "" },
-          workspacePath,
-          fetch,
-        ),
-      ).toBe(refusal);
-      expect(calls).toHaveLength(1);
-    },
-  );
+    expect(
+      await createWorkItem(
+        { title: "Child", description: "" },
+        workspacePath,
+        fetch,
+      ),
+    ).toBe(refusal);
+    expect(calls).toHaveLength(1);
+  });
 
-  test.concurrent(
-    "shows the status and body of a refusal without a message",
-    async () => {
-      const workspacePath = await workItemTestWorkspace();
-      const { fetch } = fakeFetch(new Response("nope", { status: 400 }));
+  test("shows the status and body of a refusal without a message", async () => {
+    const workspacePath = await workItemTestWorkspace();
+    const { fetch } = fakeFetch(new Response("nope", { status: 400 }));
 
-      expect(
-        await createWorkItem(
-          { title: "Child", description: "" },
-          workspacePath,
-          fetch,
-        ),
-      ).toBe("Creating the work item failed (HTTP 400): nope");
-    },
-  );
+    expect(
+      await createWorkItem(
+        { title: "Child", description: "" },
+        workspacePath,
+        fetch,
+      ),
+    ).toBe("Creating the work item failed (HTTP 400): nope");
+  });
 
-  test.concurrent("refuses without API access", async () => {
+  test("refuses without API access", async () => {
     const workspacePath = await workItemTestWorkspace({ api: null });
     const { fetch, calls } = fakeFetch(created());
 
@@ -248,7 +236,7 @@ describe("createWorkItem", () => {
     expect(calls).toHaveLength(0);
   });
 
-  test.concurrent("refuses without a create grant", async () => {
+  test("refuses without a create grant", async () => {
     const workspacePath = await workItemTestWorkspace({
       grants: [grant("read", "self"), grant("update", "children")],
     });
@@ -264,7 +252,7 @@ describe("createWorkItem", () => {
     expect(calls).toHaveLength(0);
   });
 
-  test.concurrent("refuses outside a run on a work item", async () => {
+  test("refuses outside a run on a work item", async () => {
     const workspacePath = await workItemTestWorkspace({ workItemId: null });
     const { fetch } = fakeFetch(created());
 
@@ -277,7 +265,7 @@ describe("createWorkItem", () => {
     ).toBe(NO_WORK_ITEM_MESSAGE);
   });
 
-  test.concurrent("rejects an empty title without posting", async () => {
+  test("rejects an empty title without posting", async () => {
     const workspacePath = await workItemTestWorkspace();
     const { fetch, calls } = fakeFetch(created());
 
@@ -291,7 +279,7 @@ describe("createWorkItem", () => {
     expect(calls).toHaveLength(0);
   });
 
-  test.concurrent("rejects labels that are not strings", async () => {
+  test("rejects labels that are not strings", async () => {
     const workspacePath = await workItemTestWorkspace();
     const { fetch, calls } = fakeFetch(created());
 

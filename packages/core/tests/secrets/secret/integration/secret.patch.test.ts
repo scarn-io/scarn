@@ -1,6 +1,6 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createUuidV7, parseUuidV7 } from "@/common/contracts/uuid-v7";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import {
   createSecretsTestClient,
   createSecretsTestUser,
@@ -22,7 +22,7 @@ describe("PATCH /me/secrets/:secretId", () => {
       }),
     );
 
-  concurrentTest("renames the caller's secret and trims the name", async () => {
+  test("renames the caller's secret and trims the name", async () => {
     const secret = await createSecret();
 
     const renamed = await unwrapAsync(
@@ -36,7 +36,7 @@ describe("PATCH /me/secrets/:secretId", () => {
     expect(renamed.lastFour).toBe(secret.lastFour);
   });
 
-  concurrentTest("returns 404 for another user's secret", async () => {
+  test("returns 404 for another user's secret", async () => {
     const secret = await createSecret();
     const other = await createSecretsTestUser();
 
@@ -49,7 +49,7 @@ describe("PATCH /me/secrets/:secretId", () => {
     expect(error?.value).toMatchObject({ code: "SECRET_NOT_FOUND" });
   });
 
-  concurrentTest("returns 404 for a missing secret", async () => {
+  test("returns 404 for a missing secret", async () => {
     const { error } = await apiClient.api.me
       .secrets({ secretId: createUuidV7() })
       .patch({ name: "Nothing" }, { headers });
@@ -57,39 +57,33 @@ describe("PATCH /me/secrets/:secretId", () => {
     expect(error?.status).toBe(404);
   });
 
-  concurrentTest(
-    "returns 409 when renaming onto another of the caller's names",
-    async () => {
-      const taken = `Taken ${crypto.randomUUID()}`;
-      await createSecret(taken);
-      const secret = await createSecret();
+  test("returns 409 when renaming onto another of the caller's names", async () => {
+    const taken = `Taken ${crypto.randomUUID()}`;
+    await createSecret(taken);
+    const secret = await createSecret();
 
-      const { error } = await apiClient.api.me
-        .secrets({ secretId: parseUuidV7(secret.id) })
-        .patch({ name: taken }, { headers });
+    const { error } = await apiClient.api.me
+      .secrets({ secretId: parseUuidV7(secret.id) })
+      .patch({ name: taken }, { headers });
 
-      expect(error?.status).toBe(409);
-      expect(error?.value).toMatchObject({ code: "SECRET_NAME_TAKEN" });
-    },
-  );
+    expect(error?.status).toBe(409);
+    expect(error?.value).toMatchObject({ code: "SECRET_NAME_TAKEN" });
+  });
 
-  concurrentTest(
-    "rejects an empty name and any other field with 422",
-    async () => {
-      const secret = await createSecret();
-      const secretClient = apiClient.api.me.secrets({
-        secretId: parseUuidV7(secret.id),
-      });
+  test("rejects an empty name and any other field with 422", async () => {
+    const secret = await createSecret();
+    const secretClient = apiClient.api.me.secrets({
+      secretId: parseUuidV7(secret.id),
+    });
 
-      const empty = await secretClient.patch({ name: "   " }, { headers });
-      const extra = await secretClient.patch(
-        // @ts-expect-error -- the value can't be changed, only the name
-        { name: "New", value: "new-token" },
-        { headers },
-      );
+    const empty = await secretClient.patch({ name: "   " }, { headers });
+    const extra = await secretClient.patch(
+      // @ts-expect-error -- the value can't be changed, only the name
+      { name: "New", value: "new-token" },
+      { headers },
+    );
 
-      expect(empty.error?.status).toBe(422);
-      expect(extra.error?.status).toBe(422);
-    },
-  );
+    expect(empty.error?.status).toBe(422);
+    expect(extra.error?.status).toBe(422);
+  });
 });

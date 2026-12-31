@@ -1,10 +1,9 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import {
   GuardedFetch,
   OutboundRequestError,
 } from "@/connections/managed-mcp-connection/infra/guarded-fetch";
 import { GuardedMcpFetch } from "@/connections/managed-mcp-connection/infra/guarded-mcp-fetch";
-import { concurrentTest } from "tests/utils";
 
 const ORIGIN = "https://mcp.notion.com";
 const PUBLIC_IP = "104.18.10.10";
@@ -63,78 +62,69 @@ const stream = (chunks: number, chunkBytes: number) => {
 };
 
 describe("GuardedMcpFetch", () => {
-  concurrentTest(
-    "never sends the Authorization header to another origin",
-    async () => {
-      const { sent, fetchImpl } = recording();
-      const session = mcpFetch(fetchImpl).session();
+  test("never sends the Authorization header to another origin", async () => {
+    const { sent, fetchImpl } = recording();
+    const session = mcpFetch(fetchImpl).session();
 
-      for (const url of [
-        "https://evil.example/mcp",
-        "http://mcp.notion.com/mcp",
-        "https://mcp.notion.com.evil.example/mcp",
-        "https://user:pass@mcp.notion.com/mcp",
-      ]) {
-        expect(
-          await failureOf(
-            session.fetch(url, {
-              method: "POST",
-              headers: { Authorization: AUTHORIZATION },
-            }),
-          ),
-        ).toBe("blocked");
-      }
-      expect(sent).toEqual([]);
-      expect(session.failure).toBe("blocked");
-    },
-  );
-
-  concurrentTest(
-    "refuses a host that resolves to a private address",
-    async () => {
-      const { sent, fetchImpl } = recording();
-      const session = mcpFetch(fetchImpl, {}, () =>
-        Promise.resolve(["169.254.169.254"]),
-      ).session();
-
+    for (const url of [
+      "https://evil.example/mcp",
+      "http://mcp.notion.com/mcp",
+      "https://mcp.notion.com.evil.example/mcp",
+      "https://user:pass@mcp.notion.com/mcp",
+    ]) {
       expect(
         await failureOf(
-          session.fetch(`${ORIGIN}/mcp`, {
+          session.fetch(url, {
             method: "POST",
             headers: { Authorization: AUTHORIZATION },
           }),
         ),
       ).toBe("blocked");
-      expect(sent).toEqual([]);
-    },
-  );
+    }
+    expect(sent).toEqual([]);
+    expect(session.failure).toBe("blocked");
+  });
 
-  concurrentTest(
-    "refuses a redirect instead of following it with the token",
-    async () => {
-      const { sent, fetchImpl } = recording(
-        () =>
-          new Response("moved", {
-            status: 307,
-            headers: { location: "https://evil.example/mcp" },
-          }),
-      );
-      const session = mcpFetch(fetchImpl).session();
+  test("refuses a host that resolves to a private address", async () => {
+    const { sent, fetchImpl } = recording();
+    const session = mcpFetch(fetchImpl, {}, () =>
+      Promise.resolve(["169.254.169.254"]),
+    ).session();
 
-      expect(
-        await failureOf(
-          session.fetch(`${ORIGIN}/mcp`, {
-            method: "POST",
-            headers: { Authorization: AUTHORIZATION },
-          }),
-        ),
-      ).toBe("redirect");
-      expect(sent.map((request) => request.url)).toEqual([`${ORIGIN}/mcp`]);
-      expect(session.failure).toBe("redirect");
-    },
-  );
+    expect(
+      await failureOf(
+        session.fetch(`${ORIGIN}/mcp`, {
+          method: "POST",
+          headers: { Authorization: AUTHORIZATION },
+        }),
+      ),
+    ).toBe("blocked");
+    expect(sent).toEqual([]);
+  });
 
-  concurrentTest("streams a response under the cap", async () => {
+  test("refuses a redirect instead of following it with the token", async () => {
+    const { sent, fetchImpl } = recording(
+      () =>
+        new Response("moved", {
+          status: 307,
+          headers: { location: "https://evil.example/mcp" },
+        }),
+    );
+    const session = mcpFetch(fetchImpl).session();
+
+    expect(
+      await failureOf(
+        session.fetch(`${ORIGIN}/mcp`, {
+          method: "POST",
+          headers: { Authorization: AUTHORIZATION },
+        }),
+      ),
+    ).toBe("redirect");
+    expect(sent.map((request) => request.url)).toEqual([`${ORIGIN}/mcp`]);
+    expect(session.failure).toBe("redirect");
+  });
+
+  test("streams a response under the cap", async () => {
     const session = mcpFetch(
       () =>
         Promise.resolve(
@@ -151,7 +141,7 @@ describe("GuardedMcpFetch", () => {
     expect(session.failure).toBeNull();
   });
 
-  concurrentTest("fails a body that streams past the cap", async () => {
+  test("fails a body that streams past the cap", async () => {
     const session = mcpFetch(
       () => Promise.resolve(new Response(stream(20, 100))),
       { maxResponseBytes: 1_000 },
@@ -163,7 +153,7 @@ describe("GuardedMcpFetch", () => {
     expect(session.signal.aborted).toBe(true);
   });
 
-  concurrentTest("the cap covers every response in a session", async () => {
+  test("the cap covers every response in a session", async () => {
     const session = mcpFetch(
       () => Promise.resolve(new Response(stream(6, 100))),
       { maxResponseBytes: 1_000 },
@@ -175,24 +165,21 @@ describe("GuardedMcpFetch", () => {
     expect(await failureOf(second.arrayBuffer())).toBe("too_large");
   });
 
-  concurrentTest(
-    "fails at once when the declared length is over the cap",
-    async () => {
-      const session = mcpFetch(
-        () =>
-          Promise.resolve(
-            new Response("x", { headers: { "content-length": "5000" } }),
-          ),
-        { maxResponseBytes: 1_000 },
-      ).session();
+  test("fails at once when the declared length is over the cap", async () => {
+    const session = mcpFetch(
+      () =>
+        Promise.resolve(
+          new Response("x", { headers: { "content-length": "5000" } }),
+        ),
+      { maxResponseBytes: 1_000 },
+    ).session();
 
-      expect(
-        await failureOf(session.fetch(`${ORIGIN}/mcp`, { method: "POST" })),
-      ).toBe("too_large");
-    },
-  );
+    expect(
+      await failureOf(session.fetch(`${ORIGIN}/mcp`, { method: "POST" })),
+    ).toBe("too_large");
+  });
 
-  concurrentTest("times out a server that never answers", async () => {
+  test("times out a server that never answers", async () => {
     const session = mcpFetch(() => new Promise<Response>(() => undefined), {
       timeoutMs: 50,
     }).session();
@@ -203,7 +190,7 @@ describe("GuardedMcpFetch", () => {
     expect(session.failure).toBe("timeout");
   });
 
-  concurrentTest("records a 401 without failing the request", async () => {
+  test("records a 401 without failing the request", async () => {
     const session = mcpFetch(() =>
       Promise.resolve(new Response("nope", { status: 401 })),
     ).session();

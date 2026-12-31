@@ -3,8 +3,8 @@ import { createApp } from "@scarn/api/app";
 import { createScarnTreaty } from "tests/treaty";
 import { getDb } from "@/lib/db";
 import { projectMemberships } from "@/lib/db/schema";
-import { describe, expect } from "bun:test";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { describe, expect, test } from "bun:test";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { v7 as uuidv7 } from "uuid";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 
@@ -16,7 +16,7 @@ describe("work item get endpoint", () => {
   );
   const apiClient = createScarnTreaty(app);
 
-  concurrentTest(
+  test(
     "returns 404 when the request is unauthenticated and the work item does not exist",
     async () => {
       // With no session at all, the request never learns the work item's
@@ -32,7 +32,7 @@ describe("work item get endpoint", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "returns 401 when the request is unauthenticated and the work item's project is private",
     async () => {
       const owner = await createTestUserAndSession({
@@ -79,7 +79,7 @@ describe("work item get endpoint", () => {
     },
   );
 
-  concurrentTest("returns 404 when work item is not found", async () => {
+  test("returns 404 when work item is not found", async () => {
     const user = await createTestUserAndSession({ email: `work-item-get-${crypto.randomUUID()}@example.com` });
     const { data, error } = await apiClient.api["work-items"]({
       workItemId: uuidv7(),
@@ -90,7 +90,7 @@ describe("work item get endpoint", () => {
     expect(error?.status).toBe(404);
   });
 
-  concurrentTest(
+  test(
     "returns 403 when the user lacks work item read permission",
     async () => {
       const owner = await createTestUserAndSession({ email: `work-item-get-owner-${crypto.randomUUID()}@example.com` });

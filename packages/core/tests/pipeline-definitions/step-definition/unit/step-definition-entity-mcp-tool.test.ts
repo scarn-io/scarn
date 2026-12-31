@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import { CoreValidationError } from "@/lib/errors";
 import { assertStepKindFitsRuntime } from "@/pipeline-definitions/step-definition/domain/assert-step-kind-fits-runtime";
@@ -9,7 +9,6 @@ import {
   type CreateStepDefinitionEntityProps,
 } from "@/pipeline-definitions/step-definition/domain/step-definition-entity";
 import { type StepDefinitionToolCall } from "@/pipeline-definitions/step-definition/contracts/step-definition-terms";
-import { concurrentTest } from "tests/utils";
 
 const expectCoreValidationCode = (fn: () => void, code: string) => {
   expect(fn).toThrow(CoreValidationError);
@@ -48,7 +47,7 @@ function mcpToolProps(): CreateStepDefinitionEntityProps {
 }
 
 describe("step definition entity: kind 'mcp_tool'", () => {
-  concurrentTest("creates with a tool call and round-trips it", () => {
+  test("creates with a tool call and round-trips it", () => {
     const entity = StepDefinitionEntity.create(mcpToolProps());
 
     expect(entity.kind).toBe("mcp_tool");
@@ -60,7 +59,7 @@ describe("step definition entity: kind 'mcp_tool'", () => {
     ).toEqual(toolCall());
   });
 
-  concurrentTest("requires a tool call", () => {
+  test("requires a tool call", () => {
     expectCoreValidationCode(
       () =>
         StepDefinitionEntity.create({ ...mcpToolProps(), toolCallJson: null }),
@@ -68,7 +67,7 @@ describe("step definition entity: kind 'mcp_tool'", () => {
     );
   });
 
-  concurrentTest.each([
+  test.each([
     ["server", { ...toolCall(), server: " " }],
     ["tool", { ...toolCall(), tool: "" }],
   ] as const)("rejects a tool call with an empty %s", (_field, value) => {
@@ -79,7 +78,7 @@ describe("step definition entity: kind 'mcp_tool'", () => {
     );
   });
 
-  concurrentTest("rejects a prompt", () => {
+  test("rejects a prompt", () => {
     expectCoreValidationCode(
       () =>
         StepDefinitionEntity.create({
@@ -90,7 +89,7 @@ describe("step definition entity: kind 'mcp_tool'", () => {
     );
   });
 
-  concurrentTest("rejects an entrypoint", () => {
+  test("rejects an entrypoint", () => {
     expectCoreValidationCode(
       () =>
         StepDefinitionEntity.create({
@@ -101,7 +100,7 @@ describe("step definition entity: kind 'mcp_tool'", () => {
     );
   });
 
-  concurrentTest("requires a result schema", () => {
+  test("requires a result schema", () => {
     expectCoreValidationCode(
       () =>
         StepDefinitionEntity.create({
@@ -112,7 +111,7 @@ describe("step definition entity: kind 'mcp_tool'", () => {
     );
   });
 
-  concurrentTest.each([
+  test.each([
     ["user_defined", { prompt: "Do the thing" }],
     ["code", { entrypointJson: { sourceFile: "step.ts" } }],
     ["built_in", {}],
@@ -128,19 +127,19 @@ describe("step definition entity: kind 'mcp_tool'", () => {
     );
   });
 
-  concurrentTest("is queued as an mcp_tool Task", () => {
+  test("is queued as an mcp_tool Task", () => {
     expect(taskKindForStepDefinitionKind("mcp_tool")).toBe("mcp_tool");
   });
 });
 
 describe("assertToolCallFitsMcpServers", () => {
-  concurrentTest("accepts exactly the server the tool call names", () => {
+  test("accepts exactly the server the tool call names", () => {
     expect(() => {
       assertToolCallFitsMcpServers("mcp_tool", toolCall(), ["notion"]);
     }).not.toThrow();
   });
 
-  concurrentTest.each([[[]], [["github"]], [["notion", "github"]]])(
+  test.each([[[]], [["github"]], [["notion", "github"]]])(
     "rejects the servers %p",
     (servers) => {
       expectCoreValidationCode(() => {
@@ -149,7 +148,7 @@ describe("assertToolCallFitsMcpServers", () => {
     },
   );
 
-  concurrentTest("ignores other kinds", () => {
+  test("ignores other kinds", () => {
     expect(() => {
       assertToolCallFitsMcpServers("user_defined", null, ["a", "b"]);
     }).not.toThrow();
@@ -157,7 +156,7 @@ describe("assertToolCallFitsMcpServers", () => {
 });
 
 describe("assertStepKindFitsRuntime: kind 'mcp_tool'", () => {
-  concurrentTest.each([
+  test.each([
     { kind: "host" },
     { kind: "managed", id: "bun1" },
     { kind: "devcontainer" },

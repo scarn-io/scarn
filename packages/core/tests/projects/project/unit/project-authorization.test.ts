@@ -1,5 +1,4 @@
-import { describe, expect } from "bun:test";
-import { concurrentTest } from "tests/utils";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { CoreError } from "@/lib/errors";
 import { ANONYMOUS_ACTOR_ID } from "@/access/authorization/anonymous-actor";
@@ -37,7 +36,7 @@ const aProject = (
 };
 
 describe("assertProjectPermission", () => {
-  concurrentTest(
+  test(
     "grants a member with the permission, and it is never a public-fallback grant",
     () => {
       const memberUserId = createUuidV7();
@@ -54,7 +53,7 @@ describe("assertProjectPermission", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "denies a non-member with 403 on a private project (read)",
     () => {
       const project = aProject({ visibility: "private" });
@@ -78,7 +77,7 @@ describe("assertProjectPermission", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "denies a member lacking the permission with 403, naming the permission structurally",
     () => {
       const memberUserId = createUuidV7();
@@ -103,7 +102,7 @@ describe("assertProjectPermission", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "denies the anonymous actor with 401 (not 403) on a private project",
     () => {
       const project = aProject({ visibility: "private" });
@@ -121,7 +120,7 @@ describe("assertProjectPermission", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "denies the anonymous actor with 401 on a public project write permission",
     () => {
       const project = aProject({ visibility: "public" });
@@ -138,7 +137,7 @@ describe("assertProjectPermission", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "grants the anonymous actor a read permission on a public project, flagged as a public non-member grant",
     () => {
       const project = aProject({ visibility: "public" });
@@ -154,7 +153,7 @@ describe("assertProjectPermission", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "grants a logged-in non-member a read permission on a public project, flagged as a public non-member grant",
     () => {
       const project = aProject({ visibility: "public" });
@@ -177,7 +176,7 @@ describe("assertProjectPermission", () => {
     "work-item-platform-comment:read",
     "executions:read",
   ]) {
-    concurrentTest(
+    test(
       `grants a public-project visitor ${permission} without a membership`,
       () => {
         const project = aProject({ visibility: "public" });
@@ -207,7 +206,7 @@ describe("assertProjectPermission", () => {
     "files:read",
     "store:read",
   ]) {
-    concurrentTest(
+    test(
       `refuses a public-project visitor ${permission}: 401 anonymous, 403 signed in`,
       () => {
         const project = aProject({ visibility: "public" });
@@ -227,7 +226,7 @@ describe("assertProjectPermission", () => {
     );
   }
 
-  concurrentTest(
+  test(
     "a read member still gets every read on the read role's list",
     () => {
       const memberUserId = createUuidV7();
@@ -253,7 +252,7 @@ describe("assertProjectPermission", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "denies a logged-in non-member with 403 (not 401) writing to a public project",
     () => {
       const project = aProject({ visibility: "public" });
@@ -271,7 +270,7 @@ describe("assertProjectPermission", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "a member of a public project is never flagged as a public non-member grant",
     () => {
       const memberUserId = createUuidV7();
@@ -288,7 +287,7 @@ describe("assertProjectPermission", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "a member lacking the exercised permission still isn't flagged as a public non-member grant, even though the public fallback is what actually grants it",
     () => {
       const memberUserId = createUuidV7();

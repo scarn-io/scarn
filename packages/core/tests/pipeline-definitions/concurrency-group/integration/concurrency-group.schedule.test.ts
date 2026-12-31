@@ -1,8 +1,8 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { and, eq, isNull } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { automationSchedules, automations } from "@/lib/db/schema";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import {
   createAutomationFixture,
   projectAutomationDocument,
@@ -69,68 +69,55 @@ describe("schedule concurrency groups", () => {
     fixture = await createAutomationFixture("schedule-concurrency-groups");
   });
 
-  concurrentTest(
-    "syncing a schedule creates its group with the schedule's limit",
-    async () => {
-      const key = `hourly-${crypto.randomUUID()}`;
-      await publish(fixture, key, [
-        scheduleRule(fixture, "hourly", { max: 2, waiting: 4 }),
-        scheduleRule(fixture, "default"),
-      ]);
+  test("syncing a schedule creates its group with the schedule's limit", async () => {
+    const key = `hourly-${crypto.randomUUID()}`;
+    await publish(fixture, key, [
+      scheduleRule(fixture, "hourly", { max: 2, waiting: 4 }),
+      scheduleRule(fixture, "default"),
+    ]);
 
-      const hourly = await liveScheduleId(fixture, key, "hourly");
-      const defaulted = await liveScheduleId(fixture, key, "default");
-      expect(
-        await groupRowOf(fixture.projectId, "schedule", hourly),
-      ).toMatchObject({ per: "project", max: 2, waiting: 4, deletedAt: null });
-      expect(
-        await groupRowOf(fixture.projectId, "schedule", defaulted),
-      ).toMatchObject({ per: "project", max: 1, waiting: 0, deletedAt: null });
-    },
-  );
+    const hourly = await liveScheduleId(fixture, key, "hourly");
+    const defaulted = await liveScheduleId(fixture, key, "default");
+    expect(
+      await groupRowOf(fixture.projectId, "schedule", hourly),
+    ).toMatchObject({ per: "project", max: 2, waiting: 4, deletedAt: null });
+    expect(
+      await groupRowOf(fixture.projectId, "schedule", defaulted),
+    ).toMatchObject({ per: "project", max: 1, waiting: 0, deletedAt: null });
+  });
 
-  concurrentTest(
-    "publishing a schedule again updates its group's limit",
-    async () => {
-      const key = `hourly-${crypto.randomUUID()}`;
-      await publish(fixture, key, [scheduleRule(fixture, "hourly")]);
-      const scheduleId = await liveScheduleId(fixture, key, "hourly");
-      const before = await groupRowOf(
-        fixture.projectId,
-        "schedule",
-        scheduleId,
-      );
+  test("publishing a schedule again updates its group's limit", async () => {
+    const key = `hourly-${crypto.randomUUID()}`;
+    await publish(fixture, key, [scheduleRule(fixture, "hourly")]);
+    const scheduleId = await liveScheduleId(fixture, key, "hourly");
+    const before = await groupRowOf(fixture.projectId, "schedule", scheduleId);
 
-      await publish(fixture, key, [
-        scheduleRule(fixture, "hourly", { max: 3, waiting: 1 }),
-      ]);
+    await publish(fixture, key, [
+      scheduleRule(fixture, "hourly", { max: 3, waiting: 1 }),
+    ]);
 
-      const after = await groupRowOf(fixture.projectId, "schedule", scheduleId);
-      expect(after.id).toBe(before.id);
-      expect(after).toMatchObject({ max: 3, waiting: 1, deletedAt: null });
-    },
-  );
+    const after = await groupRowOf(fixture.projectId, "schedule", scheduleId);
+    expect(after.id).toBe(before.id);
+    expect(after).toMatchObject({ max: 3, waiting: 1, deletedAt: null });
+  });
 
-  concurrentTest(
-    "removing a schedule soft deletes its group and keeps its limit",
-    async () => {
-      const key = `hourly-${crypto.randomUUID()}`;
-      await publish(fixture, key, [
-        scheduleRule(fixture, "hourly", { max: 2, waiting: 1 }),
-      ]);
-      const scheduleId = await liveScheduleId(fixture, key, "hourly");
+  test("removing a schedule soft deletes its group and keeps its limit", async () => {
+    const key = `hourly-${crypto.randomUUID()}`;
+    await publish(fixture, key, [
+      scheduleRule(fixture, "hourly", { max: 2, waiting: 1 }),
+    ]);
+    const scheduleId = await liveScheduleId(fixture, key, "hourly");
 
-      await publish(fixture, key, [
-        {
-          key: "work-item-created",
-          event: "workItem.created",
-          next: { routes: [{ kind: "skip" }] },
-        },
-      ]);
+    await publish(fixture, key, [
+      {
+        key: "work-item-created",
+        event: "workItem.created",
+        next: { routes: [{ kind: "skip" }] },
+      },
+    ]);
 
-      const row = await groupRowOf(fixture.projectId, "schedule", scheduleId);
-      expect(row.deletedAt).not.toBeNull();
-      expect(row).toMatchObject({ max: 2, waiting: 1 });
-    },
-  );
+    const row = await groupRowOf(fixture.projectId, "schedule", scheduleId);
+    expect(row.deletedAt).not.toBeNull();
+    expect(row).toMatchObject({ max: 2, waiting: 1 });
+  });
 });

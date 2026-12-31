@@ -1,6 +1,5 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createUuidV7 } from "@scarn/core/common/contracts/uuid-v7";
-import { concurrentTest } from "tests/utils";
 import {
   createOutsider,
   createRunsProject,
@@ -29,38 +28,32 @@ describe("project runs: access and validation", () => {
     await seedTaskAndChatCases(publicProject);
   });
 
-  concurrentTest("an unknown project is not found", async () => {
+  test("an unknown project is not found", async () => {
     expect(await listRunsError(project.owner, createUuidV7())).toMatchObject({
       status: 404,
     });
   });
 
-  concurrentTest(
-    "a public project's guest sees every row, none waiting on them",
-    async () => {
-      const outsider = await createOutsider();
-      const page = await listRuns(outsider, publicProject.projectId);
-      expect(page.runs).toHaveLength(19);
-      expect(page.runs.some((run) => run.waitingOnYou)).toBe(false);
-      expect(page.runs.some((run) => run.status === "needs-you")).toBe(false);
-      expect(page.counts.buckets["needs-you"]).toBe(0);
-      expect(page.counts.overall.needsYou).toBe(false);
-      expect(page.counts.startedBy.map((entry) => entry.filter)).not.toContain(
-        "me",
-      );
-    },
-  );
+  test("a public project's guest sees every row, none waiting on them", async () => {
+    const outsider = await createOutsider();
+    const page = await listRuns(outsider, publicProject.projectId);
+    expect(page.runs).toHaveLength(19);
+    expect(page.runs.some((run) => run.waitingOnYou)).toBe(false);
+    expect(page.runs.some((run) => run.status === "needs-you")).toBe(false);
+    expect(page.counts.buckets["needs-you"]).toBe(0);
+    expect(page.counts.overall.needsYou).toBe(false);
+    expect(page.counts.startedBy.map((entry) => entry.filter)).not.toContain(
+      "me",
+    );
+  });
 
-  concurrentTest(
-    "an anonymous visitor to a public project reads it",
-    async () => {
-      const page = await listRuns(null, publicProject.projectId);
-      expect(page.runs).toHaveLength(19);
-      expect(page.runs.some((run) => run.waitingOnYou)).toBe(false);
-    },
-  );
+  test("an anonymous visitor to a public project reads it", async () => {
+    const page = await listRuns(null, publicProject.projectId);
+    expect(page.runs).toHaveLength(19);
+    expect(page.runs.some((run) => run.waitingOnYou)).toBe(false);
+  });
 
-  concurrentTest("parses the query string", async () => {
+  test("parses the query string", async () => {
     const page = await listRuns(publicProject.owner, publicProject.projectId, {
       status: "finished",
       limit: "1",
@@ -70,7 +63,7 @@ describe("project runs: access and validation", () => {
     expect(page.counts.buckets.finished).toBeGreaterThan(1);
   });
 
-  concurrentTest("an unknown status is rejected", async () => {
+  test("an unknown status is rejected", async () => {
     expect(
       await listRunsError(project.owner, project.projectId, {
         status: "sideways",
@@ -78,13 +71,13 @@ describe("project runs: access and validation", () => {
     ).toMatchObject({ status: 422 });
   });
 
-  concurrentTest("a limit over 100 is rejected", async () => {
+  test("a limit over 100 is rejected", async () => {
     expect(
       await listRunsError(project.owner, project.projectId, { limit: "101" }),
     ).toMatchObject({ status: 422 });
   });
 
-  concurrentTest("atNode needs a pipeline whatRan", async () => {
+  test("atNode needs a pipeline whatRan", async () => {
     expect(
       await listRunsError(project.owner, project.projectId, {
         atNode: "build",
@@ -101,7 +94,7 @@ describe("project runs: access and validation", () => {
     ).toMatchObject({ status: 422 });
   });
 
-  concurrentTest("a malformed cursor is rejected", async () => {
+  test("a malformed cursor is rejected", async () => {
     expect(
       await listRunsError(project.owner, project.projectId, {
         before: "not-a-cursor",

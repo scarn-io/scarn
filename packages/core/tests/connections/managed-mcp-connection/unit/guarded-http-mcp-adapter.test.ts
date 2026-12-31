@@ -3,13 +3,12 @@
  * reaches only the base URL's origin, and `tools/list` is answered from the
  * stored operations without any network call.
  */
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import type { HttpOperation } from "@scarn/sdk/connectors";
 import type { HttpConnectionDefinition } from "@/connections/managed-mcp-connection/contracts/http-connection-definition";
 import type { ManagedHttpConnectionServer } from "@/connections/managed-mcp-connection/domain/managed-connection-server";
 import { GuardedHttpMcpAdapter } from "@/connections/managed-mcp-connection/infra/guarded-http-mcp-adapter";
 import { ManagedConnectionGuards } from "@/connections/managed-mcp-connection/infra/managed-connection-guards";
-import { concurrentTest } from "tests/utils";
 
 const listInvoices: HttpOperation = {
   name: "list_invoices",
@@ -50,7 +49,7 @@ const unreachableTransport = {
 };
 
 describe("ManagedConnectionGuards for an HTTP server", () => {
-  concurrentTest("allows only the base URL's origin", () => {
+  test("allows only the base URL's origin", () => {
     const guard = new ManagedConnectionGuards().for(httpServer());
 
     expect(guard.isAllowedUrl("https://api.acme.com/v1/invoices")).toBe(true);
@@ -59,7 +58,7 @@ describe("ManagedConnectionGuards for an HTTP server", () => {
     expect(guard.isAllowedUrl("http://api.acme.com/v1/invoices")).toBe(false);
   });
 
-  concurrentTest("caches one guard per base URL", () => {
+  test("caches one guard per base URL", () => {
     const guards = new ManagedConnectionGuards();
 
     expect(guards.for(httpServer())).toBe(guards.for(httpServer()));
@@ -74,7 +73,7 @@ describe("GuardedHttpMcpAdapter.listTools", () => {
     guards: new ManagedConnectionGuards({ transport: unreachableTransport }),
   });
 
-  concurrentTest("lists one tool per operation with its hints", () => {
+  test("lists one tool per operation with its hints", () => {
     const tools = adapter.listTools(httpServer({ requestTool: true }));
 
     expect(tools.map((tool) => [tool.name, tool.readOnlyHint])).toEqual([
@@ -88,7 +87,7 @@ describe("GuardedHttpMcpAdapter.listTools", () => {
     });
   });
 
-  concurrentTest("a read-only connection hides its write operations", () => {
+  test("a read-only connection hides its write operations", () => {
     const tools = adapter.listTools(httpServer({ readOnly: true }));
 
     expect(tools.map((tool) => tool.name)).toEqual(["list_invoices"]);

@@ -37,44 +37,36 @@ async function setupRemoteFixture(): Promise<{
 describe("GitCliCloneService", () => {
   const service = new GitCliCloneService();
 
-  test.concurrent(
-    "clones the repository into the workspace and resolves the default branch",
-    async () => {
-      const { root, remote } = await setupRemoteFixture();
-      const workspacePath = path.join(root, "workspace");
-      try {
-        const result = await service.cloneRepository({
-          gitUrl: remote,
+  test("clones the repository into the workspace and resolves the default branch", async () => {
+    const { root, remote } = await setupRemoteFixture();
+    const workspacePath = path.join(root, "workspace");
+    try {
+      const result = await service.cloneRepository({
+        gitUrl: remote,
+        workspacePath,
+      });
+
+      expect(result.resolvedBranch).toBe("main");
+      expect(await git(workspacePath, ["log", "--oneline"])).toContain("init");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  test("wraps failures with a descriptive error instead of hanging or throwing raw", async () => {
+    const root = await mkdtemp(
+      path.join(os.tmpdir(), "git-clone-service-failure-"),
+    );
+    const workspacePath = path.join(root, "workspace");
+    try {
+      await expect(
+        service.cloneRepository({
+          gitUrl: path.join(root, "does-not-exist.git"),
           workspacePath,
-        });
-
-        expect(result.resolvedBranch).toBe("main");
-        expect(await git(workspacePath, ["log", "--oneline"])).toContain(
-          "init",
-        );
-      } finally {
-        await rm(root, { recursive: true, force: true });
-      }
-    },
-  );
-
-  test.concurrent(
-    "wraps failures with a descriptive error instead of hanging or throwing raw",
-    async () => {
-      const root = await mkdtemp(
-        path.join(os.tmpdir(), "git-clone-service-failure-"),
-      );
-      const workspacePath = path.join(root, "workspace");
-      try {
-        await expect(
-          service.cloneRepository({
-            gitUrl: path.join(root, "does-not-exist.git"),
-            workspacePath,
-          }),
-        ).rejects.toThrow("Failed to clone runtime session repository");
-      } finally {
-        await rm(root, { recursive: true, force: true });
-      }
-    },
-  );
+        }),
+      ).rejects.toThrow("Failed to clone runtime session repository");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
 });

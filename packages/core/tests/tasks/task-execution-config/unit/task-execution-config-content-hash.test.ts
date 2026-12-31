@@ -1,10 +1,9 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import { canonicalJson } from "@/lib/canonical-json";
 import type { TaskExecutionConfigContentInput } from "@/tasks/task-execution-config/contracts/task-execution-config-contracts";
 import { TaskExecutionConfigEntity } from "@/tasks/task-execution-config/domain/task-execution-config-entity";
-import { concurrentTest } from "tests/utils";
 
 const create = (
   content: Partial<TaskExecutionConfigContentInput>,
@@ -24,7 +23,7 @@ const create = (
 describe("task execution config content hash (D7)", () => {
   const projectId = createUuidV7();
 
-  concurrentTest("is stable across object key order", () => {
+  test("is stable across object key order", () => {
     const first = create(
       {
         environment: {
@@ -64,7 +63,7 @@ describe("task execution config content hash (D7)", () => {
     expect(first.contentHash()).toMatch(/^[0-9a-f]{64}$/);
   });
 
-  concurrentTest("ignores id and project", () => {
+  test("ignores id and project", () => {
     const content = {
       environment: {
         kind: "inline" as const,
@@ -75,7 +74,7 @@ describe("task execution config content hash (D7)", () => {
     expect(create(content).contentHash()).toBe(create(content).contentHash());
   });
 
-  concurrentTest("changes when health-check order changes", () => {
+  test("changes when health-check order changes", () => {
     const cli = { kind: "cli" as const, command: ["gh", "--version"] };
     const other = { kind: "cli" as const, command: ["node", "--version"] };
 
@@ -84,7 +83,7 @@ describe("task execution config content hash (D7)", () => {
     );
   });
 
-  concurrentTest("changes when content changes", () => {
+  test("changes when content changes", () => {
     expect(
       create({
         environment: { kind: "inline", runtime: { kind: "host" } },
@@ -99,44 +98,41 @@ describe("task execution config content hash (D7)", () => {
     );
   });
 
-  concurrentTest(
-    "hashes a default gitCredentials like a row written before the field",
-    () => {
-      const environment = {
-        kind: "inline" as const,
-        runtime: { kind: "managed" as const, id: "bun1" as const },
-      };
-      const legacyHash = createHash("sha256")
-        .update(
-          canonicalJson({
-            schemaVersion: 4,
-            environment,
-            git: { mode: "readOnly", baseBranch: null },
-            mcp: null,
-            healthChecks: null,
-          }),
-        )
-        .digest("hex");
-
-      expect(
-        create({ environment, git: { mode: "readOnly" } }).contentHash(),
-      ).toBe(legacyHash);
-      expect(
-        create({
+  test("hashes a default gitCredentials like a row written before the field", () => {
+    const environment = {
+      kind: "inline" as const,
+      runtime: { kind: "managed" as const, id: "bun1" as const },
+    };
+    const legacyHash = createHash("sha256")
+      .update(
+        canonicalJson({
+          schemaVersion: 4,
           environment,
-          git: { mode: "readOnly", gitCredentials: "auto" },
-        }).contentHash(),
-      ).toBe(legacyHash);
-      expect(
-        create({
-          environment,
-          git: { mode: "readOnly", gitCredentials: "none" },
-        }).contentHash(),
-      ).not.toBe(legacyHash);
-    },
-  );
+          git: { mode: "readOnly", baseBranch: null },
+          mcp: null,
+          healthChecks: null,
+        }),
+      )
+      .digest("hex");
 
-  concurrentTest("treats a restated default the same as null", () => {
+    expect(
+      create({ environment, git: { mode: "readOnly" } }).contentHash(),
+    ).toBe(legacyHash);
+    expect(
+      create({
+        environment,
+        git: { mode: "readOnly", gitCredentials: "auto" },
+      }).contentHash(),
+    ).toBe(legacyHash);
+    expect(
+      create({
+        environment,
+        git: { mode: "readOnly", gitCredentials: "none" },
+      }).contentHash(),
+    ).not.toBe(legacyHash);
+  });
+
+  test("treats a restated default the same as null", () => {
     expect(
       create({
         environment: {

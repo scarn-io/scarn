@@ -1,6 +1,6 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { parseUuidV7 } from "@/common/contracts/uuid-v7";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import {
   bitbucketApiTokenInput,
   createSecretsTestClient,
@@ -18,29 +18,27 @@ describe("/me/secrets with GitHub and Bitbucket tokens", () => {
     headers = (await createSecretsTestUser()).authHeaders;
   });
 
-  concurrentTest(
-    "creates a GitHub token without an expiry and never returns its value",
-    async () => {
-      const { data, error, status } = await apiClient.api.me.secrets.post(
-        githubTokenInput({
-          name: "  Personal GitHub ",
-          value: "ghp_SECRET-marker-wxyz",
-          login: "octocat",
-        }),
-        { headers },
-      );
+  test("creates a GitHub token without an expiry and never returns its value", async () => {
+    const { data, error, status } = await apiClient.api.me.secrets.post(
+      githubTokenInput({
+        name: "  Personal GitHub ",
+        value: "ghp_SECRET-marker-wxyz",
+        login: "octocat",
+      }),
+      { headers },
+    );
 
-      expect(error).toBeNull();
-      expect(status).toBe(201);
-      expect(JSON.stringify(data)).not.toContain("ghp_SECRET");
-      if (!data) throw new Error("expected a created secret");
-      expect({
-        ...data,
-        id: "<id>",
-        createdAt: "<createdAt>",
-        updatedAt: "<updatedAt>",
-      }).toMatchInlineSnapshot(
-        `
+    expect(error).toBeNull();
+    expect(status).toBe(201);
+    expect(JSON.stringify(data)).not.toContain("ghp_SECRET");
+    if (!data) throw new Error("expected a created secret");
+    expect({
+      ...data,
+      id: "<id>",
+      createdAt: "<createdAt>",
+      updatedAt: "<updatedAt>",
+    }).toMatchInlineSnapshot(
+      `
         {
           "createdAt": "<createdAt>",
           "expiresAt": null,
@@ -56,11 +54,10 @@ describe("/me/secrets with GitHub and Bitbucket tokens", () => {
           "updatedAt": "<updatedAt>",
         }
       `,
-      );
-    },
-  );
+    );
+  });
 
-  concurrentTest("creates a GitHub token with an expiry", async () => {
+  test("creates a GitHub token with an expiry", async () => {
     const created = await unwrapAsync(
       apiClient.api.me.secrets.post(
         githubTokenInput({ expiresAt: daysFromNow(10) }),
@@ -74,63 +71,54 @@ describe("/me/secrets with GitHub and Bitbucket tokens", () => {
     expect(created).toMatchObject({ metadata: { login: null } });
   });
 
-  concurrentTest(
-    "creates a Bitbucket API token with its email and expiry",
-    async () => {
-      const created = await unwrapAsync(
-        apiClient.api.me.secrets.post(
-          bitbucketApiTokenInput({
-            email: " Me@Example.COM ",
-            value: "bb-SECRET-marker-wxyz",
-          }),
-          { headers },
-        ),
-      );
+  test("creates a Bitbucket API token with its email and expiry", async () => {
+    const created = await unwrapAsync(
+      apiClient.api.me.secrets.post(
+        bitbucketApiTokenInput({
+          email: " Me@Example.COM ",
+          value: "bb-SECRET-marker-wxyz",
+        }),
+        { headers },
+      ),
+    );
 
-      expect(JSON.stringify(created)).not.toContain("bb-SECRET");
-      expect(created).toMatchObject({
+    expect(JSON.stringify(created)).not.toContain("bb-SECRET");
+    expect(created).toMatchObject({
+      kind: "bitbucket_api_token",
+      metadata: { email: "me@example.com" },
+      expiresAt: daysFromNow(90),
+      lastFour: "wxyz",
+    });
+  });
+
+  test("rejects a Bitbucket API token without an expiry with 422", async () => {
+    const { data, error } = await apiClient.api.me.secrets.post(
+      // @ts-expect-error -- missing expiresAt on purpose
+      {
         kind: "bitbucket_api_token",
-        metadata: { email: "me@example.com" },
-        expiresAt: daysFromNow(90),
-        lastFour: "wxyz",
-      });
-    },
-  );
+        name: `Bitbucket ${crypto.randomUUID()}`,
+        email: "me@example.com",
+        value: "bitbucket-token",
+      },
+      { headers },
+    );
 
-  concurrentTest(
-    "rejects a Bitbucket API token without an expiry with 422",
-    async () => {
-      const { data, error } = await apiClient.api.me.secrets.post(
-        // @ts-expect-error -- missing expiresAt on purpose
-        {
-          kind: "bitbucket_api_token",
-          name: `Bitbucket ${crypto.randomUUID()}`,
-          email: "me@example.com",
-          value: "bitbucket-token",
-        },
-        { headers },
-      );
+    expect(data).toBeNull();
+    expect(error?.status).toBe(422);
+  });
 
-      expect(data).toBeNull();
-      expect(error?.status).toBe(422);
-    },
-  );
+  test("rejects a GitHub token carrying an email with 422", async () => {
+    const { data, error } = await apiClient.api.me.secrets.post(
+      // @ts-expect-error -- extra field on purpose
+      { ...githubTokenInput(), email: "me@example.com" },
+      { headers },
+    );
 
-  concurrentTest(
-    "rejects a GitHub token carrying an email with 422",
-    async () => {
-      const { data, error } = await apiClient.api.me.secrets.post(
-        // @ts-expect-error -- extra field on purpose
-        { ...githubTokenInput(), email: "me@example.com" },
-        { headers },
-      );
+    expect(data).toBeNull();
+    expect(error?.status).toBe(422);
+  });
 
-      expect(data).toBeNull();
-      expect(error?.status).toBe(422);
-    },
-  );
-
-  concurrentTest("lists all three kinds and filters by each kind", async () => {
+  test("lists all three kinds and filters by each kind", async () => {
     const user = await createSecretsTestUser();
     const userHeaders = user.authHeaders;
     const jira = await unwrapAsync(
@@ -170,7 +158,7 @@ describe("/me/secrets with GitHub and Bitbucket tokens", () => {
     expect(await listKind("jira_api_key")).toEqual([jira.id]);
   });
 
-  concurrentTest("allows the same name across different kinds", async () => {
+  test("allows the same name across different kinds", async () => {
     const name = `Shared ${crypto.randomUUID()}`;
 
     await unwrapAsync(
@@ -184,7 +172,7 @@ describe("/me/secrets with GitHub and Bitbucket tokens", () => {
     expect(error).toBeNull();
   });
 
-  concurrentTest("deletes GitHub and Bitbucket tokens", async () => {
+  test("deletes GitHub and Bitbucket tokens", async () => {
     for (const input of [githubTokenInput(), bitbucketApiTokenInput()]) {
       const secret = await unwrapAsync(
         apiClient.api.me.secrets.post(input, { headers }),

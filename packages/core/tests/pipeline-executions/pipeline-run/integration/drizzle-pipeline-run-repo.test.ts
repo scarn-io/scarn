@@ -2,14 +2,13 @@
  * `DrizzlePipelineRunRepo.create`/`save` return the row their own statement
  * wrote (`RETURNING`); each must equal what a fresh `load` reads.
  */
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
 import { automationSchedules, automations } from "@/lib/db/schema";
 import { PersistenceError } from "@/lib/errors";
 import { PipelineRunEntity } from "@/pipeline-executions/pipeline-run/domain/pipeline-run-entity";
 import { DrizzlePipelineRunRepo } from "@/pipeline-executions/pipeline-run/infra/drizzle-pipeline-run-repo";
-import { concurrentTest } from "tests/utils";
 import {
   createRunsProject,
   seedPipeline,
@@ -81,49 +80,40 @@ describe("DrizzlePipelineRunRepo writes", () => {
     return loaded.toJSON();
   };
 
-  concurrentTest(
-    "create returns the run a load reads, with its defaulted columns",
-    async () => {
-      const created = await repo.create(newRun());
+  test("create returns the run a load reads, with its defaulted columns", async () => {
+    const created = await repo.create(newRun());
 
-      expect(created.createdAt).toBeInstanceOf(Date);
-      expect(created.toJSON()).toEqual(await loadJSON(created.id));
-    },
-  );
+    expect(created.createdAt).toBeInstanceOf(Date);
+    expect(created.toJSON()).toEqual(await loadJSON(created.id));
+  });
 
-  concurrentTest(
-    "a run on a work item round-trips with its input",
-    async () => {
-      const created = await repo.create(newRun());
+  test("a run on a work item round-trips with its input", async () => {
+    const created = await repo.create(newRun());
 
-      const loaded = await loadJSON(created.id);
-      expect(loaded.workItemId).toBe(created.workItemId);
-      expect(loaded.inputJson).toEqual({ issue: "EXAMPLE-1" });
-      expect(loaded.startedByScheduleId).toBeNull();
-      expect(loaded.scheduledFor).toBeNull();
-    },
-  );
+    const loaded = await loadJSON(created.id);
+    expect(loaded.workItemId).toBe(created.workItemId);
+    expect(loaded.inputJson).toEqual({ issue: "EXAMPLE-1" });
+    expect(loaded.startedByScheduleId).toBeNull();
+    expect(loaded.scheduledFor).toBeNull();
+  });
 
-  concurrentTest(
-    "a run with no work item round-trips with its input and schedule",
-    async () => {
-      const scheduledFor = new Date("2026-06-15T03:00:00.000Z");
-      const run = newDetachedRun(scheduledFor);
-      const created = await repo.create(run);
+  test("a run with no work item round-trips with its input and schedule", async () => {
+    const scheduledFor = new Date("2026-06-15T03:00:00.000Z");
+    const run = newDetachedRun(scheduledFor);
+    const created = await repo.create(run);
 
-      expect(created.toJSON()).toEqual(await loadJSON(created.id));
-      const loaded = await loadJSON(created.id);
-      expect(loaded.workItemId).toBeNull();
-      expect(loaded.inputJson).toEqual({
-        labels: ["bug"],
-        options: { limit: 3 },
-      });
-      expect(loaded.startedByScheduleId).toBe(run.startedByScheduleId);
-      expect(loaded.scheduledFor).toEqual(scheduledFor);
-    },
-  );
+    expect(created.toJSON()).toEqual(await loadJSON(created.id));
+    const loaded = await loadJSON(created.id);
+    expect(loaded.workItemId).toBeNull();
+    expect(loaded.inputJson).toEqual({
+      labels: ["bug"],
+      options: { limit: 3 },
+    });
+    expect(loaded.startedByScheduleId).toBe(run.startedByScheduleId);
+    expect(loaded.scheduledFor).toEqual(scheduledFor);
+  });
 
-  concurrentTest("a schedule owns at most one run per cron time", async () => {
+  test("a schedule owns at most one run per cron time", async () => {
     const scheduledFor = new Date("2026-06-16T03:00:00.000Z");
     await repo.create(newDetachedRun(scheduledFor));
 
@@ -137,7 +127,7 @@ describe("DrizzlePipelineRunRepo writes", () => {
     expect(thrown).not.toBeNull();
   });
 
-  concurrentTest("save returns the run a load reads", async () => {
+  test("save returns the run a load reads", async () => {
     const created = await repo.create(newRun());
 
     const saved = await repo.save(
@@ -156,7 +146,7 @@ describe("DrizzlePipelineRunRepo writes", () => {
     expect(saved.toJSON()).toEqual(await loadJSON(created.id));
   });
 
-  concurrentTest("save of a run with no row throws", async () => {
+  test("save of a run with no row throws", async () => {
     const missing = PipelineRunEntity.rehydrate({
       ...newRun().toJSON(),
       id: createUuidV7(),

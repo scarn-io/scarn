@@ -1,8 +1,8 @@
 import { createAppContext } from "@/lib/di";
 import { createApp } from "@scarn/api/app";
 import { createScarnTreaty } from "tests/treaty";
-import { beforeAll, describe, expect } from "bun:test";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { beforeAll, describe, expect, test } from "bun:test";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import {
   createListingProject,
   seedWorkItems,
@@ -69,7 +69,7 @@ describe("project work items updated filter", () => {
       return project;
     };
 
-    concurrentTest("a relative `after` keeps only the hot end", async () => {
+    test("a relative `after` keeps only the hot end", async () => {
       expect(await filterTitles(fixture(), { updatedAfter: "24h" })).toEqual([
         "one hour ago",
       ]);
@@ -79,7 +79,7 @@ describe("project work items updated filter", () => {
       ]);
     });
 
-    concurrentTest("a relative `before` keeps only the cold end", async () => {
+    test("a relative `before` keeps only the cold end", async () => {
       expect(await filterTitles(fixture(), { updatedBefore: "30d" })).toEqual([
         "sixty days ago",
       ]);
@@ -88,7 +88,7 @@ describe("project work items updated filter", () => {
       );
     });
 
-    concurrentTest("both bounds compose into a range", async () => {
+    test("both bounds compose into a range", async () => {
       expect(
         await filterTitles(fixture(), {
           updatedAfter: "30d",
@@ -97,7 +97,7 @@ describe("project work items updated filter", () => {
       ).toEqual(["ten days ago"]);
     });
 
-    concurrentTest("absolute dates bound the same window", async () => {
+    test("absolute dates bound the same window", async () => {
       expect(
         await filterTitles(fixture(), {
           updatedAfter: "2026-04-16",
@@ -106,23 +106,20 @@ describe("project work items updated filter", () => {
       ).toEqual(["ten days ago", "three days ago"]);
     });
 
-    concurrentTest(
-      "an absolute `after` is inclusive and `before` exclusive",
-      async () => {
-        // The `ten days ago` item sits at 2026-04-16T12:00Z, so a bound on its
-        // own day includes it from the start of the day and excludes it from
-        // the next — the half-open shape that lets two ranges tile without
-        // double-counting.
-        expect(
-          await filterTitles(fixture(), { updatedAfter: "2026-04-16" }),
-        ).toEqual(["one hour ago", "ten days ago", "three days ago"]);
-        expect(
-          await filterTitles(fixture(), { updatedBefore: "2026-04-16" }),
-        ).toEqual(["sixty days ago"]);
-      },
-    );
+    test("an absolute `after` is inclusive and `before` exclusive", async () => {
+      // The `ten days ago` item sits at 2026-04-16T12:00Z, so a bound on its
+      // own day includes it from the start of the day and excludes it from
+      // the next — the half-open shape that lets two ranges tile without
+      // double-counting.
+      expect(
+        await filterTitles(fixture(), { updatedAfter: "2026-04-16" }),
+      ).toEqual(["one hour ago", "ten days ago", "three days ago"]);
+      expect(
+        await filterTitles(fixture(), { updatedBefore: "2026-04-16" }),
+      ).toEqual(["sixty days ago"]);
+    });
 
-    concurrentTest("an unreadable bound is ignored, not rejected", async () => {
+    test("an unreadable bound is ignored, not rejected", async () => {
       expect(
         await filterTitles(fixture(), { updatedAfter: "last tuesday" }),
       ).toHaveLength(4);
@@ -169,7 +166,7 @@ describe("project work items updated filter", () => {
       return project;
     };
 
-    concurrentTest("fall back to the sync timestamp", async () => {
+    test("fall back to the sync timestamp", async () => {
       // A bare `source_updated_at` predicate would compare NULL and drop this
       // item, even though the unfiltered list sorts it by `updated_at`.
       expect(

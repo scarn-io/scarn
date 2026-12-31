@@ -119,37 +119,34 @@ async function prepareSubmittedWorkspace(): Promise<string> {
 }
 
 describe("work item changes sent with completion", () => {
-  test.concurrent(
-    "sends the recorded changes with the completion",
-    async () => {
-      const workspacePath = await prepareSubmittedWorkspace();
-      const changes: WorkItemChange[] = [
-        { kind: "comment", workItemId: "wi-1", body: "Found the cause." },
-        {
-          kind: "close",
-          workItemId: "wi-1",
-          reason: "completed",
-          resolution: null,
-        },
-      ];
-      for (const change of changes) {
-        await appendWorkItemChange(workspacePath, change);
-      }
-      const completeTaskRun = vi.fn(() => Promise.resolve(undefined));
+  test("sends the recorded changes with the completion", async () => {
+    const workspacePath = await prepareSubmittedWorkspace();
+    const changes: WorkItemChange[] = [
+      { kind: "comment", workItemId: "wi-1", body: "Found the cause." },
+      {
+        kind: "close",
+        workItemId: "wi-1",
+        reason: "completed",
+        resolution: null,
+      },
+    ];
+    for (const change of changes) {
+      await appendWorkItemChange(workspacePath, change);
+    }
+    const completeTaskRun = vi.fn(() => Promise.resolve(undefined));
 
-      const result = await tryPersistAgentFindings(
-        createDeps(completeTaskRun),
-        createStartedTask(workspacePath),
-      );
+    const result = await tryPersistAgentFindings(
+      createDeps(completeTaskRun),
+      createStartedTask(workspacePath),
+    );
 
-      expect(result).toBe("submitted");
-      expect(completeTaskRun).toHaveBeenCalledWith(
-        expect.objectContaining({ workItemChanges: changes }),
-      );
-    },
-  );
+    expect(result).toBe("submitted");
+    expect(completeTaskRun).toHaveBeenCalledWith(
+      expect.objectContaining({ workItemChanges: changes }),
+    );
+  });
 
-  test.concurrent("sends no changes when the agent recorded none", async () => {
+  test("sends no changes when the agent recorded none", async () => {
     const workspacePath = await prepareSubmittedWorkspace();
     const completeTaskRun = vi.fn(() => Promise.resolve(undefined));
 
@@ -165,64 +162,61 @@ describe("work item changes sent with completion", () => {
 });
 
 describe("current execution info for the work item tools", () => {
-  test.concurrent(
-    "writes the work item, its grants, the API access and the links",
-    async () => {
-      const workspacePath = await mkdtemp(
-        path.join(os.tmpdir(), "scarn-current-execution-work-item-"),
-      );
+  test("writes the work item, its grants, the API access and the links", async () => {
+    const workspacePath = await mkdtemp(
+      path.join(os.tmpdir(), "scarn-current-execution-work-item-"),
+    );
 
-      await writeCurrentExecutionInfoFile(workspacePath, {
-        taskRunId: "task-id",
-        resultSchemaJson: null,
-        turnsRemaining: 1,
-        grantRequests: true,
-        workItemId: "wi-1",
-        grants: [
-          { resource: "workItem", action: "read", scope: "self" },
-          {
-            resource: "workItem",
-            action: "create",
-            scope: "children",
-            labels: ["task"],
-          },
-        ],
-        api: { baseUrl: "https://scarn.example", claimToken: "claim-token" },
-        workItemLinks: {
-          appBaseUrl: "https://scarn.example",
-          projectPath: "acme/web",
+    await writeCurrentExecutionInfoFile(workspacePath, {
+      taskRunId: "task-id",
+      resultSchemaJson: null,
+      turnsRemaining: 1,
+      grantRequests: true,
+      workItemId: "wi-1",
+      grants: [
+        { resource: "workItem", action: "read", scope: "self" },
+        {
+          resource: "workItem",
+          action: "create",
+          scope: "children",
+          labels: ["task"],
         },
-        conversationId: "conversation-1",
-      });
+      ],
+      api: { baseUrl: "https://scarn.example", claimToken: "claim-token" },
+      workItemLinks: {
+        appBaseUrl: "https://scarn.example",
+        projectPath: "acme/web",
+      },
+      conversationId: "conversation-1",
+    });
 
-      expect(
-        JSON.parse(
-          await readFile(buildCurrentExecutionInfoPath(workspacePath), "utf8"),
-        ),
-      ).toEqual({
-        taskRunId: "task-id",
-        resultSchemaJson: null,
-        turnsRemaining: 1,
-        grantRequests: true,
-        workItemId: "wi-1",
-        grants: [
-          { resource: "workItem", action: "read", scope: "self" },
-          {
-            resource: "workItem",
-            action: "create",
-            scope: "children",
-            labels: ["task"],
-          },
-        ],
-        api: { baseUrl: "https://scarn.example", claimToken: "claim-token" },
-        workItemLinks: {
-          appBaseUrl: "https://scarn.example",
-          projectPath: "acme/web",
+    expect(
+      JSON.parse(
+        await readFile(buildCurrentExecutionInfoPath(workspacePath), "utf8"),
+      ),
+    ).toEqual({
+      taskRunId: "task-id",
+      resultSchemaJson: null,
+      turnsRemaining: 1,
+      grantRequests: true,
+      workItemId: "wi-1",
+      grants: [
+        { resource: "workItem", action: "read", scope: "self" },
+        {
+          resource: "workItem",
+          action: "create",
+          scope: "children",
+          labels: ["task"],
         },
-        conversationId: "conversation-1",
-      });
-    },
-  );
+      ],
+      api: { baseUrl: "https://scarn.example", claimToken: "claim-token" },
+      workItemLinks: {
+        appBaseUrl: "https://scarn.example",
+        projectPath: "acme/web",
+      },
+      conversationId: "conversation-1",
+    });
+  });
 });
 
 describe("agentReachableBaseUrl", () => {

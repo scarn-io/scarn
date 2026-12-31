@@ -1,6 +1,5 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { ManagedOAuthDiscoveryError } from "@/connections/managed-mcp-connection/infra/mcp-oauth-metadata";
-import { concurrentTest } from "tests/utils";
 import {
   NOW,
   tokenResponse,
@@ -56,31 +55,28 @@ const discoveryError = async (
 };
 
 describe("McpOAuthProvider without a preset: discover", () => {
-  concurrentTest(
-    "accepts a server without iss, revocation or CIMD, using RFC 8414 path insertion",
-    async () => {
-      const { provider, requests } = customProvider();
-      const metadata = await provider.discover();
-      expect(metadata).toEqual({
-        issuer: CUSTOM_ISSUER,
-        resource: CUSTOM_RESOURCE,
-        authorizationEndpoint: `${CUSTOM_ISSUER}/authorize`,
-        tokenEndpoint: `${CUSTOM_ISSUER}/token`,
-        revocationEndpoint: null,
-        registrationEndpoint: `${CUSTOM_ISSUER}/register`,
-        issParameterSupported: false,
-        tokenEndpointAuthMethods: ["none"],
-        scopesSupported: [],
-      });
-      expect(requests.map((request) => request.url)).toEqual([
-        "https://mcp.example.com/.well-known/oauth-protected-resource/v1/mcp",
-        "https://auth.example.com/.well-known/oauth-authorization-server/tenant",
-      ]);
-      expect(provider.requiresIssParameter(metadata)).toBe(false);
-    },
-  );
+  test("accepts a server without iss, revocation or CIMD, using RFC 8414 path insertion", async () => {
+    const { provider, requests } = customProvider();
+    const metadata = await provider.discover();
+    expect(metadata).toEqual({
+      issuer: CUSTOM_ISSUER,
+      resource: CUSTOM_RESOURCE,
+      authorizationEndpoint: `${CUSTOM_ISSUER}/authorize`,
+      tokenEndpoint: `${CUSTOM_ISSUER}/token`,
+      revocationEndpoint: null,
+      registrationEndpoint: `${CUSTOM_ISSUER}/register`,
+      issParameterSupported: false,
+      tokenEndpointAuthMethods: ["none"],
+      scopesSupported: [],
+    });
+    expect(requests.map((request) => request.url)).toEqual([
+      "https://mcp.example.com/.well-known/oauth-protected-resource/v1/mcp",
+      "https://auth.example.com/.well-known/oauth-authorization-server/tenant",
+    ]);
+    expect(provider.requiresIssParameter(metadata)).toBe(false);
+  });
 
-  concurrentTest("requires iss once the server advertises it", async () => {
+  test("requires iss once the server advertises it", async () => {
     const { provider } = customProvider({
       authorizationServer: {
         authorization_response_iss_parameter_supported: true,
@@ -163,111 +159,99 @@ describe("McpOAuthProvider without a preset: discover", () => {
   ];
 
   for (const [name, stub] of strict) {
-    concurrentTest(`rejects ${name}`, async () => {
+    test(`rejects ${name}`, async () => {
       expect(await discoveryError(stub)).toBeInstanceOf(
         ManagedOAuthDiscoveryError,
       );
     });
   }
 
-  concurrentTest(
-    "rejects a CIMD server that doesn't advertise CIMD",
-    async () => {
-      const cimd: Target = {
-        ...CUSTOM,
-        server: { ...CUSTOM.server, clientRegistration: "cimd" },
-      };
-      expect(await discoveryError({}, cimd)).toBeInstanceOf(
-        ManagedOAuthDiscoveryError,
-      );
-      expect(
-        await discoveryError(
-          {
-            authorizationServer: {
-              client_id_metadata_document_supported: true,
-              registration_endpoint: undefined,
-            },
+  test("rejects a CIMD server that doesn't advertise CIMD", async () => {
+    const cimd: Target = {
+      ...CUSTOM,
+      server: { ...CUSTOM.server, clientRegistration: "cimd" },
+    };
+    expect(await discoveryError({}, cimd)).toBeInstanceOf(
+      ManagedOAuthDiscoveryError,
+    );
+    expect(
+      await discoveryError(
+        {
+          authorizationServer: {
+            client_id_metadata_document_supported: true,
+            registration_endpoint: undefined,
           },
-          cimd,
-        ),
-      ).toBeNull();
-    },
-  );
+        },
+        cimd,
+      ),
+    ).toBeNull();
+  });
 });
 
 describe("McpOAuthProvider with the Notion preset: iss", () => {
-  concurrentTest(
-    "rejects a server that doesn't advertise iss support",
-    async () => {
-      expect(
-        await discoveryError(
-          {
-            authorizationServer: {
-              authorization_response_iss_parameter_supported: undefined,
-            },
+  test("rejects a server that doesn't advertise iss support", async () => {
+    expect(
+      await discoveryError(
+        {
+          authorizationServer: {
+            authorization_response_iss_parameter_supported: undefined,
           },
-          NOTION,
-        ),
-      ).toBeInstanceOf(ManagedOAuthDiscoveryError);
-    },
-  );
+        },
+        NOTION,
+      ),
+    ).toBeInstanceOf(ManagedOAuthDiscoveryError);
+  });
 
-  concurrentTest("requires iss on the callback", async () => {
+  test("requires iss on the callback", async () => {
     const { provider } = providerWith();
     expect(provider.requiresIssParameter(await provider.discover())).toBe(true);
   });
 });
 
 describe("McpOAuthProvider without a preset: exchangeCode", () => {
-  concurrentTest(
-    "stores no identity and never fails for missing identity",
-    async () => {
-      const { result, requests } = exchange(
-        {
-          token: () =>
-            Promise.resolve(
-              json({ ...tokenResponse, workspace_id: undefined, owner: 1 }),
-            ),
-        },
-        [],
-        CUSTOM,
-      );
-      expect(await result).toMatchObject({
-        status: "succeeded",
-        issuer: CUSTOM_ISSUER,
-        resource: CUSTOM_RESOURCE,
-        identity: {
-          userId: null,
-          userName: null,
-          workspaceId: null,
-          workspaceName: null,
-        },
-      });
-      expect(
-        requests.some((request) => request.url === `${CUSTOM_ISSUER}/token`),
-      ).toBe(true);
-    },
-  );
+  test("stores no identity and never fails for missing identity", async () => {
+    const { result, requests } = exchange(
+      {
+        token: () =>
+          Promise.resolve(
+            json({ ...tokenResponse, workspace_id: undefined, owner: 1 }),
+          ),
+      },
+      [],
+      CUSTOM,
+    );
+    expect(await result).toMatchObject({
+      status: "succeeded",
+      issuer: CUSTOM_ISSUER,
+      resource: CUSTOM_RESOURCE,
+      identity: {
+        userId: null,
+        userName: null,
+        workspaceId: null,
+        workspaceName: null,
+      },
+    });
+    expect(
+      requests.some((request) => request.url === `${CUSTOM_ISSUER}/token`),
+    ).toBe(true);
+  });
 });
 
 describe("McpOAuthProvider without a preset: revoke", () => {
-  concurrentTest(
-    "reports unconfirmed without sending when there's no revocation endpoint",
-    async () => {
-      const { provider, requests } = customProvider();
-      const outcome = await provider.revoke({
-        grant: { clientId: "client-1" } as never,
-        credentials: {
-          accessToken: "access-1",
-          tokenType: "bearer",
-          accessExpiresAt: NOW,
-          refreshToken: "refresh-1",
-        },
-      });
-      expect(outcome).toBe("unconfirmed");
-      expect(
-        requests.filter((request) => !request.url.includes("/.well-known/")),
-      ).toEqual([]);
-    },
-  );
+  test("reports unconfirmed without sending when there's no revocation endpoint", async () => {
+    const { provider, requests } = customProvider();
+    const outcome = await provider.revoke({
+      grant: { clientId: "client-1" } as never,
+      credentials: {
+        accessToken: "access-1",
+        tokenType: "bearer",
+        accessExpiresAt: NOW,
+        refreshToken: "refresh-1",
+      },
+    });
+    expect(outcome).toBe("unconfirmed");
+    expect(
+      requests.filter((request) => !request.url.includes("/.well-known/")),
+    ).toEqual([]);
+  });
 });

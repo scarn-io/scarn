@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import { createAppContext } from "@/lib/di";
 import { getDb } from "@/lib/db";
@@ -6,7 +6,7 @@ import { taskConcurrencyGroups } from "@/lib/db/schema";
 import { DrizzleConcurrencyGroupRepo } from "@/pipeline-definitions/concurrency-group/infra/drizzle-concurrency-group-repo";
 import { createConcurrencyGroupHarness } from "tests/tasks/task/integration/concurrency-group-test-support";
 import { createScarnTreaty } from "tests/treaty";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import { groupRowOf } from "./concurrency-group-test-support";
 
 const uniqueKey = () => `group-${crypto.randomUUID().slice(0, 8)}`;
@@ -78,7 +78,7 @@ describe("named concurrency groups", () => {
     });
   };
 
-  concurrentTest("a group is created, then updated on its row", async () => {
+  test("a group is created, then updated on its row", async () => {
     const key = uniqueKey();
 
     const created = await unwrapAsync(
@@ -104,7 +104,7 @@ describe("named concurrency groups", () => {
     });
   });
 
-  concurrentTest("listing shows named groups unless asked", async () => {
+  test("listing shows named groups unless asked", async () => {
     const key = uniqueKey();
     const step = await harness.createStep({ max: 1, waiting: 0 });
     await unwrapAsync(put(key, { per: "project", max: 3, waiting: 1 }));
@@ -126,7 +126,7 @@ describe("named concurrency groups", () => {
     expect(steps.map((group) => group.name)).not.toContain(key);
   });
 
-  concurrentTest("listing counts the Tasks that hold a group", async () => {
+  test("listing counts the Tasks that hold a group", async () => {
     const key = uniqueKey();
     await unwrapAsync(put(key, { max: 1, waiting: 0 }));
     await holdWithLiveTask(key);
@@ -139,7 +139,7 @@ describe("named concurrency groups", () => {
     });
   });
 
-  concurrentTest("listing shows what uses each group", async () => {
+  test("listing shows what uses each group", async () => {
     const key = uniqueKey();
     await unwrapAsync(put(key, { max: 1, waiting: 0 }));
     const joiner = await harness.createStep(null, {
@@ -162,7 +162,7 @@ describe("named concurrency groups", () => {
     ).toEqual({ stepKeys: [own.key], scheduleIds: [], eventRuleIds: [], chatConfigs: [] });
   });
 
-  concurrentTest("an invalid key or limit is rejected", async () => {
+  test("an invalid key or limit is rejected", async () => {
     const badKey = await put("Not_Valid", { max: 1, waiting: 0 });
     const badMax = await put(uniqueKey(), { max: 0, waiting: 0 });
     const badWaiting = await put(uniqueKey(), { max: 1, waiting: -1 });
@@ -172,7 +172,7 @@ describe("named concurrency groups", () => {
     expect(badWaiting.error?.status).toBe(422);
   });
 
-  concurrentTest(
+  test(
     "changing per with no live Task in the group is accepted",
     async () => {
       const key = uniqueKey();
@@ -186,7 +186,7 @@ describe("named concurrency groups", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "changing per with a live Task in the group is rejected",
     async () => {
       const { projectId } = harness.requireSetup();
@@ -213,7 +213,7 @@ describe("named concurrency groups", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "a deleted group keeps its row and is restored on the same one",
     async () => {
       const { projectId } = harness.requireSetup();
@@ -234,7 +234,7 @@ describe("named concurrency groups", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "a group with live Tasks can be deleted; they keep their place",
     async () => {
       const key = uniqueKey();
@@ -247,7 +247,7 @@ describe("named concurrency groups", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "deleting an unknown or deleted group is not found",
     async () => {
       const key = uniqueKey();
@@ -262,7 +262,7 @@ describe("named concurrency groups", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "a group a step or schedule refers to cannot be deleted",
     async () => {
       const { projectId, headers } = harness.requireSetup();
@@ -283,7 +283,7 @@ describe("named concurrency groups", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "a step group of the same name is not a named group",
     async () => {
       const { projectId } = harness.requireSetup();

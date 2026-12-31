@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
 import { createAppContext } from "@/lib/di";
@@ -8,7 +8,7 @@ import {
   type FireScheduleResult,
 } from "@/pipeline-definitions/automation/application/fire-schedule";
 import { grant } from "tests/tasks/task/grants-test-support";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import {
   createRunnerHarness,
   projectAutomation,
@@ -153,123 +153,105 @@ const expectStarted = async (h: RunnerHarness, runId: UuidV7) => {
  * the tick is skipped; a run that ends starts the oldest held one.
  */
 describe("schedule → pipeline run admission", () => {
-  concurrentTest(
-    "starts a run with no work item, owned by the schedule",
-    async () => {
-      const { h, target } = await setUp("sched-pipeline-start", {
-        max: 1,
-        waiting: 0,
-      });
-      const runId = runIdOf(await fire(target, at(0)));
-      expect(await runOf(h, runId)).toMatchObject({
-        workItemId: null,
-        status: "queued",
-      });
-      await expectStarted(h, runId);
-      const stored = await appContext.pipelineRunRepo.load(runId);
-      expect(stored).toMatchObject({
-        startedByScheduleId: target.schedule.id,
-        scheduledFor: at(0),
-        startedByAutomationId: target.automation.automation.id,
-      });
-    },
-  );
+  test("starts a run with no work item, owned by the schedule", async () => {
+    const { h, target } = await setUp("sched-pipeline-start", {
+      max: 1,
+      waiting: 0,
+    });
+    const runId = runIdOf(await fire(target, at(0)));
+    expect(await runOf(h, runId)).toMatchObject({
+      workItemId: null,
+      status: "queued",
+    });
+    await expectStarted(h, runId);
+    const stored = await appContext.pipelineRunRepo.load(runId);
+    expect(stored).toMatchObject({
+      startedByScheduleId: target.schedule.id,
+      scheduledFor: at(0),
+      startedByAutomationId: target.automation.automation.id,
+    });
+  });
 
-  concurrentTest(
-    "{ max: 1, waiting: 0 }: a second tick while #1 is open is skipped",
-    async () => {
-      const { target } = await setUp("sched-pipeline-skip", {
-        max: 1,
-        waiting: 0,
-      });
-      const first = runIdOf(await fire(target, at(0)));
-      expect(await fire(target, at(15))).toEqual({
-        outcome: "skipped",
-        group: { kind: "schedule", name: target.schedule.id, scope: "" },
-        heldBy: [first],
-      });
-      expect(
-        await appContext.automationScheduleRepo.load(target.schedule.id),
-      ).toMatchObject({ lastSkippedAt: NOW, skippedCountSinceFire: 1 });
-    },
-  );
+  test("{ max: 1, waiting: 0 }: a second tick while #1 is open is skipped", async () => {
+    const { target } = await setUp("sched-pipeline-skip", {
+      max: 1,
+      waiting: 0,
+    });
+    const first = runIdOf(await fire(target, at(0)));
+    expect(await fire(target, at(15))).toEqual({
+      outcome: "skipped",
+      group: { kind: "schedule", name: target.schedule.id, scope: "" },
+      heldBy: [first],
+    });
+    expect(
+      await appContext.automationScheduleRepo.load(target.schedule.id),
+    ).toMatchObject({ lastSkippedAt: NOW, skippedCountSinceFire: 1 });
+  });
 
-  concurrentTest(
-    "{ max: 1, waiting: 1 }: the second tick is held, the third skipped; #2 starts when #1 succeeds",
-    async () => {
-      const { h, target } = await setUp("sched-pipeline-hold", {
-        max: 1,
-        waiting: 1,
-      });
-      const first = runIdOf(await fire(target, at(0)));
-      const second = runIdOf(await fire(target, at(15)));
-      await expectHeld(h, second);
-      expect(await fire(target, at(30))).toMatchObject({
-        outcome: "skipped",
-        heldBy: [first, second],
-      });
+  test("{ max: 1, waiting: 1 }: the second tick is held, the third skipped; #2 starts when #1 succeeds", async () => {
+    const { h, target } = await setUp("sched-pipeline-hold", {
+      max: 1,
+      waiting: 1,
+    });
+    const first = runIdOf(await fire(target, at(0)));
+    const second = runIdOf(await fire(target, at(15)));
+    await expectHeld(h, second);
+    expect(await fire(target, at(30))).toMatchObject({
+      outcome: "skipped",
+      heldBy: [first, second],
+    });
 
-      await succeedRun(h);
+    await succeedRun(h);
 
-      expect((await runOf(h, first)).status).toBe("succeeded");
-      await expectStarted(h, second);
-    },
-  );
+    expect((await runOf(h, first)).status).toBe("succeeded");
+    await expectStarted(h, second);
+  });
 
-  concurrentTest(
-    "{ max: 1, waiting: 1 }: #2 starts when #1 is cancelled",
-    async () => {
-      const { h, target } = await setUp("sched-pipeline-cancel", {
-        max: 1,
-        waiting: 1,
-      });
-      const first = runIdOf(await fire(target, at(0)));
-      const second = runIdOf(await fire(target, at(15)));
-      await expectHeld(h, second);
+  test("{ max: 1, waiting: 1 }: #2 starts when #1 is cancelled", async () => {
+    const { h, target } = await setUp("sched-pipeline-cancel", {
+      max: 1,
+      waiting: 1,
+    });
+    const first = runIdOf(await fire(target, at(0)));
+    const second = runIdOf(await fire(target, at(15)));
+    await expectHeld(h, second);
 
-      await cancel(h, first);
+    await cancel(h, first);
 
-      await expectStarted(h, second);
-    },
-  );
+    await expectStarted(h, second);
+  });
 
-  concurrentTest(
-    "cancelling a held run ends it without starting anything else",
-    async () => {
-      const { h, target } = await setUp("sched-pipeline-cancel-held", {
-        max: 1,
-        waiting: 2,
-      });
-      const first = runIdOf(await fire(target, at(0)));
-      const second = runIdOf(await fire(target, at(15)));
-      const third = runIdOf(await fire(target, at(30)));
+  test("cancelling a held run ends it without starting anything else", async () => {
+    const { h, target } = await setUp("sched-pipeline-cancel-held", {
+      max: 1,
+      waiting: 2,
+    });
+    const first = runIdOf(await fire(target, at(0)));
+    const second = runIdOf(await fire(target, at(15)));
+    const third = runIdOf(await fire(target, at(30)));
 
-      expect((await cancel(h, second)).status).toBe("cancelled");
+    expect((await cancel(h, second)).status).toBe("cancelled");
 
-      await expectStarted(h, first);
-      await expectHeld(h, third);
-    },
-  );
+    await expectStarted(h, first);
+    await expectHeld(h, third);
+  });
 
-  concurrentTest(
-    "{ max: 2, waiting: 0 }: two run at once, the third tick is skipped",
-    async () => {
-      const { h, target } = await setUp("sched-pipeline-two", {
-        max: 2,
-        waiting: 0,
-      });
-      const first = runIdOf(await fire(target, at(0)));
-      const second = runIdOf(await fire(target, at(15)));
-      await expectStarted(h, first);
-      await expectStarted(h, second);
-      expect(await fire(target, at(30))).toMatchObject({
-        outcome: "skipped",
-        heldBy: [first, second],
-      });
-    },
-  );
+  test("{ max: 2, waiting: 0 }: two run at once, the third tick is skipped", async () => {
+    const { h, target } = await setUp("sched-pipeline-two", {
+      max: 2,
+      waiting: 0,
+    });
+    const first = runIdOf(await fire(target, at(0)));
+    const second = runIdOf(await fire(target, at(15)));
+    await expectStarted(h, first);
+    await expectStarted(h, second);
+    expect(await fire(target, at(30))).toMatchObject({
+      outcome: "skipped",
+      heldBy: [first, second],
+    });
+  });
 
-  concurrentTest("two concurrent ticks never exceed max", async () => {
+  test("two concurrent ticks never exceed max", async () => {
     const { target } = await setUp("sched-pipeline-race", {
       max: 1,
       waiting: 0,
@@ -288,29 +270,26 @@ describe("schedule → pipeline run admission", () => {
     ).toHaveLength(1);
   });
 
-  concurrentTest(
-    "publishing a schedule onto a pipeline whose step has self grants succeeds with a warning",
-    async () => {
-      const h = await createRunnerHarness("sched-pipeline-warn");
-      const step = await h.createStep("fix", {
-        grants: [grant("read", "project"), grant("update", "self")],
-      });
-      const pipeline = await h.createPipeline(step);
-      const published = await h.publish(
-        projectAutomation(uniqueKey("nightly"), [
-          {
-            key: "nightly",
-            event: "schedule",
-            cron: "0 2 * * *",
-            next: { routes: [{ kind: "pipeline", to: pipeline.key }] },
-          },
-        ]),
-      );
-      expect(published.published).toBe(true);
-      expect(published.warnings).toEqual([
-        `pipeline "${pipeline.key}" step "${step.key}" has self grants, which a scheduled run (no work item) won't get`,
-      ]);
-      expect(parseUuidV7(published.automation.id)).toBeDefined();
-    },
-  );
+  test("publishing a schedule onto a pipeline whose step has self grants succeeds with a warning", async () => {
+    const h = await createRunnerHarness("sched-pipeline-warn");
+    const step = await h.createStep("fix", {
+      grants: [grant("read", "project"), grant("update", "self")],
+    });
+    const pipeline = await h.createPipeline(step);
+    const published = await h.publish(
+      projectAutomation(uniqueKey("nightly"), [
+        {
+          key: "nightly",
+          event: "schedule",
+          cron: "0 2 * * *",
+          next: { routes: [{ kind: "pipeline", to: pipeline.key }] },
+        },
+      ]),
+    );
+    expect(published.published).toBe(true);
+    expect(published.warnings).toEqual([
+      `pipeline "${pipeline.key}" step "${step.key}" has self grants, which a scheduled run (no work item) won't get`,
+    ]);
+    expect(parseUuidV7(published.automation.id)).toBeDefined();
+  });
 });

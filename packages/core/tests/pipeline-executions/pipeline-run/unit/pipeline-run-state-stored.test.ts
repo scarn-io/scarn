@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import {
   CURRENT_LANE_SCHEMA_VERSION,
   CURRENT_NODE_VISIT_SCHEMA_VERSION,
@@ -8,7 +8,6 @@ import {
   readStoredPipelineRunInput,
   readStoredPipelineRunOutput,
 } from "@/pipeline-executions/pipeline-run/contracts/pipeline-run-state-stored";
-import { concurrentTest } from "tests/utils";
 import v1Lane from "../fixtures/v1-lane.json";
 import v1NodeVisit from "../fixtures/v1-node-visit.json";
 import runError from "../fixtures/pipeline-run-error.json";
@@ -16,12 +15,12 @@ import runInput from "../fixtures/pipeline-run-input.json";
 import runOutput from "../fixtures/pipeline-run-output.json";
 
 describe("pipeline-run state stored readers", () => {
-  concurrentTest("the fixtures are at the current versions", () => {
+  test("the fixtures are at the current versions", () => {
     expect(v1Lane.schemaVersion).toBe(CURRENT_LANE_SCHEMA_VERSION);
     expect(v1NodeVisit.schemaVersion).toBe(CURRENT_NODE_VISIT_SCHEMA_VERSION);
   });
 
-  concurrentTest("reads a v1 lane", () => {
+  test("reads a v1 lane", () => {
     expect(readStoredLane(1, v1Lane) as unknown).toEqual({
       success: true,
       value: {
@@ -33,7 +32,7 @@ describe("pipeline-run state stored readers", () => {
     });
   });
 
-  concurrentTest("reads a v1 visit, keeping every routing key", () => {
+  test("reads a v1 visit, keeping every routing key", () => {
     expect(readStoredNodeVisit(1, v1NodeVisit) as unknown).toEqual({
       success: true,
       value: {
@@ -46,41 +45,35 @@ describe("pipeline-run state stored readers", () => {
     });
   });
 
-  concurrentTest(
-    "reads a transition and a note whose kinds it doesn't know",
-    () => {
-      const read = readStoredNodeVisit(1, {
-        ...v1NodeVisit,
-        transitionJson: { kind: "retired_kind", index: 2 },
-        routingJson: {
-          taken: [{ kind: "retired_kind", index: 0 }],
-          notes: [{ kind: "retired_note", detail: 1 }],
-        },
-      });
-      expect(read.success).toBe(true);
-      expect(read.success && (read.value.transition.kind as string)).toBe(
-        "retired_kind",
-      );
-    },
-  );
+  test("reads a transition and a note whose kinds it doesn't know", () => {
+    const read = readStoredNodeVisit(1, {
+      ...v1NodeVisit,
+      transitionJson: { kind: "retired_kind", index: 2 },
+      routingJson: {
+        taken: [{ kind: "retired_kind", index: 0 }],
+        notes: [{ kind: "retired_note", detail: 1 }],
+      },
+    });
+    expect(read.success).toBe(true);
+    expect(read.success && (read.value.transition.kind as string)).toBe(
+      "retired_kind",
+    );
+  });
 
-  concurrentTest(
-    "fills missingArgs on an overrule written without them",
-    () => {
-      const [overrule] = v1NodeVisit.routingJson.overrules;
-      const read = readStoredNodeVisit(1, {
-        ...v1NodeVisit,
-        routingJson: {
-          overrules: [{ ...overrule, missingArgs: undefined }],
-        },
-      });
-      expect(
-        read.success && read.value.routing?.overrules?.[0]?.missingArgs,
-      ).toEqual([]);
-    },
-  );
+  test("fills missingArgs on an overrule written without them", () => {
+    const [overrule] = v1NodeVisit.routingJson.overrules;
+    const read = readStoredNodeVisit(1, {
+      ...v1NodeVisit,
+      routingJson: {
+        overrules: [{ ...overrule, missingArgs: undefined }],
+      },
+    });
+    expect(
+      read.success && read.value.routing?.overrules?.[0]?.missingArgs,
+    ).toEqual([]);
+  });
 
-  concurrentTest("reads the nullable columns as null", () => {
+  test("reads the nullable columns as null", () => {
     expect(
       readStoredLane(1, {
         itemJson: null,
@@ -99,7 +92,7 @@ describe("pipeline-run state stored readers", () => {
     ).toBe(true);
   });
 
-  concurrentTest("a transition without an index is unreadable", () => {
+  test("a transition without an index is unreadable", () => {
     expect(
       readStoredLane(1, { ...v1Lane, routeJson: { kind: "route" } }).success,
     ).toBe(false);
@@ -108,14 +101,14 @@ describe("pipeline-run state stored readers", () => {
     ).toBe(false);
   });
 
-  concurrentTest("a visit error without a message is unreadable", () => {
+  test("a visit error without a message is unreadable", () => {
     expect(
       readStoredNodeVisit(1, { ...v1NodeVisit, errorJson: { name: "X" } })
         .success,
     ).toBe(false);
   });
 
-  concurrentTest("an unknown schema_version is unreadable", () => {
+  test("an unknown schema_version is unreadable", () => {
     expect(readStoredLane(99, v1Lane)).toEqual({
       success: false,
       reason: "unknown schema_version 99 (current is 1)",
@@ -123,7 +116,7 @@ describe("pipeline-run state stored readers", () => {
     expect(readStoredNodeVisit(99, v1NodeVisit).success).toBe(false);
   });
 
-  concurrentTest("reads a run error, keeping its other keys", () => {
+  test("reads a run error, keeping its other keys", () => {
     expect(readStoredPipelineRunError(runError.errorJson)).toEqual({
       success: true,
       value: runError.errorJson,
@@ -135,7 +128,7 @@ describe("pipeline-run state stored readers", () => {
     expect(readStoredPipelineRunError({ name: "X" }).success).toBe(false);
   });
 
-  concurrentTest("reads a run input, keeping any shape of object", () => {
+  test("reads a run input, keeping any shape of object", () => {
     expect(readStoredPipelineRunInput(runInput.inputJson)).toEqual({
       success: true,
       value: runInput.inputJson,
@@ -148,7 +141,7 @@ describe("pipeline-run state stored readers", () => {
     expect(readStoredPipelineRunInput(["x"]).success).toBe(false);
   });
 
-  concurrentTest("reads a run output, null until the run succeeds", () => {
+  test("reads a run output, null until the run succeeds", () => {
     expect(readStoredPipelineRunOutput(runOutput.outputJson)).toEqual({
       success: true,
       value: runOutput.outputJson,

@@ -1,11 +1,11 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { createScarnTreaty } from "tests/treaty";
 import { createAppContext } from "@/lib/di";
 import type { ProjectContract } from "@/projects/project/contracts/project-contracts";
 import { parseWorkItemId } from "@/work-items/work-item/contracts/work-item-id";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import { seedWorkItem } from "tests/lib/db/seed-task-prerequisites";
 import {
@@ -100,132 +100,122 @@ describe("task work item input and prompt Tasks", () => {
       { headers: requireSetup().headers },
     );
 
-  concurrentTest(
-    "a standalone Task's input is the caller's input, with no work item",
-    async () => {
-      const { projectId, headers, stepDefinition } = requireSetup();
-      const item = await seedWorkItem(projectId);
+  test("a standalone Task's input is the caller's input, with no work item", async () => {
+    const { projectId, headers, stepDefinition } = requireSetup();
+    const item = await seedWorkItem(projectId);
 
-      const created = await unwrapAsync(
-        apiClient.api.tasks.post(
-          {
-            projectId,
-            workItemId: item,
-            stepDefinitionId: stepDefinition.id,
-            stepDefinitionVersion: stepDefinition.version,
-            inputJson: { ticket: "T-1" },
-          },
-          { headers },
-        ),
-      );
-
-      expect(created.task.inputJson).toEqual({ ticket: "T-1" });
-    },
-  );
-
-  concurrentTest(
-    "a pipeline step's input holds its resolved args and no work item or comments",
-    async () => {
-      const { projectId, headers, stepDefinition } = requireSetup();
-      const item = await seedWorkItem(projectId);
-      const document = singleStepPipelineDocument(
-        `work_item_input_${crypto.randomUUID()}`,
-        stepDefinition.key,
-      );
-      const definition = await createPipelineFromDocument(
-        apiClient,
-        { ...headers },
-        projectId,
+    const created = await unwrapAsync(
+      apiClient.api.tasks.post(
         {
-          ...document,
-          start: {
-            ...document.start,
-            args: {
-              subject: { value: "Fix login" },
-              severity: { value: "high" },
-            },
+          projectId,
+          workItemId: item,
+          stepDefinitionId: stepDefinition.id,
+          stepDefinitionVersion: stepDefinition.version,
+          inputJson: { ticket: "T-1" },
+        },
+        { headers },
+      ),
+    );
+
+    expect(created.task.inputJson).toEqual({ ticket: "T-1" });
+  });
+
+  test("a pipeline step's input holds its resolved args and no work item or comments", async () => {
+    const { projectId, headers, stepDefinition } = requireSetup();
+    const item = await seedWorkItem(projectId);
+    const document = singleStepPipelineDocument(
+      `work_item_input_${crypto.randomUUID()}`,
+      stepDefinition.key,
+    );
+    const definition = await createPipelineFromDocument(
+      apiClient,
+      { ...headers },
+      projectId,
+      {
+        ...document,
+        start: {
+          ...document.start,
+          args: {
+            subject: { value: "Fix login" },
+            severity: { value: "high" },
           },
         },
-      );
-      const execution = await unwrapAsync(
-        apiClient.api["pipeline-executions"].post(
-          {
-            projectId,
-            workItemId: item,
-            pipelineDefinitionId: definition.id,
-          },
-          { headers },
-        ),
-      );
-      const task = await unwrapAsync(
-        apiClient.api["task-runs"]({
-          taskRunId: latestTaskIdForNode(execution),
-        }).get({ headers }),
-      );
+      },
+    );
+    const execution = await unwrapAsync(
+      apiClient.api["pipeline-executions"].post(
+        {
+          projectId,
+          workItemId: item,
+          pipelineDefinitionId: definition.id,
+        },
+        { headers },
+      ),
+    );
+    const task = await unwrapAsync(
+      apiClient.api["task-runs"]({
+        taskRunId: latestTaskIdForNode(execution),
+      }).get({ headers }),
+    );
 
-      expect(task.inputJson).toEqual({
-        subject: "Fix login",
-        severity: "high",
-      });
-    },
-    30_000,
-  );
+    expect(task.inputJson).toEqual({
+      subject: "Fix login",
+      severity: "high",
+    });
+  }, 30_000);
 
-  concurrentTest(
-    "a prompt Task is a read-only agent Task, and claimable",
-    async () => {
-      const { projectId, headers } = requireSetup();
-      const workItemId = await seedWorkItem(projectId);
+  test("a prompt Task is a read-only agent Task, and claimable", async () => {
+    const { projectId, headers } = requireSetup();
+    const workItemId = await seedWorkItem(projectId);
 
-      const created = await unwrapAsync(
-        apiClient.api.tasks.post(
-          { projectId, workItemId, prompt: "Summarize the work item." },
-          { headers },
-        ),
-      );
-      expect(created.task).toMatchObject({
-        kind: "agent",
-        stepDefinitionId: null,
-        retryJson: null,
-        grants: [{ resource: "workItem", action: "read", scope: "self" }],
-        status: "queued",
-        inputJson: null,
-      });
-      expect(created.task.taskExecutionConfigId).not.toBeNull();
-      expect(created.run).toMatchObject({
-        status: "queued",
-        turn: 1,
-        attempt: 1,
-      });
+    const created = await unwrapAsync(
+      apiClient.api.tasks.post(
+        { projectId, workItemId, prompt: "Summarize the work item." },
+        { headers },
+      ),
+    );
+    expect(created.task).toMatchObject({
+      kind: "agent",
+      stepDefinitionId: null,
+      retryJson: null,
+      grants: [{ resource: "workItem", action: "read", scope: "self" }],
+      status: "queued",
+      inputJson: null,
+    });
+    expect(created.task.taskExecutionConfigId).not.toBeNull();
+    expect(created.run).toMatchObject({
+      status: "queued",
+      turn: 1,
+      attempt: 1,
+    });
 
-      const claims = await unwrapAsync(
-        apiClient.api["task-runs"].claims.post(
-          {
-            projectId,
-            workItemId,
-            workerId: `prompt-task-${crypto.randomUUID()}`,
-            batchSize: 1,
-            leaseDurationSeconds: 30,
-          },
-          { headers },
-        ),
-      );
-      const claim = claims.find((entry) => entry.task.id === created.run?.id);
-      if (!claim) {
-        throw new Error("Expected to claim the prompt Task's run");
-      }
-      const context = await unwrapAsync(
-        apiClient.api["task-runs"]({ taskRunId: claim.task.id })[
-          "worker-context"
-        ].post({ claimToken: claim.claimToken }, { headers }),
-      );
-      expect(context.agentPrompt.promptText).toContain(
-        `Your work item is ${workItemId}. Read it, with its comments, using \`scarn-get-work-item\` before you change it; leave out \`workItemId\` to read your own. Changes are recorded as you call the tools and applied when your run ends successfully.`,
-      );
-    },
-  );
+    const claims = await unwrapAsync(
+      apiClient.api["task-runs"].claims.post(
+        {
+          projectId,
+          workItemId,
+          workerId: `prompt-task-${crypto.randomUUID()}`,
+          batchSize: 1,
+          leaseDurationSeconds: 30,
+        },
+        { headers },
+      ),
+    );
+    const claim = claims.find((entry) => entry.task.id === created.run?.id);
+    if (!claim) {
+      throw new Error("Expected to claim the prompt Task's run");
+    }
+    const context = await unwrapAsync(
+      apiClient.api["task-runs"]({ taskRunId: claim.task.id })[
+        "worker-context"
+      ].post({ claimToken: claim.claimToken }, { headers }),
+    );
+    expect(context.agentPrompt.promptText).toContain(
+      `Your work item is ${workItemId}. Read it, with its comments, using \`scarn-get-work-item\` before you change it; leave out \`workItemId\` to read your own. Changes are recorded as you call the tools and applied when your run ends successfully.`,
+    );
+  });
 
-  concurrentTest("a prompt Task on a blocked item waits for work", async () => {
+  test("a prompt Task on a blocked item waits for work", async () => {
     const { projectId, headers } = requireSetup();
     const [blocked, blocker] = await Promise.all([
       seedWorkItem(projectId),
@@ -243,27 +233,24 @@ describe("task work item input and prompt Tasks", () => {
     expect(created.run).toBeNull();
   });
 
-  concurrentTest(
-    "POST /tasks needs exactly one of a prompt or a step definition",
-    async () => {
-      const { projectId, stepDefinition } = requireSetup();
-      const workItemId = await seedWorkItem(projectId);
+  test("POST /tasks needs exactly one of a prompt or a step definition", async () => {
+    const { projectId, stepDefinition } = requireSetup();
+    const workItemId = await seedWorkItem(projectId);
 
-      const responses = await Promise.all([
-        postTask({ projectId, workItemId }),
-        postTask({
-          projectId,
-          workItemId,
-          prompt: "Do the work.",
-          stepDefinitionId: stepDefinition.id,
-          stepDefinitionVersion: stepDefinition.version,
-        }),
-        postTask({ projectId, workItemId, prompt: " " }),
-      ]);
+    const responses = await Promise.all([
+      postTask({ projectId, workItemId }),
+      postTask({
+        projectId,
+        workItemId,
+        prompt: "Do the work.",
+        stepDefinitionId: stepDefinition.id,
+        stepDefinitionVersion: stepDefinition.version,
+      }),
+      postTask({ projectId, workItemId, prompt: " " }),
+    ]);
 
-      for (const response of responses) {
-        expect(response.error?.status).toBe(422);
-      }
-    },
-  );
+    for (const response of responses) {
+      expect(response.error?.status).toBe(422);
+    }
+  });
 });

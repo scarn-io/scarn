@@ -63,42 +63,32 @@ async function runUntilMissingFindingsFailure(
 }
 
 describe("monitorStartedClaimedTaskRun missing-findings grace window", () => {
-  test.concurrent(
-    "each window lasts missingFindingsGraceMs, not one poll",
-    async () => {
-      const { sleeps, sleepsBeforeRetry } =
-        await runUntilMissingFindingsFailure({
-          pollIntervalMs: 10,
-          missingFindingsGraceMs: 50,
-        });
+  test("each window lasts missingFindingsGraceMs, not one poll", async () => {
+    const { sleeps, sleepsBeforeRetry } = await runUntilMissingFindingsFailure({
+      pollIntervalMs: 10,
+      missingFindingsGraceMs: 50,
+    });
 
-      expect(sleepsBeforeRetry).toBe(1 + 5);
-      expect(sleeps).toEqual(Array.from({ length: 1 + 3 * 5 }, () => 10));
-    },
-  );
+    expect(sleepsBeforeRetry).toBe(1 + 5);
+    expect(sleeps).toEqual(Array.from({ length: 1 + 3 * 5 }, () => 10));
+  });
 
-  test.concurrent(
-    "a window that is not a multiple of the poll interval rounds up to whole polls",
-    async () => {
-      const { sleeps, sleepsBeforeRetry } =
-        await runUntilMissingFindingsFailure({
-          pollIntervalMs: 20,
-          missingFindingsGraceMs: 50,
-        });
+  test("a window that is not a multiple of the poll interval rounds up to whole polls", async () => {
+    const { sleeps, sleepsBeforeRetry } = await runUntilMissingFindingsFailure({
+      pollIntervalMs: 20,
+      missingFindingsGraceMs: 50,
+    });
 
-      expect(sleepsBeforeRetry).toBe(1 + 3);
-      expect(sleeps).toHaveLength(1 + 3 * 3);
-    },
-  );
+    expect(sleepsBeforeRetry).toBe(1 + 3);
+    expect(sleeps).toHaveLength(1 + 3 * 3);
+  });
 
-  test.concurrent(
-    "defaults to one poll per window when missingFindingsGraceMs is unset",
-    async () => {
-      const { sleeps, sleepsBeforeRetry } =
-        await runUntilMissingFindingsFailure({ pollIntervalMs: 5_000 });
+  test("defaults to one poll per window when missingFindingsGraceMs is unset", async () => {
+    const { sleeps, sleepsBeforeRetry } = await runUntilMissingFindingsFailure({
+      pollIntervalMs: 5_000,
+    });
 
-      expect(sleepsBeforeRetry).toBe(2);
-      expect(sleeps).toEqual([5_000, 5_000, 5_000, 5_000]);
-    },
-  );
+    expect(sleepsBeforeRetry).toBe(2);
+    expect(sleeps).toEqual([5_000, 5_000, 5_000, 5_000]);
+  });
 });

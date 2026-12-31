@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import {
   ManagedConnectionEntity,
@@ -20,7 +20,6 @@ import {
   type ManagedSealAuthorityCheck,
 } from "@/connections/managed-mcp-connection/domain/managed-seal-authority";
 import { namedRunError } from "@/tasks/task/domain/run-error";
-import { concurrentTest } from "tests/utils";
 import { managedConnectionDefinitionFromPreset } from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
 
 const NOTION_CONNECTION = managedConnectionDefinitionFromPreset("notion");
@@ -87,13 +86,13 @@ const appServed = (key = "gh") =>
   });
 
 describe("decideSealAuthority for App-served launches", () => {
-  concurrentTest("an App-served launch with no connection and no operation seals", () => {
+  test("an App-served launch with no connection and no operation seals", () => {
     expect(decideSealAuthority([check(appServed(), null, null)], [], T1)).toEqual(
       { kind: "authorized" },
     );
   });
 
-  concurrentTest("an App-served operation in flight blocks the seal", () => {
+  test("an App-served operation in flight blocks the seal", () => {
     const launch = appServed();
     expect(
       decideSealAuthority(
@@ -104,7 +103,7 @@ describe("decideSealAuthority for App-served launches", () => {
     ).toEqual({ kind: "blocked", code: "MANAGED_OPERATION_IN_FLIGHT" });
   });
 
-  concurrentTest("an App-served operation past its deadline is operation_unknown, with no connection", () => {
+  test("an App-served operation past its deadline is operation_unknown, with no connection", () => {
     const launch = appServed();
     expect(
       decideSealAuthority([check(launch, null, null)], [operation(launch.id, T0)], T1),
@@ -121,7 +120,7 @@ describe("decideSealAuthority for App-served launches", () => {
     });
   });
 
-  concurrentTest("mixed launches still fail on a lost connection", () => {
+  test("mixed launches still fail on a lost connection", () => {
     const connection = ready();
     const launch = launchFor(connection);
     const decision = decideSealAuthority(
@@ -144,18 +143,18 @@ describe("decideSealAuthority for App-served launches", () => {
 });
 
 describe("decideSealAuthority", () => {
-  concurrentTest("no open launch is authorized", () => {
+  test("no open launch is authorized", () => {
     expect(decideSealAuthority([], [], T1)).toEqual({ kind: "authorized" });
   });
 
-  concurrentTest("a launch its connection still authorizes seals", () => {
+  test("a launch its connection still authorizes seals", () => {
     const connection = ready();
     expect(
       decideSealAuthority([check(launchFor(connection), connection)], [], T1),
     ).toEqual({ kind: "authorized" });
   });
 
-  concurrentTest(
+  test(
     "disconnect, reconnect required and a missing row are losses",
     () => {
       const connection = ready();
@@ -176,7 +175,7 @@ describe("decideSealAuthority", () => {
     },
   );
 
-  concurrentTest("an operation past its deadline is operation_unknown", () => {
+  test("an operation past its deadline is operation_unknown", () => {
     const connection = ready();
     const launch = launchFor(connection);
     expect(
@@ -198,7 +197,7 @@ describe("decideSealAuthority", () => {
     });
   });
 
-  concurrentTest("an operation before its deadline blocks", () => {
+  test("an operation before its deadline blocks", () => {
     const connection = ready();
     const launch = launchFor(connection);
     expect(
@@ -210,7 +209,7 @@ describe("decideSealAuthority", () => {
     ).toEqual({ kind: "blocked", code: "MANAGED_OPERATION_IN_FLIGHT" });
   });
 
-  concurrentTest("a refresh claim, fresh or stale, blocks", () => {
+  test("a refresh claim, fresh or stale, blocks", () => {
     const connection = ready();
     const launch = launchFor(connection);
     for (const now of [T1, new Date(T0.getTime() + 3_600_000)]) {
@@ -223,7 +222,7 @@ describe("decideSealAuthority", () => {
     }
   });
 
-  concurrentTest(
+  test(
     "loss beats an in-flight operation, which beats a refresh",
     () => {
       const connection = ready();
@@ -262,7 +261,7 @@ const loss = (
 });
 
 describe("managedAuthorityLostError", () => {
-  concurrentTest(
+  test(
     "is the run's named error, with the first loss's reason",
     () => {
       const error = managedAuthorityLostError([loss("Notion", "replaced")]);
@@ -276,7 +275,7 @@ describe("managedAuthorityLostError", () => {
     },
   );
 
-  concurrentTest("names each lost connection's label once", () => {
+  test("names each lost connection's label once", () => {
     expect(managedAuthorityLostError([loss("Notion")]).message).toContain(
       "Notion changes the failed attempt already made may remain",
     );
@@ -291,7 +290,7 @@ describe("managedAuthorityLostError", () => {
     );
   });
 
-  concurrentTest("falls back to generic wording without a label", () => {
+  test("falls back to generic wording without a label", () => {
     expect(managedAuthorityLostError([loss(null)]).message).toContain(
       "Changes in the connected services the failed attempt already made may remain",
     );

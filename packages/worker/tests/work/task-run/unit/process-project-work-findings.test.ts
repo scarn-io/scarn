@@ -121,78 +121,49 @@ function createDeps(
 }
 
 describe("processProjectWork findings persistence", () => {
-  test.concurrent(
-    "removeFindingsSubmissionFile deletes a leftover submission file",
-    async () => {
-      const workspacePath = await mkdtemp(
-        path.join(os.tmpdir(), "scarn-findings-cleanup-"),
-      );
-      const submissionPath = buildFindingsSubmissionPath(workspacePath);
-      await mkdir(path.dirname(submissionPath), { recursive: true });
-      await writeFile(
-        submissionPath,
-        `${JSON.stringify({ findingsJson: { summary: "stale" } }, null, 2)}\n`,
-        "utf8",
-      );
+  test("removeFindingsSubmissionFile deletes a leftover submission file", async () => {
+    const workspacePath = await mkdtemp(
+      path.join(os.tmpdir(), "scarn-findings-cleanup-"),
+    );
+    const submissionPath = buildFindingsSubmissionPath(workspacePath);
+    await mkdir(path.dirname(submissionPath), { recursive: true });
+    await writeFile(
+      submissionPath,
+      `${JSON.stringify({ findingsJson: { summary: "stale" } }, null, 2)}\n`,
+      "utf8",
+    );
 
+    await removeFindingsSubmissionFile(workspacePath);
+
+    const stillExists = await access(submissionPath)
+      .then(() => true)
+      .catch(() => false);
+    expect(stillExists).toBe(false);
+  });
+
+  test("removeFindingsSubmissionFile is a no-op when no submission file exists", async () => {
+    const workspacePath = await mkdtemp(
+      path.join(os.tmpdir(), "scarn-findings-cleanup-missing-"),
+    );
+
+    // Must not throw when the submission file was never written.
+    let threw = false;
+    try {
       await removeFindingsSubmissionFile(workspacePath);
+    } catch {
+      threw = true;
+    }
+    expect(threw).toBe(false);
+  });
 
-      const stillExists = await access(submissionPath)
-        .then(() => true)
-        .catch(() => false);
-      expect(stillExists).toBe(false);
-    },
-  );
+  test("writes current execution metadata and gitignore into .scarn/current-execution", async () => {
+    const workspacePath = await mkdtemp(
+      path.join(os.tmpdir(), "scarn-current-execution-"),
+    );
 
-  test.concurrent(
-    "removeFindingsSubmissionFile is a no-op when no submission file exists",
-    async () => {
-      const workspacePath = await mkdtemp(
-        path.join(os.tmpdir(), "scarn-findings-cleanup-missing-"),
-      );
-
-      // Must not throw when the submission file was never written.
-      let threw = false;
-      try {
-        await removeFindingsSubmissionFile(workspacePath);
-      } catch {
-        threw = true;
-      }
-      expect(threw).toBe(false);
-    },
-  );
-
-  test.concurrent(
-    "writes current execution metadata and gitignore into .scarn/current-execution",
-    async () => {
-      const workspacePath = await mkdtemp(
-        path.join(os.tmpdir(), "scarn-current-execution-"),
-      );
-
-      const currentExecutionInfoPath = await writeCurrentExecutionInfoFile(
-        workspacePath,
-        {
-          taskRunId: "task-id",
-          resultSchemaJson: {
-            type: "object",
-            required: ["summary"],
-            properties: {
-              summary: { type: "string" },
-            },
-          },
-          turnsRemaining: 2,
-        },
-      );
-
-      expect(currentExecutionInfoPath).toBe(
-        buildCurrentExecutionInfoPath(workspacePath),
-      );
-
-      expect(
-        JSON.parse(
-          await readFile(buildCurrentExecutionInfoPath(workspacePath), "utf8"),
-        ),
-      ).toEqual({
+    const currentExecutionInfoPath = await writeCurrentExecutionInfoFile(
+      workspacePath,
+      {
         taskRunId: "task-id",
         resultSchemaJson: {
           type: "object",
@@ -202,232 +173,237 @@ describe("processProjectWork findings persistence", () => {
           },
         },
         turnsRemaining: 2,
-        grantRequests: false,
-        workItemId: null,
-        grants: [],
-        api: null,
-        workItemLinks: null,
-        conversationId: null,
-      });
-      expect(
-        await readFile(
-          path.join(workspacePath, ".scarn/current-execution/.gitignore"),
-          "utf8",
-        ),
-      ).toBe("*\n.*\n!.gitignore\n");
-    },
-  );
+      },
+    );
 
-  test.concurrent(
-    "completes the step when findings match the stored current execution schema",
-    async () => {
-      const workspacePath = await mkdtemp(
-        path.join(os.tmpdir(), "scarn-findings-submit-"),
-      );
-      const startedTask = createStartedTask(workspacePath);
-      const completeTaskRun = vi.fn(() => Promise.resolve(undefined));
+    expect(currentExecutionInfoPath).toBe(
+      buildCurrentExecutionInfoPath(workspacePath),
+    );
 
-      await writeCurrentExecutionInfoFile(workspacePath, {
-        taskRunId: startedTask.taskRunId,
-        resultSchemaJson: {
-          type: "object",
-          required: ["summary"],
-          additionalProperties: false,
-          properties: {
-            summary: { type: "string" },
-          },
+    expect(
+      JSON.parse(
+        await readFile(buildCurrentExecutionInfoPath(workspacePath), "utf8"),
+      ),
+    ).toEqual({
+      taskRunId: "task-id",
+      resultSchemaJson: {
+        type: "object",
+        required: ["summary"],
+        properties: {
+          summary: { type: "string" },
         },
-        turnsRemaining: null,
-      });
-      await writeFile(
-        buildFindingsSubmissionPath(workspacePath),
-        `${JSON.stringify({ findingsJson: { summary: "done" } }, null, 2)}\n`,
+      },
+      turnsRemaining: 2,
+      grantRequests: false,
+      workItemId: null,
+      grants: [],
+      api: null,
+      workItemLinks: null,
+      conversationId: null,
+    });
+    expect(
+      await readFile(
+        path.join(workspacePath, ".scarn/current-execution/.gitignore"),
         "utf8",
-      );
+      ),
+    ).toBe("*\n.*\n!.gitignore\n");
+  });
 
-      const result = await tryPersistAgentFindings(
-        createDeps(completeTaskRun),
-        startedTask,
-      );
+  test("completes the step when findings match the stored current execution schema", async () => {
+    const workspacePath = await mkdtemp(
+      path.join(os.tmpdir(), "scarn-findings-submit-"),
+    );
+    const startedTask = createStartedTask(workspacePath);
+    const completeTaskRun = vi.fn(() => Promise.resolve(undefined));
 
-      expect(result).toBe("submitted");
-      expect(completeTaskRun).toHaveBeenCalledWith({
-        taskRunId: startedTask.taskRunId,
-        claimToken: startedTask.claimToken,
-        resultJson: { summary: "done" },
-        errorJson: null,
-        // Branch-per-step fields are sent as dedicated fields; null here since
-        // the fixture env has no work branch.
-        workBranch: null,
-        createdFromBranch: null,
-        sessionRestored: null,
-        workItemChanges: [],
-      });
-      const submissionStillExists = await access(
-        buildFindingsSubmissionPath(workspacePath),
-      )
-        .then(() => true)
-        .catch(() => false);
-      expect(submissionStillExists).toBe(false);
-    },
-  );
-
-  test.concurrent(
-    "throws when findings are submitted without current execution metadata",
-    async () => {
-      const workspacePath = await mkdtemp(
-        path.join(os.tmpdir(), "scarn-findings-missing-metadata-"),
-      );
-      const startedTask = createStartedTask(workspacePath);
-      await mkdir(path.dirname(buildFindingsSubmissionPath(workspacePath)), {
-        recursive: true,
-      });
-
-      await writeFile(
-        buildFindingsSubmissionPath(workspacePath),
-        `${JSON.stringify({ findingsJson: { summary: "done" } }, null, 2)}\n`,
-        "utf8",
-      );
-
-      try {
-        await tryPersistAgentFindings(
-          createDeps(vi.fn(() => Promise.resolve(undefined))),
-          startedTask,
-        );
-        throw new Error("Expected missing current execution metadata to throw");
-      } catch (error) {
-        expect(error).toBeInstanceOf(Error);
-        expect((error as Error).message).toContain(
-          "Current execution metadata file not found",
-        );
-      }
-    },
-  );
-
-  test.concurrent(
-    "commits + pushes the work branch (via onBeforeComplete) BEFORE completing, and forwards the branch fields",
-    async () => {
-      const workspacePath = await mkdtemp(
-        path.join(os.tmpdir(), "scarn-findings-branch-"),
-      );
-      const order: string[] = [];
-      const commitAndPushWorkBranch = vi.fn<CommitAndPushWorkBranch>(() => {
-        order.push("commitAndPush");
-        return Promise.resolve({ pushed: true });
-      });
-      const startedTask = createStartedTask(workspacePath, {
-        workBranch: "scarn/step-abc",
-        createdFromBranch: "main",
-        commitAndPushWorkBranch,
-      });
-      const completeTaskRun = vi.fn(() => {
-        order.push("complete");
-        return Promise.resolve(undefined);
-      });
-      await writeSummarySubmission(startedTask);
-
-      const result = await tryPersistAgentFindings(
-        createDeps(completeTaskRun),
-        startedTask,
-        {
-          onBeforeComplete: ({ findingsJson }) =>
-            startedTask.environment.commitAndPushWorkBranch?.({
-              result: findingsJson,
-            }) ?? Promise.resolve(undefined),
+    await writeCurrentExecutionInfoFile(workspacePath, {
+      taskRunId: startedTask.taskRunId,
+      resultSchemaJson: {
+        type: "object",
+        required: ["summary"],
+        additionalProperties: false,
+        properties: {
+          summary: { type: "string" },
         },
-      );
+      },
+      turnsRemaining: null,
+    });
+    await writeFile(
+      buildFindingsSubmissionPath(workspacePath),
+      `${JSON.stringify({ findingsJson: { summary: "done" } }, null, 2)}\n`,
+      "utf8",
+    );
 
-      expect(result).toBe("submitted");
-      // The commit/push ran while the workspace still existed and the step was
-      // still "running" — i.e. strictly before completion.
-      expect(order).toEqual(["commitAndPush", "complete"]);
-      expect(commitAndPushWorkBranch).toHaveBeenCalledTimes(1);
-      expect(commitAndPushWorkBranch).toHaveBeenCalledWith({
-        result: { summary: "done" },
-      });
-      expect(completeTaskRun).toHaveBeenCalledWith({
-        taskRunId: startedTask.taskRunId,
-        claimToken: startedTask.claimToken,
-        resultJson: { summary: "done" },
-        errorJson: null,
-        workBranch: "scarn/step-abc",
-        createdFromBranch: "main",
-        sessionRestored: null,
-        workItemChanges: [],
-      });
-    },
-  );
+    const result = await tryPersistAgentFindings(
+      createDeps(completeTaskRun),
+      startedTask,
+    );
 
-  test.concurrent(
-    "reports a null workBranch (keeping createdFromBranch) when the push failed under onPushFailure warn",
-    async () => {
-      const workspacePath = await mkdtemp(
-        path.join(os.tmpdir(), "scarn-findings-push-warn-"),
-      );
-      const commitAndPushWorkBranch = vi.fn<CommitAndPushWorkBranch>(() =>
-        Promise.resolve({ pushed: false }),
-      );
-      const startedTask = createStartedTask(workspacePath, {
-        workBranch: "scarn/step-warn",
-        createdFromBranch: "main",
-        commitAndPushWorkBranch,
-      });
-      const completeTaskRun = vi.fn(() => Promise.resolve(undefined));
-      await writeSummarySubmission(startedTask);
+    expect(result).toBe("submitted");
+    expect(completeTaskRun).toHaveBeenCalledWith({
+      taskRunId: startedTask.taskRunId,
+      claimToken: startedTask.claimToken,
+      resultJson: { summary: "done" },
+      errorJson: null,
+      // Branch-per-step fields are sent as dedicated fields; null here since
+      // the fixture env has no work branch.
+      workBranch: null,
+      createdFromBranch: null,
+      sessionRestored: null,
+      workItemChanges: [],
+    });
+    const submissionStillExists = await access(
+      buildFindingsSubmissionPath(workspacePath),
+    )
+      .then(() => true)
+      .catch(() => false);
+    expect(submissionStillExists).toBe(false);
+  });
 
-      const result = await tryPersistAgentFindings(
-        createDeps(completeTaskRun),
+  test("throws when findings are submitted without current execution metadata", async () => {
+    const workspacePath = await mkdtemp(
+      path.join(os.tmpdir(), "scarn-findings-missing-metadata-"),
+    );
+    const startedTask = createStartedTask(workspacePath);
+    await mkdir(path.dirname(buildFindingsSubmissionPath(workspacePath)), {
+      recursive: true,
+    });
+
+    await writeFile(
+      buildFindingsSubmissionPath(workspacePath),
+      `${JSON.stringify({ findingsJson: { summary: "done" } }, null, 2)}\n`,
+      "utf8",
+    );
+
+    try {
+      await tryPersistAgentFindings(
+        createDeps(vi.fn(() => Promise.resolve(undefined))),
         startedTask,
-        {
-          onBeforeComplete: ({ findingsJson }) =>
-            startedTask.environment.commitAndPushWorkBranch?.({
-              result: findingsJson,
-            }) ?? Promise.resolve(undefined),
-        },
       );
-
-      expect(result).toBe("submitted");
-      expect(completeTaskRun).toHaveBeenCalledWith({
-        taskRunId: startedTask.taskRunId,
-        claimToken: startedTask.claimToken,
-        resultJson: { summary: "done" },
-        errorJson: null,
-        workBranch: null,
-        createdFromBranch: "main",
-        sessionRestored: null,
-        workItemChanges: [],
-      });
-    },
-  );
-
-  test.concurrent(
-    "a throwing commit/push closure (push failure under onPushFailure fail) aborts completion",
-    async () => {
-      const workspacePath = await mkdtemp(
-        path.join(os.tmpdir(), "scarn-findings-push-fail-"),
+      throw new Error("Expected missing current execution metadata to throw");
+    } catch (error) {
+      expect(error).toBeInstanceOf(Error);
+      expect((error as Error).message).toContain(
+        "Current execution metadata file not found",
       );
-      const commitAndPushWorkBranch = vi.fn<CommitAndPushWorkBranch>(() =>
-        Promise.reject(new Error("Failed to push work branch")),
-      );
-      const startedTask = createStartedTask(workspacePath, {
-        workBranch: "scarn/step-xyz",
-        createdFromBranch: "main",
-        commitAndPushWorkBranch,
-      });
-      const completeTaskRun = vi.fn(() => Promise.resolve(undefined));
-      await writeSummarySubmission(startedTask);
+    }
+  });
 
-      const failure = await captureRejection(
-        tryPersistAgentFindings(createDeps(completeTaskRun), startedTask, {
-          onBeforeComplete: ({ findingsJson }) =>
-            startedTask.environment.commitAndPushWorkBranch?.({
-              result: findingsJson,
-            }) ?? Promise.resolve(undefined),
-        }),
-      );
+  test("commits + pushes the work branch (via onBeforeComplete) BEFORE completing, and forwards the branch fields", async () => {
+    const workspacePath = await mkdtemp(
+      path.join(os.tmpdir(), "scarn-findings-branch-"),
+    );
+    const order: string[] = [];
+    const commitAndPushWorkBranch = vi.fn<CommitAndPushWorkBranch>(() => {
+      order.push("commitAndPush");
+      return Promise.resolve({ pushed: true });
+    });
+    const startedTask = createStartedTask(workspacePath, {
+      workBranch: "scarn/step-abc",
+      createdFromBranch: "main",
+      commitAndPushWorkBranch,
+    });
+    const completeTaskRun = vi.fn(() => {
+      order.push("complete");
+      return Promise.resolve(undefined);
+    });
+    await writeSummarySubmission(startedTask);
 
-      expect(failure.message).toContain("Failed to push work branch");
-      expect(completeTaskRun).not.toHaveBeenCalled();
-    },
-  );
+    const result = await tryPersistAgentFindings(
+      createDeps(completeTaskRun),
+      startedTask,
+      {
+        onBeforeComplete: ({ findingsJson }) =>
+          startedTask.environment.commitAndPushWorkBranch?.({
+            result: findingsJson,
+          }) ?? Promise.resolve(undefined),
+      },
+    );
+
+    expect(result).toBe("submitted");
+    // The commit/push ran while the workspace still existed and the step was
+    // still "running" — i.e. strictly before completion.
+    expect(order).toEqual(["commitAndPush", "complete"]);
+    expect(commitAndPushWorkBranch).toHaveBeenCalledTimes(1);
+    expect(commitAndPushWorkBranch).toHaveBeenCalledWith({
+      result: { summary: "done" },
+    });
+    expect(completeTaskRun).toHaveBeenCalledWith({
+      taskRunId: startedTask.taskRunId,
+      claimToken: startedTask.claimToken,
+      resultJson: { summary: "done" },
+      errorJson: null,
+      workBranch: "scarn/step-abc",
+      createdFromBranch: "main",
+      sessionRestored: null,
+      workItemChanges: [],
+    });
+  });
+
+  test("reports a null workBranch (keeping createdFromBranch) when the push failed under onPushFailure warn", async () => {
+    const workspacePath = await mkdtemp(
+      path.join(os.tmpdir(), "scarn-findings-push-warn-"),
+    );
+    const commitAndPushWorkBranch = vi.fn<CommitAndPushWorkBranch>(() =>
+      Promise.resolve({ pushed: false }),
+    );
+    const startedTask = createStartedTask(workspacePath, {
+      workBranch: "scarn/step-warn",
+      createdFromBranch: "main",
+      commitAndPushWorkBranch,
+    });
+    const completeTaskRun = vi.fn(() => Promise.resolve(undefined));
+    await writeSummarySubmission(startedTask);
+
+    const result = await tryPersistAgentFindings(
+      createDeps(completeTaskRun),
+      startedTask,
+      {
+        onBeforeComplete: ({ findingsJson }) =>
+          startedTask.environment.commitAndPushWorkBranch?.({
+            result: findingsJson,
+          }) ?? Promise.resolve(undefined),
+      },
+    );
+
+    expect(result).toBe("submitted");
+    expect(completeTaskRun).toHaveBeenCalledWith({
+      taskRunId: startedTask.taskRunId,
+      claimToken: startedTask.claimToken,
+      resultJson: { summary: "done" },
+      errorJson: null,
+      workBranch: null,
+      createdFromBranch: "main",
+      sessionRestored: null,
+      workItemChanges: [],
+    });
+  });
+
+  test("a throwing commit/push closure (push failure under onPushFailure fail) aborts completion", async () => {
+    const workspacePath = await mkdtemp(
+      path.join(os.tmpdir(), "scarn-findings-push-fail-"),
+    );
+    const commitAndPushWorkBranch = vi.fn<CommitAndPushWorkBranch>(() =>
+      Promise.reject(new Error("Failed to push work branch")),
+    );
+    const startedTask = createStartedTask(workspacePath, {
+      workBranch: "scarn/step-xyz",
+      createdFromBranch: "main",
+      commitAndPushWorkBranch,
+    });
+    const completeTaskRun = vi.fn(() => Promise.resolve(undefined));
+    await writeSummarySubmission(startedTask);
+
+    const failure = await captureRejection(
+      tryPersistAgentFindings(createDeps(completeTaskRun), startedTask, {
+        onBeforeComplete: ({ findingsJson }) =>
+          startedTask.environment.commitAndPushWorkBranch?.({
+            result: findingsJson,
+          }) ?? Promise.resolve(undefined),
+      }),
+    );
+
+    expect(failure.message).toContain("Failed to push work branch");
+    expect(completeTaskRun).not.toHaveBeenCalled();
+  });
 });

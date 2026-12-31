@@ -8,8 +8,7 @@
  * root-owned files (explained inline).
  *
  * Each test copies its own fixture from a per-file template (see
- * ./git-commit-push-fixtures) and removes it, so tests share no mutable state
- * and can run under `test.concurrent`.
+ * ./git-commit-push-fixtures) and removes it, so tests share no mutable state.
  */
 import { rm } from "node:fs/promises";
 import path from "node:path";
@@ -29,7 +28,7 @@ afterAll(disposeCommitPushFixtureTemplate);
 describe("GitCliCommitPushService", () => {
   const service = new GitCliCommitPushService();
 
-  test.concurrent(
+  test(
     "createBranch branches off the current (clone base) branch",
     async () => {
       const { root, workspace } = await setupFixture();
@@ -48,7 +47,7 @@ describe("GitCliCommitPushService", () => {
     TEST_TIMEOUT_MS,
   );
 
-  test.concurrent(
+  test(
     "checkoutBase fetches and checks out a previous work branch",
     async () => {
       const { root, remote, workspace } = await setupFixture();
@@ -86,7 +85,7 @@ describe("GitCliCommitPushService", () => {
     TEST_TIMEOUT_MS,
   );
 
-  test.concurrent(
+  test(
     "commitAll excludes the Scarn runtime files (untracked)",
     async () => {
       const { root, workspace } = await setupFixture();
@@ -125,7 +124,7 @@ describe("GitCliCommitPushService", () => {
     TEST_TIMEOUT_MS,
   );
 
-  test.concurrent(
+  test(
     "commitAll excludes the Scarn runtime files even when tracked+modified",
     async () => {
       const { root, workspace } = await setupFixture();
@@ -183,7 +182,7 @@ describe("GitCliCommitPushService", () => {
     TEST_TIMEOUT_MS,
   );
 
-  test.concurrent(
+  test(
     "commitAll excludes and restores a custom devcontainer config path that is tracked+modified",
     async () => {
       const { root, workspace } = await setupFixture();
@@ -228,7 +227,7 @@ describe("GitCliCommitPushService", () => {
     TEST_TIMEOUT_MS,
   );
 
-  test.concurrent(
+  test(
     "commitAll tolerates excluded paths that are untracked or do not exist",
     async () => {
       const { root, workspace } = await setupFixture();
@@ -266,7 +265,7 @@ describe("GitCliCommitPushService", () => {
     TEST_TIMEOUT_MS,
   );
 
-  test.concurrent(
+  test(
     "commitAll tolerates excluded paths that are gitignored (e.g. node_modules)",
     async () => {
       const { root, workspace } = await setupFixture();
@@ -314,7 +313,7 @@ describe("GitCliCommitPushService", () => {
     TEST_TIMEOUT_MS,
   );
 
-  test.concurrent(
+  test(
     "commitAll returns committed:false when there is nothing to commit",
     async () => {
       const { root, workspace } = await setupFixture();
@@ -341,7 +340,7 @@ describe("GitCliCommitPushService", () => {
     TEST_TIMEOUT_MS,
   );
 
-  test.concurrent(
+  test(
     "push sets the upstream to origin/<branch> and publishes the commit",
     async () => {
       const { root, remote, workspace } = await setupFixture();
@@ -382,7 +381,7 @@ describe("GitCliCommitPushService", () => {
     TEST_TIMEOUT_MS,
   );
 
-  test.concurrent(
+  test(
     "retries once via the chmod fallback on a permission error",
     async () => {
       const { root, workspace } = await setupFixture();

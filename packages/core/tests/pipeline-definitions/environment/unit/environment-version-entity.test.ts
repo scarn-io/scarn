@@ -6,7 +6,6 @@ import {
   normalizeEnvironmentContent,
 } from "@/pipeline-definitions/environment/domain/environment-version-entity";
 import { CoreValidationError } from "@/lib/errors";
-import { concurrentTest } from "tests/utils";
 
 const ddApiKey = {
   name: "DD_API_KEY",
@@ -46,15 +45,15 @@ describe("environment content validation", () => {
     ).toMatchSnapshot();
   });
 
-  concurrentTest("accepts empty content", () => {
+  test("accepts empty content", () => {
     expect(normalizeEnvironmentContent({})).toEqual({});
   });
 
-  concurrentTest("drops empty vars", () => {
+  test("drops empty vars", () => {
     expect(normalizeEnvironmentContent({ vars: [] })).toEqual({});
   });
 
-  concurrentTest("rejects an invalid runtime", () => {
+  test("rejects an invalid runtime", () => {
     expect(invalidMessage({ runtime: { kind: "spaceship" } })).toContain(
       "runtime",
     );
@@ -63,26 +62,23 @@ describe("environment content validation", () => {
     ).toContain("runtime");
   });
 
-  concurrentTest("rejects `kind` (it is not an inline environment)", () => {
+  test("rejects `kind` (it is not an inline environment)", () => {
     expect(invalidMessage({ kind: "inline" })).toContain("kind");
   });
 
-  concurrentTest("rejects a branch", () => {
+  test("rejects a branch", () => {
     expect(invalidMessage({ branch: "main" })).toContain(
       "environments have no branch; use the step's repo baseBranch",
     );
   });
 
-  concurrentTest(
-    "rejects connectors, naming the import that replaces them",
-    () => {
-      expect(invalidMessage({ connectors: ["datadog"] })).toContain(
-        'import { datadog } from "@scarn/sdk/connectors"',
-      );
-    },
-  );
+  test("rejects connectors, naming the import that replaces them", () => {
+    expect(invalidMessage({ connectors: ["datadog"] })).toContain(
+      'import { datadog } from "@scarn/sdk/connectors"',
+    );
+  });
 
-  concurrentTest("rejects a secret var with a default", () => {
+  test("rejects a secret var with a default", () => {
     expect(
       invalidMessage({
         vars: [
@@ -99,7 +95,7 @@ describe("environment content validation", () => {
     ).toContain("a secret cannot carry a default");
   });
 
-  concurrentTest("rejects setup vars on a host runtime", () => {
+  test("rejects setup vars on a host runtime", () => {
     expect(
       invalidMessage({
         runtime: { kind: "host" },
@@ -118,7 +114,7 @@ describe("environment content validation", () => {
 });
 
 describe("environment content hash", () => {
-  concurrentTest("ignores object key order", () => {
+  test("ignores object key order", () => {
     expect(
       hashEnvironmentContent(
         normalizeEnvironmentContent({
@@ -136,13 +132,13 @@ describe("environment content hash", () => {
     );
   });
 
-  concurrentTest("treats empty lists as omitted", () => {
+  test("treats empty lists as omitted", () => {
     expect(
       hashEnvironmentContent(normalizeEnvironmentContent({ vars: [] })),
     ).toBe(hashEnvironmentContent(normalizeEnvironmentContent({})));
   });
 
-  concurrentTest("changes with the description", () => {
+  test("changes with the description", () => {
     expect(
       hashEnvironmentContent(normalizeEnvironmentContent({ description: "a" })),
     ).not.toBe(
@@ -152,7 +148,7 @@ describe("environment content hash", () => {
 });
 
 describe("EnvironmentVersionEntity", () => {
-  concurrentTest("create hashes the normalized content", () => {
+  test("create hashes the normalized content", () => {
     const version = EnvironmentVersionEntity.create({
       environmentId: createUuidV7(),
       version: 1,
@@ -166,7 +162,7 @@ describe("EnvironmentVersionEntity", () => {
     );
   });
 
-  concurrentTest("rejects a version below 1", () => {
+  test("rejects a version below 1", () => {
     expect(() =>
       EnvironmentVersionEntity.create({
         environmentId: createUuidV7(),

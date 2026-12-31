@@ -3,8 +3,8 @@ import { createApp } from "@scarn/api/app";
 import { createScarnTreaty } from "tests/treaty";
 import { getDb } from "@/lib/db";
 import { projectMemberships } from "@/lib/db/schema";
-import { describe, expect } from "bun:test";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { describe, expect, test } from "bun:test";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "./auth-test-utils";
 import { v7 as uuidv7 } from "uuid";
 
@@ -19,7 +19,7 @@ describe("project work items get endpoint", () => {
   );
   const apiClient = createScarnTreaty(app);
 
-  concurrentTest(
+  test(
     "returns 404 when the request is unauthenticated and the project does not exist",
     async () => {
       // With no session at all, the request never learns the project's
@@ -35,7 +35,7 @@ describe("project work items get endpoint", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "returns 401 when the request is unauthenticated and the project is private",
     async () => {
       const owner = await createTestUserAndSession({
@@ -63,7 +63,7 @@ describe("project work items get endpoint", () => {
     },
   );
 
-  concurrentTest("returns 404 when the project does not exist", async () => {
+  test("returns 404 when the project does not exist", async () => {
     const user = await createTestUserAndSession({
       email: `user-${crypto.randomUUID()}@example.com`,
     });
@@ -79,7 +79,7 @@ describe("project work items get endpoint", () => {
     expect(error?.status).toBe(404);
   });
 
-  concurrentTest(
+  test(
     "returns 403 when the authenticated user is not allowed to read the project",
     async () => {
       const owner = await createTestUserAndSession({
@@ -126,7 +126,7 @@ describe("project work items get endpoint", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "returns only work items for the requested project in descending updated order",
     async () => {
       const owner = await createTestUserAndSession({
@@ -276,7 +276,7 @@ describe("project work items get endpoint", () => {
       ),
     );
 
-  concurrentTest("returns 422 when page is below the minimum", async () => {
+  test("returns 422 when page is below the minimum", async () => {
     const user = await createTestUserAndSession({
       email: `page-min-${crypto.randomUUID()}@example.com`,
     });
@@ -288,7 +288,7 @@ describe("project work items get endpoint", () => {
     expect(response.status).toBe(422);
   });
 
-  concurrentTest("returns 422 when pageSize exceeds the maximum", async () => {
+  test("returns 422 when pageSize exceeds the maximum", async () => {
     const user = await createTestUserAndSession({
       email: `page-size-max-${crypto.randomUUID()}@example.com`,
     });
@@ -300,7 +300,7 @@ describe("project work items get endpoint", () => {
     expect(response.status).toBe(422);
   });
 
-  concurrentTest("returns 422 when page is not a number", async () => {
+  test("returns 422 when page is not a number", async () => {
     const user = await createTestUserAndSession({
       email: `page-nan-${crypto.randomUUID()}@example.com`,
     });
@@ -312,7 +312,7 @@ describe("project work items get endpoint", () => {
     expect(response.status).toBe(422);
   });
 
-  concurrentTest(
+  test(
     "does not 422 when sort is an unrecognized token",
     async () => {
       // `sort` is a plain optional string at the route boundary — validation

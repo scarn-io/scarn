@@ -1,9 +1,8 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import { CoreValidationError } from "@/lib/errors";
 import type { TaskExecutionConfigContentInput } from "@/tasks/task-execution-config/contracts/task-execution-config-contracts";
 import { TaskExecutionConfigEntity } from "@/tasks/task-execution-config/domain/task-execution-config-entity";
-import { concurrentTest } from "tests/utils";
 
 const create = (content: Partial<TaskExecutionConfigContentInput>) =>
   TaskExecutionConfigEntity.create({
@@ -28,7 +27,7 @@ const codeOf = (build: () => void) => {
 };
 
 describe("named task execution config writes", () => {
-  concurrentTest("keep strict names and reject inline hybrids", () => {
+  test("keep strict names and reject inline hybrids", () => {
     for (const environment of [
       { kind: "named", name: "../integration" },
       { kind: "named", name: "Integration" },
@@ -48,7 +47,7 @@ describe("named task execution config writes", () => {
     }
   });
 
-  concurrentTest("still enforce MCP health-check ownership", () => {
+  test("still enforce MCP health-check ownership", () => {
     expect(
       codeOf(() =>
         create({

@@ -71,120 +71,111 @@ const FIRST = { turn: 1, attempt: 1 };
 const RETRY = { turn: 1, attempt: 2 };
 
 describe("getTaskTranscript", () => {
-  test.concurrent(
-    "writes every run's conversation to .scarn/tasks/<taskId>/turn-<t>-attempt-<a>.md",
-    async () => {
-      const workspacePath = await chatWorkspace();
-      const { fetch, calls } = routedFetch((route, body) =>
-        route === "task-reads"
-          ? taskWithRuns([FIRST, RETRY])
-          : linesFor(placeOf(body)),
-      );
+  test("writes every run's conversation to .scarn/tasks/<taskId>/turn-<t>-attempt-<a>.md", async () => {
+    const workspacePath = await chatWorkspace();
+    const { fetch, calls } = routedFetch((route, body) =>
+      route === "task-reads"
+        ? taskWithRuns([FIRST, RETRY])
+        : linesFor(placeOf(body)),
+    );
 
-      const output = JSON.parse(
-        await getTaskTranscript({ taskId: "task-1" }, workspacePath, fetch),
-      ) as { taskId: string; runs: Record<string, unknown>[] };
+    const output = JSON.parse(
+      await getTaskTranscript({ taskId: "task-1" }, workspacePath, fetch),
+    ) as { taskId: string; runs: Record<string, unknown>[] };
 
-      expect(output.taskId).toBe("task-1");
-      expect(output.runs.map((run) => run["path"])).toEqual([
-        ".scarn/tasks/task-1/turn-1-attempt-1.md",
-        ".scarn/tasks/task-1/turn-1-attempt-2.md",
-      ]);
-      expect(output.runs[0]?.["status"]).toBe("succeeded");
-      const written = await readFile(
-        path.join(workspacePath, ".scarn/tasks/task-1/turn-1-attempt-2.md"),
+    expect(output.taskId).toBe("task-1");
+    expect(output.runs.map((run) => run["path"])).toEqual([
+      ".scarn/tasks/task-1/turn-1-attempt-1.md",
+      ".scarn/tasks/task-1/turn-1-attempt-2.md",
+    ]);
+    expect(output.runs[0]?.["status"]).toBe("succeeded");
+    const written = await readFile(
+      path.join(workspacePath, ".scarn/tasks/task-1/turn-1-attempt-2.md"),
+      "utf8",
+    );
+    expect(written).toContain("hello from run-1-2");
+    expect(written).not.toContain("worker noise");
+    expect(output.runs[1]?.["lineCount"]).toBe(
+      written.trimEnd().split("\n").length,
+    );
+    expect(calls.map((call) => call.url.split("/").at(-1))).toEqual([
+      "task-reads",
+      "task-log-reads",
+      "task-log-reads",
+    ]);
+    expect(calls[1]?.body).toEqual({
+      claimToken: "claim-1",
+      taskId: "task-1",
+      turn: 1,
+      attempt: 1,
+    });
+    expect(
+      await readFile(
+        path.join(workspacePath, ".scarn/tasks/.gitignore"),
         "utf8",
-      );
-      expect(written).toContain("hello from run-1-2");
-      expect(written).not.toContain("worker noise");
-      expect(output.runs[1]?.["lineCount"]).toBe(
-        written.trimEnd().split("\n").length,
-      );
-      expect(calls.map((call) => call.url.split("/").at(-1))).toEqual([
-        "task-reads",
-        "task-log-reads",
-        "task-log-reads",
-      ]);
-      expect(calls[1]?.body).toEqual({
-        claimToken: "claim-1",
-        taskId: "task-1",
-        turn: 1,
-        attempt: 1,
-      });
-      expect(
-        await readFile(
-          path.join(workspacePath, ".scarn/tasks/.gitignore"),
-          "utf8",
-        ),
-      ).toBe("*\n.*\n!.gitignore\n");
-    },
-  );
+      ),
+    ).toBe("*\n.*\n!.gitignore\n");
+  });
 
-  test.concurrent(
-    "writes only the run of the given turn and attempt",
-    async () => {
-      const workspacePath = await chatWorkspace();
-      const { fetch, calls } = routedFetch(() =>
-        linesFor({ turn: 3, attempt: 2 }),
-      );
+  test("writes only the run of the given turn and attempt", async () => {
+    const workspacePath = await chatWorkspace();
+    const { fetch, calls } = routedFetch(() =>
+      linesFor({ turn: 3, attempt: 2 }),
+    );
 
-      const output = JSON.parse(
-        await getTaskTranscript(
-          { taskId: "task-1", turn: 3, attempt: 2 },
-          workspacePath,
-          fetch,
-        ),
-      ) as { runs: Record<string, unknown>[] };
+    const output = JSON.parse(
+      await getTaskTranscript(
+        { taskId: "task-1", turn: 3, attempt: 2 },
+        workspacePath,
+        fetch,
+      ),
+    ) as { runs: Record<string, unknown>[] };
 
-      expect(output.runs).toHaveLength(1);
-      expect(output.runs[0]?.["path"]).toBe(
-        ".scarn/tasks/task-1/turn-3-attempt-2.md",
-      );
-      expect(calls).toHaveLength(1);
-    },
-  );
+    expect(output.runs).toHaveLength(1);
+    expect(output.runs[0]?.["path"]).toBe(
+      ".scarn/tasks/task-1/turn-3-attempt-2.md",
+    );
+    expect(calls).toHaveLength(1);
+  });
 
-  test.concurrent(
-    "passes an unavailable transcript (read quota) through per run",
-    async () => {
-      const workspacePath = await chatWorkspace();
-      const unavailable = {
-        code: "LOG_READ_QUOTA_EXCEEDED",
-        message: "This organization has used its log reads.",
-      };
-      const { fetch } = routedFetch((route, body) =>
-        route === "task-reads"
-          ? taskWithRuns([FIRST, RETRY])
-          : body["attempt"] === 1
-            ? new Response(
-                JSON.stringify({
-                  kind: "unavailable",
-                  taskRunId: runId(FIRST),
-                  ...FIRST,
-                  status: "failed",
-                  unavailable,
-                }),
-              )
-            : linesFor(RETRY),
-      );
+  test("passes an unavailable transcript (read quota) through per run", async () => {
+    const workspacePath = await chatWorkspace();
+    const unavailable = {
+      code: "LOG_READ_QUOTA_EXCEEDED",
+      message: "This organization has used its log reads.",
+    };
+    const { fetch } = routedFetch((route, body) =>
+      route === "task-reads"
+        ? taskWithRuns([FIRST, RETRY])
+        : body["attempt"] === 1
+          ? new Response(
+              JSON.stringify({
+                kind: "unavailable",
+                taskRunId: runId(FIRST),
+                ...FIRST,
+                status: "failed",
+                unavailable,
+              }),
+            )
+          : linesFor(RETRY),
+    );
 
-      const output = JSON.parse(
-        await getTaskTranscript({ taskId: "task-1" }, workspacePath, fetch),
-      ) as { runs: Record<string, unknown>[] };
+    const output = JSON.parse(
+      await getTaskTranscript({ taskId: "task-1" }, workspacePath, fetch),
+    ) as { runs: Record<string, unknown>[] };
 
-      expect(output.runs[0]).toEqual({
-        turn: 1,
-        attempt: 1,
-        status: "failed",
-        unavailable,
-      });
-      expect(output.runs[1]?.["path"]).toBe(
-        ".scarn/tasks/task-1/turn-1-attempt-2.md",
-      );
-    },
-  );
+    expect(output.runs[0]).toEqual({
+      turn: 1,
+      attempt: 1,
+      status: "failed",
+      unavailable,
+    });
+    expect(output.runs[1]?.["path"]).toBe(
+      ".scarn/tasks/task-1/turn-1-attempt-2.md",
+    );
+  });
 
-  test.concurrent("returns a refused Task read as a message", async () => {
+  test("returns a refused Task read as a message", async () => {
     const workspacePath = await chatWorkspace();
     const { fetch } = routedFetch(
       () =>
@@ -196,7 +187,7 @@ describe("getTaskTranscript", () => {
     ).toContain("No such Task or run in this project (HTTP 404)");
   });
 
-  test.concurrent("refuses outside a Chat", async () => {
+  test("refuses outside a Chat", async () => {
     const workspacePath = await workItemTestWorkspace();
     const { fetch, calls } = routedFetch(() => new Response("{}"));
 
@@ -206,7 +197,7 @@ describe("getTaskTranscript", () => {
     expect(calls).toHaveLength(0);
   });
 
-  test.concurrent.each([
+  test.each([
     { turn: 0, attempt: 1 },
     { turn: 1, attempt: 1.5 },
     { turn: 1 },

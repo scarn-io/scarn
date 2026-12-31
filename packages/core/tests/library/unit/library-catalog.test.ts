@@ -1,5 +1,4 @@
-import { describe, expect } from "bun:test";
-import { concurrentTest } from "tests/utils";
+import { describe, expect, test } from "bun:test";
 import type { JsonSchema } from "@scarn/shared-core/pipelines";
 import {
   buildLibraryEntry,
@@ -44,7 +43,7 @@ describe("libraryCatalog", () => {
           ...(baseKey === undefined ? {} : { baseKey }),
         });
 
-      concurrentTest("its example build validates", () => {
+      test("its example build validates", () => {
         for (const baseKey of [undefined, "acme"]) {
           const { pipeline, automation } = validateBuild(build(baseKey));
           expect(pipeline?.errors ?? []).toEqual([]);
@@ -53,13 +52,13 @@ describe("libraryCatalog", () => {
       });
 
       if (entry.tags.includes("starter")) {
-        concurrentTest("as a starter, its pipeline has no warnings", () => {
+        test("as a starter, its pipeline has no warnings", () => {
           const { pipeline } = validateBuild(build());
           expect(pipeline).toBeDefined();
           expect(pipeline?.warnings).toEqual([]);
         });
 
-        concurrentTest("as a starter, it brings agent steps only", () => {
+        test("as a starter, it brings agent steps only", () => {
           for (const step of build().steps) {
             expect(step.kind).toBe("user_defined");
           }

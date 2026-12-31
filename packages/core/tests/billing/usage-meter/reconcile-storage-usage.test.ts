@@ -132,64 +132,52 @@ const setStorageBytes = async (orgId: UuidV7, storageBytes: number) => {
 };
 
 describe("reconcileStorageUsage for one org", () => {
-  test.concurrent(
-    "clears its expired sessions and sets its meter to what it retains",
-    async () => {
-      const org = await seedOrg();
-      const kept = await seedSession(org, 300, KEPT);
-      const expired = await seedSession(org, 700, EXPIRED);
-      await seedArtifact(org, 2000, KEPT);
-      await setStorageBytes(org.orgId, 99_999);
+  test("clears its expired sessions and sets its meter to what it retains", async () => {
+    const org = await seedOrg();
+    const kept = await seedSession(org, 300, KEPT);
+    const expired = await seedSession(org, 700, EXPIRED);
+    await seedArtifact(org, 2000, KEPT);
+    await setStorageBytes(org.orgId, 99_999);
 
-      await reconcile(org.orgId);
+    await reconcile(org.orgId);
 
-      expect(await sessionKeyOf(kept)).toBe(`tasks/${kept}/session.json`);
-      expect(await sessionKeyOf(expired)).toBeNull();
-      expect(await storageBytesOf(org.orgId)).toBe(300 + 2000);
-    },
-  );
+    expect(await sessionKeyOf(kept)).toBe(`tasks/${kept}/session.json`);
+    expect(await sessionKeyOf(expired)).toBeNull();
+    expect(await storageBytesOf(org.orgId)).toBe(300 + 2000);
+  });
 
-  test.concurrent(
-    "floors its meter to 0 once everything it stored has expired",
-    async () => {
-      const org = await seedOrg();
-      await seedSession(org, 700, EXPIRED);
-      await setStorageBytes(org.orgId, 700);
+  test("floors its meter to 0 once everything it stored has expired", async () => {
+    const org = await seedOrg();
+    await seedSession(org, 700, EXPIRED);
+    await setStorageBytes(org.orgId, 700);
 
-      await reconcile(org.orgId);
+    await reconcile(org.orgId);
 
-      expect(await storageBytesOf(org.orgId)).toBe(0);
-    },
-  );
+    expect(await storageBytesOf(org.orgId)).toBe(0);
+  });
 
-  test.concurrent(
-    "keeps its artifact bytes across repeated runs instead of flooring them",
-    async () => {
-      const org = await seedOrg();
-      await seedArtifact(org, 8192, KEPT);
+  test("keeps its artifact bytes across repeated runs instead of flooring them", async () => {
+    const org = await seedOrg();
+    await seedArtifact(org, 8192, KEPT);
 
-      await reconcile(org.orgId);
-      expect(await storageBytesOf(org.orgId)).toBe(8192);
+    await reconcile(org.orgId);
+    expect(await storageBytesOf(org.orgId)).toBe(8192);
 
-      await reconcile(org.orgId);
-      expect(await storageBytesOf(org.orgId)).toBe(8192);
-    },
-  );
+    await reconcile(org.orgId);
+    expect(await storageBytesOf(org.orgId)).toBe(8192);
+  });
 
-  test.concurrent(
-    "leaves another org's expired session and meter alone",
-    async () => {
-      const target = await seedOrg();
-      const other = await seedOrg();
-      const otherExpired = await seedSession(other, 700, EXPIRED);
-      await setStorageBytes(other.orgId, 1234);
+  test("leaves another org's expired session and meter alone", async () => {
+    const target = await seedOrg();
+    const other = await seedOrg();
+    const otherExpired = await seedSession(other, 700, EXPIRED);
+    await setStorageBytes(other.orgId, 1234);
 
-      await reconcile(target.orgId);
+    await reconcile(target.orgId);
 
-      expect(await sessionKeyOf(otherExpired)).toBe(
-        `tasks/${otherExpired}/session.json`,
-      );
-      expect(await storageBytesOf(other.orgId)).toBe(1234);
-    },
-  );
+    expect(await sessionKeyOf(otherExpired)).toBe(
+      `tasks/${otherExpired}/session.json`,
+    );
+    expect(await storageBytesOf(other.orgId)).toBe(1234);
+  });
 });

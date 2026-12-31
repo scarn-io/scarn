@@ -36,11 +36,11 @@ const codeOf = (fn: () => unknown): string | undefined => {
 };
 
 describe("standalone Task turns", () => {
-  test.concurrent("a standalone Task copies its step's maxTurns", () => {
+  test("a standalone Task copies its step's maxTurns", () => {
     expect(stepDefinitionTaskSpec(stepDefinition(3), false).maxTurns).toBe(3);
   });
 
-  test.concurrent.each([[undefined], [null]])(
+  test.each([[undefined], [null]])(
     "a step with maxTurns %p gives its Tasks default mode (null)",
     (maxTurns) => {
       expect(
@@ -49,11 +49,11 @@ describe("standalone Task turns", () => {
     },
   );
 
-  test.concurrent("a prompt Task is in default mode", () => {
+  test("a prompt Task is in default mode", () => {
     expect(promptTaskSpec("Explain checkout.").maxTurns).toBeNull();
   });
 
-  test.concurrent.each([[0], [-1], [1.5]])(
+  test.each([[0], [-1], [1.5]])(
     "a step definition refuses maxTurns %p",
     (maxTurns) => {
       expect(codeOf(() => stepDefinition(maxTurns))).toBe(
@@ -62,7 +62,7 @@ describe("standalone Task turns", () => {
     },
   );
 
-  test.concurrent("a step with grantRequests needs turns", () => {
+  test("a step with grantRequests needs turns", () => {
     expect(codeOf(() => stepDefinition(null, true))).toBe(
       "STEP_GRANT_REQUESTS_NEED_TURNS",
     );
@@ -71,12 +71,12 @@ describe("standalone Task turns", () => {
 });
 
 describe("taskMaxTurns", () => {
-  test.concurrent("a node overrides the max of a step with turns", () => {
+  test("a node overrides the max of a step with turns", () => {
     expect(taskMaxTurns(5, 2)).toBe(2);
     expect(taskMaxTurns(5)).toBe(5);
   });
 
-  test.concurrent("a step without turns stays in default mode", () => {
+  test("a step without turns stays in default mode", () => {
     expect(taskMaxTurns(null)).toBeNull();
     expect(taskMaxTurns(null, 3)).toBeNull();
   });

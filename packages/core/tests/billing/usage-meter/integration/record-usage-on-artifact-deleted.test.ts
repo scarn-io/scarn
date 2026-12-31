@@ -1,8 +1,8 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { RecordUsageOnArtifactDeleted } from "@/billing/usage-meter/application/record-usage-on-artifact-deleted";
 import { ArtifactDeletedDomainEvent } from "@/tasks/task-artifact/domain/artifact-deleted.domain-event";
-import { concurrentTest, fixedTimeProvider } from "tests/utils";
+import { fixedTimeProvider } from "tests/utils";
 import {
   NOW,
   PERIOD,
@@ -32,47 +32,38 @@ describe("RecordUsageOnArtifactDeleted", () => {
       orgId,
     );
 
-  concurrentTest(
-    "takes the artifact's bytes off, leaving other counters",
-    async () => {
-      const orgId = createUuidV7();
-      await seedMeter(orgId, { writes: 3, reads: 2, storageBytes: 10_000 });
+  test("takes the artifact's bytes off, leaving other counters", async () => {
+    const orgId = createUuidV7();
+    await seedMeter(orgId, { writes: 3, reads: 2, storageBytes: 10_000 });
 
-      const { meter } = await remove(orgId, 4096);
+    const { meter } = await remove(orgId, 4096);
 
-      expect(meter?.toJSON()).toMatchObject({
-        writes: 3,
-        reads: 2,
-        storageBytes: 10_000 - 4096,
-      });
-    },
-  );
+    expect(meter?.toJSON()).toMatchObject({
+      writes: 3,
+      reads: 2,
+      storageBytes: 10_000 - 4096,
+    });
+  });
 
-  concurrentTest(
-    "floors at 0 when the artifact is larger than the stored total",
-    async () => {
-      const orgId = createUuidV7();
-      await seedMeter(orgId, { storageBytes: 1024 });
+  test("floors at 0 when the artifact is larger than the stored total", async () => {
+    const orgId = createUuidV7();
+    await seedMeter(orgId, { storageBytes: 1024 });
 
-      const { meter } = await remove(orgId, 4096);
+    const { meter } = await remove(orgId, 4096);
 
-      expect(meter?.storageBytes).toBe(0);
-    },
-  );
+    expect(meter?.storageBytes).toBe(0);
+  });
 
-  concurrentTest(
-    "starts a zeroed meter for the period when there is none",
-    async () => {
-      const orgId = createUuidV7();
+  test("starts a zeroed meter for the period when there is none", async () => {
+    const orgId = createUuidV7();
 
-      const { meter } = await remove(orgId, 2048);
+    const { meter } = await remove(orgId, 2048);
 
-      expect(meter?.toJSON()).toMatchObject({
-        period: PERIOD,
-        planId: "free",
-        writes: 0,
-        storageBytes: 0,
-      });
-    },
-  );
+    expect(meter?.toJSON()).toMatchObject({
+      period: PERIOD,
+      planId: "free",
+      writes: 0,
+      storageBytes: 0,
+    });
+  });
 });

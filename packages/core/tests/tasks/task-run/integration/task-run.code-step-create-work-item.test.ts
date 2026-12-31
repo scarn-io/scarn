@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import {
   createUuidV7,
@@ -10,7 +10,7 @@ import { createAppContext } from "@/lib/di";
 import { MAX_PROJECT_WORK_ITEMS_CREATED_PER_TASK } from "@/tasks/task-run/contracts/task-run-work-item-contracts";
 import type { Grant } from "@/tasks/task/contracts/grants";
 import { DrizzleWorkItemRepo } from "@/work-items/work-item/infra/drizzle-work-item-repo";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import {
   CODE_STEP_NOW,
@@ -93,7 +93,7 @@ describe("task run code-step work item creates", () => {
       platformKey,
     );
 
-  concurrentTest("creates a key under the grant's keyPrefix", async () => {
+  test("creates a key under the grant's keyPrefix", async () => {
     const p = keyPrefix();
     const claim = await startClaimedRun(importGrants(p));
 
@@ -106,69 +106,54 @@ describe("task run code-step work item creates", () => {
     });
   });
 
-  concurrentTest(
-    "refuses a key outside the grant's keyPrefix with WORK_ITEM_GRANT_MISSING",
-    async () => {
-      const p = keyPrefix();
-      const claim = await startClaimedRun(importGrants(p));
+  test("refuses a key outside the grant's keyPrefix with WORK_ITEM_GRANT_MISSING", async () => {
+    const p = keyPrefix();
+    const claim = await startClaimedRun(importGrants(p));
 
-      expectGrantMissing(
-        await create(claim, `other-${p}1`),
-        "no create grant on project covering that key",
-      );
-      expect(await load(`other-${p}1`)).toBeNull();
-    },
-  );
+    expectGrantMissing(
+      await create(claim, `other-${p}1`),
+      "no create grant on project covering that key",
+    );
+    expect(await load(`other-${p}1`)).toBeNull();
+  });
 
-  concurrentTest(
-    "refuses a label the grant doesn't cover with WORK_ITEM_GRANT_MISSING",
-    async () => {
-      const p = keyPrefix();
-      const claim = await startClaimedRun(importGrants(p));
+  test("refuses a label the grant doesn't cover with WORK_ITEM_GRANT_MISSING", async () => {
+    const p = keyPrefix();
+    const claim = await startClaimedRun(importGrants(p));
 
-      expectGrantMissing(
-        await create(claim, `${p}1`, { labels: ["urgent"] }),
-        "urgent",
-      );
-      expect(await load(`${p}1`)).toBeNull();
-    },
-  );
+    expectGrantMissing(
+      await create(claim, `${p}1`, { labels: ["urgent"] }),
+      "urgent",
+    );
+    expect(await load(`${p}1`)).toBeNull();
+  });
 
-  concurrentTest(
-    "refuses a children create with WORK_ITEM_GRANT_MISSING",
-    async () => {
-      const claim = await startClaimedRun(importGrants());
+  test("refuses a children create with WORK_ITEM_GRANT_MISSING", async () => {
+    const claim = await startClaimedRun(importGrants());
 
-      expectGrantMissing(
-        await create(claim, `${keyPrefix()}1`, { scope: "children" }),
-      );
-    },
-  );
+    expectGrantMissing(
+      await create(claim, `${keyPrefix()}1`, { scope: "children" }),
+    );
+  });
 
-  concurrentTest(
-    "is not capped per Task, unlike an agent's project creates",
-    async () => {
-      const p = keyPrefix();
-      const claim = await startClaimedRun(importGrants(p));
-      await unwrapAsync(
-        apiClient.api["task-runs"]({ taskRunId: claim.task.id })[
-          "work-item-upserts"
-        ].post({
-          claimToken: claim.claimToken,
-          items: Array.from(
-            { length: MAX_PROJECT_WORK_ITEMS_CREATED_PER_TASK },
-            (_, index) =>
-              importItem(
-                `${p}seed-${String(index)}`,
-                "2026-10-01T00:00:00.000Z",
-              ),
-          ),
-        }),
-      );
+  test("is not capped per Task, unlike an agent's project creates", async () => {
+    const p = keyPrefix();
+    const claim = await startClaimedRun(importGrants(p));
+    await unwrapAsync(
+      apiClient.api["task-runs"]({ taskRunId: claim.task.id })[
+        "work-item-upserts"
+      ].post({
+        claimToken: claim.claimToken,
+        items: Array.from(
+          { length: MAX_PROJECT_WORK_ITEMS_CREATED_PER_TASK },
+          (_, index) =>
+            importItem(`${p}seed-${String(index)}`, "2026-10-01T00:00:00.000Z"),
+        ),
+      }),
+    );
 
-      const response = await create(claim, `${p}one-more`);
+    const response = await create(claim, `${p}one-more`);
 
-      expect(response.status).toBe(201);
-    },
-  );
+    expect(response.status).toBe(201);
+  });
 });

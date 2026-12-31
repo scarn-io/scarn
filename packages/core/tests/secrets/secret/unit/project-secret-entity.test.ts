@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { parseUuidV7 } from "@/common/contracts/uuid-v7";
 import { CoreError } from "@/lib/errors";
 import {
@@ -12,7 +12,6 @@ import {
   userSecretOwner,
   type SecretOwner,
 } from "@/secrets/secret/domain/secret-owner";
-import { concurrentTest } from "tests/utils";
 
 const now = new Date("2026-10-20T12:00:00.000Z");
 const later = new Date("2026-10-21T12:00:00.000Z");
@@ -57,7 +56,7 @@ const projectSecretRow = (
 });
 
 describe("ProjectSecretEntity.create", () => {
-  concurrentTest("is a static, never-expiring, metadata-free value", () => {
+  test("is a static, never-expiring, metadata-free value", () => {
     const secret = createProjectSecret("  DATADOG_API_KEY ");
 
     expect(secret.kind).toBe("project_secret");
@@ -73,13 +72,13 @@ describe("ProjectSecretEntity.create", () => {
     });
   });
 
-  concurrentTest("accepts env-var names", () => {
+  test("accepts env-var names", () => {
     for (const name of ["A", "_PRIVATE", "API_KEY_2", "MY__TOKEN"]) {
       expect(createProjectSecret(name).name).toBe(name);
     }
   });
 
-  concurrentTest("rejects names that are not env-var syntax", () => {
+  test("rejects names that are not env-var syntax", () => {
     for (const name of [
       "",
       "lowercase",
@@ -93,13 +92,13 @@ describe("ProjectSecretEntity.create", () => {
     }
   });
 
-  concurrentTest("rejects names Scarn reserves", () => {
+  test("rejects names Scarn reserves", () => {
     for (const name of ["SCARN_TOKEN", "HOME", "OPENCODE_CONFIG_CONTENT"]) {
       expectCoreError(() => createProjectSecret(name), "SECRET_NAME_INVALID");
     }
   });
 
-  concurrentTest("applies the env-var rule on rename", () => {
+  test("applies the env-var rule on rename", () => {
     const secret = createProjectSecret();
 
     expect(secret.rename("NEW_NAME", later).name).toBe("NEW_NAME");
@@ -109,7 +108,7 @@ describe("ProjectSecretEntity.create", () => {
     );
   });
 
-  concurrentTest("records who renamed or replaced it", () => {
+  test("records who renamed or replaced it", () => {
     const editor = parseUuidV7("019a0000-0000-7000-8000-000000000009");
     const replacedValue = { ...encryptedValue, keyVersion: 2 };
     const secret = createProjectSecret();
@@ -131,7 +130,7 @@ describe("ProjectSecretEntity.create", () => {
     expect(replaced.updatedAt).toEqual(later);
   });
 
-  concurrentTest("is not sent to workers unless created that way", () => {
+  test("is not sent to workers unless created that way", () => {
     expect(createProjectSecret().sendToWorkers).toBe(false);
     expect(createProjectSecret().toJSON().sendToWorkers).toBe(false);
     expect(
@@ -146,7 +145,7 @@ describe("ProjectSecretEntity.create", () => {
     ).toBe(true);
   });
 
-  concurrentTest(
+  test(
     "withSendToWorkers records the change like a rename",
     () => {
       const editor = parseUuidV7("019a0000-0000-7000-8000-000000000009");
@@ -167,7 +166,7 @@ describe("ProjectSecretEntity.create", () => {
     },
   );
 
-  concurrentTest("keeps sendToWorkers across rename and replace", () => {
+  test("keeps sendToWorkers across rename and replace", () => {
     const marked = createProjectSecret().withSendToWorkers(true, now);
 
     expect(marked.rename("NEW_NAME", later).sendToWorkers).toBe(true);
@@ -181,7 +180,7 @@ describe("ProjectSecretEntity.create", () => {
     expect(marked.markUsed(later).sendToWorkers).toBe(true);
   });
 
-  concurrentTest("may not be owned by a user", () => {
+  test("may not be owned by a user", () => {
     expectCoreError(
       () =>
         ProjectSecretEntity.create({
@@ -197,7 +196,7 @@ describe("ProjectSecretEntity.create", () => {
 });
 
 describe("owner and kind pairing", () => {
-  concurrentTest("a project may not own a user integration kind", () => {
+  test("a project may not own a user integration kind", () => {
     expectCoreError(
       () =>
         JiraApiKeySecretEntity.create({
@@ -213,7 +212,7 @@ describe("owner and kind pairing", () => {
     );
   });
 
-  concurrentTest("SecretEntity.create dispatches project_secret", () => {
+  test("SecretEntity.create dispatches project_secret", () => {
     const secret = SecretEntity.create({
       kind: "project_secret",
       owner: projectOwner,
@@ -227,7 +226,7 @@ describe("owner and kind pairing", () => {
     expect(secret.owner).toEqual(projectOwner);
   });
 
-  concurrentTest("rehydrates a project secret row", () => {
+  test("rehydrates a project secret row", () => {
     const row = projectSecretRow();
     const secret = SecretEntity.rehydrate(row);
 
@@ -235,7 +234,7 @@ describe("owner and kind pairing", () => {
     expect(secret.toJSON()).toEqual(row);
   });
 
-  concurrentTest("rehydrates sendToWorkers, defaulting to false", () => {
+  test("rehydrates sendToWorkers, defaulting to false", () => {
     expect(
       SecretEntity.rehydrate(projectSecretRow({ sendToWorkers: true })),
     ).toMatchObject({ sendToWorkers: true });
@@ -244,7 +243,7 @@ describe("owner and kind pairing", () => {
     ).toMatchObject({ sendToWorkers: false });
   });
 
-  concurrentTest("rehydrate rejects a mismatched owner and kind", () => {
+  test("rehydrate rejects a mismatched owner and kind", () => {
     const wrongOwner: SecretOwner = userOwner;
     expectCoreError(
       () => SecretEntity.rehydrate(projectSecretRow({ owner: wrongOwner })),

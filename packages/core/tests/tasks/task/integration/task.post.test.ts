@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "@scarn/api/app";
 import {
@@ -12,7 +12,6 @@ import { getDb } from "@/lib/db";
 import { stepDefinitions } from "@/lib/db/schema";
 import type { ProjectContract } from "@/projects/project/contracts/project-contracts";
 import {
-  concurrentTest,
   fixedTimeProvider,
   unwrapAsync,
   unwrapStartedTaskAsync,
@@ -86,60 +85,57 @@ describe("task endpoints", () => {
     );
   };
 
-  concurrentTest(
-    "creates a Task from the step definition with its first run",
-    async () => {
-      const { projectId, headers } = requireSetup();
-      const stepDefinition = await createStepDefinition(projectId);
-      const workItemId = await seedWorkItem(projectId);
+  test("creates a Task from the step definition with its first run", async () => {
+    const { projectId, headers } = requireSetup();
+    const stepDefinition = await createStepDefinition(projectId);
+    const workItemId = await seedWorkItem(projectId);
 
-      const { task, run } = await unwrapAsync(
-        apiClient.api.tasks.post(
-          {
-            projectId,
-            workItemId,
-            stepDefinitionId: stepDefinition.id,
-            stepDefinitionVersion: stepDefinition.version,
-            inputJson: null,
-          },
-          { headers },
-        ),
-      );
+    const { task, run } = await unwrapAsync(
+      apiClient.api.tasks.post(
+        {
+          projectId,
+          workItemId,
+          stepDefinitionId: stepDefinition.id,
+          stepDefinitionVersion: stepDefinition.version,
+          inputJson: null,
+        },
+        { headers },
+      ),
+    );
 
-      const [stepDefinitionRow] = await getDb()
-        .select({
-          taskExecutionConfigId: stepDefinitions.taskExecutionConfigId,
-        })
-        .from(stepDefinitions)
-        .where(eq(stepDefinitions.id, stepDefinition.id));
+    const [stepDefinitionRow] = await getDb()
+      .select({
+        taskExecutionConfigId: stepDefinitions.taskExecutionConfigId,
+      })
+      .from(stepDefinitions)
+      .where(eq(stepDefinitions.id, stepDefinition.id));
 
-      expect(stepDefinitionRow?.taskExecutionConfigId).not.toBeNull();
-      expect(task).toMatchObject({
-        projectId,
-        workItemId,
-        stepDefinitionId: stepDefinition.id,
-        taskExecutionConfigId: stepDefinitionRow?.taskExecutionConfigId,
-        name: "Task post step",
-        kind: "agent",
-        status: "queued",
-        previousTaskId: null,
-      });
-      expect(run).toMatchObject({
-        taskId: task.id,
-        projectId,
-        workItemId,
-        turn: 1,
-        attempt: 1,
-        status: "queued",
-        previousTaskRunId: null,
-        taskExecutionConfigId: stepDefinitionRow?.taskExecutionConfigId,
-        name: "Task post step",
-        kind: "agent",
-      });
-    },
-  );
+    expect(stepDefinitionRow?.taskExecutionConfigId).not.toBeNull();
+    expect(task).toMatchObject({
+      projectId,
+      workItemId,
+      stepDefinitionId: stepDefinition.id,
+      taskExecutionConfigId: stepDefinitionRow?.taskExecutionConfigId,
+      name: "Task post step",
+      kind: "agent",
+      status: "queued",
+      previousTaskId: null,
+    });
+    expect(run).toMatchObject({
+      taskId: task.id,
+      projectId,
+      workItemId,
+      turn: 1,
+      attempt: 1,
+      status: "queued",
+      previousTaskRunId: null,
+      taskExecutionConfigId: stepDefinitionRow?.taskExecutionConfigId,
+      name: "Task post step",
+      kind: "agent",
+    });
+  });
 
-  concurrentTest("reads a Task and lists its runs", async () => {
+  test("reads a Task and lists its runs", async () => {
     const { projectId, headers } = requireSetup();
     const stepDefinition = await createStepDefinition(projectId);
     const created = await unwrapStartedTaskAsync(
@@ -168,7 +164,7 @@ describe("task endpoints", () => {
     ).toEqual([{ id: created.run.id, turn: 1, attempt: 1 }]);
   });
 
-  concurrentTest("returns 404 for an unknown Task", async () => {
+  test("returns 404 for an unknown Task", async () => {
     const { headers } = requireSetup();
     const taskId = createUuidV7();
 
@@ -179,34 +175,31 @@ describe("task endpoints", () => {
     expect(runs.error?.status).toBe(404);
   });
 
-  concurrentTest(
-    "rejects a step definition version that does not match",
-    async () => {
-      const { projectId, headers } = requireSetup();
-      const stepDefinition = await unwrapAsync(
-        apiClient.api["step-definitions"].post(
-          createStepDefinitionPayload(projectId),
-          { headers },
-        ),
-      );
-
-      const { data, error } = await apiClient.api.tasks.post(
-        {
-          projectId,
-          workItemId: await seedWorkItem(projectId),
-          stepDefinitionId: stepDefinition.id,
-          stepDefinitionVersion: stepDefinition.version + 1,
-          inputJson: null,
-        },
+  test("rejects a step definition version that does not match", async () => {
+    const { projectId, headers } = requireSetup();
+    const stepDefinition = await unwrapAsync(
+      apiClient.api["step-definitions"].post(
+        createStepDefinitionPayload(projectId),
         { headers },
-      );
+      ),
+    );
 
-      expect(data).toBeNull();
-      expect(error?.status).toBe(422);
-    },
-  );
+    const { data, error } = await apiClient.api.tasks.post(
+      {
+        projectId,
+        workItemId: await seedWorkItem(projectId),
+        stepDefinitionId: stepDefinition.id,
+        stepDefinitionVersion: stepDefinition.version + 1,
+        inputJson: null,
+      },
+      { headers },
+    );
 
-  concurrentTest("returns 404 for a work item in another project", async () => {
+    expect(data).toBeNull();
+    expect(error?.status).toBe(422);
+  });
+
+  test("returns 404 for a work item in another project", async () => {
     const { projectId, headers } = requireSetup();
     const stepDefinition = await unwrapAsync(
       apiClient.api["step-definitions"].post(

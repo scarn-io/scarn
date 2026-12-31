@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import {
   mkdirSync,
   mkdtempSync,
@@ -8,14 +8,13 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { concurrentTest } from "../../../utils";
 import { deriveProjectName } from "../../../../src/project/project-config/infra/fs-project-config-repo";
 import { projectConfigRef } from "../../../../src/project/project-config/domain/project-config";
 import { readProjectConfig } from "../../../../src/project/project-config/application/read-project-config";
 import { writeProjectConfig } from "../../../../src/project/project-config/application/write-project-config";
 
 describe("project config helpers", () => {
-  concurrentTest("readProjectConfig returns null when file does not exist", async () => {
+  test("readProjectConfig returns null when file does not exist", async () => {
     const tmpDir = mkdtempSync(resolve(tmpdir(), "scarn-init-config-"));
     try {
       const config = await readProjectConfig(tmpDir);
@@ -25,7 +24,7 @@ describe("project config helpers", () => {
     }
   });
 
-  concurrentTest("readProjectConfig returns null when file has no project", async () => {
+  test("readProjectConfig returns null when file has no project", async () => {
     const tmpDir = mkdtempSync(resolve(tmpdir(), "scarn-init-config-"));
     try {
       mkdirSync(join(tmpDir, ".scarn"));
@@ -37,7 +36,7 @@ describe("project config helpers", () => {
     }
   });
 
-  concurrentTest("writeProjectConfig then readProjectConfig round-trips project", async () => {
+  test("writeProjectConfig then readProjectConfig round-trips project", async () => {
     const tmpDir = mkdtempSync(resolve(tmpdir(), "scarn-init-config-"));
     try {
       await writeProjectConfig("acme/web-app", tmpDir);
@@ -48,7 +47,7 @@ describe("project config helpers", () => {
     }
   });
 
-  concurrentTest(
+  test(
     "writeProjectConfig keeps the other keys and drops a retired projectId",
     async () => {
       const tmpDir = mkdtempSync(resolve(tmpdir(), "scarn-init-config-"));
@@ -74,7 +73,7 @@ describe("project config helpers", () => {
     },
   );
 
-  concurrentTest("readProjectConfig handles JSONC with comments", async () => {
+  test("readProjectConfig handles JSONC with comments", async () => {
     const tmpDir = mkdtempSync(resolve(tmpdir(), "scarn-init-config-"));
     try {
       mkdirSync(join(tmpDir, ".scarn"));
@@ -90,23 +89,23 @@ describe("project config helpers", () => {
     }
   });
 
-  concurrentTest("projectConfigRef joins the owner username and slug", () => {
+  test("projectConfigRef joins the owner username and slug", () => {
     expect(
       projectConfigRef({ name: "Web App", slug: "web-app", ownerUsername: "acme" }),
     ).toBe("acme/web-app");
   });
 
-  concurrentTest("projectConfigRef fails when the owner has no username yet", () => {
+  test("projectConfigRef fails when the owner has no username yet", () => {
     expect(() =>
       projectConfigRef({ name: "Web App", slug: "web-app", ownerUsername: null }),
     ).toThrow(/no owner username yet/u);
   });
 
-  concurrentTest("deriveProjectName extracts name from HTTPS URL with .git suffix", () => {
+  test("deriveProjectName extracts name from HTTPS URL with .git suffix", () => {
     expect(deriveProjectName("https://github.com/user/my-repo.git")).toBe("my-repo");
   });
 
-  concurrentTest("deriveProjectName extracts name from SSH URL", () => {
+  test("deriveProjectName extracts name from SSH URL", () => {
     expect(deriveProjectName("git@github.com:user/my-repo.git")).toBe("my-repo");
   });
 });

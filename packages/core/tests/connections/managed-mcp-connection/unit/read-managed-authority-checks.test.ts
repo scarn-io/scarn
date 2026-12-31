@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import {
   readManagedAuthorityChecks,
@@ -18,7 +18,6 @@ import { ManagedOAuthGrantEntity } from "@/connections/managed-mcp-connection/do
 import { managedConnectionDefinitionFromPreset } from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
 import type { DbExecutor } from "@/lib/db/db-executor";
 import { InvariantViolationError } from "@/lib/errors";
-import { concurrentTest } from "tests/utils";
 
 const NOTION_CONNECTION = managedConnectionDefinitionFromPreset("notion");
 const T0 = new Date("2026-11-30T10:00:00.000Z");
@@ -139,7 +138,7 @@ const depsOf = (input: {
 };
 
 describe("readManagedAuthorityChecks", () => {
-  concurrentTest(
+  test(
     "reads every connection and serving grant once, and returns checks in launch order",
     async () => {
       const projectId = createUuidV7();
@@ -197,7 +196,7 @@ describe("readManagedAuthorityChecks", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "a connection that no longer authorizes its launch reads no grant",
     async () => {
       const projectId = createUuidV7();
@@ -224,7 +223,7 @@ describe("readManagedAuthorityChecks", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "a serving grant that is missing, or belongs to another connection, is an invariant violation",
     async () => {
       const projectId = createUuidV7();
@@ -253,7 +252,7 @@ describe("readManagedAuthorityChecks", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "a run with no open launch reads no connection or grant",
     async () => {
       const { deps, calls } = depsOf({
@@ -285,7 +284,7 @@ describe("readManagedAuthorityChecks with App-served launches", () => {
       now: T0,
     });
 
-  concurrentTest("a run with only App-served launches loads no connection or grant", async () => {
+  test("a run with only App-served launches loads no connection or grant", async () => {
     const projectId = createUuidV7();
     const taskRunId = createUuidV7();
     const launch = appServed(projectId, taskRunId, "gh");
@@ -305,7 +304,7 @@ describe("readManagedAuthorityChecks with App-served launches", () => {
     expect(checks).toEqual([{ launch, connection: null, servingGrant: null }]);
   });
 
-  concurrentTest("mixed launches load only the pinned connections", async () => {
+  test("mixed launches load only the pinned connections", async () => {
     const projectId = createUuidV7();
     const taskRunId = createUuidV7();
     const notion = ready(projectId);

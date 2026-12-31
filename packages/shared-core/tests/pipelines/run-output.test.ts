@@ -9,11 +9,11 @@ const outputSchema = {
 };
 
 describe("validateRunOutput", () => {
-  test.concurrent("accepts an output that fits", () => {
+  test("accepts an output that fits", () => {
     expect(validateRunOutput({ reply: "hi" }, outputSchema)).toEqual([]);
   });
 
-  test.concurrent("reports missing, extra and ill-typed fields", () => {
+  test("reports missing, extra and ill-typed fields", () => {
     expect(validateRunOutput({}, outputSchema)).toEqual([
       { name: "reply", message: 'Missing output field "reply" (string)' },
     ]);

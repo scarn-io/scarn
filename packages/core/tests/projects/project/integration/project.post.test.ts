@@ -1,9 +1,9 @@
 import { permissionsForRole } from "@/projects/project/contracts/project-role";
 import { createAppContext } from "@/lib/di";
 import { createApp } from "@scarn/api/app";
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createScarnTreaty } from "tests/treaty";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "./auth-test-utils";
 import { parseUuidV7 } from "@/common/contracts/uuid-v7";
 import { RecordingAnalytics } from "@/lib/analytics/recording-analytics";
@@ -22,40 +22,37 @@ describe("project post endpoint", () => {
       .callsFor("project_created")
       .filter((call) => call.properties.project_id === projectId);
 
-  concurrentTest(
-    "reports project_created as a github web project by default for a github.com URL",
-    async () => {
-      const apiClient = createScarnTreaty(app);
-      const owner = await createTestUserAndSession({
-        email: `analytics-web-${crypto.randomUUID()}@example.com`,
-      });
+  test("reports project_created as a github web project by default for a github.com URL", async () => {
+    const apiClient = createScarnTreaty(app);
+    const owner = await createTestUserAndSession({
+      email: `analytics-web-${crypto.randomUUID()}@example.com`,
+    });
 
-      const project = await unwrapAsync(
-        apiClient.api.projects.post(
-          {
-            name: "Analytics Web Project",
-            description: null,
-            gitUrl: "https://github.com/example/analytics-web.git",
-          },
-          { headers: { ...owner.authHeaders } },
-        ),
-      );
-
-      expect(projectCreatedCallsFor(project.id)).toEqual([
+    const project = await unwrapAsync(
+      apiClient.api.projects.post(
         {
-          distinctId: owner.userId,
-          event: "project_created",
-          properties: {
-            project_id: project.id,
-            source: "github",
-            origin: "web",
-          },
+          name: "Analytics Web Project",
+          description: null,
+          gitUrl: "https://github.com/example/analytics-web.git",
         },
-      ]);
-    },
-  );
+        { headers: { ...owner.authHeaders } },
+      ),
+    );
 
-  concurrentTest("reports the origin the CLI hand-off sends", async () => {
+    expect(projectCreatedCallsFor(project.id)).toEqual([
+      {
+        distinctId: owner.userId,
+        event: "project_created",
+        properties: {
+          project_id: project.id,
+          source: "github",
+          origin: "web",
+        },
+      },
+    ]);
+  });
+
+  test("reports the origin the CLI hand-off sends", async () => {
     const apiClient = createScarnTreaty(app);
     const owner = await createTestUserAndSession({
       email: `analytics-cli-${crypto.randomUUID()}@example.com`,
@@ -86,116 +83,107 @@ describe("project post endpoint", () => {
     ]);
   });
 
-  concurrentTest(
-    "reports a non-GitHub repo as manual and stores its gitUrl as given",
-    async () => {
-      const apiClient = createScarnTreaty(app);
-      const owner = await createTestUserAndSession({
-        email: `analytics-manual-${crypto.randomUUID()}@example.com`,
-      });
-      const gitUrl = "git@gitlab.example.com:team/Tooling.git";
+  test("reports a non-GitHub repo as manual and stores its gitUrl as given", async () => {
+    const apiClient = createScarnTreaty(app);
+    const owner = await createTestUserAndSession({
+      email: `analytics-manual-${crypto.randomUUID()}@example.com`,
+    });
+    const gitUrl = "git@gitlab.example.com:team/Tooling.git";
 
-      const project = await unwrapAsync(
-        apiClient.api.projects.post(
-          { name: "Tooling", description: null, gitUrl },
-          { headers: { ...owner.authHeaders } },
-        ),
-      );
+    const project = await unwrapAsync(
+      apiClient.api.projects.post(
+        { name: "Tooling", description: null, gitUrl },
+        { headers: { ...owner.authHeaders } },
+      ),
+    );
 
-      expect(project).toMatchObject({ gitUrl, initialSyncFailed: false });
-      expect(projectCreatedCallsFor(project.id)).toEqual([
-        {
-          distinctId: owner.userId,
-          event: "project_created",
-          properties: {
-            project_id: project.id,
-            source: "manual",
-            origin: "web",
-          },
+    expect(project).toMatchObject({ gitUrl, initialSyncFailed: false });
+    expect(projectCreatedCallsFor(project.id)).toEqual([
+      {
+        distinctId: owner.userId,
+        event: "project_created",
+        properties: {
+          project_id: project.id,
+          source: "manual",
+          origin: "web",
         },
-      ]);
-    },
-  );
+      },
+    ]);
+  });
 
-  concurrentTest(
-    "creates a project and owner membership for the authenticated user",
-    async () => {
-      const apiClient = createScarnTreaty(app);
-      const owner = await createTestUserAndSession({
-        email: `owner-${crypto.randomUUID()}@example.com`,
-      });
+  test("creates a project and owner membership for the authenticated user", async () => {
+    const apiClient = createScarnTreaty(app);
+    const owner = await createTestUserAndSession({
+      email: `owner-${crypto.randomUUID()}@example.com`,
+    });
 
-      const { data, error } = await apiClient.api.projects.post(
-        {
-          name: "Platform Delivery",
-          description: "Internal automation and work item workflows",
-          gitUrl: "https://github.com/example/platform-delivery.git",
-        },
-        {
-          headers: {
-            ...owner.authHeaders,
-          },
-        },
-      );
-
-      expect(error).toBeNull();
-      expect(data).toMatchObject({
-        initialSyncFailed: false,
+    const { data, error } = await apiClient.api.projects.post(
+      {
         name: "Platform Delivery",
         description: "Internal automation and work item workflows",
         gitUrl: "https://github.com/example/platform-delivery.git",
-        createdByUserId: owner.userId,
-      });
-      expect(data?.createdByUserId).toBe(parseUuidV7(owner.userId));
-      expect(data?.memberships[0]).toMatchObject({
-        role: "admin",
-        permissions: [...permissionsForRole("admin")],
-      });
-    },
-  );
-
-  concurrentTest(
-    "does not seed default steps or pipelines for new projects",
-    async () => {
-      const apiClient = createScarnTreaty(app);
-      const owner = await createTestUserAndSession({
-        email: `unseeded-project-${crypto.randomUUID()}@example.com`,
-      });
-
-      const project = await apiClient.api.projects.post(
-        {
-          name: "Unseeded Project",
-          description: "Project should start without seeded defaults",
-          gitUrl: "https://github.com/example/unseeded-project.git",
+      },
+      {
+        headers: {
+          ...owner.authHeaders,
         },
-        {
-          headers: {
-            ...owner.authHeaders,
-          },
+      },
+    );
+
+    expect(error).toBeNull();
+    expect(data).toMatchObject({
+      initialSyncFailed: false,
+      name: "Platform Delivery",
+      description: "Internal automation and work item workflows",
+      gitUrl: "https://github.com/example/platform-delivery.git",
+      createdByUserId: owner.userId,
+    });
+    expect(data?.createdByUserId).toBe(parseUuidV7(owner.userId));
+    expect(data?.memberships[0]).toMatchObject({
+      role: "admin",
+      permissions: [...permissionsForRole("admin")],
+    });
+  });
+
+  test("does not seed default steps or pipelines for new projects", async () => {
+    const apiClient = createScarnTreaty(app);
+    const owner = await createTestUserAndSession({
+      email: `unseeded-project-${crypto.randomUUID()}@example.com`,
+    });
+
+    const project = await apiClient.api.projects.post(
+      {
+        name: "Unseeded Project",
+        description: "Project should start without seeded defaults",
+        gitUrl: "https://github.com/example/unseeded-project.git",
+      },
+      {
+        headers: {
+          ...owner.authHeaders,
         },
-      );
+      },
+    );
 
-      expect(project.error).toBeNull();
-      if (!project.data) throw new Error("Expected project.data");
-      const projectId = parseUuidV7(project.data.id);
+    expect(project.error).toBeNull();
+    if (!project.data) throw new Error("Expected project.data");
+    const projectId = parseUuidV7(project.data.id);
 
-      const stepDefinitions = await apiClient.api["step-definitions"].get({
-        query: { projectId },
-        headers: { ...owner.authHeaders },
-      });
-      const pipelineDefinitions = await apiClient.api
-        .projects({ projectId })
-        ["pipeline-definitions"].get({ headers: { ...owner.authHeaders } });
+    const stepDefinitions = await apiClient.api["step-definitions"].get({
+      query: { projectId },
+      headers: { ...owner.authHeaders },
+    });
+    const pipelineDefinitions = await apiClient.api
+      .projects({ projectId })
+      ["pipeline-definitions"].get({ headers: { ...owner.authHeaders } });
 
-      expect(stepDefinitions.error).toBeNull();
-      expect(pipelineDefinitions.error).toBeNull();
+    expect(stepDefinitions.error).toBeNull();
+    expect(pipelineDefinitions.error).toBeNull();
 
-      expect(stepDefinitions.data).toEqual([]);
-      expect(pipelineDefinitions.data).toEqual([]);
-    },
-  );
+    expect(stepDefinitions.data).toEqual([]);
+    expect(pipelineDefinitions.data).toEqual([]);
+  });
 
-  concurrentTest("returns 400 when gitUrl is missing", async () => {
+  test("returns 400 when gitUrl is missing", async () => {
     const apiClient = createScarnTreaty(app);
     const owner = await createTestUserAndSession({
       email: `missing-git-url-${crypto.randomUUID()}@example.com`,

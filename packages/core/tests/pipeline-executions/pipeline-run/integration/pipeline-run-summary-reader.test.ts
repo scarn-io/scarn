@@ -3,7 +3,7 @@
  * visits, each with its Task's latest run status (liveness overlay applied
  * at the reader's clock) and its stored error's name and message.
  */
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import {
   createUuidV7,
   type UuidV7,
@@ -13,7 +13,7 @@ import { DrizzlePipelineRunSummaryReader } from "@scarn/core/pipeline-executions
 import { getDb } from "@/lib/db";
 import { nodeVisits, pipelineRuns, taskRuns } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
-import { concurrentTest, fixedTimeProvider } from "tests/utils";
+import { fixedTimeProvider } from "tests/utils";
 import {
   at,
   createRunsProject,
@@ -178,79 +178,73 @@ describe("pipeline run summary reader", () => {
       .where(eq(pipelineRuns.id, automationRunId));
   });
 
-  concurrentTest(
-    "reads each visit with its latest run's effective status and error",
-    async () => {
-      const runs = await reader.loadMany([runId]);
-      const run = runs.get(runId);
+  test("reads each visit with its latest run's effective status and error", async () => {
+    const runs = await reader.loadMany([runId]);
+    const run = runs.get(runId);
 
-      expect(run).toMatchObject({
-        id: runId,
-        status: "active",
-        endNodeId: null,
-        error: { name: "Run.Name", message: "run message" },
-        triggeredByUserId: ownerUserId,
-        startedByAutomationId: null,
-        createdAt: at(1),
-      });
-      expect(
-        run?.visits.map((visit) => [
-          visit.id,
-          visit.nodeId,
-          visit.nodeKind,
-          visit.status,
-          visit.error,
-          visit.latestTaskRunStatus,
-        ]),
-      ).toEqual([
-        [visitIds.retried, "build", "step", "active", null, "running"],
-        [visitIds.lapsed, "lint", "step", "active", null, "abandoned"],
-        [visitIds.timedOut, "lint", "step", "active", null, "timeout"],
-        [
-          visitIds.failed,
-          "build",
-          "step",
-          "failed",
-          { name: "Build.Broken", message: "tsc exited with 2" },
-          null,
-        ],
-        [
-          visitIds.noName,
-          "ask",
-          "wait",
-          "waiting",
-          { name: "", message: "only a message" },
-          null,
-        ],
-      ]);
-    },
-  );
+    expect(run).toMatchObject({
+      id: runId,
+      status: "active",
+      endNodeId: null,
+      error: { name: "Run.Name", message: "run message" },
+      triggeredByUserId: ownerUserId,
+      startedByAutomationId: null,
+      createdAt: at(1),
+    });
+    expect(
+      run?.visits.map((visit) => [
+        visit.id,
+        visit.nodeId,
+        visit.nodeKind,
+        visit.status,
+        visit.error,
+        visit.latestTaskRunStatus,
+      ]),
+    ).toEqual([
+      [visitIds.retried, "build", "step", "active", null, "running"],
+      [visitIds.lapsed, "lint", "step", "active", null, "abandoned"],
+      [visitIds.timedOut, "lint", "step", "active", null, "timeout"],
+      [
+        visitIds.failed,
+        "build",
+        "step",
+        "failed",
+        { name: "Build.Broken", message: "tsc exited with 2" },
+        null,
+      ],
+      [
+        visitIds.noName,
+        "ask",
+        "wait",
+        "waiting",
+        { name: "", message: "only a message" },
+        null,
+      ],
+    ]);
+  });
 
-  concurrentTest(
-    "reads several runs at once and leaves out unknown ids",
-    async () => {
-      const unknown = createUuidV7();
-      const runs = await reader.loadMany([
-        runId,
-        otherRunId,
-        automationRunId,
-        unknown,
-      ]);
+  test("reads several runs at once and leaves out unknown ids", async () => {
+    const unknown = createUuidV7();
+    const runs = await reader.loadMany([
+      runId,
+      otherRunId,
+      automationRunId,
+      unknown,
+    ]);
 
-      expect([...runs.keys()].sort()).toEqual(
-        [runId, otherRunId, automationRunId].sort(),
-      );
-      expect(runs.get(otherRunId)).toMatchObject({
-        status: "succeeded",
-        endNodeId: "done",
-        error: null,
-        visits: [],
-      });
-      expect(runs.get(automationRunId)?.error).toBeNull();
-    },
-  );
+    expect([...runs.keys()].sort()).toEqual(
+      [runId, otherRunId, automationRunId].sort(),
+    );
+    expect(runs.get(otherRunId)).toMatchObject({
+      status: "succeeded",
+      endNodeId: "done",
+      error: null,
+      visits: [],
+    });
+    expect(runs.get(automationRunId)?.error).toBeNull();
+  });
 
-  concurrentTest("reads nothing for no ids", async () => {
+  test("reads nothing for no ids", async () => {
     expect((await reader.loadMany([])).size).toBe(0);
   });
 });
@@ -343,65 +337,61 @@ describe("pipeline run summary reader: display status in SQL", () => {
     runIds.noTask = await activeRun(7, "active", []);
   });
 
-  concurrentTest(
-    "classifies active runs as deriveDisplayStatus does",
-    async () => {
-      const page = async (status: "running" | "queued") =>
-        (
-          await reader.listPage({
-            projectId,
-            status,
-            sort: "oldest",
-            limit: 100,
-            offset: 0,
-          })
-        ).records.map((record) => record.id);
-      const [running, queued, summaries] = await Promise.all([
-        page("running"),
-        page("queued"),
-        reader.loadMany(Object.values(runIds)),
-      ]);
-      const derived = Object.fromEntries(
-        Object.entries(runIds).map(([key, id]) => {
-          const run = summaries.get(id);
-          if (!run) {
-            throw new Error(`missing run ${key}`);
-          }
-          return [
-            key,
-            deriveDisplayStatus(run, (visitId) =>
-              run.visits.some(
-                (visit) =>
-                  visit.id === visitId &&
-                  visit.latestTaskRunStatus === "running",
-              ),
-            ),
-          ];
-        }),
-      );
-      const fromSql = Object.fromEntries(
-        Object.entries(runIds).map(([key, id]) => [
+  test("classifies active runs as deriveDisplayStatus does", async () => {
+    const page = async (status: "running" | "queued") =>
+      (
+        await reader.listPage({
+          projectId,
+          status,
+          sort: "oldest",
+          limit: 100,
+          offset: 0,
+        })
+      ).records.map((record) => record.id);
+    const [running, queued, summaries] = await Promise.all([
+      page("running"),
+      page("queued"),
+      reader.loadMany(Object.values(runIds)),
+    ]);
+    const derived = Object.fromEntries(
+      Object.entries(runIds).map(([key, id]) => {
+        const run = summaries.get(id);
+        if (!run) {
+          throw new Error(`missing run ${key}`);
+        }
+        return [
           key,
-          running.includes(id)
-            ? "running"
-            : queued.includes(id)
-              ? "queued"
-              : "neither",
-        ]),
-      );
+          deriveDisplayStatus(run, (visitId) =>
+            run.visits.some(
+              (visit) =>
+                visit.id === visitId && visit.latestTaskRunStatus === "running",
+            ),
+          ),
+        ];
+      }),
+    );
+    const fromSql = Object.fromEntries(
+      Object.entries(runIds).map(([key, id]) => [
+        key,
+        running.includes(id)
+          ? "running"
+          : queued.includes(id)
+            ? "queued"
+            : "neither",
+      ]),
+    );
 
-      expect(fromSql).toEqual(derived);
-      expect(derived).toEqual({
-        live: "running",
-        liveAfterRetry: "running",
-        lapsed: "queued",
-        timedOut: "queued",
-        failedAfterRunning: "queued",
-        closedVisit: "queued",
-        noTask: "queued",
-      });
-      expect(await reader.count({ projectId, status: "running" })).toBe(2);
-      expect(await reader.count({ projectId, status: "queued" })).toBe(5);
-    },
-  );
+    expect(fromSql).toEqual(derived);
+    expect(derived).toEqual({
+      live: "running",
+      liveAfterRetry: "running",
+      lapsed: "queued",
+      timedOut: "queued",
+      failedAfterRunning: "queued",
+      closedVisit: "queued",
+      noTask: "queued",
+    });
+    expect(await reader.count({ projectId, status: "running" })).toBe(2);
+    expect(await reader.count({ projectId, status: "queued" })).toBe(5);
+  });
 });

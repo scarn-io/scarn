@@ -1,5 +1,5 @@
-import { beforeAll, describe, expect } from "bun:test";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { beforeAll, describe, expect, test } from "bun:test";
+import { unwrapAsync } from "tests/utils";
 import {
   createAutomationFixture,
   createMember,
@@ -80,7 +80,7 @@ describe("attaching and enabling automations", () => {
       .automations({ key })
       [action].post(undefined, { headers: { ...headers } });
 
-  concurrentTest("attaches idempotently, lists and detaches", async () => {
+  test("attaches idempotently, lists and detaches", async () => {
     const workItem = await createWorkItem(fixture, fixture.headers);
     const attached = await unwrapAsync(
       attach(workItem.id, workKey, fixture.headers),
@@ -108,7 +108,7 @@ describe("attaching and enabling automations", () => {
     expect(missing.error?.status).toBe(404);
   });
 
-  concurrentTest("an attachment follows the latest version", async () => {
+  test("an attachment follows the latest version", async () => {
     const key = `following-${crypto.randomUUID()}`;
     const document = (to: string) =>
       workItemAutomationDocument(key, [
@@ -156,7 +156,7 @@ describe("attaching and enabling automations", () => {
     expect(entry?.automation.latestVersion?.version).toBe(2);
   });
 
-  concurrentTest("rejects bad attaches", async () => {
+  test("rejects bad attaches", async () => {
     const workItem = await createWorkItem(fixture, fixture.headers);
     const unknown = await attach(workItem.id, "missing", fixture.headers);
     expect(unknown.error?.status).toBe(404);
@@ -180,7 +180,7 @@ describe("attaching and enabling automations", () => {
     expect(closed.error?.value).toMatchObject({ code: "WORK_ITEM_CLOSED" });
   });
 
-  concurrentTest("attach and detach need work-items:write", async () => {
+  test("attach and detach need work-items:write", async () => {
     const workItem = await createWorkItem(fixture, fixture.headers);
     const reader = await createMember(fixture, "read");
     expect((await attach(workItem.id, workKey, reader)).error?.status).toBe(
@@ -196,7 +196,7 @@ describe("attaching and enabling automations", () => {
     expect(listed.data?.length).toBe(1);
   });
 
-  concurrentTest("enables and disables a project automation", async () => {
+  test("enables and disables a project automation", async () => {
     const key = `inert-${crypto.randomUUID()}`;
     await unwrapAsync(
       publishAutomationRequest(
@@ -226,20 +226,17 @@ describe("attaching and enabling automations", () => {
     });
   });
 
-  concurrentTest(
-    "enable rejects work-item and unknown automations",
-    async () => {
-      const workScope = await toggle(workKey, "enable", fixture.headers);
-      expect(workScope.error?.status).toBe(400);
-      expect(workScope.error?.value).toMatchObject({
-        code: "AUTOMATION_NOT_PROJECT_SCOPE",
-      });
-      const unknown = await toggle("missing", "disable", fixture.headers);
-      expect(unknown.error?.status).toBe(404);
-    },
-  );
+  test("enable rejects work-item and unknown automations", async () => {
+    const workScope = await toggle(workKey, "enable", fixture.headers);
+    expect(workScope.error?.status).toBe(400);
+    expect(workScope.error?.value).toMatchObject({
+      code: "AUTOMATION_NOT_PROJECT_SCOPE",
+    });
+    const unknown = await toggle("missing", "disable", fixture.headers);
+    expect(unknown.error?.status).toBe(404);
+  });
 
-  concurrentTest("enable needs executions:write", async () => {
+  test("enable needs executions:write", async () => {
     const reader = await createMember(fixture, "read");
     expect((await toggle(projectKey, "enable", reader)).error?.status).toBe(
       403,

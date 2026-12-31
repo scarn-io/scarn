@@ -2,8 +2,7 @@
  * `scarn/github-ci`'s compiled documents, run by the pipeline engine and the
  * automation rule evaluator.
  */
-import { describe, expect } from "bun:test";
-import { concurrentTest } from "tests/utils";
+import { describe, expect, test } from "bun:test";
 import {
   buildLibraryEntry,
   githubCiEntry,
@@ -48,7 +47,7 @@ describe("github-ci pipeline", () => {
   ] as const;
 
   for (const [name, conclusion] of conclusions) {
-    concurrentTest(`${name} is reported as ${conclusion}`, () => {
+    test(`${name} is reported as ${conclusion}`, () => {
       const run = startRun();
       run.succeed("createCheck", { checkRunId: 4242 });
       run.fail("runCommands", { name, message: "what happened" });
@@ -74,7 +73,7 @@ describe("github-ci pipeline", () => {
     });
   }
 
-  concurrentTest("commands that pass are reported and end the run", () => {
+  test("commands that pass are reported and end the run", () => {
     const run = startRun();
     expect(run.open("createCheck").input).toEqual({
       owner: "acme",
@@ -96,7 +95,7 @@ describe("github-ci pipeline", () => {
     });
   });
 
-  concurrentTest("a check that can't be created fails the run", () => {
+  test("a check that can't be created fails the run", () => {
     const run = startRun();
     run.fail("createCheck", { message: "no Checks permission" });
     expect(run.trail()).toEqual(["createCheck:failed"]);
@@ -150,20 +149,20 @@ describe("github-ci check-suite rule", () => {
   const started = [{ kind: "pipeline" as const, to: "github-ci", input }];
 
   for (const action of ["requested", "rerequested"]) {
-    concurrentTest(`${action} starts CI on the suite's commit`, () => {
+    test(`${action} starts CI on the suite's commit`, () => {
       expect(
         startedBy("check_suite", { ...checkSuiteRequested, action }),
       ).toEqual(started);
     });
   }
 
-  concurrentTest("completed starts nothing", () => {
+  test("completed starts nothing", () => {
     expect(
       startedBy("check_suite", { ...checkSuiteRequested, action: "completed" }),
     ).toEqual(skipped);
   });
 
-  concurrentTest("a push to a fork, with no branch, starts nothing", () => {
+  test("a push to a fork, with no branch, starts nothing", () => {
     expect(checkSuiteRequestedFork.check_suite.head_branch).toBeNull();
     expect(startedBy("check_suite", checkSuiteRequestedFork)).toEqual(skipped);
     expect(
@@ -173,7 +172,7 @@ describe("github-ci check-suite rule", () => {
     ).toEqual(skipped);
   });
 
-  concurrentTest("with branches, only those start CI", () => {
+  test("with branches, only those start CI", () => {
     expect(
       startedBy("check_suite", checkSuiteRequested, {
         branches: ["release", "master"],
@@ -207,26 +206,26 @@ describe("github-ci check-run rule", () => {
     check_run: { ...checkRun, ...fields },
   });
 
-  concurrentTest("re-running the entry's check starts CI on its commit", () => {
+  test("re-running the entry's check starts CI on its commit", () => {
     expect(startedBy("check_run", checkRunRerequested, { checkName })).toEqual(
       started,
     );
   });
 
-  concurrentTest("re-running a check with another name starts nothing", () => {
+  test("re-running a check with another name starts nothing", () => {
     expect(startedBy("check_run", checkRunRerequested)).toEqual(skipped);
     expect(
       startedBy("check_run", rerunOf({ name: "Scarn CI" }), { checkName }),
     ).toEqual(skipped);
   });
 
-  concurrentTest("without a checkName, the default name is matched", () => {
+  test("without a checkName, the default name is matched", () => {
     expect(startedBy("check_run", rerunOf({ name: "Scarn CI" }))).toEqual(
       started,
     );
   });
 
-  concurrentTest("two installs each react only to their own check", () => {
+  test("two installs each react only to their own check", () => {
     for (const [own, other] of [
       ["Lint", "Unit tests"],
       ["Unit tests", "Lint"],
@@ -242,7 +241,7 @@ describe("github-ci check-run rule", () => {
   });
 
   for (const action of ["created", "completed", "requested_action"]) {
-    concurrentTest(`${action} starts nothing`, () => {
+    test(`${action} starts nothing`, () => {
       expect(
         startedBy(
           "check_run",
@@ -253,7 +252,7 @@ describe("github-ci check-run rule", () => {
     });
   }
 
-  concurrentTest("a fork's check, with no branch, starts nothing", () => {
+  test("a fork's check, with no branch, starts nothing", () => {
     expect(
       checkRunRerequestedFork.check_run.check_suite.head_branch,
     ).toBeNull();
@@ -267,7 +266,7 @@ describe("github-ci check-run rule", () => {
     }
   });
 
-  concurrentTest("a payload without the suite or its branch is skipped", () => {
+  test("a payload without the suite or its branch is skipped", () => {
     const { check_suite: suite, ...withoutSuite } = checkRun;
     const withoutBranch = { id: suite.id, head_sha: suite.head_sha };
     for (const check_run of [
@@ -285,7 +284,7 @@ describe("github-ci check-run rule", () => {
     }
   });
 
-  concurrentTest("with branches, only those start CI", () => {
+  test("with branches, only those start CI", () => {
     expect(
       startedBy("check_run", checkRunRerequested, {
         checkName,

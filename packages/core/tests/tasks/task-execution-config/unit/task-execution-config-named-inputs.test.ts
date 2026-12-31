@@ -1,11 +1,10 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import { CoreValidationError } from "@/lib/errors";
 import type { TaskExecutionConfigContentInput } from "@/tasks/task-execution-config/contracts/task-execution-config-contracts";
 import { readStoredTaskExecutionConfig } from "@/tasks/task-execution-config/contracts/task-execution-config-stored";
 import { TaskExecutionConfigEntity } from "@/tasks/task-execution-config/domain/task-execution-config-entity";
 import { taskExecutionConfigFromRow } from "@/tasks/task-execution-config/infra/drizzle-task-execution-config-repo";
-import { concurrentTest } from "tests/utils";
 import v5NamedInputsFixture from "../fixtures/v5-named-inputs.json";
 import v5NamedFixture from "../fixtures/v5-named.json";
 
@@ -25,7 +24,7 @@ const NAMED_BROWSER_HASH_BEFORE_INPUTS =
   "1a881dd16dfd9affed855f64319cb53ddc9fd133319afbbe2d20881af315aadd";
 
 describe("named environment input bindings in a task execution config", () => {
-  concurrentTest("reads the v5 named fixture without inputs as stored", () => {
+  test("reads the v5 named fixture without inputs as stored", () => {
     expect<object>(readStoredTaskExecutionConfig(5, v5NamedFixture)).toEqual({
       success: true,
       content: {
@@ -37,7 +36,7 @@ describe("named environment input bindings in a task execution config", () => {
     });
   });
 
-  concurrentTest("reads the v5 named fixture with inputs as stored", () => {
+  test("reads the v5 named fixture with inputs as stored", () => {
     expect<object>(
       readStoredTaskExecutionConfig(5, v5NamedInputsFixture),
     ).toEqual({
@@ -51,7 +50,7 @@ describe("named environment input bindings in a task execution config", () => {
     });
   });
 
-  concurrentTest("the row mapper keeps the bindings", () => {
+  test("the row mapper keeps the bindings", () => {
     const config = taskExecutionConfigFromRow({
       id: createUuidV7(),
       projectId,
@@ -68,32 +67,29 @@ describe("named environment input bindings in a task execution config", () => {
     );
   });
 
-  concurrentTest(
-    "reads a binding name the write schema rejects (write rules aren't re-applied)",
-    () => {
-      const read = readStoredTaskExecutionConfig(5, {
-        ...v5NamedFixture,
-        environmentJson: {
-          kind: "named",
-          name: "browser",
-          inputs: { "app-url": "x" },
-        },
-      });
-      expect(read).toMatchObject({
-        success: true,
-        content: { environment: { inputs: { "app-url": "x" } } },
-      });
-      expect(() =>
-        create({
-          kind: "named",
-          name: "browser",
-          inputs: { "app-url": "x" },
-        }),
-      ).toThrow(CoreValidationError);
-    },
-  );
+  test("reads a binding name the write schema rejects (write rules aren't re-applied)", () => {
+    const read = readStoredTaskExecutionConfig(5, {
+      ...v5NamedFixture,
+      environmentJson: {
+        kind: "named",
+        name: "browser",
+        inputs: { "app-url": "x" },
+      },
+    });
+    expect(read).toMatchObject({
+      success: true,
+      content: { environment: { inputs: { "app-url": "x" } } },
+    });
+    expect(() =>
+      create({
+        kind: "named",
+        name: "browser",
+        inputs: { "app-url": "x" },
+      }),
+    ).toThrow(CoreValidationError);
+  });
 
-  concurrentTest("rejects a stored binding that is not a string", () => {
+  test("rejects a stored binding that is not a string", () => {
     const read = readStoredTaskExecutionConfig(5, {
       ...v5NamedFixture,
       environmentJson: { kind: "named", name: "browser", inputs: { a: 1 } },
@@ -101,7 +97,7 @@ describe("named environment input bindings in a task execution config", () => {
     expect(read.success).toBe(false);
   });
 
-  concurrentTest("a config without inputs hashes as it did before", () => {
+  test("a config without inputs hashes as it did before", () => {
     expect(create({ kind: "named", name: "browser" }).contentHash()).toBe(
       NAMED_BROWSER_HASH_BEFORE_INPUTS,
     );
@@ -110,7 +106,7 @@ describe("named environment input bindings in a task execution config", () => {
     ).toBe(NAMED_BROWSER_HASH_BEFORE_INPUTS);
   });
 
-  concurrentTest("different bindings hash differently", () => {
+  test("different bindings hash differently", () => {
     const hashes = [
       create({ kind: "named", name: "browser" }),
       create({ kind: "named", name: "browser", inputs: { locale: "en-US" } }),
@@ -124,7 +120,7 @@ describe("named environment input bindings in a task execution config", () => {
     expect(new Set(hashes).size).toBe(hashes.length);
   });
 
-  concurrentTest("binding key order does not change the hash", () => {
+  test("binding key order does not change the hash", () => {
     expect(
       create({
         kind: "named",
@@ -140,12 +136,9 @@ describe("named environment input bindings in a task execution config", () => {
     );
   });
 
-  concurrentTest(
-    "drops empty bindings so {} and none are the same content",
-    () => {
-      expect(
-        create({ kind: "named", name: "browser", inputs: {} }).environment,
-      ).toEqual({ kind: "named", name: "browser" });
-    },
-  );
+  test("drops empty bindings so {} and none are the same content", () => {
+    expect(
+      create({ kind: "named", name: "browser", inputs: {} }).environment,
+    ).toEqual({ kind: "named", name: "browser" });
+  });
 });

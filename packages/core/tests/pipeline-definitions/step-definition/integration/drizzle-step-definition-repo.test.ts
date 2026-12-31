@@ -1,6 +1,5 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
-import { concurrentTest } from "tests/utils";
 import { getDb } from "@/lib/db";
 import { projects, stepDefinitions } from "@/lib/db/schema";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
@@ -76,26 +75,23 @@ describe("drizzle step definition repo: task execution config reference", () => 
     return row?.taskExecutionConfigId;
   };
 
-  concurrentTest(
-    "create stores the task execution config id and loads it back",
-    async () => {
-      const key = `config_ref_${crypto.randomUUID()}`;
-      const taskExecutionConfigId = await resolveConfigId(key);
-      const entity = createEntity(key, taskExecutionConfigId);
+  test("create stores the task execution config id and loads it back", async () => {
+    const key = `config_ref_${crypto.randomUUID()}`;
+    const taskExecutionConfigId = await resolveConfigId(key);
+    const entity = createEntity(key, taskExecutionConfigId);
 
-      const created = await stepDefinitionRepo.create(entity);
+    const created = await stepDefinitionRepo.create(entity);
 
-      expect(created.taskExecutionConfigId).toBe(taskExecutionConfigId);
-      expect(await readTaskExecutionConfigId(entity.id)).toBe(
-        taskExecutionConfigId,
-      );
-      expect(
-        (await stepDefinitionRepo.load(entity.id))?.taskExecutionConfigId,
-      ).toBe(taskExecutionConfigId);
-    },
-  );
+    expect(created.taskExecutionConfigId).toBe(taskExecutionConfigId);
+    expect(await readTaskExecutionConfigId(entity.id)).toBe(
+      taskExecutionConfigId,
+    );
+    expect(
+      (await stepDefinitionRepo.load(entity.id))?.taskExecutionConfigId,
+    ).toBe(taskExecutionConfigId);
+  });
 
-  concurrentTest("create stores a null config reference", async () => {
+  test("create stores a null config reference", async () => {
     const key = `config_ref_${crypto.randomUUID()}`;
     const entity = createEntity(key, null);
 
@@ -107,52 +103,44 @@ describe("drizzle step definition repo: task execution config reference", () => 
     ).toBeNull();
   });
 
-  concurrentTest(
-    "save repoints the step at a new task execution config",
-    async () => {
-      const key = `config_ref_${crypto.randomUUID()}`;
-      const first = await resolveConfigId(key);
-      const entity = createEntity(key, first);
-      await stepDefinitionRepo.create(entity);
+  test("save repoints the step at a new task execution config", async () => {
+    const key = `config_ref_${crypto.randomUUID()}`;
+    const first = await resolveConfigId(key);
+    const entity = createEntity(key, first);
+    await stepDefinitionRepo.create(entity);
 
-      const second = await resolveConfigId(`${key}_changed`);
-      const saved = await stepDefinitionRepo.save(
-        StepDefinitionEntity.rehydrate({
-          ...entity.toJSON(),
-          taskExecutionConfigId: second,
-        }),
-      );
+    const second = await resolveConfigId(`${key}_changed`);
+    const saved = await stepDefinitionRepo.save(
+      StepDefinitionEntity.rehydrate({
+        ...entity.toJSON(),
+        taskExecutionConfigId: second,
+      }),
+    );
 
-      expect(second).not.toBe(first);
-      expect(saved.taskExecutionConfigId).toBe(second);
-      expect(await readTaskExecutionConfigId(entity.id)).toBe(second);
-    },
-  );
+    expect(second).not.toBe(first);
+    expect(saved.taskExecutionConfigId).toBe(second);
+    expect(await readTaskExecutionConfigId(entity.id)).toBe(second);
+  });
 
-  concurrentTest(
-    "grantRequests round-trips through create and save",
-    async () => {
-      const key = `grant_requests_${crypto.randomUUID()}`;
-      const entity = createEntity(key, null);
-      expect(entity.grantRequests).toBe(false);
-      expect((await stepDefinitionRepo.create(entity)).grantRequests).toBe(
-        false,
-      );
+  test("grantRequests round-trips through create and save", async () => {
+    const key = `grant_requests_${crypto.randomUUID()}`;
+    const entity = createEntity(key, null);
+    expect(entity.grantRequests).toBe(false);
+    expect((await stepDefinitionRepo.create(entity)).grantRequests).toBe(false);
 
-      const saved = await stepDefinitionRepo.save(
-        StepDefinitionEntity.rehydrate({
-          ...entity.toJSON(),
-          grantRequests: true,
-        }),
-      );
-      expect(saved.grantRequests).toBe(true);
-      expect((await stepDefinitionRepo.load(entity.id))?.grantRequests).toBe(
-        true,
-      );
-    },
-  );
+    const saved = await stepDefinitionRepo.save(
+      StepDefinitionEntity.rehydrate({
+        ...entity.toJSON(),
+        grantRequests: true,
+      }),
+    );
+    expect(saved.grantRequests).toBe(true);
+    expect((await stepDefinitionRepo.load(entity.id))?.grantRequests).toBe(
+      true,
+    );
+  });
 
-  concurrentTest("create rejects a duplicate key as a conflict", async () => {
+  test("create rejects a duplicate key as a conflict", async () => {
     const key = `config_ref_${crypto.randomUUID()}`;
     const taskExecutionConfigId = await resolveConfigId(key);
     await stepDefinitionRepo.create(createEntity(key, taskExecutionConfigId));

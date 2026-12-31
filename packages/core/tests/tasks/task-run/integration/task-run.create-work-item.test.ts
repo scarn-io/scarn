@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "@scarn/api/app";
 import {
@@ -13,7 +13,7 @@ import { taskRuns } from "@/lib/db/schema";
 import type { Grant } from "@/tasks/task/contracts/grants";
 import { parseWorkItemId } from "@/work-items/work-item/contracts/work-item-id";
 import { DrizzleWorkItemRepo } from "@/work-items/work-item/infra/drizzle-work-item-repo";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import { seedWorkItem } from "tests/lib/db/seed-task-prerequisites";
 import { grant } from "tests/tasks/task/grants-test-support";
@@ -150,70 +150,64 @@ describe("task run work item create", () => {
   const childrenOf = async (workItemId: UuidV7) =>
     await workItemRepo.listChildren(parseWorkItemId(workItemId));
 
-  concurrentTest(
-    "creates the child under the Task's item as the claiming user",
-    async () => {
-      const { ownerUserId } = requireSetup();
-      const { taskId, workItemId, claim } = await startClaimedRun(["bug"]);
-      const childId = createUuidV7();
+  test("creates the child under the Task's item as the claiming user", async () => {
+    const { ownerUserId } = requireSetup();
+    const { taskId, workItemId, claim } = await startClaimedRun(["bug"]);
+    const childId = createUuidV7();
 
-      const created = await unwrapAsync(
-        apiClient.api["task-runs"]({ taskRunId: claim.task.id })[
-          "work-item-creates"
-        ].post({
-          claimToken: claim.claimToken,
-          workItemId: parseWorkItemId(childId),
-          title: "Fix the login bug",
-          description: "The login form rejects valid passwords.",
-          labels: ["bug"],
-        }),
-      );
-
-      expect(created).toEqual({
+    const created = await unwrapAsync(
+      apiClient.api["task-runs"]({ taskRunId: claim.task.id })[
+        "work-item-creates"
+      ].post({
+        claimToken: claim.claimToken,
         workItemId: parseWorkItemId(childId),
-        created: true,
-      });
-      const child = await workItemRepo.load(parseWorkItemId(childId));
-      expect(child).toMatchObject({
-        parentWorkItemId: workItemId,
-        spawnedByTaskId: taskId,
-        labels: ["bug"],
-        createdByUserId: ownerUserId,
-        platform: "scarn",
-        platformKey: `manual-${childId}`,
         title: "Fix the login bug",
-        state: "open",
-      });
-    },
-  );
-
-  describe("replays", () => {
-    concurrentTest(
-      "the same id again returns the item without a duplicate",
-      async () => {
-        const { workItemId, claim } = await startClaimedRun(["bug"]);
-        const input = childInput(claim, { labels: ["bug"] });
-
-        const first = await create(claim, input);
-        const second = await create(claim, input);
-
-        expect(first.status).toBe(201);
-        expect(first.data).toEqual({
-          workItemId: input.workItemId,
-          created: true,
-        });
-        expect(second.status).toBe(200);
-        expect(second.data).toEqual({
-          workItemId: input.workItemId,
-          created: false,
-        });
-        expect((await childrenOf(workItemId)).map((c) => c.id)).toEqual([
-          input.workItemId,
-        ]);
-      },
+        description: "The login form rejects valid passwords.",
+        labels: ["bug"],
+      }),
     );
 
-    concurrentTest("an id another item already uses is refused", async () => {
+    expect(created).toEqual({
+      workItemId: parseWorkItemId(childId),
+      created: true,
+    });
+    const child = await workItemRepo.load(parseWorkItemId(childId));
+    expect(child).toMatchObject({
+      parentWorkItemId: workItemId,
+      spawnedByTaskId: taskId,
+      labels: ["bug"],
+      createdByUserId: ownerUserId,
+      platform: "scarn",
+      platformKey: `manual-${childId}`,
+      title: "Fix the login bug",
+      state: "open",
+    });
+  });
+
+  describe("replays", () => {
+    test("the same id again returns the item without a duplicate", async () => {
+      const { workItemId, claim } = await startClaimedRun(["bug"]);
+      const input = childInput(claim, { labels: ["bug"] });
+
+      const first = await create(claim, input);
+      const second = await create(claim, input);
+
+      expect(first.status).toBe(201);
+      expect(first.data).toEqual({
+        workItemId: input.workItemId,
+        created: true,
+      });
+      expect(second.status).toBe(200);
+      expect(second.data).toEqual({
+        workItemId: input.workItemId,
+        created: false,
+      });
+      expect((await childrenOf(workItemId)).map((c) => c.id)).toEqual([
+        input.workItemId,
+      ]);
+    });
+
+    test("an id another item already uses is refused", async () => {
       const { projectId } = requireSetup();
       const { workItemId, claim } = await startClaimedRun(["bug"]);
       const taken = await seedWorkItem(projectId);
@@ -227,19 +221,16 @@ describe("task run work item create", () => {
   });
 
   describe("refusals", () => {
-    concurrentTest(
-      "a Task with no create grant on children is refused",
-      async () => {
-        const { workItemId, claim } = await startClaimedRun(["bug"], {
-          grants: [grant("read", "children")],
-        });
+    test("a Task with no create grant on children is refused", async () => {
+      const { workItemId, claim } = await startClaimedRun(["bug"], {
+        grants: [grant("read", "children")],
+      });
 
-        expectRefused(await create(claim), "no create grant");
-        expect(await childrenOf(workItemId)).toEqual([]);
-      },
-    );
+      expectRefused(await create(claim), "no create grant");
+      expect(await childrenOf(workItemId)).toEqual([]);
+    });
 
-    concurrentTest("a label outside the grant is refused", async () => {
+    test("a label outside the grant is refused", async () => {
       const { workItemId, claim } = await startClaimedRun(["bug"]);
 
       expectRefused(
@@ -248,49 +239,40 @@ describe("task run work item create", () => {
       expect(await childrenOf(workItemId)).toEqual([]);
     });
 
-    concurrentTest(
-      "a blocker that is neither the Task's item nor its child is refused",
-      async () => {
-        const { projectId } = requireSetup();
-        const { workItemId, claim } = await startClaimedRun(["bug"]);
-        const unrelated = await seedWorkItem(projectId);
+    test("a blocker that is neither the Task's item nor its child is refused", async () => {
+      const { projectId } = requireSetup();
+      const { workItemId, claim } = await startClaimedRun(["bug"]);
+      const unrelated = await seedWorkItem(projectId);
 
-        expectRefused(
-          await create(claim, childInput(claim, { blockedBy: [unrelated] })),
-          "neither the Task's work item nor one of its children",
-        );
-        expectRefused(
-          await create(
-            claim,
-            childInput(claim, { blockedBy: [createUuidV7()] }),
-          ),
-          "doesn't exist in this project",
-        );
-        expect(await childrenOf(workItemId)).toEqual([]);
-      },
-    );
+      expectRefused(
+        await create(claim, childInput(claim, { blockedBy: [unrelated] })),
+        "neither the Task's work item nor one of its children",
+      );
+      expectRefused(
+        await create(claim, childInput(claim, { blockedBy: [createUuidV7()] })),
+        "doesn't exist in this project",
+      );
+      expect(await childrenOf(workItemId)).toEqual([]);
+    });
 
-    concurrentTest(
-      "a blocker that is the Task's item or its child is accepted",
-      async () => {
-        const { workItemId, claim } = await startClaimedRun(["bug"]);
-        const sibling = childInput(claim);
-        await unwrapAsync(create(claim, sibling));
+    test("a blocker that is the Task's item or its child is accepted", async () => {
+      const { workItemId, claim } = await startClaimedRun(["bug"]);
+      const sibling = childInput(claim);
+      await unwrapAsync(create(claim, sibling));
 
-        const blocked = await unwrapAsync(
-          create(
-            claim,
-            childInput(claim, {
-              blockedBy: [workItemId, parseUuidV7(sibling.workItemId)],
-            }),
-          ),
-        );
+      const blocked = await unwrapAsync(
+        create(
+          claim,
+          childInput(claim, {
+            blockedBy: [workItemId, parseUuidV7(sibling.workItemId)],
+          }),
+        ),
+      );
 
-        expect(blocked.created).toBe(true);
-      },
-    );
+      expect(blocked.created).toBe(true);
+    });
 
-    concurrentTest("a wrong claim token is refused", async () => {
+    test("a wrong claim token is refused", async () => {
       const { workItemId, claim } = await startClaimedRun(["bug"]);
 
       const response = await create(claim, {
@@ -302,7 +284,7 @@ describe("task run work item create", () => {
       expect(await childrenOf(workItemId)).toEqual([]);
     });
 
-    concurrentTest("an expired claim is refused", async () => {
+    test("an expired claim is refused", async () => {
       const { workItemId, claim } = await startClaimedRun(["bug"]);
       await getDb()
         .update(taskRuns)
@@ -315,7 +297,7 @@ describe("task run work item create", () => {
       expect(await childrenOf(workItemId)).toEqual([]);
     });
 
-    concurrentTest("a run that is no longer running is refused", async () => {
+    test("a run that is no longer running is refused", async () => {
       const { headers } = requireSetup();
       const { workItemId, claim } = await startClaimedRun(["bug"]);
       await unwrapAsync(
@@ -340,7 +322,7 @@ describe("task run work item create", () => {
   });
 
   describe("caps", () => {
-    concurrentTest("a Task may create at most 10 work items", async () => {
+    test("a Task may create at most 10 work items", async () => {
       const { workItemId, claim } = await startClaimedRun(["bug"]);
       for (let index = 0; index < 10; index += 1) {
         await unwrapAsync(create(claim));
@@ -350,78 +332,69 @@ describe("task run work item create", () => {
       expect(await childrenOf(workItemId)).toHaveLength(10);
     });
 
-    concurrentTest(
-      "the per-Task cap counts every run of the Task",
-      async () => {
-        const { headers } = requireSetup();
-        const { taskId, workItemId, claim } = await startClaimedRun(["bug"], {
-          retryOnMergeConflict: true,
-        });
-        for (let index = 0; index < 6; index += 1) {
-          await unwrapAsync(create(claim));
-        }
-        await unwrapAsync(
-          apiClient.api["task-runs"]({
-            taskRunId: claim.task.id,
-          }).completions.post(
-            {
-              claimToken: claim.claimToken,
-              status: "failed",
-              resultJson: null,
-              errorJson: MERGE_CONFLICT,
-            },
-            { headers },
-          ),
-        );
-        const runs = await unwrapAsync(
-          apiClient.api.tasks({ taskId }).runs.get({ headers }),
-        );
-        const retry = runs.find((run) => run.attempt === 2);
-        if (!retry) {
-          throw new Error("Expected a retry run");
-        }
-        const retryClaim = await claimRun(workItemId, retry.id);
+    test("the per-Task cap counts every run of the Task", async () => {
+      const { headers } = requireSetup();
+      const { taskId, workItemId, claim } = await startClaimedRun(["bug"], {
+        retryOnMergeConflict: true,
+      });
+      for (let index = 0; index < 6; index += 1) {
+        await unwrapAsync(create(claim));
+      }
+      await unwrapAsync(
+        apiClient.api["task-runs"]({
+          taskRunId: claim.task.id,
+        }).completions.post(
+          {
+            claimToken: claim.claimToken,
+            status: "failed",
+            resultJson: null,
+            errorJson: MERGE_CONFLICT,
+          },
+          { headers },
+        ),
+      );
+      const runs = await unwrapAsync(
+        apiClient.api.tasks({ taskId }).runs.get({ headers }),
+      );
+      const retry = runs.find((run) => run.attempt === 2);
+      if (!retry) {
+        throw new Error("Expected a retry run");
+      }
+      const retryClaim = await claimRun(workItemId, retry.id);
 
-        for (let index = 0; index < 4; index += 1) {
-          await unwrapAsync(create(retryClaim));
-        }
+      for (let index = 0; index < 4; index += 1) {
+        await unwrapAsync(create(retryClaim));
+      }
 
-        expectRefused(await create(retryClaim), "already created 10");
-        expect(await childrenOf(workItemId)).toHaveLength(10);
-      },
-    );
+      expectRefused(await create(retryClaim), "already created 10");
+      expect(await childrenOf(workItemId)).toHaveLength(10);
+    });
 
-    concurrentTest(
-      "a work item with 50 open children gets no more",
-      async () => {
-        const { workItemId, claim } = await startClaimedRun(["bug"]);
-        await seedChildren(requireSetup().projectId, workItemId, 50);
+    test("a work item with 50 open children gets no more", async () => {
+      const { workItemId, claim } = await startClaimedRun(["bug"]);
+      await seedChildren(requireSetup().projectId, workItemId, 50);
 
-        expectRefused(await create(claim), "50 open children");
-        expect(await childrenOf(workItemId)).toHaveLength(50);
-      },
-    );
+      expectRefused(await create(claim), "50 open children");
+      expect(await childrenOf(workItemId)).toHaveLength(50);
+    });
 
-    concurrentTest(
-      "parallel creates past the per-Task cap: exactly the allowed number succeed",
-      async () => {
-        const { taskId, workItemId, claim } = await startClaimedRun(["bug"]);
-        await seedChildren(requireSetup().projectId, workItemId, 5, taskId);
+    test("parallel creates past the per-Task cap: exactly the allowed number succeed", async () => {
+      const { taskId, workItemId, claim } = await startClaimedRun(["bug"]);
+      await seedChildren(requireSetup().projectId, workItemId, 5, taskId);
 
-        const responses = await Promise.all(
-          Array.from({ length: 10 }, async () => await create(claim)),
-        );
+      const responses = await Promise.all(
+        Array.from({ length: 10 }, async () => await create(claim)),
+      );
 
-        expect(
-          responses.filter((response) => response.status === 201),
-        ).toHaveLength(5);
-        const refused = responses.filter((response) => response.error);
-        expect(refused).toHaveLength(5);
-        for (const response of refused) {
-          expectRefused(response, "already created 10");
-        }
-        expect(await childrenOf(workItemId)).toHaveLength(10);
-      },
-    );
+      expect(
+        responses.filter((response) => response.status === 201),
+      ).toHaveLength(5);
+      const refused = responses.filter((response) => response.error);
+      expect(refused).toHaveLength(5);
+      for (const response of refused) {
+        expectRefused(response, "already created 10");
+      }
+      expect(await childrenOf(workItemId)).toHaveLength(10);
+    });
   });
 });

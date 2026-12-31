@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import type { ObjectStore } from "@/artifacts/object-store";
 import { InMemoryObjectStore } from "@/artifacts/infra/in-memory-object-store";
@@ -7,7 +7,6 @@ import { storageSweepPrefixes } from "@/tasks/storage-sweep/domain/storage-sweep
 import { deriveArtifactObjectKey } from "@/tasks/task-artifact/domain/artifact-object-key";
 import { taskLogArchiveKey } from "@/tasks/task-log/application/finalize-task-log";
 import { taskRunSessionObjectKey } from "@/tasks/task-run/domain/task-run-session-object-key";
-import { concurrentTest } from "tests/utils";
 
 const newRun = () => ({ projectId: createUuidV7(), taskRunId: createUuidV7() });
 
@@ -18,7 +17,7 @@ const runKeys = (run: ReturnType<typeof newRun>) => [
 ];
 
 describe("storageSweepPrefixes", () => {
-  concurrentTest("covers every key the key helpers build", () => {
+  test("covers every key the key helpers build", () => {
     const run = newRun();
     const prefixes = storageSweepPrefixes(run);
 
@@ -34,32 +33,29 @@ describe("storageSweepPrefixes", () => {
 });
 
 describe("deleteRunStorage", () => {
-  concurrentTest(
-    "removes all three prefixes of each run and nothing else",
-    async () => {
-      const store = new InMemoryObjectStore();
-      const runs = [newRun(), newRun()];
-      const kept = newRun();
-      for (const run of [...runs, kept]) {
-        for (const key of runKeys(run)) {
-          await store.putObject({ key, body: "x" });
-        }
+  test("removes all three prefixes of each run and nothing else", async () => {
+    const store = new InMemoryObjectStore();
+    const runs = [newRun(), newRun()];
+    const kept = newRun();
+    for (const run of [...runs, kept]) {
+      for (const key of runKeys(run)) {
+        await store.putObject({ key, body: "x" });
       }
+    }
 
-      await deleteRunStorage(runs, { objectStore: store });
+    await deleteRunStorage(runs, { objectStore: store });
 
-      for (const run of runs) {
-        for (const key of runKeys(run)) {
-          expect(await store.getObject(key)).toBeNull();
-        }
+    for (const run of runs) {
+      for (const key of runKeys(run)) {
+        expect(await store.getObject(key)).toBeNull();
       }
-      for (const key of runKeys(kept)) {
-        expect(await store.getObject(key)).not.toBeNull();
-      }
-    },
-  );
+    }
+    for (const key of runKeys(kept)) {
+      expect(await store.getObject(key)).not.toBeNull();
+    }
+  });
 
-  concurrentTest("never throws when the object store fails", async () => {
+  test("never throws when the object store fails", async () => {
     const warnings: string[] = [];
     const failingStore: ObjectStore = {
       putObject: () => Promise.resolve({ sizeBytes: 0 }),
@@ -83,7 +79,7 @@ describe("deleteRunStorage", () => {
     expect(warnings).toHaveLength(1);
   });
 
-  concurrentTest("does nothing without an object store", async () => {
+  test("does nothing without an object store", async () => {
     await deleteRunStorage([newRun()], { objectStore: null });
   });
 });

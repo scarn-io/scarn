@@ -22,7 +22,7 @@ async function toolsFor(grants: unknown[], overrides = {}) {
 }
 
 describe("createFilesTools", () => {
-  test.concurrent("registers only the tools the grants allow", async () => {
+  test("registers only the tools the grants allow", async () => {
     const names = async (grants: unknown[]) =>
       (await toolsFor(grants)).map((tool) => tool.name).sort();
 
@@ -45,31 +45,26 @@ describe("createFilesTools", () => {
     );
   });
 
-  test.concurrent("registers none without API access", async () => {
+  test("registers none without API access", async () => {
     expect(await toolsFor([filesGrant("delete", "/")], { api: null })).toEqual(
       [],
     );
   });
 
-  test.concurrent(
-    "offers ifRevision on write only with an overwrite",
-    async () => {
-      const writeTool = async (grants: unknown[]) =>
-        (await toolsFor(grants)).find(
-          (tool) => tool.name === SCARN_FILES_WRITE_TOOL,
-        );
+  test("offers ifRevision on write only with an overwrite", async () => {
+    const writeTool = async (grants: unknown[]) =>
+      (await toolsFor(grants)).find(
+        (tool) => tool.name === SCARN_FILES_WRITE_TOOL,
+      );
 
-      const createOnly = await writeTool([filesGrant("write", "/reports")]);
-      const overwrite = await writeTool([
-        filesGrant("write", "/reports", true),
-      ]);
+    const createOnly = await writeTool([filesGrant("write", "/reports")]);
+    const overwrite = await writeTool([filesGrant("write", "/reports", true)]);
 
-      expect(JSON.stringify(createOnly?.input)).not.toContain("ifRevision");
-      expect(createOnly?.description).not.toContain("To replace a file");
-      expect(JSON.stringify(overwrite?.input)).toContain("ifRevision");
-      expect(overwrite?.description).toContain("To replace a file");
-    },
-  );
+    expect(JSON.stringify(createOnly?.input)).not.toContain("ifRevision");
+    expect(createOnly?.description).not.toContain("To replace a file");
+    expect(JSON.stringify(overwrite?.input)).toContain("ifRevision");
+    expect(overwrite?.description).toContain("To replace a file");
+  });
 
   test("tool descriptions", async () => {
     const tools = await toolsFor([
@@ -99,7 +94,7 @@ describe("createFilesTools", () => {
 });
 
 describe("scarn-files-delete", () => {
-  test.concurrent("sends ifRevision only for a single path", async () => {
+  test("sends ifRevision only for a single path", async () => {
     const directory = await filesWorkspace([filesGrant("delete", "/")]);
     const { fetch, calls } = fakeApi({
       "files-deletes": () => json({ deleted: ["/a.md"], bytesFreed: 12 }),

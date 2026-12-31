@@ -5,8 +5,7 @@
  * its Task `FOR UPDATE OF task_runs`. Each must equal what a fresh `load`
  * reads.
  */
-import { describe, expect } from "bun:test";
-import { concurrentTest } from "tests/utils";
+import { describe, expect, test } from "bun:test";
 import { getDb } from "@/lib/db";
 import { projects } from "@/lib/db/schema";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
@@ -74,54 +73,45 @@ const loadJSON = async (id: UuidV7) => {
 };
 
 describe("DrizzleTaskRunRepo single-statement writes and locks", () => {
-  concurrentTest(
-    "create returns the run a load reads, including its previous run",
-    async () => {
-      const first = await repo.create(await firstRun("create", "yielded"));
-      const second = await repo.create(continuationOf(first));
+  test("create returns the run a load reads, including its previous run", async () => {
+    const first = await repo.create(await firstRun("create", "yielded"));
+    const second = await repo.create(continuationOf(first));
 
-      expect(second.previousTaskRunId).toBe(first.id);
-      expect(first.toJSON()).toEqual(await loadJSON(first.id));
-      expect(second.toJSON()).toEqual(await loadJSON(second.id));
-    },
-  );
+    expect(second.previousTaskRunId).toBe(first.id);
+    expect(first.toJSON()).toEqual(await loadJSON(first.id));
+    expect(second.toJSON()).toEqual(await loadJSON(second.id));
+  });
 
-  concurrentTest(
-    "save returns the stored row where the upsert keeps stored values",
-    async () => {
-      const created = await repo.create(await firstRun("save"));
+  test("save returns the stored row where the upsert keeps stored values", async () => {
+    const created = await repo.create(await firstRun("save"));
 
-      const saved = await repo.save(
-        TaskRunEntity.rehydrate({
-          ...created.markRunning(NOW).toJSON(),
-          createdAt: new Date(NOW.getTime() + 60_000),
-        }),
-      );
+    const saved = await repo.save(
+      TaskRunEntity.rehydrate({
+        ...created.markRunning(NOW).toJSON(),
+        createdAt: new Date(NOW.getTime() + 60_000),
+      }),
+    );
 
-      expect(saved.createdAt?.toISOString()).toBe(NOW.toISOString());
-      expect(saved.toJSON()).toEqual(await loadJSON(created.id));
-    },
-  );
+    expect(saved.createdAt?.toISOString()).toBe(NOW.toISOString());
+    expect(saved.toJSON()).toEqual(await loadJSON(created.id));
+  });
 
-  concurrentTest(
-    "saveMany returns each run as a load reads it, in input order",
-    async () => {
-      const first = await repo.create(await firstRun("save-many", "yielded"));
-      const second = await repo.create(continuationOf(first));
+  test("saveMany returns each run as a load reads it, in input order", async () => {
+    const first = await repo.create(await firstRun("save-many", "yielded"));
+    const second = await repo.create(continuationOf(first));
 
-      const saved = await repo.saveMany([
-        second.markRunning(NOW),
-        TaskRunEntity.rehydrate({ ...first.toJSON(), workBranch: "scarn/a" }),
-      ]);
+    const saved = await repo.saveMany([
+      second.markRunning(NOW),
+      TaskRunEntity.rehydrate({ ...first.toJSON(), workBranch: "scarn/a" }),
+    ]);
 
-      expect(saved.map((run) => run.toJSON())).toEqual([
-        await loadJSON(second.id),
-        await loadJSON(first.id),
-      ]);
-    },
-  );
+    expect(saved.map((run) => run.toJSON())).toEqual([
+      await loadJSON(second.id),
+      await loadJSON(first.id),
+    ]);
+  });
 
-  concurrentTest("lock returns the run a load reads", async () => {
+  test("lock returns the run a load reads", async () => {
     const created = await repo.create(await firstRun("lock"));
 
     const locked = await getDb().transaction(

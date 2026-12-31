@@ -1,6 +1,5 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { deriveJiraProjectKey } from "@/notifications/user-notification/application/comment-draft/approve-comment-draft";
-import { concurrentTest } from "tests/utils";
 
 /**
  * `deriveJiraProjectKey` is pure string logic (Decision 2 in
@@ -10,21 +9,15 @@ import { concurrentTest } from "tests/utils";
  * `work-item-comment-draft.approve-jira*.test.ts`.
  */
 describe("deriveJiraProjectKey", () => {
-  concurrentTest("splits a simple key on its dash", () => {
+  test("splits a simple key on its dash", () => {
     expect(deriveJiraProjectKey("PROJ-123")).toBe("PROJ");
   });
 
-  concurrentTest(
-    "splits on the LAST dash when the project key itself contains dashes",
-    () => {
-      expect(deriveJiraProjectKey("MY-PROJ-45")).toBe("MY-PROJ");
-    },
-  );
+  test("splits on the LAST dash when the project key itself contains dashes", () => {
+    expect(deriveJiraProjectKey("MY-PROJ-45")).toBe("MY-PROJ");
+  });
 
-  concurrentTest(
-    "returns the input unchanged when there is no dash to split on",
-    () => {
-      expect(deriveJiraProjectKey("NODASH")).toBe("NODASH");
-    },
-  );
+  test("returns the input unchanged when there is no dash to split on", () => {
+    expect(deriveJiraProjectKey("NODASH")).toBe("NODASH");
+  });
 });

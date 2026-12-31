@@ -1,11 +1,10 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { shouldArchiveRunLog } from "@/tasks/task/contracts/log-archive";
-import { concurrentTest } from "tests/utils";
 
 const userId = "01966a2c-9494-7db5-aa46-0f8f5cbbe001";
 
 describe("shouldArchiveRunLog", () => {
-  concurrentTest.each([
+  test.each([
     ["always", "succeeded", null, true],
     ["always", "failed", null, true],
     ["on-failure", "succeeded", null, false],

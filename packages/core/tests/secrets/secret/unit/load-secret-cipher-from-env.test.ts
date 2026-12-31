@@ -1,11 +1,10 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { randomBytes } from "node:crypto";
 import { ConfigurationError } from "@/lib/errors";
 import {
   LazySecretCipher,
   loadSecretCipherFromEnv,
 } from "@/secrets/secret/infra/load-secret-cipher-from-env";
-import { concurrentTest } from "tests/utils";
 
 const AAD = "secret:test:user:test";
 
@@ -20,7 +19,7 @@ const loadError = (value: string | undefined): ConfigurationError => {
 };
 
 describe("loadSecretCipherFromEnv", () => {
-  concurrentTest("loads a base64 32-byte key as key version 1", () => {
+  test("loads a base64 32-byte key as key version 1", () => {
     const cipher = loadSecretCipherFromEnv({
       SECRETS_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
     });
@@ -31,12 +30,12 @@ describe("loadSecretCipherFromEnv", () => {
     expect(cipher.decrypt(encrypted, AAD)).toBe("token");
   });
 
-  concurrentTest("rejects a missing key", () => {
+  test("rejects a missing key", () => {
     expect(loadError(undefined).code).toBe("SECRETS_ENCRYPTION_KEY_NOT_SET");
     expect(loadError("   ").code).toBe("SECRETS_ENCRYPTION_KEY_NOT_SET");
   });
 
-  concurrentTest("rejects a key that is not base64 without echoing it", () => {
+  test("rejects a key that is not base64 without echoing it", () => {
     const value = "not base64 at all!!-secret-value";
 
     const error = loadError(value);
@@ -45,23 +44,20 @@ describe("loadSecretCipherFromEnv", () => {
     expect(error.message).not.toContain(value);
   });
 
-  concurrentTest(
-    "rejects a key that does not decode to 32 bytes without echoing it",
-    () => {
-      for (const length of [16, 31, 33, 64]) {
-        const value = randomBytes(length).toString("base64");
+  test("rejects a key that does not decode to 32 bytes without echoing it", () => {
+    for (const length of [16, 31, 33, 64]) {
+      const value = randomBytes(length).toString("base64");
 
-        const error = loadError(value);
+      const error = loadError(value);
 
-        expect(error.code).toBe("SECRETS_ENCRYPTION_KEY_INVALID");
-        expect(error.message).not.toContain(value);
-      }
-    },
-  );
+      expect(error.code).toBe("SECRETS_ENCRYPTION_KEY_INVALID");
+      expect(error.message).not.toContain(value);
+    }
+  });
 });
 
 describe("LazySecretCipher", () => {
-  concurrentTest("does not resolve its cipher until first used", () => {
+  test("does not resolve its cipher until first used", () => {
     let resolved = 0;
     const lazy = new LazySecretCipher(() => {
       resolved += 1;

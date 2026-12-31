@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { PLAN_LIMITS_CONFIG } from "@/billing/plan/domain/plan-limits";
 import { RecordUsageOnLogArchived } from "@/billing/usage-meter/application/record-usage-on-log-archived";
@@ -11,7 +11,7 @@ import {
   USAGE_LIMIT_REACHED_DOMAIN_EVENT_TYPE,
   type UsageLimitReachedDomainEvent,
 } from "@/billing/usage-meter/domain/usage-limit-reached.domain-event";
-import { concurrentTest, fixedTimeProvider } from "tests/utils";
+import { fixedTimeProvider } from "tests/utils";
 
 const NOW = new Date("2026-06-15T12:00:00.000Z");
 const PERIOD = "2026-06";
@@ -67,56 +67,44 @@ describe("RecordUsageOnLogArchived", () => {
     );
   };
 
-  concurrentTest(
-    "starts the period's meter with one write and the archive's bytes",
-    async () => {
-      const orgId = createUuidV7();
+  test("starts the period's meter with one write and the archive's bytes", async () => {
+    const orgId = createUuidV7();
 
-      const { meter } = await archive(orgId, 300);
+    const { meter } = await archive(orgId, 300);
 
-      expect(meter?.writes).toBe(1);
-      expect(meter?.storageBytes).toBe(300);
-    },
-  );
+    expect(meter?.writes).toBe(1);
+    expect(meter?.storageBytes).toBe(300);
+  });
 
-  concurrentTest(
-    "adds one write and the bytes to an existing meter",
-    async () => {
-      const orgId = createUuidV7();
-      await seed(orgId, 1_000);
+  test("adds one write and the bytes to an existing meter", async () => {
+    const orgId = createUuidV7();
+    await seed(orgId, 1_000);
 
-      const { meter, reached } = await archive(orgId, 300);
+    const { meter, reached } = await archive(orgId, 300);
 
-      expect(meter?.writes).toBe(5);
-      expect(meter?.storageBytes).toBe(1_300);
-      expect(reached).toEqual([]);
-    },
-  );
+    expect(meter?.writes).toBe(5);
+    expect(meter?.storageBytes).toBe(1_300);
+    expect(reached).toEqual([]);
+  });
 
-  concurrentTest(
-    "reaching the storage cap publishes UsageLimitReached",
-    async () => {
-      const orgId = createUuidV7();
-      await seed(orgId, CAP - 300);
+  test("reaching the storage cap publishes UsageLimitReached", async () => {
+    const orgId = createUuidV7();
+    await seed(orgId, CAP - 300);
 
-      const { meter, reached } = await archive(orgId, 300);
+    const { meter, reached } = await archive(orgId, 300);
 
-      expect(meter?.storageBytes).toBe(CAP);
-      expect(reached).toEqual(["storage"]);
-    },
-  );
+    expect(meter?.storageBytes).toBe(CAP);
+    expect(reached).toEqual(["storage"]);
+  });
 
-  concurrentTest(
-    "bytes over the storage cap are left off, and the write is still recorded",
-    async () => {
-      const orgId = createUuidV7();
-      await seed(orgId, CAP - 10);
+  test("bytes over the storage cap are left off, and the write is still recorded", async () => {
+    const orgId = createUuidV7();
+    await seed(orgId, CAP - 10);
 
-      const { meter, reached } = await archive(orgId, 300);
+    const { meter, reached } = await archive(orgId, 300);
 
-      expect(meter?.writes).toBe(5);
-      expect(meter?.storageBytes).toBe(CAP - 10);
-      expect(reached).toEqual([]);
-    },
-  );
+    expect(meter?.writes).toBe(5);
+    expect(meter?.storageBytes).toBe(CAP - 10);
+    expect(reached).toEqual([]);
+  });
 });

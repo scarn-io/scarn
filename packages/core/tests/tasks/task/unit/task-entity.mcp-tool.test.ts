@@ -38,7 +38,7 @@ const expectValidationCode = (build: () => unknown, code: string) => {
 };
 
 describe("an mcp_tool Task", () => {
-  test.concurrent("keeps its tool call and gives it to its runs", () => {
+  test("keeps its tool call and gives it to its runs", () => {
     const task = create();
 
     expect(task.toolCallJson).toEqual(toolCall());
@@ -57,28 +57,28 @@ describe("an mcp_tool Task", () => {
     });
   });
 
-  test.concurrent("requires a tool call", () => {
+  test("requires a tool call", () => {
     expectValidationCode(
       () => create({ toolCallJson: null }),
       "TASK_TOOL_CALL_REQUIRED",
     );
   });
 
-  test.concurrent("rejects a prompt", () => {
+  test("rejects a prompt", () => {
     expectValidationCode(
       () => create({ prompt: "Do the thing" }),
       "TASK_PROMPT_NOT_ALLOWED",
     );
   });
 
-  test.concurrent("rejects an entrypoint", () => {
+  test("rejects an entrypoint", () => {
     expectValidationCode(
       () => create({ entrypointJson: { sourceFile: "steps/run.ts" } }),
       "TASK_ENTRYPOINT_NOT_ALLOWED",
     );
   });
 
-  test.concurrent.each([
+  test.each([
     ["agent", { prompt: "Do the thing" }],
     ["code", { entrypointJson: { sourceFile: "steps/run.ts" } }],
   ] as const)("rejects a tool call on a '%s' Task", (kind, extra) => {

@@ -1,5 +1,4 @@
-import { describe, expect } from "bun:test";
-import { concurrentTest } from "tests/utils";
+import { describe, expect, test } from "bun:test";
 import { PROJECT_PERMISSIONS } from "@/projects/project/contracts/project-permission";
 import {
   PROJECT_ROLES,
@@ -78,7 +77,7 @@ const ADMIN_ROLE_PERMISSIONS = [
 ];
 
 describe("project roles", () => {
-  concurrentTest("are read, write and admin, in that order", () => {
+  test("are read, write and admin, in that order", () => {
     expect(PROJECT_ROLES.map((role) => role.name)).toEqual([
       "read",
       "write",
@@ -86,11 +85,11 @@ describe("project roles", () => {
     ]);
   });
 
-  concurrentTest("read grants its explicit list of reads and nothing else", () => {
+  test("read grants its explicit list of reads and nothing else", () => {
     expect(permissionsForRole("read")).toEqual(READ_ROLE_PERMISSIONS);
   });
 
-  concurrentTest(
+  test(
     "a public project lets anyone read work items, comments, tracker comments and pipeline runs",
     () => {
       expect([...PUBLIC_PROJECT_PERMISSIONS].sort()).toEqual([
@@ -102,31 +101,31 @@ describe("project roles", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "write adds work items, comments, running pipelines, tracker comments, code, store and files",
     () => {
       expect(permissionsForRole("write")).toEqual(WRITE_ROLE_PERMISSIONS);
     },
   );
 
-  concurrentTest("admin has every permission", () => {
+  test("admin has every permission", () => {
     expect(permissionsForRole("admin")).toEqual(ADMIN_ROLE_PERMISSIONS);
     expect(permissionsForRole("admin")).toEqual([...PROJECT_PERMISSIONS]);
   });
 
-  concurrentTest("a role the code doesn't know grants nothing", () => {
+  test("a role the code doesn't know grants nothing", () => {
     expect(permissionsForRole("contributor")).toEqual([]);
     expect(permissionsForRole("")).toEqual([]);
   });
 
-  concurrentTest("only the three role names are accepted at the edges", () => {
+  test("only the three role names are accepted at the edges", () => {
     expect(isProjectRole("write")).toBe(true);
     expect(isProjectRole("reviewer")).toBe(false);
     expect(projectRoleSchema.safeParse("admin").success).toBe(true);
     expect(projectRoleSchema.safeParse("owner").success).toBe(false);
   });
 
-  concurrentTest("lists the roles that grant a permission", () => {
+  test("lists the roles that grant a permission", () => {
     expect(rolesGrantingPermission("executions:read")).toEqual([
       "read",
       "write",

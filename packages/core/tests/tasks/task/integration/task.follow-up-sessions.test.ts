@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { conversationMessages, taskRuns, tasks } from "@/lib/db/schema";
@@ -6,7 +6,7 @@ import {
   createUuidV7,
   type UuidV7,
 } from "@scarn/core/common/contracts/uuid-v7";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import {
   createHandOverHarness,
   trackingObjectStore,
@@ -116,81 +116,72 @@ describe("a follow-up restores the session its previous Task saved", () => {
     };
   };
 
-  concurrentTest(
-    "the session saved when the Task ended is kept and restored by its follow-up",
-    async () => {
-      const ended = await endedWithSession();
-      expect(await sessionColumnsOf(ended.taskRunId)).toEqual({
-        key: ended.sessionKey,
-        size: 256,
-      });
-      expect((await loadTask(ended.taskId))?.status).toBe("succeeded");
-      expect(objectStore.deletedKeys).not.toContain(ended.sessionKey);
+  test("the session saved when the Task ended is kept and restored by its follow-up", async () => {
+    const ended = await endedWithSession();
+    expect(await sessionColumnsOf(ended.taskRunId)).toEqual({
+      key: ended.sessionKey,
+      size: 256,
+    });
+    expect((await loadTask(ended.taskId))?.status).toBe("succeeded");
+    expect(objectStore.deletedKeys).not.toContain(ended.sessionKey);
 
-      const { context } = await followUp(ended, "Now do v2 as well.");
+    const { context } = await followUp(ended, "Now do v2 as well.");
 
-      expect(context.task.savesSession).toBe(true);
-      expect(context.restoreSession?.downloadUrl).toBe(
-        `https://store.test/get/${ended.sessionKey}`,
-      );
-      expect(context.restoreSession?.message).toContain("Now do v2 as well.");
-    },
-  );
+    expect(context.task.savesSession).toBe(true);
+    expect(context.restoreSession?.downloadUrl).toBe(
+      `https://store.test/get/${ended.sessionKey}`,
+    );
+    expect(context.restoreSession?.message).toContain("Now do v2 as well.");
+  });
 
-  concurrentTest(
-    "once the session has expired, the follow-up starts fresh with the transcript",
-    async () => {
-      const ended = await endedWithSession();
-      await getDb()
-        .update(taskRuns)
-        .set({ sessionObjectKey: null, sessionSizeBytes: null })
-        .where(eq(taskRuns.id, ended.taskRunId));
+  test("once the session has expired, the follow-up starts fresh with the transcript", async () => {
+    const ended = await endedWithSession();
+    await getDb()
+      .update(taskRuns)
+      .set({ sessionObjectKey: null, sessionSizeBytes: null })
+      .where(eq(taskRuns.id, ended.taskRunId));
 
-      const { context } = await followUp(ended, "Now do v2 as well.");
+    const { context } = await followUp(ended, "Now do v2 as well.");
 
-      expect(context.restoreSession).toBeNull();
-      expect(context.agentPrompt.promptText).toContain("Fixed it on v1.");
-      expect(context.agentPrompt.promptText).toContain("Now do v2 as well.");
-    },
-  );
+    expect(context.restoreSession).toBeNull();
+    expect(context.agentPrompt.promptText).toContain("Fixed it on v1.");
+    expect(context.agentPrompt.promptText).toContain("Now do v2 as well.");
+  });
 
-  concurrentTest(
-    "the follow-up saving its own session releases the one it restored",
-    async () => {
-      const ended = await endedWithSession();
-      const next = await followUp(ended, "Now do v2 as well.");
-      const routes = apiClient.api["task-runs"]({ taskRunId: next.taskRunId });
-      const { headers } = requireSetup();
-      const upload = await unwrapAsync(
-        routes["session-upload-url"].post(
-          { claimToken: next.claimToken, sizeBytes: 64 },
-          { headers },
-        ),
-      );
-      await unwrapAsync(
-        routes.completions.post(
-          {
-            claimToken: next.claimToken,
-            status: "succeeded",
-            resultJson: { summary: "Done on v2." },
-            errorJson: null,
-            sessionObjectKey: upload.objectKey,
-            sessionSizeBytes: 64,
-          },
-          { headers },
-        ),
-      );
+  test("the follow-up saving its own session releases the one it restored", async () => {
+    const ended = await endedWithSession();
+    const next = await followUp(ended, "Now do v2 as well.");
+    const routes = apiClient.api["task-runs"]({ taskRunId: next.taskRunId });
+    const { headers } = requireSetup();
+    const upload = await unwrapAsync(
+      routes["session-upload-url"].post(
+        { claimToken: next.claimToken, sizeBytes: 64 },
+        { headers },
+      ),
+    );
+    await unwrapAsync(
+      routes.completions.post(
+        {
+          claimToken: next.claimToken,
+          status: "succeeded",
+          resultJson: { summary: "Done on v2." },
+          errorJson: null,
+          sessionObjectKey: upload.objectKey,
+          sessionSizeBytes: 64,
+        },
+        { headers },
+      ),
+    );
 
-      expect(await sessionColumnsOf(ended.taskRunId)).toEqual({
-        key: null,
-        size: null,
-      });
-      expect(objectStore.deletedKeys).toContain(ended.sessionKey);
-      expect(await sessionColumnsOf(next.taskRunId)).toEqual({
-        key: upload.objectKey,
-        size: 64,
-      });
-      expect(objectStore.deletedKeys).not.toContain(upload.objectKey);
-    },
-  );
+    expect(await sessionColumnsOf(ended.taskRunId)).toEqual({
+      key: null,
+      size: null,
+    });
+    expect(objectStore.deletedKeys).toContain(ended.sessionKey);
+    expect(await sessionColumnsOf(next.taskRunId)).toEqual({
+      key: upload.objectKey,
+      size: 64,
+    });
+    expect(objectStore.deletedKeys).not.toContain(upload.objectKey);
+  });
 });

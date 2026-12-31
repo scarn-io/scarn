@@ -252,194 +252,174 @@ const singleRepoIntegration = (
       });
 
 describe("runProjectIntegrationSync", () => {
-  test.concurrent(
-    "mints an installation token, ingests, and marks the watermark to the max observed updated_at",
-    async () => {
-      const integration = singleRepoIntegration();
-      const { repo, saved } = makeIntegrationRepo(integration);
-      const { fetchImpl, calls } = makeFetchImpl({
-        "acme/repo": [makeIssue(1, "2026-05-01T00:00:00Z")],
-      });
+  test("mints an installation token, ingests, and marks the watermark to the max observed updated_at", async () => {
+    const integration = singleRepoIntegration();
+    const { repo, saved } = makeIntegrationRepo(integration);
+    const { fetchImpl, calls } = makeFetchImpl({
+      "acme/repo": [makeIssue(1, "2026-05-01T00:00:00Z")],
+    });
 
-      const result = await runSync(integration, repo, { fetchImpl });
+    const result = await runSync(integration, repo, { fetchImpl });
 
-      expect(result.totalUpserted).toBe(1);
-      expect(result.perSource[0]?.key).toBe("acme/repo");
-      expect(calls.some((url) => url.includes("/access_tokens"))).toBe(true);
-      expect(calls.some((url) => url.includes("/repos/acme/repo/issues"))).toBe(
-        true,
-      );
+    expect(result.totalUpserted).toBe(1);
+    expect(result.perSource[0]?.key).toBe("acme/repo");
+    expect(calls.some((url) => url.includes("/access_tokens"))).toBe(true);
+    expect(calls.some((url) => url.includes("/repos/acme/repo/issues"))).toBe(
+      true,
+    );
 
-      const lastSaved = saved[saved.length - 1];
-      expect(lastSaved?.status).toBe("active");
-      expect(lastSaved?.lastError).toBeNull();
-      // Watermark is the max observed source `updated_at`, not `now()`.
-      expect(lastSaved?.lastSyncedAt?.toISOString()).toBe(
-        "2026-05-01T00:00:00.000Z",
-      );
-    },
-  );
+    const lastSaved = saved[saved.length - 1];
+    expect(lastSaved?.status).toBe("active");
+    expect(lastSaved?.lastError).toBeNull();
+    // Watermark is the max observed source `updated_at`, not `now()`.
+    expect(lastSaved?.lastSyncedAt?.toISOString()).toBe(
+      "2026-05-01T00:00:00.000Z",
+    );
+  });
 
-  test.concurrent(
-    "first sync uses now - firstSyncHorizonDays (default 30, overridable per integration)",
-    async () => {
-      const fixedNow = new Date("2026-06-15T12:00:00.000Z");
-      const timeProvider = fixedTimeProvider(fixedNow);
+  test("first sync uses now - firstSyncHorizonDays (default 30, overridable per integration)", async () => {
+    const fixedNow = new Date("2026-06-15T12:00:00.000Z");
+    const timeProvider = fixedTimeProvider(fixedNow);
 
-      const defaultIntegration = singleRepoIntegration();
-      const { repo: defaultRepo } = makeIntegrationRepo(defaultIntegration);
-      const { fetchImpl: defaultFetch, calls: defaultCalls } = makeFetchImpl({
-        "acme/repo": [],
-      });
-      await runSync(defaultIntegration, defaultRepo, {
-        fetchImpl: defaultFetch,
-        timeProvider,
-      });
-      const defaultSince = sinceParamFor(defaultCalls, "acme/repo");
-      expect(defaultSince).toBe(
-        new Date(
-          fixedNow.getTime() - DEFAULT_FIRST_SYNC_HORIZON_DAYS * MS_PER_DAY,
-        ).toISOString(),
-      );
+    const defaultIntegration = singleRepoIntegration();
+    const { repo: defaultRepo } = makeIntegrationRepo(defaultIntegration);
+    const { fetchImpl: defaultFetch, calls: defaultCalls } = makeFetchImpl({
+      "acme/repo": [],
+    });
+    await runSync(defaultIntegration, defaultRepo, {
+      fetchImpl: defaultFetch,
+      timeProvider,
+    });
+    const defaultSince = sinceParamFor(defaultCalls, "acme/repo");
+    expect(defaultSince).toBe(
+      new Date(
+        fixedNow.getTime() - DEFAULT_FIRST_SYNC_HORIZON_DAYS * MS_PER_DAY,
+      ).toISOString(),
+    );
 
-      const overrideIntegration = singleRepoIntegration({
-        firstSyncHorizonDays: 7,
-      });
-      const { repo: overrideRepo } = makeIntegrationRepo(overrideIntegration);
-      const { fetchImpl: overrideFetch, calls: overrideCalls } = makeFetchImpl({
-        "acme/repo": [],
-      });
-      await runSync(overrideIntegration, overrideRepo, {
-        fetchImpl: overrideFetch,
-        timeProvider,
-      });
-      const overrideSince = sinceParamFor(overrideCalls, "acme/repo");
-      expect(overrideSince).toBe(
-        new Date(fixedNow.getTime() - 7 * MS_PER_DAY).toISOString(),
-      );
-      expect(overrideSince).not.toBe(defaultSince);
-    },
-  );
+    const overrideIntegration = singleRepoIntegration({
+      firstSyncHorizonDays: 7,
+    });
+    const { repo: overrideRepo } = makeIntegrationRepo(overrideIntegration);
+    const { fetchImpl: overrideFetch, calls: overrideCalls } = makeFetchImpl({
+      "acme/repo": [],
+    });
+    await runSync(overrideIntegration, overrideRepo, {
+      fetchImpl: overrideFetch,
+      timeProvider,
+    });
+    const overrideSince = sinceParamFor(overrideCalls, "acme/repo");
+    expect(overrideSince).toBe(
+      new Date(fixedNow.getTime() - 7 * MS_PER_DAY).toISOString(),
+    );
+    expect(overrideSince).not.toBe(defaultSince);
+  });
 
-  test.concurrent(
-    "incremental sync computes since from lastSyncedAt minus the overlap window",
-    async () => {
-      const lastSyncedAt = new Date("2026-06-10T00:00:00.000Z");
-      const integration = singleRepoIntegration({ lastSyncedAt });
-      const { repo } = makeIntegrationRepo(integration);
-      const { fetchImpl, calls } = makeFetchImpl({ "acme/repo": [] });
+  test("incremental sync computes since from lastSyncedAt minus the overlap window", async () => {
+    const lastSyncedAt = new Date("2026-06-10T00:00:00.000Z");
+    const integration = singleRepoIntegration({ lastSyncedAt });
+    const { repo } = makeIntegrationRepo(integration);
+    const { fetchImpl, calls } = makeFetchImpl({ "acme/repo": [] });
 
-      await runSync(integration, repo, {
-        fetchImpl,
-        timeProvider: fixedTimeProvider(new Date("2026-06-15T12:00:00.000Z")),
-      });
+    await runSync(integration, repo, {
+      fetchImpl,
+      timeProvider: fixedTimeProvider(new Date("2026-06-15T12:00:00.000Z")),
+    });
 
-      expect(sinceParamFor(calls, "acme/repo")).toBe(
-        new Date(lastSyncedAt.getTime() - OVERLAP_WINDOW_MS).toISOString(),
-      );
-    },
-  );
+    expect(sinceParamFor(calls, "acme/repo")).toBe(
+      new Date(lastSyncedAt.getTime() - OVERLAP_WINDOW_MS).toISOString(),
+    );
+  });
 
-  test.concurrent(
-    "watermark advances to the max updated_at across multiple repos, not now()",
-    async () => {
-      const fixedNow = new Date("2026-06-15T12:00:00.000Z");
-      const integration = ProjectIntegrationEntity.create({
-        id: createUuidV7(),
-        projectId,
-        kind: "github_app",
-        installationId: "999",
-        scope: {
-          repos: [
-            { id: 1, fullName: "acme/repo-a" },
-            { id: 2, fullName: "acme/repo-b" },
-          ],
-        },
-      });
-      const { repo, saved } = makeIntegrationRepo(integration);
-      const { fetchImpl } = makeFetchImpl({
-        "acme/repo-a": [makeIssue(1, "2026-05-01T00:00:00Z")],
-        "acme/repo-b": [
-          makeIssue(2, "2026-05-20T09:30:00Z"),
-          makeIssue(3, "2026-05-10T00:00:00Z"),
+  test("watermark advances to the max updated_at across multiple repos, not now()", async () => {
+    const fixedNow = new Date("2026-06-15T12:00:00.000Z");
+    const integration = ProjectIntegrationEntity.create({
+      id: createUuidV7(),
+      projectId,
+      kind: "github_app",
+      installationId: "999",
+      scope: {
+        repos: [
+          { id: 1, fullName: "acme/repo-a" },
+          { id: 2, fullName: "acme/repo-b" },
         ],
-      });
+      },
+    });
+    const { repo, saved } = makeIntegrationRepo(integration);
+    const { fetchImpl } = makeFetchImpl({
+      "acme/repo-a": [makeIssue(1, "2026-05-01T00:00:00Z")],
+      "acme/repo-b": [
+        makeIssue(2, "2026-05-20T09:30:00Z"),
+        makeIssue(3, "2026-05-10T00:00:00Z"),
+      ],
+    });
 
+    await runSync(integration, repo, {
+      fetchImpl,
+      timeProvider: fixedTimeProvider(fixedNow),
+    });
+
+    const lastSaved = saved[saved.length - 1];
+    expect(lastSaved?.lastSyncedAt?.toISOString()).toBe(
+      "2026-05-20T09:30:00.000Z",
+    );
+    expect(lastSaved?.lastSyncedAt?.getTime()).not.toBe(fixedNow.getTime());
+  });
+
+  test("zero-issues run still advances the watermark to the run's start time", async () => {
+    const fixedNow = new Date("2026-06-15T12:00:00.000Z");
+    const integration = singleRepoIntegration();
+    const { repo, saved } = makeIntegrationRepo(integration);
+    const { fetchImpl } = makeFetchImpl({ "acme/repo": [] });
+
+    await runSync(integration, repo, {
+      fetchImpl,
+      timeProvider: fixedTimeProvider(fixedNow),
+    });
+
+    const lastSaved = saved[saved.length - 1];
+    expect(lastSaved?.lastSyncedAt?.toISOString()).toBe(fixedNow.toISOString());
+  });
+
+  test("marks the integration as errored on failure, leaves the watermark unchanged, and threads cause into the log", async () => {
+    const priorSyncedAt = new Date("2026-01-01T00:00:00.000Z");
+    const integration = singleRepoIntegration({
+      lastSyncedAt: priorSyncedAt,
+    });
+    const { repo, saved } = makeIntegrationRepo(integration);
+
+    const fetchImpl = (() =>
+      Promise.resolve(
+        jsonResponse({ message: "Bad credentials" }, { status: 401 }),
+      )) as unknown as typeof fetch;
+
+    const errorLogCalls: unknown[][] = [];
+    const logger = {
+      error: (...args: unknown[]) => errorLogCalls.push(args),
+    } as unknown as Logger;
+
+    let caught: unknown = null;
+    try {
       await runSync(integration, repo, {
         fetchImpl,
-        timeProvider: fixedTimeProvider(fixedNow),
+        logger,
+        cause: "scheduled",
       });
+    } catch (error: unknown) {
+      caught = error;
+    }
 
-      const lastSaved = saved[saved.length - 1];
-      expect(lastSaved?.lastSyncedAt?.toISOString()).toBe(
-        "2026-05-20T09:30:00.000Z",
-      );
-      expect(lastSaved?.lastSyncedAt?.getTime()).not.toBe(fixedNow.getTime());
-    },
-  );
+    expect(caught).not.toBeNull();
+    const lastSaved = saved[saved.length - 1];
+    expect(lastSaved?.status).toBe("error");
+    expect(lastSaved?.lastError).toBeTruthy();
+    expect(lastSaved?.lastSyncedAt?.toISOString()).toBe(
+      priorSyncedAt.toISOString(),
+    );
 
-  test.concurrent(
-    "zero-issues run still advances the watermark to the run's start time",
-    async () => {
-      const fixedNow = new Date("2026-06-15T12:00:00.000Z");
-      const integration = singleRepoIntegration();
-      const { repo, saved } = makeIntegrationRepo(integration);
-      const { fetchImpl } = makeFetchImpl({ "acme/repo": [] });
-
-      await runSync(integration, repo, {
-        fetchImpl,
-        timeProvider: fixedTimeProvider(fixedNow),
-      });
-
-      const lastSaved = saved[saved.length - 1];
-      expect(lastSaved?.lastSyncedAt?.toISOString()).toBe(
-        fixedNow.toISOString(),
-      );
-    },
-  );
-
-  test.concurrent(
-    "marks the integration as errored on failure, leaves the watermark unchanged, and threads cause into the log",
-    async () => {
-      const priorSyncedAt = new Date("2026-01-01T00:00:00.000Z");
-      const integration = singleRepoIntegration({
-        lastSyncedAt: priorSyncedAt,
-      });
-      const { repo, saved } = makeIntegrationRepo(integration);
-
-      const fetchImpl = (() =>
-        Promise.resolve(
-          jsonResponse({ message: "Bad credentials" }, { status: 401 }),
-        )) as unknown as typeof fetch;
-
-      const errorLogCalls: unknown[][] = [];
-      const logger = {
-        error: (...args: unknown[]) => errorLogCalls.push(args),
-      } as unknown as Logger;
-
-      let caught: unknown = null;
-      try {
-        await runSync(integration, repo, {
-          fetchImpl,
-          logger,
-          cause: "scheduled",
-        });
-      } catch (error: unknown) {
-        caught = error;
-      }
-
-      expect(caught).not.toBeNull();
-      const lastSaved = saved[saved.length - 1];
-      expect(lastSaved?.status).toBe("error");
-      expect(lastSaved?.lastError).toBeTruthy();
-      expect(lastSaved?.lastSyncedAt?.toISOString()).toBe(
-        priorSyncedAt.toISOString(),
-      );
-
-      expect(errorLogCalls).toHaveLength(1);
-      const [logContext] = errorLogCalls[0] ?? [];
-      const typedContext = logContext as { cause?: string } | undefined;
-      expect(typedContext?.cause).toBe("scheduled");
-    },
-  );
+    expect(errorLogCalls).toHaveLength(1);
+    const [logContext] = errorLogCalls[0] ?? [];
+    const typedContext = logContext as { cause?: string } | undefined;
+    expect(typedContext?.cause).toBe("scheduled");
+  });
 });

@@ -1,7 +1,7 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import { createAppContext } from "@/lib/di";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import { createScarnTreaty } from "tests/treaty";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
@@ -88,56 +88,50 @@ describe("user notification recipients", () => {
   const routes = () =>
     apiClient.api.projects({ projectId: requireSetup().projectId });
 
-  concurrentTest(
-    "lists the caller's own and project-wide notifications",
-    async () => {
-      const { owner, member, projectId } = requireSetup();
-      const workItemId = await seedWorkItem(projectId);
-      await seed(workItemId, owner.userId, "For owner");
-      await seed(workItemId, member.userId, "For member");
-      await seed(workItemId, null, "For everyone");
+  test("lists the caller's own and project-wide notifications", async () => {
+    const { owner, member, projectId } = requireSetup();
+    const workItemId = await seedWorkItem(projectId);
+    await seed(workItemId, owner.userId, "For owner");
+    await seed(workItemId, member.userId, "For member");
+    await seed(workItemId, null, "For everyone");
 
-      const titlesFor = async (session: Session) =>
-        (
-          await unwrapAsync(
-            routes().notifications.get({
-              query: { workItemId },
-              headers: { ...session.authHeaders },
-            }),
-          )
+    const titlesFor = async (session: Session) =>
+      (
+        await unwrapAsync(
+          routes().notifications.get({
+            query: { workItemId },
+            headers: { ...session.authHeaders },
+          }),
         )
-          .map((notification) => notification.title)
-          .sort();
+      )
+        .map((notification) => notification.title)
+        .sort();
 
-      expect(await titlesFor(owner)).toEqual(["For everyone", "For owner"]);
-      expect(await titlesFor(member)).toEqual(["For everyone", "For member"]);
-    },
-  );
+    expect(await titlesFor(owner)).toEqual(["For everyone", "For owner"]);
+    expect(await titlesFor(member)).toEqual(["For everyone", "For member"]);
+  });
 
-  concurrentTest(
-    "hides someone else's notification from get, dismiss and respond",
-    async () => {
-      const { owner, member, projectId } = requireSetup();
-      const workItemId = await seedWorkItem(projectId);
-      const notificationId = await seed(workItemId, owner.userId, "Private");
-      const headers = { ...member.authHeaders };
-      const notification = routes().notifications({ notificationId });
+  test("hides someone else's notification from get, dismiss and respond", async () => {
+    const { owner, member, projectId } = requireSetup();
+    const workItemId = await seedWorkItem(projectId);
+    const notificationId = await seed(workItemId, owner.userId, "Private");
+    const headers = { ...member.authHeaders };
+    const notification = routes().notifications({ notificationId });
 
-      const get = await notification.get({ headers });
-      const dismiss = await notification.dismiss.post({}, { headers });
-      const respond = await notification.respond.post(
-        { answer: "Not mine to answer" },
-        { headers },
-      );
+    const get = await notification.get({ headers });
+    const dismiss = await notification.dismiss.post({}, { headers });
+    const respond = await notification.respond.post(
+      { answer: "Not mine to answer" },
+      { headers },
+    );
 
-      expect(get.error?.status).toBe(404);
-      expect(dismiss.error?.status).toBe(404);
-      expect(respond.error?.status).toBe(404);
-      const ownView = await unwrapAsync(
-        notification.get({ headers: { ...owner.authHeaders } }),
-      );
-      expect(ownView.recipientUserId).toBe(parseUuidV7(owner.userId));
-      expect(ownView.status).toBe("pending");
-    },
-  );
+    expect(get.error?.status).toBe(404);
+    expect(dismiss.error?.status).toBe(404);
+    expect(respond.error?.status).toBe(404);
+    const ownView = await unwrapAsync(
+      notification.get({ headers: { ...owner.authHeaders } }),
+    );
+    expect(ownView.recipientUserId).toBe(parseUuidV7(owner.userId));
+    expect(ownView.status).toBe("pending");
+  });
 });

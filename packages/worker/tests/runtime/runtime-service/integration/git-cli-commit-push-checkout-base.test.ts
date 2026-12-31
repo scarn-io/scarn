@@ -58,134 +58,119 @@ afterAll(disposeMirrorFixtureTemplate);
 describe("GitCliCommitPushService.checkoutBase fetch behavior", () => {
   const service = new GitCliCommitPushService();
 
-  test.concurrent(
-    "does not fetch when refs/remotes/origin/<branch> already resolves",
-    async () => {
-      const fx = await setupFixture();
-      try {
-        const sha = await fx.publishBranch("scarn/prev-step");
-        await git(fx.root, ["clone", fx.remote, fx.workspace]);
-        await breakOrigin(fx.workspace, fx.root);
+  test("does not fetch when refs/remotes/origin/<branch> already resolves", async () => {
+    const fx = await setupFixture();
+    try {
+      const sha = await fx.publishBranch("scarn/prev-step");
+      await git(fx.root, ["clone", fx.remote, fx.workspace]);
+      await breakOrigin(fx.workspace, fx.root);
 
-        await service.checkoutBase({
+      await service.checkoutBase({
+        workspacePath: fx.workspace,
+        baseWorkBranch: "scarn/prev-step",
+      });
+
+      expect(await git(fx.workspace, ["branch", "--show-current"])).toBe(
+        "scarn/prev-step",
+      );
+      expect(await git(fx.workspace, ["rev-parse", "HEAD"])).toBe(sha);
+    } finally {
+      await rm(fx.root, { recursive: true, force: true });
+    }
+  });
+
+  test("fetches when the remote-tracking ref is missing and the branch exists on the remote", async () => {
+    const fx = await setupFixture();
+    try {
+      await git(fx.root, ["clone", fx.remote, fx.workspace]);
+      const sha = await fx.publishBranch("scarn/late-step");
+      await captureError(
+        git(fx.workspace, [
+          "rev-parse",
+          "--verify",
+          "--quiet",
+          "refs/remotes/origin/scarn/late-step",
+        ]),
+      );
+
+      await service.checkoutBase({
+        workspacePath: fx.workspace,
+        baseWorkBranch: "scarn/late-step",
+      });
+
+      expect(await git(fx.workspace, ["branch", "--show-current"])).toBe(
+        "scarn/late-step",
+      );
+      expect(await git(fx.workspace, ["rev-parse", "HEAD"])).toBe(sha);
+    } finally {
+      await rm(fx.root, { recursive: true, force: true });
+    }
+  });
+
+  test("errors from the fetch when the branch is missing locally and on the remote", async () => {
+    const fx = await setupFixture();
+    try {
+      await git(fx.root, ["clone", fx.remote, fx.workspace]);
+
+      const error = await captureError(
+        service.checkoutBase({
           workspacePath: fx.workspace,
-          baseWorkBranch: "scarn/prev-step",
-        });
+          baseWorkBranch: "scarn/never-pushed",
+        }),
+      );
 
-        expect(await git(fx.workspace, ["branch", "--show-current"])).toBe(
-          "scarn/prev-step",
-        );
-        expect(await git(fx.workspace, ["rev-parse", "HEAD"])).toBe(sha);
-      } finally {
-        await rm(fx.root, { recursive: true, force: true });
-      }
-    },
-  );
+      expect(error.message).toMatch(
+        /couldn't find remote ref scarn\/never-pushed/,
+      );
+    } finally {
+      await rm(fx.root, { recursive: true, force: true });
+    }
+  });
 
-  test.concurrent(
-    "fetches when the remote-tracking ref is missing and the branch exists on the remote",
-    async () => {
-      const fx = await setupFixture();
-      try {
-        await git(fx.root, ["clone", fx.remote, fx.workspace]);
-        const sha = await fx.publishBranch("scarn/late-step");
-        await captureError(
-          git(fx.workspace, [
-            "rev-parse",
-            "--verify",
-            "--quiet",
-            "refs/remotes/origin/scarn/late-step",
-          ]),
-        );
+  test("errors from the fetch when the ref is missing and the remote is unreachable", async () => {
+    const fx = await setupFixture();
+    try {
+      await git(fx.root, ["clone", fx.remote, fx.workspace]);
+      await breakOrigin(fx.workspace, fx.root);
 
-        await service.checkoutBase({
+      const error = await captureError(
+        service.checkoutBase({
           workspacePath: fx.workspace,
-          baseWorkBranch: "scarn/late-step",
-        });
+          baseWorkBranch: "scarn/never-pushed",
+        }),
+      );
 
-        expect(await git(fx.workspace, ["branch", "--show-current"])).toBe(
-          "scarn/late-step",
-        );
-        expect(await git(fx.workspace, ["rev-parse", "HEAD"])).toBe(sha);
-      } finally {
-        await rm(fx.root, { recursive: true, force: true });
-      }
-    },
-  );
+      expect(error.message).toContain("fetch origin scarn/never-pushed");
+    } finally {
+      await rm(fx.root, { recursive: true, force: true });
+    }
+  });
 
-  test.concurrent(
-    "errors from the fetch when the branch is missing locally and on the remote",
-    async () => {
-      const fx = await setupFixture();
-      try {
-        await git(fx.root, ["clone", fx.remote, fx.workspace]);
+  test("checks out a non-default branch of a mirror-backed clone without a fetch", async () => {
+    const fx = await setupCachedCloneFixture();
+    try {
+      await git(fx.seed, ["checkout", "-b", "scarn/prev-step"]);
+      const sha = await fx.commit("prev-step");
+      await git(fx.seed, ["push", "origin", "scarn/prev-step"]);
 
-        const error = await captureError(
-          service.checkoutBase({
-            workspacePath: fx.workspace,
-            baseWorkBranch: "scarn/never-pushed",
-          }),
-        );
+      await fx.service.cloneRepository({
+        gitUrl: fx.remote,
+        workspacePath: fx.workspacePath,
+      });
+      expect(fx.fallback.calls).toHaveLength(0);
+      await breakOrigin(fx.workspacePath, fx.root);
 
-        expect(error.message).toMatch(
-          /couldn't find remote ref scarn\/never-pushed/,
-        );
-      } finally {
-        await rm(fx.root, { recursive: true, force: true });
-      }
-    },
-  );
+      await service.checkoutBase({
+        workspacePath: fx.workspacePath,
+        baseWorkBranch: "scarn/prev-step",
+      });
 
-  test.concurrent(
-    "errors from the fetch when the ref is missing and the remote is unreachable",
-    async () => {
-      const fx = await setupFixture();
-      try {
-        await git(fx.root, ["clone", fx.remote, fx.workspace]);
-        await breakOrigin(fx.workspace, fx.root);
-
-        const error = await captureError(
-          service.checkoutBase({
-            workspacePath: fx.workspace,
-            baseWorkBranch: "scarn/never-pushed",
-          }),
-        );
-
-        expect(error.message).toContain("fetch origin scarn/never-pushed");
-      } finally {
-        await rm(fx.root, { recursive: true, force: true });
-      }
-    },
-  );
-
-  test.concurrent(
-    "checks out a non-default branch of a mirror-backed clone without a fetch",
-    async () => {
-      const fx = await setupCachedCloneFixture();
-      try {
-        await git(fx.seed, ["checkout", "-b", "scarn/prev-step"]);
-        const sha = await fx.commit("prev-step");
-        await git(fx.seed, ["push", "origin", "scarn/prev-step"]);
-
-        await fx.service.cloneRepository({
-          gitUrl: fx.remote,
-          workspacePath: fx.workspacePath,
-        });
-        expect(fx.fallback.calls).toHaveLength(0);
-        await breakOrigin(fx.workspacePath, fx.root);
-
-        await service.checkoutBase({
-          workspacePath: fx.workspacePath,
-          baseWorkBranch: "scarn/prev-step",
-        });
-
-        expect(await git(fx.workspacePath, ["branch", "--show-current"])).toBe(
-          "scarn/prev-step",
-        );
-        expect(await git(fx.workspacePath, ["rev-parse", "HEAD"])).toBe(sha);
-      } finally {
-        await rm(fx.root, { recursive: true, force: true });
-      }
-    },
-  );
+      expect(await git(fx.workspacePath, ["branch", "--show-current"])).toBe(
+        "scarn/prev-step",
+      );
+      expect(await git(fx.workspacePath, ["rev-parse", "HEAD"])).toBe(sha);
+    } finally {
+      await rm(fx.root, { recursive: true, force: true });
+    }
+  });
 });

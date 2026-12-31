@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { automationDocumentSchema } from "@scarn/shared-core/automations";
 import {
   CURRENT_AUTOMATION_DOCUMENT_SCHEMA_VERSION,
@@ -7,7 +7,6 @@ import {
 } from "@/pipeline-definitions/automation/contracts/automation-document-stored";
 import { automationVersionFromRow } from "@/pipeline-definitions/automation/infra/drizzle-automation-repo";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
-import { concurrentTest } from "tests/utils";
 import v1Fixture from "../fixtures/v1.json";
 import v1WithoutRuleKeysFixture from "../fixtures/v1-without-rule-keys.json";
 import v1ScheduleConcurrencyGroupsFixture from "../fixtures/v1-schedule-concurrency-groups.json";
@@ -46,7 +45,7 @@ const versionRow = (
 });
 
 describe("automation document stored read", () => {
-  concurrentTest("normalizes historical GitHub match all to first", () => {
+  test("normalizes historical GitHub match all to first", () => {
     const read = readStoredAutomationDocument(1, {
       document: {
         ...v1GitHubFixture.document,
@@ -60,7 +59,7 @@ describe("automation document stored read", () => {
     expect(read.value.rules[0]?.next.match).toBe("first");
     expect(automationDocumentSchema.safeParse(read.value).success).toBe(true);
   });
-  concurrentTest("round trips the GitHub golden fixture and row mapper", () => {
+  test("round trips the GitHub golden fixture and row mapper", () => {
     const read = readStoredAutomationDocument(1, v1GitHubFixture);
     if (!read.success) throw new Error(read.reason);
     expect<object>(read.value).toEqual(v1GitHubFixture.document);
@@ -72,7 +71,7 @@ describe("automation document stored read", () => {
     ).toEqual(v1GitHubFixture.document);
   });
 
-  concurrentTest("round trips an integration rule's concurrency key", () => {
+  test("round trips an integration rule's concurrency key", () => {
     const read = readStoredAutomationDocument(1, v1GitHubConcurrencyKeyFixture);
     if (!read.success) throw new Error(read.reason);
     expect<object>(read.value).toEqual(v1GitHubConcurrencyKeyFixture.document);
@@ -81,7 +80,7 @@ describe("automation document stored read", () => {
     );
   });
 
-  concurrentTest(
+  test(
     "reads canonical Slack input without changing canonical output",
     () => {
       const read = readStoredAutomationDocument(1, {
@@ -98,7 +97,7 @@ describe("automation document stored read", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "keeps GitHub stored reading structural and defaults concurrency",
     () => {
       for (const event of [
@@ -131,7 +130,7 @@ describe("automation document stored read", () => {
     },
   );
 
-  concurrentTest("reads the v1 fixture as stored", () => {
+  test("reads the v1 fixture as stored", () => {
     const read = readStoredAutomationDocument(
       v1Fixture.schemaVersion,
       v1Fixture,
@@ -140,20 +139,20 @@ describe("automation document stored read", () => {
     expect<object>(read.value).toEqual(v1Fixture.document);
   });
 
-  concurrentTest("the v1 fixture still passes the publish schema", () => {
+  test("the v1 fixture still passes the publish schema", () => {
     expect(automationDocumentSchema.safeParse(v1Fixture.document).success).toBe(
       true,
     );
   });
 
-  concurrentTest("reads the v1 fixture through the row mapper", () => {
+  test("reads the v1 fixture through the row mapper", () => {
     const version = automationVersionFromRow(
       versionRow(v1Fixture.schemaVersion, v1Fixture),
     );
     expect<object>(version.document).toEqual(v1Fixture.document);
   });
 
-  concurrentTest(
+  test(
     "reads a schedule rule's concurrencyGroups, as stored and through the row mapper",
     () => {
       const read = readStoredAutomationDocument(
@@ -181,7 +180,7 @@ describe("automation document stored read", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "reads pipeline targets with args, with and without on",
     () => {
       const read = readStoredAutomationDocument(
@@ -206,7 +205,7 @@ describe("automation document stored read", () => {
     },
   );
 
-  concurrentTest("defaults a slack.mention rule's concurrency", () => {
+  test("defaults a slack.mention rule's concurrency", () => {
     const rules = v1SlackMentionFixture.document.rules.map((rule) => ({
       ...rule,
       concurrency: undefined,
@@ -221,7 +220,7 @@ describe("automation document stored read", () => {
     });
   });
 
-  concurrentTest.each([
+  test.each([
     ["event.mention.text"],
     ["event.thread.key"],
   ])("rejects a slack.mention rule that reads %s", (ref) => {
@@ -245,7 +244,7 @@ describe("automation document stored read", () => {
     expect(read.reason).toContain("event.slack");
   });
 
-  concurrentTest(
+  test(
     "reads a stored slack.mention rule as integrations.slack.mention, as stored and through the row mapper",
     () => {
       const read = readStoredAutomationDocument(
@@ -268,7 +267,7 @@ describe("automation document stored read", () => {
     },
   );
 
-  concurrentTest("gives rules published without keys rule-<n> keys", () => {
+  test("gives rules published without keys rule-<n> keys", () => {
     const read = readStoredAutomationDocument(
       v1WithoutRuleKeysFixture.schemaVersion,
       v1WithoutRuleKeysFixture,
@@ -288,7 +287,7 @@ describe("automation document stored read", () => {
     });
   });
 
-  concurrentTest("keeps the keys of rules that have them", () => {
+  test("keeps the keys of rules that have them", () => {
     const [first, second] = v1WithoutRuleKeysFixture.document.rules;
     const read = readStoredAutomationDocument(1, {
       document: {
@@ -303,7 +302,7 @@ describe("automation document stored read", () => {
     ]);
   });
 
-  concurrentTest(
+  test(
     "does not reapply publish rules (bad rule key, scope mismatch, bad cron)",
     () => {
       const read = readStoredAutomationDocument(1, {
@@ -332,7 +331,7 @@ describe("automation document stored read", () => {
     },
   );
 
-  concurrentTest("strips keys that are no longer part of the shape", () => {
+  test("strips keys that are no longer part of the shape", () => {
     const read = readStoredAutomationDocument(1, {
       document: { ...v1Fixture.document, retired: true },
     });
@@ -340,7 +339,7 @@ describe("automation document stored read", () => {
     expect(read.value).not.toHaveProperty("retired");
   });
 
-  concurrentTest("rejects an unknown schema version", () => {
+  test("rejects an unknown schema version", () => {
     const read = readStoredAutomationDocument(
       CURRENT_AUTOMATION_DOCUMENT_SCHEMA_VERSION + 1,
       v1Fixture,
@@ -348,7 +347,7 @@ describe("automation document stored read", () => {
     expect(read.success).toBe(false);
   });
 
-  concurrentTest("rejects a structurally broken document", () => {
+  test("rejects a structurally broken document", () => {
     const read = readStoredAutomationDocument(1, {
       document: {
         kind: "automation",
@@ -361,7 +360,7 @@ describe("automation document stored read", () => {
     expect(read.success).toBe(false);
   });
 
-  concurrentTest("the row mapper fails on an unreadable document", () => {
+  test("the row mapper fails on an unreadable document", () => {
     expect(() =>
       automationVersionFromRow(
         versionRow(1, { document: { kind: "pipeline" } }),

@@ -4,7 +4,7 @@ import { expectError } from "../pipelines/helpers";
 import { catalog, project, research, wayfinder } from "./validate-fixtures";
 
 describe("validateAutomation", () => {
-  test.concurrent("accepts a valid work-item automation", () => {
+  test("accepts a valid work-item automation", () => {
     const result = validateAutomation(
       wayfinder([
         {
@@ -42,7 +42,7 @@ describe("validateAutomation", () => {
     expect(result.ok).toBe(true);
   });
 
-  test.concurrent("reports a rule without a key", () => {
+  test("reports a rule without a key", () => {
     const result = validateAutomation(
       wayfinder([
         { event: "child.ready", next: { routes: [{ kind: "skip" }] } },
@@ -53,7 +53,7 @@ describe("validateAutomation", () => {
     expectError(result.errors, { path: "/rules/0/key", code: "schema" });
   });
 
-  test.concurrent("reports two rules with the same key", () => {
+  test("reports two rules with the same key", () => {
     const result = validateAutomation(
       wayfinder([
         {
@@ -73,7 +73,7 @@ describe("validateAutomation", () => {
     expectError(result.errors, { path: "/rules/1/key", code: "schema" });
   });
 
-  test.concurrent("reports schema errors", () => {
+  test("reports schema errors", () => {
     const result = validateAutomation(
       wayfinder([
         {
@@ -87,7 +87,7 @@ describe("validateAutomation", () => {
     expectError(result.errors, { path: "/rules/0/event", code: "schema" });
   });
 
-  test.concurrent("reports unknown steps, pipelines and automations", () => {
+  test("reports unknown steps, pipelines and automations", () => {
     const result = validateAutomation(
       project([
         {
@@ -126,7 +126,7 @@ describe("validateAutomation", () => {
     });
   });
 
-  test.concurrent("checks args against the step input", () => {
+  test("checks args against the step input", () => {
     const at = "/rules/0/next/routes/0/args";
     const missing = validateAutomation(wayfinder([research({})]), catalog);
     expectError(missing.errors, {
@@ -165,7 +165,7 @@ describe("validateAutomation", () => {
     expect(field.errors).toEqual([]);
   });
 
-  test.concurrent("checks pipeline args against the pipeline input", () => {
+  test("checks pipeline args against the pipeline input", () => {
     const pipeline = (to: string, args?: object) =>
       project([
         {
@@ -231,7 +231,7 @@ describe("validateAutomation", () => {
     );
   });
 
-  test.concurrent("a work item's platformKey and id are string refs", () => {
+  test("a work item's platformKey and id are string refs", () => {
     for (const question of [
       "event.workItem.platformKey",
       "event.workItem.id",
@@ -246,7 +246,7 @@ describe("validateAutomation", () => {
     }
   });
 
-  test.concurrent("refs must exist on the rule's event", () => {
+  test("refs must exist on the rule's event", () => {
     const at = "/rules/0/next/routes/0/args/question";
     const child = validateAutomation(
       wayfinder([research({ question: "event.child.title" }, "self.attached")]),
@@ -292,7 +292,7 @@ describe("validateAutomation", () => {
     expectError(pipelineRef.errors, { path: at, code: "invalid_reference" });
   });
 
-  test.concurrent("types conditions against the event", () => {
+  test("types conditions against the event", () => {
     const withWhen = (when: object, event = "child.ready") =>
       validateAutomation(
         wayfinder([

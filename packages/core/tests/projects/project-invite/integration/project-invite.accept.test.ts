@@ -1,10 +1,10 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import { createAppContext } from "@/lib/di";
 import { RecordingAnalytics } from "@/lib/analytics/recording-analytics";
 import { permissionsForRole } from "@/projects/project/contracts/project-role";
 import { createScarnTreaty } from "tests/treaty";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import {
   createTestUserAndSession,
   type TestUserAndSession,
@@ -76,50 +76,44 @@ describe("project invite accept endpoint", () => {
       .callsFor("invite_accepted")
       .filter((call) => call.properties.project_id === projectId);
 
-  concurrentTest(
-    "reports invite_accepted with new_member true for someone joining",
-    async () => {
-      const { invitee, projectId, rawToken } = await inviteToProject("new");
+  test("reports invite_accepted with new_member true for someone joining", async () => {
+    const { invitee, projectId, rawToken } = await inviteToProject("new");
 
-      await accept(rawToken, invitee);
+    await accept(rawToken, invitee);
 
-      expect(inviteAcceptedCallsFor(projectId)).toEqual([
-        {
-          distinctId: invitee.userId,
-          event: "invite_accepted",
-          properties: {
-            project_id: projectId,
-            role: "write",
-            new_member: true,
-          },
+    expect(inviteAcceptedCallsFor(projectId)).toEqual([
+      {
+        distinctId: invitee.userId,
+        event: "invite_accepted",
+        properties: {
+          project_id: projectId,
+          role: "write",
+          new_member: true,
         },
-      ]);
-    },
-  );
+      },
+    ]);
+  });
 
-  concurrentTest(
-    "reports new_member false when the invitee was already a member",
-    async () => {
-      const { owner, invitee, projectId, rawToken } =
-        await inviteToProject("existing");
-      await unwrapAsync(
-        apiClient.api
-          .projects({ projectId })
-          .members({ userId: invitee.userId })
-          .role.put({ role: "read" }, { headers: { ...owner.authHeaders } }),
-      );
+  test("reports new_member false when the invitee was already a member", async () => {
+    const { owner, invitee, projectId, rawToken } =
+      await inviteToProject("existing");
+    await unwrapAsync(
+      apiClient.api
+        .projects({ projectId })
+        .members({ userId: invitee.userId })
+        .role.put({ role: "read" }, { headers: { ...owner.authHeaders } }),
+    );
 
-      await accept(rawToken, invitee);
+    await accept(rawToken, invitee);
 
-      expect(
-        inviteAcceptedCallsFor(projectId).map(
-          (call) => call.properties.new_member,
-        ),
-      ).toEqual([false]);
-    },
-  );
+    expect(
+      inviteAcceptedCallsFor(projectId).map(
+        (call) => call.properties.new_member,
+      ),
+    ).toEqual([false]);
+  });
 
-  concurrentTest("copies the invite's role onto a new membership", async () => {
+  test("copies the invite's role onto a new membership", async () => {
     const { owner, invitee, projectId, rawToken } =
       await inviteToProject("role-new");
 
@@ -131,78 +125,67 @@ describe("project invite accept endpoint", () => {
     });
   });
 
-  concurrentTest(
-    "replaces an existing member's role with the invite's role",
-    async () => {
-      const { owner, invitee, projectId, rawToken } =
-        await inviteToProject("role-existing");
-      await unwrapAsync(
-        apiClient.api
-          .projects({ projectId })
-          .members({ userId: invitee.userId })
-          .role.put({ role: "read" }, { headers: { ...owner.authHeaders } }),
-      );
+  test("replaces an existing member's role with the invite's role", async () => {
+    const { owner, invitee, projectId, rawToken } =
+      await inviteToProject("role-existing");
+    await unwrapAsync(
+      apiClient.api
+        .projects({ projectId })
+        .members({ userId: invitee.userId })
+        .role.put({ role: "read" }, { headers: { ...owner.authHeaders } }),
+    );
 
-      await accept(rawToken, invitee);
+    await accept(rawToken, invitee);
 
-      expect((await membershipOf(projectId, invitee, owner))?.role).toBe(
-        "write",
-      );
-    },
-  );
+    expect((await membershipOf(projectId, invitee, owner))?.role).toBe("write");
+  });
 
-  concurrentTest(
-    "accepts an unrestricted invite with the first authenticated user",
-    async () => {
-      const {
-        owner,
-        invitee: claimer,
-        projectId,
-      } = await inviteToProject("unrestricted");
-      const { invite, inviteUrl } = await unwrapAsync(
-        apiClient.api
-          .projects({ projectId })
-          .invites.post(
-            { role: "read", restriction: "any_authenticated_user" },
-            { headers: { ...owner.authHeaders } },
-          ),
-      );
-      expect(invite).toMatchObject({
-        email: null,
-        restriction: "any_authenticated_user",
-      });
+  test("accepts an unrestricted invite with the first authenticated user", async () => {
+    const {
+      owner,
+      invitee: claimer,
+      projectId,
+    } = await inviteToProject("unrestricted");
+    const { invite, inviteUrl } = await unwrapAsync(
+      apiClient.api
+        .projects({ projectId })
+        .invites.post(
+          { role: "read", restriction: "any_authenticated_user" },
+          { headers: { ...owner.authHeaders } },
+        ),
+    );
+    expect(invite).toMatchObject({
+      email: null,
+      restriction: "any_authenticated_user",
+    });
 
-      const accepted = await accept(
-        inviteUrl.split("/invite/")[1] ?? "",
-        claimer,
-      );
+    const accepted = await accept(
+      inviteUrl.split("/invite/")[1] ?? "",
+      claimer,
+    );
 
-      expect(accepted.status).toBe("accepted");
-      expect(accepted.acceptedAt).not.toBeNull();
-    },
-  );
+    expect(accepted.status).toBe("accepted");
+    expect(accepted.acceptedAt).not.toBeNull();
+  });
 
-  concurrentTest(
-    "returns 403 when the signed-in email does not match the invite email",
-    async () => {
-      const { rawToken } = await inviteToProject("mismatch");
-      const wrongUser = await createTestUserAndSession({
-        email: `invite-accept-wrong-${crypto.randomUUID()}@example.com`,
-      });
+  test("returns 403 when the signed-in email does not match the invite email", async () => {
+    const { rawToken } = await inviteToProject("mismatch");
+    const wrongUser = await createTestUserAndSession({
+      email: `invite-accept-wrong-${crypto.randomUUID()}@example.com`,
+    });
 
-      const { data, error } = await apiClient.api["project-invites"]({
-        token: rawToken,
-      }).accept.post(undefined, { headers: { ...wrongUser.authHeaders } });
+    const { data, error } = await apiClient.api["project-invites"]({
+      token: rawToken,
+    }).accept.post(undefined, { headers: { ...wrongUser.authHeaders } });
 
-      expect(data).toBeNull();
-      expect(error?.status).toBe(403);
-      expect(error?.value).toMatchObject({ code: "INVITE_EMAIL_MISMATCH" });
-    },
-  );
+    expect(data).toBeNull();
+    expect(error?.status).toBe(403);
+    expect(error?.value).toMatchObject({ code: "INVITE_EMAIL_MISMATCH" });
+  });
 
   // A direct expiry test (410) needs an invite stored with expiresAt in the
   // past; the INVITE_NOT_PENDING guard covers the same code path.
-  concurrentTest("returns 409 when the invite was revoked", async () => {
+  test("returns 409 when the invite was revoked", async () => {
     const { owner, invitee, projectId, rawToken } =
       await inviteToProject("revoked");
     const [pending] = await unwrapAsync(

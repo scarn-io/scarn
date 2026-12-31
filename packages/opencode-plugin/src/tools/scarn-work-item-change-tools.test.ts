@@ -103,7 +103,7 @@ const RECORDING_CASES: {
 
 describe("work item change tools", () => {
   for (const { name, action, build, input, change } of RECORDING_CASES) {
-    test.concurrent(`records a ${name} change`, async () => {
+    test(`records a ${name} change`, async () => {
       const workspacePath = await workItemTestWorkspace({
         grants: [grant(action, "children")],
       });
@@ -115,7 +115,7 @@ describe("work item change tools", () => {
     });
   }
 
-  test.concurrent("appends changes in call order", async () => {
+  test("appends changes in call order", async () => {
     const workspacePath = await workItemTestWorkspace();
 
     for (const { action, build, input } of RECORDING_CASES) {
@@ -127,7 +127,7 @@ describe("work item change tools", () => {
     );
   });
 
-  test.concurrent("records every change made in parallel", async () => {
+  test("records every change made in parallel", async () => {
     const workspacePath = await workItemTestWorkspace();
 
     await Promise.all(
@@ -143,7 +143,7 @@ describe("work item change tools", () => {
     );
   });
 
-  test.concurrent("refuses without a grant for the action", async () => {
+  test("refuses without a grant for the action", async () => {
     const workspacePath = await workItemTestWorkspace({
       grants: [grant("read", "self"), grant("close", "children")],
     });
@@ -156,7 +156,7 @@ describe("work item change tools", () => {
     expect(await readWorkItemChanges(workspacePath)).toEqual([]);
   });
 
-  test.concurrent("refuses outside a run on a work item", async () => {
+  test("refuses outside a run on a work item", async () => {
     const workspacePath = await workItemTestWorkspace({ workItemId: null });
 
     expect(
@@ -166,7 +166,7 @@ describe("work item change tools", () => {
     ).toBe(NO_WORK_ITEM_MESSAGE);
   });
 
-  test.concurrent("rejects invalid input without recording", async () => {
+  test("rejects invalid input without recording", async () => {
     const workspacePath = await workItemTestWorkspace();
 
     expect(

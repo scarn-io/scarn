@@ -1,7 +1,7 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import { createAppContext } from "@/lib/di";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createScarnTreaty } from "tests/treaty";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import { parseUuidV7 } from "@/common/contracts/uuid-v7";
@@ -24,8 +24,7 @@ import {
  * drawer" assertion.
  *
  * Never reassigns `globalThis.fetch` (only the "excluded, already-actioned"
- * fixture calls `reject`, which never touches GitHub), so this file uses
- * `concurrentTest` as normal.
+ * fixture calls `reject`, which never touches GitHub).
  */
 describe("list pending comment drafts", () => {
   const NOW = new Date("2026-04-22T12:00:00.000Z");
@@ -74,7 +73,7 @@ describe("list pending comment drafts", () => {
     return { owner, project, workItem };
   };
 
-  concurrentTest(
+  test(
     "returns only actionable work_item_platform_comment drafts for the work item, and includes them in the general notifications drawer via their own in_app delivery",
     async () => {
       const { owner, project, workItem } = await setup("comment-draft-list");
@@ -264,7 +263,7 @@ describe("list pending comment drafts", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "mixed-channel notification: in_app delivers immediately while work_item_platform_comment becomes an independent pending draft on the same notification",
     async () => {
       const { owner, project, workItem } = await setup(

@@ -1,11 +1,10 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import {
   repoConfigInputSchema,
   resolveRepoConfig,
 } from "@scarn/shared-core/steps";
 import { CoreValidationError } from "@/lib/errors";
 import { resolveTaskExecutionConfigGit } from "@/tasks/task-execution-config/domain/task-execution-config-git";
-import { concurrentTest } from "tests/utils";
 
 describe("task execution config git", () => {
   const defaultGit = {
@@ -17,23 +16,20 @@ describe("task execution config git", () => {
     workBranch: { kind: "create" },
   } as const;
 
-  concurrentTest.each([undefined, null])(
+  test.each([undefined, null])(
     "resolves omitted git %p to readWrite",
     (input) => {
       expect(resolveTaskExecutionConfigGit(input)).toEqual(defaultGit);
     },
   );
 
-  concurrentTest(
-    "fills message, credentials and onPushFailure on bare readWrite",
-    () => {
-      expect(resolveTaskExecutionConfigGit({ mode: "readWrite" })).toEqual(
-        defaultGit,
-      );
-    },
-  );
+  test("fills message, credentials and onPushFailure on bare readWrite", () => {
+    expect(resolveTaskExecutionConfigGit({ mode: "readWrite" })).toEqual(
+      defaultGit,
+    );
+  });
 
-  concurrentTest("keeps custom message, credentials and onPushFailure", () => {
+  test("keeps custom message, credentials and onPushFailure", () => {
     const git = {
       mode: "readWrite",
       message: "fix: {{result.summary}}",
@@ -48,28 +44,25 @@ describe("task execution config git", () => {
     ).toEqual(git);
   });
 
-  concurrentTest(
-    "accepts readOnly with default or explicit credentials",
-    () => {
-      expect(resolveTaskExecutionConfigGit({ mode: "readOnly" })).toEqual({
-        mode: "readOnly",
-        gitCredentials: "auto",
-        baseBranch: null,
-      });
-      expect(
-        resolveTaskExecutionConfigGit({
-          mode: "readOnly",
-          gitCredentials: "none",
-        }),
-      ).toEqual({
+  test("accepts readOnly with default or explicit credentials", () => {
+    expect(resolveTaskExecutionConfigGit({ mode: "readOnly" })).toEqual({
+      mode: "readOnly",
+      gitCredentials: "auto",
+      baseBranch: null,
+    });
+    expect(
+      resolveTaskExecutionConfigGit({
         mode: "readOnly",
         gitCredentials: "none",
-        baseBranch: null,
-      });
-    },
-  );
+      }),
+    ).toEqual({
+      mode: "readOnly",
+      gitCredentials: "none",
+      baseBranch: null,
+    });
+  });
 
-  concurrentTest("a commit repo keeps its sha and fills credentials", () => {
+  test("a commit repo keeps its sha and fills credentials", () => {
     expect(
       resolveTaskExecutionConfigGit({ mode: "commit", sha: "{{input.sha}}" }),
     ).toEqual({ mode: "commit", sha: "{{input.sha}}", gitCredentials: "auto" });
@@ -81,16 +74,13 @@ describe("task execution config git", () => {
     expect(resolveTaskExecutionConfigGit(git)).toEqual(git);
   });
 
-  concurrentTest(
-    "current input schema rejects removed none rather than normalizing it",
-    () => {
-      expect(repoConfigInputSchema.safeParse({ mode: "none" }).success).toBe(
-        false,
-      );
-    },
-  );
+  test("current input schema rejects removed none rather than normalizing it", () => {
+    expect(repoConfigInputSchema.safeParse({ mode: "none" }).success).toBe(
+      false,
+    );
+  });
 
-  concurrentTest.each([
+  test.each([
     [
       { mode: "readOnly", message: "fix" },
       "TASK_EXECUTION_CONFIG_GIT_MESSAGE_NOT_ALLOWED",
@@ -116,7 +106,7 @@ describe("task execution config git", () => {
     },
   );
 
-  concurrentTest("onPushFailure is set exactly for readWrite", () => {
+  test("onPushFailure is set exactly for readWrite", () => {
     expect(resolveTaskExecutionConfigGit(undefined)).toHaveProperty(
       "onPushFailure",
       "fail",
@@ -132,7 +122,7 @@ describe("task execution config git", () => {
     ).not.toHaveProperty("onPushFailure");
   });
 
-  concurrentTest("shared repo resolver fills only omitted fields", () => {
+  test("shared repo resolver fills only omitted fields", () => {
     const branchDefaults = {
       baseBranch: null,
     } as const;
@@ -159,7 +149,7 @@ describe("task execution config git", () => {
     });
   });
 
-  concurrentTest.each([
+  test.each([
     { mode: "readWrite", message: "fix: {{workItem.title}}" },
     { mode: "readOnly", baseBranch: "feature/{{workItem.platformKey}}" },
   ] as const)("rejects a {{workItem.…}} token on write: %j", (git) => {

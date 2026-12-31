@@ -3,9 +3,9 @@ import { createAppContext } from "@/lib/di";
 import { getDb } from "@/lib/db";
 import { projects } from "@/lib/db/schema";
 import { createApp } from "@scarn/api/app";
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createScarnTreaty } from "tests/treaty";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "./auth-test-utils";
 
 describe("project resolve endpoint (pretty-url resolution)", () => {
@@ -15,7 +15,7 @@ describe("project resolve endpoint (pretty-url resolution)", () => {
     }),
   );
 
-  concurrentTest(
+  test(
     "resolves a project by owner username + slug",
     async () => {
       const apiClient = createScarnTreaty(app);
@@ -52,7 +52,7 @@ describe("project resolve endpoint (pretty-url resolution)", () => {
     },
   );
 
-  concurrentTest("404s for an unknown username", async () => {
+  test("404s for an unknown username", async () => {
     const apiClient = createScarnTreaty(app);
     const owner = await createTestUserAndSession({
       email: `owner-${crypto.randomUUID()}@example.com`,
@@ -67,7 +67,7 @@ describe("project resolve endpoint (pretty-url resolution)", () => {
     expect(error?.status).toBe(404);
   });
 
-  concurrentTest("404s for an unknown slug", async () => {
+  test("404s for an unknown slug", async () => {
     const apiClient = createScarnTreaty(app);
     const username = `resolver${crypto.randomUUID().replace(/-/g, "").slice(0, 10)}`;
     const owner = await createTestUserAndSession({
@@ -95,7 +95,7 @@ describe("project resolve endpoint (pretty-url resolution)", () => {
     expect(error?.status).toBe(404);
   });
 
-  concurrentTest(
+  test(
     "returns 401 for an anonymous request against a real private project",
     async () => {
       const apiClient = createScarnTreaty(app);
@@ -124,7 +124,7 @@ describe("project resolve endpoint (pretty-url resolution)", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "returns 404 (not 401) for an anonymous request against an unknown username",
     async () => {
       // With no session at all, the request never learns whether a matching
@@ -143,7 +143,7 @@ describe("project resolve endpoint (pretty-url resolution)", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "an anonymous caller can resolve a public project by owner username + slug",
     async () => {
       const apiClient = createScarnTreaty(app);
@@ -177,7 +177,7 @@ describe("project resolve endpoint (pretty-url resolution)", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "de-dupes slugs within an org (second same-named project gets -2)",
     async () => {
       const apiClient = createScarnTreaty(app);

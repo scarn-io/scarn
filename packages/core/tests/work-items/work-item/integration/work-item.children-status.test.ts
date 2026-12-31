@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "@scarn/api/app";
 import {
@@ -18,7 +18,7 @@ import {
 import type { TaskStatus } from "@/tasks/task/contracts/task-status";
 import { parseWorkItemId } from "@/work-items/work-item/contracts/work-item-id";
 import { childWorkItemSchema } from "@/work-items/work-item/contracts/child-work-item-contracts";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import {
   agentTaskInstructionColumns,
@@ -167,175 +167,167 @@ describe("work item children status", () => {
     return new Map(children.map((child) => [String(child.id), child]));
   };
 
-  concurrentTest(
-    "derives each child's status from its state, open blockers and newest Task",
-    async () => {
-      const parent = await seedChild(null);
-      const openBlocker = await seedChild(null);
-      const names = [
-        "neverRan",
-        "blockedNeverRan",
-        "failed",
-        "blockedFailed",
-        "cancelled",
-        "waitingForPerson",
-        "queued",
-        "slotWaiting",
-        "succeeded",
-        "blockedSucceeded",
-        "closed",
-      ] as const;
-      const ids = Object.fromEntries(
-        await Promise.all(
-          names.map(async (name) => [name, await seedChild(parent)] as const),
-        ),
-      ) as Record<(typeof names)[number], UuidV7>;
-      for (const blocked of [
-        ids.blockedNeverRan,
-        ids.blockedFailed,
-        ids.blockedSucceeded,
-      ]) {
-        await block(blocked, openBlocker);
-      }
-      await Promise.all([
-        seedTask(ids.failed, "failed"),
-        seedTask(ids.blockedFailed, "failed"),
-        seedTask(ids.cancelled, "cancelled"),
-        seedTask(ids.waitingForPerson, "waiting_for_person"),
-        seedTask(ids.queued, "queued"),
-        seedTask(ids.slotWaiting, "waiting_for_concurrency_slot"),
-        seedTask(ids.succeeded, "succeeded"),
-        seedTask(ids.blockedSucceeded, "succeeded"),
-      ]);
-      await close(ids.closed, "Done");
-
-      const children = await childrenOf(parent);
-
-      expect(
-        Object.fromEntries(
-          Object.entries(ids).map(([name, id]) => [
-            name,
-            children.get(String(id))?.status,
-          ]),
-        ),
-      ).toEqual({
-        neverRan: "needs_person",
-        blockedNeverRan: "blocked",
-        failed: "needs_person",
-        blockedFailed: "needs_person",
-        cancelled: "needs_person",
-        waitingForPerson: "needs_person",
-        queued: "running",
-        slotWaiting: "running",
-        succeeded: "ready",
-        blockedSucceeded: "blocked",
-        closed: "closed",
-      });
-      expect(children.get(String(ids.closed))?.resolution).toBe("Done");
-    },
-    30_000,
-  );
-
-  concurrentTest(
-    "returns the assignee, open blockers' titles and the newest Task's step, start, question and failure",
-    async () => {
-      const { owner } = requireSetup();
-      const step = await createStep();
-      const parent = await seedChild(null);
-      const blockerTitle = `Open blocker ${crypto.randomUUID()}`;
-      const [running, asking, failing, blocked, openBlocker, closedBlocker] =
-        await Promise.all([
-          seedChild(parent, { assigneeUserId: parseUuidV7(owner.userId) }),
-          seedChild(parent),
-          seedChild(parent),
-          seedChild(parent),
-          seedChild(null, { title: blockerTitle }),
-          seedChild(null),
-        ]);
+  test("derives each child's status from its state, open blockers and newest Task", async () => {
+    const parent = await seedChild(null);
+    const openBlocker = await seedChild(null);
+    const names = [
+      "neverRan",
+      "blockedNeverRan",
+      "failed",
+      "blockedFailed",
+      "cancelled",
+      "waitingForPerson",
+      "queued",
+      "slotWaiting",
+      "succeeded",
+      "blockedSucceeded",
+      "closed",
+    ] as const;
+    const ids = Object.fromEntries(
+      await Promise.all(
+        names.map(async (name) => [name, await seedChild(parent)] as const),
+      ),
+    ) as Record<(typeof names)[number], UuidV7>;
+    for (const blocked of [
+      ids.blockedNeverRan,
+      ids.blockedFailed,
+      ids.blockedSucceeded,
+    ]) {
       await block(blocked, openBlocker);
-      await block(blocked, closedBlocker);
-      await close(closedBlocker, "Gone");
+    }
+    await Promise.all([
+      seedTask(ids.failed, "failed"),
+      seedTask(ids.blockedFailed, "failed"),
+      seedTask(ids.cancelled, "cancelled"),
+      seedTask(ids.waitingForPerson, "waiting_for_person"),
+      seedTask(ids.queued, "queued"),
+      seedTask(ids.slotWaiting, "waiting_for_concurrency_slot"),
+      seedTask(ids.succeeded, "succeeded"),
+      seedTask(ids.blockedSucceeded, "succeeded"),
+    ]);
+    await close(ids.closed, "Done");
 
-      await seedTask(running, "failed", {
-        createdAt: new Date("2026-05-01T09:00:00.000Z"),
-      });
-      const runningTask = await seedTask(running, "running", {
-        stepDefinitionId: step.id,
-        createdAt: new Date("2026-05-01T10:00:00.000Z"),
-      });
-      const firstStart = new Date("2026-05-01T10:01:00.000Z");
-      await seedTaskRun({
-        taskId: runningTask,
-        projectId: requireSetup().projectId,
-        workItemId: running,
-        number: 1,
-        status: "failed",
-        startedAt: firstStart,
-        completedAt: new Date("2026-05-01T10:02:00.000Z"),
-      });
-      await seedTaskRun({
-        taskId: runningTask,
-        projectId: requireSetup().projectId,
-        workItemId: running,
-        number: 2,
+    const children = await childrenOf(parent);
+
+    expect(
+      Object.fromEntries(
+        Object.entries(ids).map(([name, id]) => [
+          name,
+          children.get(String(id))?.status,
+        ]),
+      ),
+    ).toEqual({
+      neverRan: "needs_person",
+      blockedNeverRan: "blocked",
+      failed: "needs_person",
+      blockedFailed: "needs_person",
+      cancelled: "needs_person",
+      waitingForPerson: "needs_person",
+      queued: "running",
+      slotWaiting: "running",
+      succeeded: "ready",
+      blockedSucceeded: "blocked",
+      closed: "closed",
+    });
+    expect(children.get(String(ids.closed))?.resolution).toBe("Done");
+  }, 30_000);
+
+  test("returns the assignee, open blockers' titles and the newest Task's step, start, question and failure", async () => {
+    const { owner } = requireSetup();
+    const step = await createStep();
+    const parent = await seedChild(null);
+    const blockerTitle = `Open blocker ${crypto.randomUUID()}`;
+    const [running, asking, failing, blocked, openBlocker, closedBlocker] =
+      await Promise.all([
+        seedChild(parent, { assigneeUserId: parseUuidV7(owner.userId) }),
+        seedChild(parent),
+        seedChild(parent),
+        seedChild(parent),
+        seedChild(null, { title: blockerTitle }),
+        seedChild(null),
+      ]);
+    await block(blocked, openBlocker);
+    await block(blocked, closedBlocker);
+    await close(closedBlocker, "Gone");
+
+    await seedTask(running, "failed", {
+      createdAt: new Date("2026-05-01T09:00:00.000Z"),
+    });
+    const runningTask = await seedTask(running, "running", {
+      stepDefinitionId: step.id,
+      createdAt: new Date("2026-05-01T10:00:00.000Z"),
+    });
+    const firstStart = new Date("2026-05-01T10:01:00.000Z");
+    await seedTaskRun({
+      taskId: runningTask,
+      projectId: requireSetup().projectId,
+      workItemId: running,
+      number: 1,
+      status: "failed",
+      startedAt: firstStart,
+      completedAt: new Date("2026-05-01T10:02:00.000Z"),
+    });
+    await seedTaskRun({
+      taskId: runningTask,
+      projectId: requireSetup().projectId,
+      workItemId: running,
+      number: 2,
+      status: "running",
+      startedAt: new Date("2026-05-01T10:03:00.000Z"),
+    });
+    await seedTask(asking, "waiting_for_person", {
+      conversationId: await seedQuestion(
+        asking,
+        "Which   region\nships first?",
+      ),
+    });
+    const failingTask = await seedTask(failing, "failed");
+    await seedTaskRun({
+      taskId: failingTask,
+      projectId: requireSetup().projectId,
+      workItemId: failing,
+      number: 1,
+      status: "failed",
+      startedAt: firstStart,
+      errorJson: { name: "Scarn.StepFailed", message: "Tests failed" },
+    });
+
+    const children = await childrenOf(parent);
+    for (const child of children.values()) {
+      expect(() => childWorkItemSchema.parse(child)).not.toThrow();
+    }
+
+    expect(children.get(String(running))).toMatchObject({
+      status: "running",
+      assignee: { userId: owner.userId },
+      openBlockers: [],
+      latestTask: {
+        id: runningTask,
         status: "running",
-        startedAt: new Date("2026-05-01T10:03:00.000Z"),
-      });
-      await seedTask(asking, "waiting_for_person", {
-        conversationId: await seedQuestion(
-          asking,
-          "Which   region\nships first?",
-        ),
-      });
-      const failingTask = await seedTask(failing, "failed");
-      await seedTaskRun({
-        taskId: failingTask,
-        projectId: requireSetup().projectId,
-        workItemId: failing,
-        number: 1,
-        status: "failed",
-        startedAt: firstStart,
-        errorJson: { name: "Scarn.StepFailed", message: "Tests failed" },
-      });
-
-      const children = await childrenOf(parent);
-      for (const child of children.values()) {
-        expect(() => childWorkItemSchema.parse(child)).not.toThrow();
-      }
-
-      expect(children.get(String(running))).toMatchObject({
-        status: "running",
-        assignee: { userId: owner.userId },
-        openBlockers: [],
-        latestTask: {
-          id: runningTask,
-          status: "running",
-          step: { key: step.key, name: "Research" },
-          startedAt: firstStart.toISOString(),
-          question: null,
-          failure: null,
-        },
-      });
-      expect(children.get(String(asking))).toMatchObject({
-        status: "needs_person",
-        assignee: null,
-        latestTask: {
-          step: null,
-          startedAt: null,
-          question: "Which region ships first?",
-          failure: null,
-        },
-      });
-      expect(children.get(String(failing))).toMatchObject({
-        status: "needs_person",
-        latestTask: { question: null, failure: "Tests failed" },
-      });
-      expect(children.get(String(blocked))).toMatchObject({
-        status: "blocked",
-        openBlockers: [{ id: openBlocker, title: blockerTitle }],
-        latestTask: null,
-      });
-    },
-    30_000,
-  );
+        step: { key: step.key, name: "Research" },
+        startedAt: firstStart.toISOString(),
+        question: null,
+        failure: null,
+      },
+    });
+    expect(children.get(String(asking))).toMatchObject({
+      status: "needs_person",
+      assignee: null,
+      latestTask: {
+        step: null,
+        startedAt: null,
+        question: "Which region ships first?",
+        failure: null,
+      },
+    });
+    expect(children.get(String(failing))).toMatchObject({
+      status: "needs_person",
+      latestTask: { question: null, failure: "Tests failed" },
+    });
+    expect(children.get(String(blocked))).toMatchObject({
+      status: "blocked",
+      openBlockers: [{ id: openBlocker, title: blockerTitle }],
+      latestTask: null,
+    });
+  }, 30_000);
 });

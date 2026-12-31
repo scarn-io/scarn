@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { ANONYMOUS_ACTOR_ID } from "@/access/authorization/anonymous-actor";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import {
@@ -7,7 +7,6 @@ import {
 } from "@/conversations/conversation/application/conversation-capabilities";
 import { CoreError } from "@/lib/errors";
 import { ProjectEntity } from "@/projects/project/domain/project-entity";
-import { concurrentTest } from "tests/utils";
 
 const reader = createUuidV7();
 const creator = createUuidV7();
@@ -43,7 +42,7 @@ const none = {
 };
 
 describe("conversation capabilities", () => {
-  concurrentTest.each([
+  test.each([
     ["an anonymous public reader", "public", ANONYMOUS_ACTOR_ID, none],
     [
       "an anonymous viewer of a private project",
@@ -71,7 +70,7 @@ describe("conversation capabilities", () => {
     ).toEqual(expected);
   });
 
-  concurrentTest(
+  test(
     "a creator removed from the project can no longer end or delete",
     () => {
       const project = aProject("public", [
@@ -84,7 +83,7 @@ describe("conversation capabilities", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "refusing to manage is 401 without a session and 403 otherwise",
     () => {
       const project = aProject("public");
@@ -103,7 +102,7 @@ describe("conversation capabilities", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "a chat with no starting user is managed only with executions:write",
     () => {
       const project = aProject("private");

@@ -14,7 +14,7 @@ describe("studio checks — env vars", () => {
     ...checkStepEnvironmentFormats(steps),
   ];
 
-  test.concurrent("accepts a step declaring valid env vars", () => {
+  test("accepts a step declaring valid env vars", () => {
     expect(
       validate([
         stepSpecWithOverrides("env-step", {
@@ -41,7 +41,7 @@ describe("studio checks — env vars", () => {
     ).toEqual([]);
   });
 
-  test.concurrent("stays quiet for null and omitted envJson", () => {
+  test("stays quiet for null and omitted envJson", () => {
     expect(
       validate([
         stepSpecWithOverrides("null-env", {
@@ -52,7 +52,7 @@ describe("studio checks — env vars", () => {
     ).toEqual([]);
   });
 
-  test.concurrent("rejects a reserved name, naming the step and entry", () => {
+  test("rejects a reserved name, naming the step and entry", () => {
     const issues = validate([
       stepSpecWithOverrides("env-step", {
         environment: {
@@ -78,7 +78,7 @@ describe("studio checks — env vars", () => {
     expect(issues[0]?.message).toContain("reserved");
   });
 
-  test.concurrent("rejects a static secret value", () => {
+  test("rejects a static secret value", () => {
     const issues = validate([
       stepSpecWithOverrides("env-step", {
         environment: {
@@ -100,7 +100,7 @@ describe("studio checks — env vars", () => {
     expect(issues[0]?.message).not.toContain("hunter2");
   });
 
-  test.concurrent("rejects a secret inherit carrying a default", () => {
+  test("rejects a secret inherit carrying a default", () => {
     const issues = validate([
       stepSpecWithOverrides("env-step", {
         environment: {
@@ -122,7 +122,7 @@ describe("studio checks — env vars", () => {
     expect(issues[0]?.message).toContain("secret cannot carry a default");
   });
 
-  test.concurrent("accepts an env var owned by a declared ref server", () => {
+  test("accepts an env var owned by a declared ref server", () => {
     expect(
       validate([
         stepSpecWithOverrides("env-step", {
@@ -145,7 +145,7 @@ describe("studio checks — env vars", () => {
     ).toEqual([]);
   });
 
-  test.concurrent("accepts an env var owned by an inline server", () => {
+  test("accepts an env var owned by an inline server", () => {
     expect(
       validate([
         stepSpecWithOverrides("env-step", {
@@ -179,7 +179,7 @@ describe("studio checks — env vars", () => {
     ).toEqual([]);
   });
 
-  test.concurrent("rejects an env var owned by an undeclared server", () => {
+  test("rejects an env var owned by an undeclared server", () => {
     const issues = validate([
       stepSpecWithOverrides("env-step", {
         opencodeMcpJson: {
@@ -211,32 +211,29 @@ describe("studio checks — env vars", () => {
     );
   });
 
-  test.concurrent(
-    "rejects an mcp-owned env var on a step with no servers",
-    () => {
-      const issues = validate([
-        stepSpecWithOverrides("env-step", {
-          environment: {
-            kind: "inline",
-            envJson: [
-              {
-                name: "TOKEN",
-                source: "inherit",
-                from: "TOKEN",
-                secret: true,
-                optional: false,
-                mcp: "tch",
-              },
-            ],
-          },
-        }),
-      ]);
-      expect(issues).toHaveLength(1);
-      expect(issues[0]?.message).toContain("Declared servers: (none).");
-    },
-  );
+  test("rejects an mcp-owned env var on a step with no servers", () => {
+    const issues = validate([
+      stepSpecWithOverrides("env-step", {
+        environment: {
+          kind: "inline",
+          envJson: [
+            {
+              name: "TOKEN",
+              source: "inherit",
+              from: "TOKEN",
+              secret: true,
+              optional: false,
+              mcp: "tch",
+            },
+          ],
+        },
+      }),
+    ]);
+    expect(issues).toHaveLength(1);
+    expect(issues[0]?.message).toContain("Declared servers: (none).");
+  });
 
-  test.concurrent("rejects duplicate names at the list level", () => {
+  test("rejects duplicate names at the list level", () => {
     const entry = {
       name: "A",
       source: "value",
@@ -253,7 +250,7 @@ describe("studio checks — env vars", () => {
     expect(issues[0]?.message).toContain("unique");
   });
 
-  test.concurrent("accepts setup and both vars on a workspace step", () => {
+  test("accepts setup and both vars on a workspace step", () => {
     expect(
       validate([
         stepSpecWithOverrides("env-step", {
@@ -282,7 +279,7 @@ describe("studio checks — env vars", () => {
     ).toEqual([]);
   });
 
-  test.concurrent("rejects a setup var on a host step", () => {
+  test("rejects a setup var on a host step", () => {
     const issues = validate([
       stepSpecWithOverrides("host-step", {
         environment: {
@@ -305,7 +302,7 @@ describe("studio checks — env vars", () => {
     expect(issues[0]?.message).toContain("runs on the host");
   });
 
-  test.concurrent("rejects a setup var on an MCP-owned entry", () => {
+  test("rejects a setup var on an MCP-owned entry", () => {
     const issues = validate([
       stepSpecWithOverrides("mcp-step", {
         opencodeMcpJson: { datadog: { type: "ref" } },

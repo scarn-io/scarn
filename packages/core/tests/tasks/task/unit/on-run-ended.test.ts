@@ -14,61 +14,52 @@ import {
 } from "./on-run-ended-fixtures";
 
 describe("onRunEnded", () => {
-  test.concurrent(
-    "a succeeded run makes the Task succeeded with its result",
-    async () => {
-      const task = buildTask();
-      const run = runningRun(task).complete("succeeded", LATER, {
-        resultJson: { fixed: true },
-      });
-      const { deps, taskChanged } = setup(task);
+  test("a succeeded run makes the Task succeeded with its result", async () => {
+    const task = buildTask();
+    const run = runningRun(task).complete("succeeded", LATER, {
+      resultJson: { fixed: true },
+    });
+    const { deps, taskChanged } = setup(task);
 
-      const ended = await onRunEnded(run, deps, tx);
+    const ended = await onRunEnded(run, deps, tx);
 
-      expect(ended).toMatchObject({
-        status: "succeeded",
-        resultJson: { fixed: true },
-        errorJson: null,
-        updatedAt: LATER,
-      });
-      expect(taskChanged).toHaveBeenCalledWith(ended, run, tx);
-    },
-  );
+    expect(ended).toMatchObject({
+      status: "succeeded",
+      resultJson: { fixed: true },
+      errorJson: null,
+      updatedAt: LATER,
+    });
+    expect(taskChanged).toHaveBeenCalledWith(ended, run, tx);
+  });
 
-  test.concurrent(
-    "a yielded run makes the Task wait for a person in its conversation",
-    async () => {
-      const task = buildTask();
-      const run = runningRun(task).yield(LATER, { message: "v1 or v2?" });
-      const { deps, taskChanged, yielded, insertMessage } = setup(task);
+  test("a yielded run makes the Task wait for a person in its conversation", async () => {
+    const task = buildTask();
+    const run = runningRun(task).yield(LATER, { message: "v1 or v2?" });
+    const { deps, taskChanged, yielded, insertMessage } = setup(task);
 
-      const ended = await onRunEnded(run, deps, tx, yielded);
+    const ended = await onRunEnded(run, deps, tx, yielded);
 
-      expect(ended.status).toBe("waiting_for_person");
-      expect(ended.conversationId).not.toBeNull();
-      expect(insertMessage).toHaveBeenCalledTimes(1);
-      expect(taskChanged).toHaveBeenCalledWith(ended, run, tx);
-    },
-  );
+    expect(ended.status).toBe("waiting_for_person");
+    expect(ended.conversationId).not.toBeNull();
+    expect(insertMessage).toHaveBeenCalledTimes(1);
+    expect(taskChanged).toHaveBeenCalledWith(ended, run, tx);
+  });
 
-  test.concurrent(
-    "a hand-over without its final message is an invariant violation",
-    async () => {
-      const task = buildTask();
-      const run = runningRun(task).yield(LATER, { message: "v1 or v2?" });
-      const { deps } = setup(task);
+  test("a hand-over without its final message is an invariant violation", async () => {
+    const task = buildTask();
+    const run = runningRun(task).yield(LATER, { message: "v1 or v2?" });
+    const { deps } = setup(task);
 
-      let message = "resolved";
-      try {
-        await onRunEnded(run, deps, tx);
-      } catch (caught) {
-        message = caught instanceof Error ? caught.message : String(caught);
-      }
-      expect(message).toContain("handed over without its final message");
-    },
-  );
+    let message = "resolved";
+    try {
+      await onRunEnded(run, deps, tx);
+    } catch (caught) {
+      message = caught instanceof Error ? caught.message : String(caught);
+    }
+    expect(message).toContain("handed over without its final message");
+  });
 
-  test.concurrent.each([
+  test.each([
     [
       "failed",
       (run: TaskRunEntity) =>
@@ -112,7 +103,7 @@ describe("onRunEnded", () => {
     },
   );
 
-  test.concurrent("a cancelled run makes the Task cancelled", async () => {
+  test("a cancelled run makes the Task cancelled", async () => {
     const task = buildTask();
     const run = runningRun(task).withStatus("cancelled", LATER, {
       completedAt: LATER,
@@ -126,25 +117,22 @@ describe("onRunEnded", () => {
     expect(taskChanged).toHaveBeenCalledWith(ended, run, tx);
   });
 
-  test.concurrent(
-    "a run that leaves the Task's status as it was saves nothing and tells no one",
-    async () => {
-      const task = buildTask("cancelled");
-      const run = runningRun(task).withStatus("cancelled", LATER, {
-        completedAt: LATER,
-        clearClaim: true,
-      });
-      const { deps, saved, taskChanged } = setup(task);
+  test("a run that leaves the Task's status as it was saves nothing and tells no one", async () => {
+    const task = buildTask("cancelled");
+    const run = runningRun(task).withStatus("cancelled", LATER, {
+      completedAt: LATER,
+      clearClaim: true,
+    });
+    const { deps, saved, taskChanged } = setup(task);
 
-      const ended = await onRunEnded(run, deps, tx);
+    const ended = await onRunEnded(run, deps, tx);
 
-      expect(ended).toBe(task);
-      expect(saved).toEqual([]);
-      expect(taskChanged).not.toHaveBeenCalled();
-    },
-  );
+    expect(ended).toBe(task);
+    expect(saved).toEqual([]);
+    expect(taskChanged).not.toHaveBeenCalled();
+  });
 
-  test.concurrent("a queued run puts an ended Task back in the queue", () => {
+  test("a queued run puts an ended Task back in the queue", () => {
     const task = buildTask("failed");
     const run = nthRun(task, 2, "retry", {
       status: "queued",
@@ -157,7 +145,7 @@ describe("onRunEnded", () => {
     );
   });
 
-  test.concurrent("a run of another Task is rejected", () => {
+  test("a run of another Task is rejected", () => {
     const run = runningRun(buildTask()).complete("succeeded", LATER, {
       resultJson: null,
     });
@@ -169,7 +157,7 @@ describe("onRunEnded", () => {
 });
 
 describe("turnsLeft", () => {
-  test.concurrent.each([
+  test.each([
     [2, 0, 2],
     [2, 1, 1],
     [2, 2, 0],
@@ -182,7 +170,7 @@ describe("turnsLeft", () => {
     },
   );
 
-  test.concurrent("a Task with no maxTurns has no turns", () => {
+  test("a Task with no maxTurns has no turns", () => {
     expect(turnsLeft({ maxTurns: null }, 3)).toBeNull();
   });
 });
@@ -205,74 +193,62 @@ describe("onRunEnded: a yield with no turns left", () => {
     return { runs, latest };
   };
 
-  test.concurrent(
-    "the last turn's yield makes the Task wait for a person",
-    async () => {
-      const task = buildTask("running", 2);
-      const { runs, latest } = runsUpTo(task, 1);
-      const run = latest.markRunning(NOW).yield(LATER, {
-        message: "v1 or v2?",
-      });
-      const { deps, taskChanged, yielded } = setup(task, runs);
+  test("the last turn's yield makes the Task wait for a person", async () => {
+    const task = buildTask("running", 2);
+    const { runs, latest } = runsUpTo(task, 1);
+    const run = latest.markRunning(NOW).yield(LATER, {
+      message: "v1 or v2?",
+    });
+    const { deps, taskChanged, yielded } = setup(task, runs);
 
-      const ended = await onRunEnded(run, deps, tx, yielded);
+    const ended = await onRunEnded(run, deps, tx, yielded);
 
-      expect(ended.status).toBe("waiting_for_person");
-      expect(taskChanged).toHaveBeenCalledWith(ended, run, tx);
-    },
-  );
+    expect(ended.status).toBe("waiting_for_person");
+    expect(taskChanged).toHaveBeenCalledWith(ended, run, tx);
+  });
 
-  test.concurrent(
-    "a yield past maxTurns fails the Task with Scarn.MaxTurnsExceeded",
-    async () => {
-      const task = buildTask("running", 2);
-      const { runs, latest } = runsUpTo(task, 2);
-      const run = latest.markRunning(NOW).yield(LATER, {
-        message: "v1 or v2?",
-      });
-      const { deps, taskChanged } = setup(task, runs);
+  test("a yield past maxTurns fails the Task with Scarn.MaxTurnsExceeded", async () => {
+    const task = buildTask("running", 2);
+    const { runs, latest } = runsUpTo(task, 2);
+    const run = latest.markRunning(NOW).yield(LATER, {
+      message: "v1 or v2?",
+    });
+    const { deps, taskChanged } = setup(task, runs);
 
-      const ended = await onRunEnded(run, deps, tx);
+    const ended = await onRunEnded(run, deps, tx);
 
-      expect(ended).toMatchObject({
-        status: "failed",
-        resultJson: null,
-        errorJson: {
-          name: "Scarn.MaxTurnsExceeded",
-          message: '"Propose fix" can\'t hand over more than 2 times',
-        },
-      });
-      expect(taskChanged).toHaveBeenCalledWith(ended, run, tx);
-    },
-  );
-
-  test.concurrent(
-    "with maxTurns 0 the first yield fails the Task",
-    async () => {
-      const task = buildTask("running", 0);
-      const run = runningRun(task).yield(LATER, { message: "v1 or v2?" });
-      const { deps } = setup(task, [run]);
-
-      const ended = await onRunEnded(run, deps, tx);
-
-      expect(ended.status).toBe("failed");
-      expect(ended.errorJson).toMatchObject({
+    expect(ended).toMatchObject({
+      status: "failed",
+      resultJson: null,
+      errorJson: {
         name: "Scarn.MaxTurnsExceeded",
-      });
-    },
-  );
+        message: '"Propose fix" can\'t hand over more than 2 times',
+      },
+    });
+    expect(taskChanged).toHaveBeenCalledWith(ended, run, tx);
+  });
 
-  test.concurrent(
-    "a Task with no maxTurns always waits after a yield",
-    async () => {
-      const task = buildTask("running", null);
-      const run = runningRun(task).yield(LATER, { message: "v1 or v2?" });
-      const { deps, yielded } = setup(task);
+  test("with maxTurns 0 the first yield fails the Task", async () => {
+    const task = buildTask("running", 0);
+    const run = runningRun(task).yield(LATER, { message: "v1 or v2?" });
+    const { deps } = setup(task, [run]);
 
-      const ended = await onRunEnded(run, deps, tx, yielded);
+    const ended = await onRunEnded(run, deps, tx);
 
-      expect(ended.status).toBe("waiting_for_person");
-      expect(deps.taskRunRepo.hasLaterRun).toHaveBeenCalledWith(run, tx);
-    },
-  );
+    expect(ended.status).toBe("failed");
+    expect(ended.errorJson).toMatchObject({
+      name: "Scarn.MaxTurnsExceeded",
+    });
+  });
+
+  test("a Task with no maxTurns always waits after a yield", async () => {
+    const task = buildTask("running", null);
+    const run = runningRun(task).yield(LATER, { message: "v1 or v2?" });
+    const { deps, yielded } = setup(task);
+
+    const ended = await onRunEnded(run, deps, tx, yielded);
+
+    expect(ended.status).toBe("waiting_for_person");
+    expect(deps.taskRunRepo.hasLaterRun).toHaveBeenCalledWith(run, tx);
+  });
 });

@@ -1,6 +1,5 @@
-import { describe, expect, vi } from "bun:test";
+import { describe, expect, vi, test } from "bun:test";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
-import { concurrentTest } from "tests/utils";
 import { listTaskArtifacts } from "@/tasks/task-artifact/application/list-task-artifacts";
 import { TaskRunEntity } from "@/tasks/task-run/domain/task-run-entity";
 import type { ArtifactRepo } from "@/tasks/task-artifact/application/artifact-repo";
@@ -81,31 +80,28 @@ const fakeArtifactRepo = (artifacts: ArtifactContract[]): ArtifactRepo => ({
 });
 
 describe("listTaskArtifacts", () => {
-  concurrentTest(
-    "happy path returns the repo's artifacts and checks read permission",
-    async () => {
-      const step = runningStep();
-      const artifacts = [anArtifact(step.id), anArtifact(step.id)];
-      const userAuthz = fakeAuthz();
+  test("happy path returns the repo's artifacts and checks read permission", async () => {
+    const step = runningStep();
+    const artifacts = [anArtifact(step.id), anArtifact(step.id)];
+    const userAuthz = fakeAuthz();
 
-      const result = await listTaskArtifacts(step.id, {
-        userAuthz,
-        taskRunRepo: fakeStepRepo(step),
-        artifactRepo: fakeArtifactRepo(artifacts),
-      });
+    const result = await listTaskArtifacts(step.id, {
+      userAuthz,
+      taskRunRepo: fakeStepRepo(step),
+      artifactRepo: fakeArtifactRepo(artifacts),
+    });
 
-      expect(result.ok).toBe(true);
-      if (!result.ok) return;
-      expect(result.value).toEqual(artifacts);
-      // eslint-disable-next-line @typescript-eslint/unbound-method
-      expect(userAuthz.requireProjectPermission).toHaveBeenCalledWith({
-        projectId: step.projectId,
-        permission: "executions:read",
-      });
-    },
-  );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value).toEqual(artifacts);
+    // eslint-disable-next-line @typescript-eslint/unbound-method
+    expect(userAuthz.requireProjectPermission).toHaveBeenCalledWith({
+      projectId: step.projectId,
+      permission: "executions:read",
+    });
+  });
 
-  concurrentTest("empty list returns an ok Result with []", async () => {
+  test("empty list returns an ok Result with []", async () => {
     const step = runningStep();
 
     const result = await listTaskArtifacts(step.id, {
@@ -119,7 +115,7 @@ describe("listTaskArtifacts", () => {
     expect(result.value).toEqual([]);
   });
 
-  concurrentTest("propagates a throwing authorization check", async () => {
+  test("propagates a throwing authorization check", async () => {
     const step = runningStep();
     const authzError = new Error("forbidden");
     const userAuthz: UserAuthorizationService = {

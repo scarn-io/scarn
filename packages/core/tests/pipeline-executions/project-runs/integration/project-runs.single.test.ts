@@ -1,9 +1,8 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import {
   createUuidV7,
   type UuidV7,
 } from "@scarn/core/common/contracts/uuid-v7";
-import { concurrentTest } from "tests/utils";
 import {
   createOutsider,
   createRunsProject,
@@ -96,7 +95,7 @@ describe("project runs: one run", () => {
     }));
   });
 
-  concurrentTest("each kind reads the same as its list row", async () => {
+  test("each kind reads the same as its list row", async () => {
     const { runs } = await listRuns(project.owner, project.projectId, {
       status: "all",
     });
@@ -115,7 +114,7 @@ describe("project runs: one run", () => {
     }
   });
 
-  concurrentTest("derives the status for the viewer", async () => {
+  test("derives the status for the viewer", async () => {
     const run = await readRun(project.owner, project.projectId, {
       type: "pipeline",
       id: runId,
@@ -152,7 +151,7 @@ describe("project runs: one run", () => {
     });
   });
 
-  concurrentTest("a Task run by a node visit is not found", async () => {
+  test("a Task run by a node visit is not found", async () => {
     expect(
       await readRunError(project.owner, project.projectId, {
         type: "task",
@@ -161,7 +160,7 @@ describe("project runs: one run", () => {
     ).toMatchObject({ status: 404 });
   });
 
-  concurrentTest("an id of another kind is not found", async () => {
+  test("an id of another kind is not found", async () => {
     expect(
       await readRunError(project.owner, project.projectId, {
         type: "pipeline",
@@ -176,7 +175,7 @@ describe("project runs: one run", () => {
     ).toMatchObject({ status: 404 });
   });
 
-  concurrentTest("an unknown id or project is not found", async () => {
+  test("an unknown id or project is not found", async () => {
     expect(
       await readRunError(project.owner, project.projectId, {
         type: "pipeline",
@@ -191,7 +190,7 @@ describe("project runs: one run", () => {
     ).toMatchObject({ status: 404 });
   });
 
-  concurrentTest("another project's run is not found", async () => {
+  test("another project's run is not found", async () => {
     expect(
       await readRunError(publicProject.owner, publicProject.projectId, {
         type: "pipeline",
@@ -200,29 +199,26 @@ describe("project runs: one run", () => {
     ).toMatchObject({ status: 404 });
   });
 
-  concurrentTest(
-    "a public project's guest reads a run, waiting on nobody they are",
-    async () => {
-      const { projectId, owner } = publicProject;
-      const { taskId: chatId } = await seedChat({
-        projectId,
-        taskStatus: "waiting_for_person",
-        minute: 1,
-        createdByUserId: owner.userId,
-      });
-      const outsider = await createOutsider();
-      for (const viewer of [outsider, null]) {
-        expect(
-          await readRun(viewer, projectId, { type: "task", id: chatId }),
-        ).toMatchObject({ status: "waiting", waitingOnYou: false });
-      }
+  test("a public project's guest reads a run, waiting on nobody they are", async () => {
+    const { projectId, owner } = publicProject;
+    const { taskId: chatId } = await seedChat({
+      projectId,
+      taskStatus: "waiting_for_person",
+      minute: 1,
+      createdByUserId: owner.userId,
+    });
+    const outsider = await createOutsider();
+    for (const viewer of [outsider, null]) {
       expect(
-        await readRun(owner, projectId, { type: "task", id: chatId }),
-      ).toMatchObject({ status: "needs-you" });
-    },
-  );
+        await readRun(viewer, projectId, { type: "task", id: chatId }),
+      ).toMatchObject({ status: "waiting", waitingOnYou: false });
+    }
+    expect(
+      await readRun(owner, projectId, { type: "task", id: chatId }),
+    ).toMatchObject({ status: "needs-you" });
+  });
 
-  concurrentTest("an unknown type is rejected", async () => {
+  test("an unknown type is rejected", async () => {
     expect(
       await readRunError(project.owner, project.projectId, {
         type: "step" as "task",

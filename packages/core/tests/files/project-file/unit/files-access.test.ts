@@ -1,5 +1,4 @@
-import { describe, expect } from "bun:test";
-import { concurrentTest } from "tests/utils";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import type { UserAuthorizationService } from "@/access/authorization/application/user-authorization-service";
 import { CoreError } from "@/lib/errors";
@@ -67,7 +66,7 @@ const codeOf = async (promise: Promise<unknown>): Promise<string | null> => {
 };
 
 describe("requireFilesAccess for a person", () => {
-  concurrentTest("checks files:read to read", async () => {
+  test("checks files:read to read", async () => {
     const userId = createUuidV7();
     const checked: string[] = [];
     const writer = await requireFilesAccess(
@@ -84,28 +83,25 @@ describe("requireFilesAccess for a person", () => {
     });
   });
 
-  concurrentTest(
-    "checks files:write to write, overwrite and delete",
-    async () => {
-      for (const action of ["write", "overwrite", "delete"] as const) {
-        const userId = createUuidV7();
-        const checked: string[] = [];
-        await requireFilesAccess(
-          {
-            kind: "user",
-            userAuthz: fakeAuthz(userId, ["files:write"], checked),
-          },
-          createUuidV7(),
-          "/a.md",
-          action,
-          { createUserAuthorizationService: () => fakeAuthz(userId, []) },
-        );
-        expect(checked).toEqual(["files:write"]);
-      }
-    },
-  );
+  test("checks files:write to write, overwrite and delete", async () => {
+    for (const action of ["write", "overwrite", "delete"] as const) {
+      const userId = createUuidV7();
+      const checked: string[] = [];
+      await requireFilesAccess(
+        {
+          kind: "user",
+          userAuthz: fakeAuthz(userId, ["files:write"], checked),
+        },
+        createUuidV7(),
+        "/a.md",
+        action,
+        { createUserAuthorizationService: () => fakeAuthz(userId, []) },
+      );
+      expect(checked).toEqual(["files:write"]);
+    }
+  });
 
-  concurrentTest("refuses a reader who tries to write", async () => {
+  test("refuses a reader who tries to write", async () => {
     const userId = createUuidV7();
     expect(
       await codeOf(
@@ -122,52 +118,46 @@ describe("requireFilesAccess for a person", () => {
 });
 
 describe("requireFilesAccess for a Task run", () => {
-  concurrentTest(
-    "allows a covered write and records the run and claiming user",
-    async () => {
-      const { actor, projectId, taskRunId, claimedByUserId, deps, checked } =
-        setup({
-          grants: [{ action: "write", path: "/reports" }],
-          claimingUserPermissions: ["files:read", "files:write"],
-        });
-      const writer = await requireFilesAccess(
-        actor,
-        projectId,
-        "/reports/x/a.html",
-        "write",
-        deps,
-      );
-      expect(checked).toEqual(["files:write"]);
-      expect(writer).toEqual({
-        updatedByUserId: claimedByUserId,
-        updatedByTaskRunId: taskRunId,
-      });
-    },
-  );
-
-  concurrentTest(
-    "refuses a path outside the grant with FILES_GRANT_MISSING",
-    async () => {
-      const { actor, projectId, deps, checked } = setup({
+  test("allows a covered write and records the run and claiming user", async () => {
+    const { actor, projectId, taskRunId, claimedByUserId, deps, checked } =
+      setup({
         grants: [{ action: "write", path: "/reports" }],
         claimingUserPermissions: ["files:read", "files:write"],
       });
-      expect(
-        await codeOf(
-          requireFilesAccess(
-            actor,
-            projectId,
-            "/reports-old/c.html",
-            "write",
-            deps,
-          ),
-        ),
-      ).toBe(FILES_ERROR_CODES.grantMissing);
-      expect(checked).toEqual([]);
-    },
-  );
+    const writer = await requireFilesAccess(
+      actor,
+      projectId,
+      "/reports/x/a.html",
+      "write",
+      deps,
+    );
+    expect(checked).toEqual(["files:write"]);
+    expect(writer).toEqual({
+      updatedByUserId: claimedByUserId,
+      updatedByTaskRunId: taskRunId,
+    });
+  });
 
-  concurrentTest("refuses an overwrite the grant doesn't allow", async () => {
+  test("refuses a path outside the grant with FILES_GRANT_MISSING", async () => {
+    const { actor, projectId, deps, checked } = setup({
+      grants: [{ action: "write", path: "/reports" }],
+      claimingUserPermissions: ["files:read", "files:write"],
+    });
+    expect(
+      await codeOf(
+        requireFilesAccess(
+          actor,
+          projectId,
+          "/reports-old/c.html",
+          "write",
+          deps,
+        ),
+      ),
+    ).toBe(FILES_ERROR_CODES.grantMissing);
+    expect(checked).toEqual([]);
+  });
+
+  test("refuses an overwrite the grant doesn't allow", async () => {
     const { actor, projectId, deps } = setup({
       grants: [{ action: "write", path: "/" }],
       claimingUserPermissions: ["files:write"],
@@ -179,78 +169,69 @@ describe("requireFilesAccess for a Task run", () => {
     ).toBe(FILES_ERROR_CODES.grantMissing);
   });
 
-  concurrentTest(
-    "refuses when the claiming user lacks the permission",
-    async () => {
-      const { actor, projectId, deps } = setup({
-        grants: [{ action: "delete", path: "/" }],
-        claimingUserPermissions: ["files:read"],
-      });
-      expect(
-        await codeOf(
-          requireFilesAccess(actor, projectId, "/a.md", "delete", deps),
-        ),
-      ).toBe("PROJECT_FORBIDDEN");
-    },
-  );
+  test("refuses when the claiming user lacks the permission", async () => {
+    const { actor, projectId, deps } = setup({
+      grants: [{ action: "delete", path: "/" }],
+      claimingUserPermissions: ["files:read"],
+    });
+    expect(
+      await codeOf(
+        requireFilesAccess(actor, projectId, "/a.md", "delete", deps),
+      ),
+    ).toBe("PROJECT_FORBIDDEN");
+  });
 
-  concurrentTest(
-    "reads its own run's output without a grant, still checking the claiming user",
-    async () => {
-      const { actor, projectId, deps, checked } = setup({
-        grants: [],
-        claimingUserPermissions: ["files:read"],
-      });
-      await requireFilesAccess(
-        actor,
-        projectId,
-        "/runs/Build/r1/step/out.json",
-        "read",
-        deps,
-        undefined,
-        { ownRunOutput: true },
-      );
-      expect(checked).toEqual(["files:read"]);
-      expect(
-        await codeOf(
-          requireFilesAccess(
-            actor,
-            projectId,
-            "/runs/Build/r1/step/out.json",
-            "read",
-            deps,
-          ),
+  test("reads its own run's output without a grant, still checking the claiming user", async () => {
+    const { actor, projectId, deps, checked } = setup({
+      grants: [],
+      claimingUserPermissions: ["files:read"],
+    });
+    await requireFilesAccess(
+      actor,
+      projectId,
+      "/runs/Build/r1/step/out.json",
+      "read",
+      deps,
+      undefined,
+      { ownRunOutput: true },
+    );
+    expect(checked).toEqual(["files:read"]);
+    expect(
+      await codeOf(
+        requireFilesAccess(
+          actor,
+          projectId,
+          "/runs/Build/r1/step/out.json",
+          "read",
+          deps,
         ),
-      ).toBe(FILES_ERROR_CODES.grantMissing);
-    },
-  );
+      ),
+    ).toBe(FILES_ERROR_CODES.grantMissing);
+  });
 
-  concurrentTest(
-    "ownRunOutput never lets a run write without a grant",
-    async () => {
-      const { actor, projectId, deps } = setup({
-        grants: [],
-        claimingUserPermissions: ["files:write"],
-      });
-      expect(
-        await codeOf(
-          requireFilesAccess(
-            actor,
-            projectId,
-            "/a.md",
-            "write",
-            deps,
-            undefined,
-            {
-              ownRunOutput: true,
-            },
-          ),
+  test("ownRunOutput never lets a run write without a grant", async () => {
+    const { actor, projectId, deps } = setup({
+      grants: [],
+      claimingUserPermissions: ["files:write"],
+    });
+    expect(
+      await codeOf(
+        requireFilesAccess(
+          actor,
+          projectId,
+          "/a.md",
+          "write",
+          deps,
+          undefined,
+          {
+            ownRunOutput: true,
+          },
         ),
-      ).toBe(FILES_ERROR_CODES.grantMissing);
-    },
-  );
+      ),
+    ).toBe(FILES_ERROR_CODES.grantMissing);
+  });
 
-  concurrentTest("hides another project", async () => {
+  test("hides another project", async () => {
     const { actor, deps } = setup({
       grants: [{ action: "read", path: "/" }],
       claimingUserPermissions: ["files:read"],

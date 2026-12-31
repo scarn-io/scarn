@@ -1,10 +1,10 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { PLAN_LIMITS_CONFIG } from "@/billing/plan/domain/plan-limits";
 import { RecordUsageOnArtifactStored } from "@/billing/usage-meter/application/record-usage-on-artifact-stored";
 import { UsageMeter } from "@/billing/usage-meter/domain/usage-meter-entity";
 import { ArtifactStoredDomainEvent } from "@/tasks/task-artifact/domain/artifact-stored.domain-event";
-import { concurrentTest, fixedTimeProvider } from "tests/utils";
+import { fixedTimeProvider } from "tests/utils";
 import {
   NOW,
   PERIOD,
@@ -48,114 +48,96 @@ describe("RecordUsageOnArtifactStored", () => {
     return { ...result, reached, errors };
   };
 
-  concurrentTest(
-    "starts the period's meter on the default plan with one write and the bytes",
-    async () => {
-      const orgId = createUuidV7();
+  test("starts the period's meter on the default plan with one write and the bytes", async () => {
+    const orgId = createUuidV7();
 
-      const { meter, reached } = await store(orgId, 300);
+    const { meter, reached } = await store(orgId, 300);
 
-      expect(meter?.toJSON()).toMatchObject({
-        planId: "free",
-        writes: 1,
+    expect(meter?.toJSON()).toMatchObject({
+      planId: "free",
+      writes: 1,
+      reads: 0,
+      storageBytes: 300,
+      signalTokens: 0,
+    });
+    expect(reached).toEqual([]);
+  });
+
+  test("adds one write and the bytes to an existing meter, leaving other counters", async () => {
+    const orgId = createUuidV7();
+    await seedMeter(orgId, {
+      writes: 4,
+      reads: 7,
+      storageBytes: 1_000,
+      signalTokens: 2,
+    });
+
+    const { meter, reached } = await store(orgId, 300);
+
+    expect(meter?.toJSON()).toMatchObject({
+      writes: 5,
+      reads: 7,
+      storageBytes: 1_300,
+      signalTokens: 2,
+    });
+    expect(reached).toEqual([]);
+  });
+
+  test("checks caps against the stored plan, not the default one", async () => {
+    const orgId = createUuidV7();
+    await usageMeterRepo.save(
+      UsageMeter.rehydrate({
+        orgId,
+        period: PERIOD,
+        planId: "unlimited",
+        writes: WRITE_CAP,
         reads: 0,
-        storageBytes: 300,
+        storageBytes: STORAGE_CAP,
         signalTokens: 0,
-      });
-      expect(reached).toEqual([]);
-    },
-  );
+      }),
+    );
 
-  concurrentTest(
-    "adds one write and the bytes to an existing meter, leaving other counters",
-    async () => {
-      const orgId = createUuidV7();
-      await seedMeter(orgId, {
-        writes: 4,
-        reads: 7,
-        storageBytes: 1_000,
-        signalTokens: 2,
-      });
+    const { meter, reached, thrown } = await store(orgId, 300);
 
-      const { meter, reached } = await store(orgId, 300);
+    expect(thrown).toBeNull();
+    expect(meter?.planId).toBe("unlimited");
+    expect(meter?.writes).toBe(WRITE_CAP + 1);
+    expect(meter?.storageBytes).toBe(STORAGE_CAP + 300);
+    expect(reached).toEqual([]);
+  });
 
-      expect(meter?.toJSON()).toMatchObject({
-        writes: 5,
-        reads: 7,
-        storageBytes: 1_300,
-        signalTokens: 2,
-      });
-      expect(reached).toEqual([]);
-    },
-  );
+  test("reaching the storage cap publishes UsageLimitReached", async () => {
+    const orgId = createUuidV7();
+    await seedMeter(orgId, { writes: 4, storageBytes: STORAGE_CAP - 300 });
 
-  concurrentTest(
-    "checks caps against the stored plan, not the default one",
-    async () => {
-      const orgId = createUuidV7();
-      await usageMeterRepo.save(
-        UsageMeter.rehydrate({
-          orgId,
-          period: PERIOD,
-          planId: "unlimited",
-          writes: WRITE_CAP,
-          reads: 0,
-          storageBytes: STORAGE_CAP,
-          signalTokens: 0,
-        }),
-      );
+    const { meter, reached } = await store(orgId, 300);
 
-      const { meter, reached, thrown } = await store(orgId, 300);
+    expect(meter?.storageBytes).toBe(STORAGE_CAP);
+    expect(reached).toEqual(["storage"]);
+  });
 
-      expect(thrown).toBeNull();
-      expect(meter?.planId).toBe("unlimited");
-      expect(meter?.writes).toBe(WRITE_CAP + 1);
-      expect(meter?.storageBytes).toBe(STORAGE_CAP + 300);
-      expect(reached).toEqual([]);
-    },
-  );
+  test("bytes over the storage cap are left off and logged, the write is kept, and the storage limit is published", async () => {
+    const orgId = createUuidV7();
+    await seedMeter(orgId, { writes: 4, storageBytes: STORAGE_CAP - 10 });
 
-  concurrentTest(
-    "reaching the storage cap publishes UsageLimitReached",
-    async () => {
-      const orgId = createUuidV7();
-      await seedMeter(orgId, { writes: 4, storageBytes: STORAGE_CAP - 300 });
+    const { meter, reached, errors, thrown } = await store(orgId, 300);
 
-      const { meter, reached } = await store(orgId, 300);
+    expect(thrown).toBeNull();
+    expect(meter?.writes).toBe(5);
+    expect(meter?.storageBytes).toBe(STORAGE_CAP - 10);
+    expect(reached).toEqual(["storage"]);
+    expect(errors).toHaveLength(1);
+  });
 
-      expect(meter?.storageBytes).toBe(STORAGE_CAP);
-      expect(reached).toEqual(["storage"]);
-    },
-  );
+  test("a write over the write cap throws and nothing is recorded", async () => {
+    const orgId = createUuidV7();
+    await seedMeter(orgId, { writes: WRITE_CAP, storageBytes: 1_000 });
 
-  concurrentTest(
-    "bytes over the storage cap are left off and logged, the write is kept, and the storage limit is published",
-    async () => {
-      const orgId = createUuidV7();
-      await seedMeter(orgId, { writes: 4, storageBytes: STORAGE_CAP - 10 });
+    const { meter, reached, thrown } = await store(orgId, 300);
 
-      const { meter, reached, errors, thrown } = await store(orgId, 300);
-
-      expect(thrown).toBeNull();
-      expect(meter?.writes).toBe(5);
-      expect(meter?.storageBytes).toBe(STORAGE_CAP - 10);
-      expect(reached).toEqual(["storage"]);
-      expect(errors).toHaveLength(1);
-    },
-  );
-
-  concurrentTest(
-    "a write over the write cap throws and nothing is recorded",
-    async () => {
-      const orgId = createUuidV7();
-      await seedMeter(orgId, { writes: WRITE_CAP, storageBytes: 1_000 });
-
-      const { meter, reached, thrown } = await store(orgId, 300);
-
-      expect(thrown).toMatchObject({ code: "USAGE_LIMIT_EXCEEDED_WRITE" });
-      expect(meter?.writes).toBe(WRITE_CAP);
-      expect(meter?.storageBytes).toBe(1_000);
-      expect(reached).toEqual([]);
-    },
-  );
+    expect(thrown).toMatchObject({ code: "USAGE_LIMIT_EXCEEDED_WRITE" });
+    expect(meter?.writes).toBe(WRITE_CAP);
+    expect(meter?.storageBytes).toBe(1_000);
+    expect(reached).toEqual([]);
+  });
 });

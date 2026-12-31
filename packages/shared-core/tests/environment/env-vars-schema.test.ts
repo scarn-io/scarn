@@ -26,7 +26,7 @@ function parseOne(entry: object): ReturnType<typeof envVarsSchema.safeParse> {
 }
 
 describe("envVarsSchema", () => {
-  test.concurrent("parses value and inherit entries unchanged", () => {
+  test("parses value and inherit entries unchanged", () => {
     const input: EnvVarsInput = [
       valueEntry,
       inheritEntry,
@@ -44,18 +44,18 @@ describe("envVarsSchema", () => {
     );
   });
 
-  test.concurrent("round-trips an inherit entry's mcp owner", () => {
+  test("round-trips an inherit entry's mcp owner", () => {
     const input: EnvVarsInput = [{ ...inheritEntry, mcp: "datadog" }];
     expect(envVarsSchema.parse(input)).toEqual([
       { ...inheritEntry, mcp: "datadog", applies: "agent" },
     ]);
   });
 
-  test.concurrent("defaults applies to agent", () => {
+  test("defaults applies to agent", () => {
     expect(envVarsSchema.parse([valueEntry])[0]?.applies).toBe("agent");
   });
 
-  test.concurrent("round-trips setup and both applies", () => {
+  test("round-trips setup and both applies", () => {
     const parsed = envVarsSchema.parse([
       { ...valueEntry, applies: "setup" },
       { ...inheritEntry, applies: "both" },
@@ -63,19 +63,19 @@ describe("envVarsSchema", () => {
     expect(parsed.map((entry) => entry.applies)).toEqual(["setup", "both"]);
   });
 
-  test.concurrent("rejects an unknown applies", () => {
+  test("rejects an unknown applies", () => {
     expect(parseOne({ ...valueEntry, applies: "runtime" }).success).toBe(false);
   });
 
-  test.concurrent("rejects an empty mcp owner", () => {
+  test("rejects an empty mcp owner", () => {
     expect(parseOne({ ...inheritEntry, mcp: "" }).success).toBe(false);
   });
 
-  test.concurrent("rejects mcp on a value entry", () => {
+  test("rejects mcp on a value entry", () => {
     expect(parseOne({ ...valueEntry, mcp: "datadog" }).success).toBe(false);
   });
 
-  test.concurrent("accepts a secret value that contains an input token", () => {
+  test("accepts a secret value that contains an input token", () => {
     expect(
       parseOne({
         name: "TENANT_API_KEY",
@@ -86,7 +86,7 @@ describe("envVarsSchema", () => {
     ).toBe(true);
   });
 
-  test.concurrent("rejects a secret value with no input token", () => {
+  test("rejects a secret value with no input token", () => {
     const result = parseOne({
       name: "TENANT_API_KEY",
       source: "value",
@@ -97,25 +97,25 @@ describe("envVarsSchema", () => {
     expect(String(result.error)).toContain("input");
   });
 
-  test.concurrent("rejects a secret inherit that carries a default", () => {
+  test("rejects a secret inherit that carries a default", () => {
     expect(parseOne({ ...inheritEntry, default: "fallback" }).success).toBe(
       false,
     );
   });
 
-  test.concurrent("accepts a non-secret inherit that carries a default", () => {
+  test("accepts a non-secret inherit that carries a default", () => {
     expect(
       parseOne({ ...inheritEntry, secret: false, default: "fallback" }).success,
     ).toBe(true);
   });
 
-  test.concurrent("rejects names that are not upper snake case", () => {
+  test("rejects names that are not upper snake case", () => {
     for (const name of ["lower", "1LEADING", "HAS-DASH", "HAS SPACE", ""]) {
       expect(parseOne({ ...valueEntry, name }).success).toBe(false);
     }
   });
 
-  test.concurrent("rejects reserved names", () => {
+  test("rejects reserved names", () => {
     for (const name of [
       "SCARN_API_TOKEN",
       "HOME",
@@ -128,31 +128,28 @@ describe("envVarsSchema", () => {
     }
   });
 
-  test.concurrent(
-    "rejects an inherit that reads a SCARN_* worker variable",
-    () => {
-      for (const from of ["SCARN_API_TOKEN", "SCARN_", "scarn_api_token"]) {
-        const result = parseOne({ ...inheritEntry, from });
-        expect(result.success).toBe(false);
-        expect(String(result.error)).toContain("SCARN_");
-      }
-    },
-  );
+  test("rejects an inherit that reads a SCARN_* worker variable", () => {
+    for (const from of ["SCARN_API_TOKEN", "SCARN_", "scarn_api_token"]) {
+      const result = parseOne({ ...inheritEntry, from });
+      expect(result.success).toBe(false);
+      expect(String(result.error)).toContain("SCARN_");
+    }
+  });
 
-  test.concurrent("accepts an inherit that renames a non-SCARN source", () => {
+  test("accepts an inherit that renames a non-SCARN source", () => {
     expect(
       parseOne({ ...inheritEntry, name: "DB_PASSWORD", from: "STAGING_DB" })
         .success,
     ).toBe(true);
   });
 
-  test.concurrent("rejects duplicate names", () => {
+  test("rejects duplicate names", () => {
     expect(envVarsSchema.safeParse([valueEntry, valueEntry]).success).toBe(
       false,
     );
   });
 
-  test.concurrent("caps the number of entries", () => {
+  test("caps the number of entries", () => {
     const entries = Array.from({ length: MAX_ENV_VARS + 1 }, (_, index) => ({
       ...valueEntry,
       name: `VAR_${String(index)}`,
@@ -161,7 +158,7 @@ describe("envVarsSchema", () => {
     expect(envVarsSchema.safeParse(entries.slice(1)).success).toBe(true);
   });
 
-  test.concurrent("caps value and default length", () => {
+  test("caps value and default length", () => {
     const tooLong = "x".repeat(MAX_ENV_VAR_VALUE_LENGTH + 1);
     expect(parseOne({ ...valueEntry, value: tooLong }).success).toBe(false);
     expect(
@@ -175,19 +172,19 @@ describe("envVarsSchema", () => {
     ).toBe(true);
   });
 
-  test.concurrent("rejects an unknown source with a discriminant error", () => {
+  test("rejects an unknown source with a discriminant error", () => {
     const result = parseOne({ ...valueEntry, source: "vault" });
     expect(result.success).toBe(false);
     expect(String(result.error)).toContain("source");
   });
 
-  test.concurrent("rejects unknown fields, including unsafeAllowStatic", () => {
+  test("rejects unknown fields, including unsafeAllowStatic", () => {
     expect(parseOne({ ...valueEntry, unsafeAllowStatic: true }).success).toBe(
       false,
     );
   });
 
-  test.concurrent("rejects a value entry missing its secret flag", () => {
+  test("rejects a value entry missing its secret flag", () => {
     const withoutSecret = Object.fromEntries(
       Object.entries(valueEntry).filter(([key]) => key !== "secret"),
     );

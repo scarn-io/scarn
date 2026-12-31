@@ -1,9 +1,9 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { conversations, taskRuns, tasks } from "@/lib/db/schema";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
-import { concurrentTest, serialTest, unwrapAsync } from "tests/utils";
+import { serialTest, unwrapAsync } from "tests/utils";
 import { createQuestionHarness } from "tests/pipeline-executions/pipeline-run/integration/question-test-support";
 import { mcpToolCallFixture } from "tests/pipeline-executions/pipeline-run/integration/pipeline-run-test-support";
 import { createHandOverHarness } from "./hand-over-test-support";
@@ -17,7 +17,7 @@ describe("stopping a standalone Task", () => {
       headers: requireSetup().headers,
     });
 
-  concurrentTest("a queued Task's run is cancelled with it", async () => {
+  test("a queued Task's run is cancelled with it", async () => {
     const workItemId = await seedItem();
     const { taskId } = await startTask(workItemId, "conversation");
 
@@ -32,23 +32,20 @@ describe("stopping a standalone Task", () => {
     expect(runs.map((run) => run.status)).toEqual(["cancelled"]);
   });
 
-  concurrentTest(
-    "a Task waiting for a person ends cancelled and leaves its conversation idle",
-    async () => {
-      const { taskId, conversationId } = await handedOver("conversation");
+  test("a Task waiting for a person ends cancelled and leaves its conversation idle", async () => {
+    const { taskId, conversationId } = await handedOver("conversation");
 
-      await unwrapAsync(cancel(taskId));
+    await unwrapAsync(cancel(taskId));
 
-      expect((await loadTask(taskId))?.status).toBe("cancelled");
-      const [conversation] = await getDb()
-        .select()
-        .from(conversations)
-        .where(eq(conversations.id, conversationId));
-      expect(conversation?.status).toBe("idle");
-    },
-  );
+    expect((await loadTask(taskId))?.status).toBe("cancelled");
+    const [conversation] = await getDb()
+      .select()
+      .from(conversations)
+      .where(eq(conversations.id, conversationId));
+    expect(conversation?.status).toBe("idle");
+  });
 
-  concurrentTest("a Task that already ended is refused", async () => {
+  test("a Task that already ended is refused", async () => {
     const workItemId = await seedItem();
     const { taskId } = await startTask(workItemId, "conversation");
     await unwrapAsync(cancel(taskId));
@@ -59,7 +56,7 @@ describe("stopping a standalone Task", () => {
     expect(again.error?.value).toMatchObject({ code: "TASK_ALREADY_ENDED" });
   });
 
-  concurrentTest("a code Task is refused", async () => {
+  test("a code Task is refused", async () => {
     const workItemId = await seedItem();
     const { taskId } = await startTask(workItemId, "conversation");
     await getDb()
@@ -80,33 +77,30 @@ describe("stopping a standalone Task", () => {
     expect((await loadTask(taskId))?.status).toBe("queued");
   });
 
-  concurrentTest(
-    "an MCP tool Task is cancelled like an agent Task",
-    async () => {
-      const workItemId = await seedItem();
-      const { taskId } = await startTask(workItemId, "conversation");
-      await getDb()
-        .update(tasks)
-        .set({
-          kind: "mcp_tool",
-          prompt: null,
-          toolCallJson: mcpToolCallFixture,
-        })
-        .where(eq(tasks.id, taskId));
+  test("an MCP tool Task is cancelled like an agent Task", async () => {
+    const workItemId = await seedItem();
+    const { taskId } = await startTask(workItemId, "conversation");
+    await getDb()
+      .update(tasks)
+      .set({
+        kind: "mcp_tool",
+        prompt: null,
+        toolCallJson: mcpToolCallFixture,
+      })
+      .where(eq(tasks.id, taskId));
 
-      expect(await unwrapAsync(cancel(taskId))).toEqual({ taskId });
+    expect(await unwrapAsync(cancel(taskId))).toEqual({ taskId });
 
-      expect((await loadTask(taskId))?.status).toBe("cancelled");
-      const runs = await unwrapAsync(
-        apiClient.api.tasks({ taskId }).runs.get({
-          headers: requireSetup().headers,
-        }),
-      );
-      expect(runs.map((run) => run.status)).toEqual(["cancelled"]);
-    },
-  );
+    expect((await loadTask(taskId))?.status).toBe("cancelled");
+    const runs = await unwrapAsync(
+      apiClient.api.tasks({ taskId }).runs.get({
+        headers: requireSetup().headers,
+      }),
+    );
+    expect(runs.map((run) => run.status)).toEqual(["cancelled"]);
+  });
 
-  concurrentTest("an unknown Task is not found", async () => {
+  test("an unknown Task is not found", async () => {
     const missing = await cancel(
       parseUuidV7("01900000-0000-7000-8000-000000000000"),
     );

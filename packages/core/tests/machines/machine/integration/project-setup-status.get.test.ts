@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { and, eq } from "drizzle-orm";
 import { createApp } from "@scarn/api/app";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
@@ -8,7 +8,7 @@ import { getDb } from "@/lib/db";
 import { usageMeters } from "@/lib/db/schema";
 import { PLAN_LIMITS_CONFIG } from "@/billing/plan/domain/plan-limits";
 import type { WorkSignalPresence } from "@/tasks/task-run/application/work-signal";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import {
   createTestUserAndSession,
   type TestUserAndSession,
@@ -120,7 +120,7 @@ const setUp = async () => {
 };
 
 describe("GET /projects/:projectId/setup-status", () => {
-  concurrentTest(
+  test(
     "names the caller's machines and only counts other members' online ones",
     async () => {
       const { owner, project, projectId, reportMachine, status } =
@@ -158,7 +158,7 @@ describe("GET /projects/:projectId/setup-status", () => {
     },
   );
 
-  concurrentTest("is online from a teammate's machine alone", async () => {
+  test("is online from a teammate's machine alone", async () => {
     const { owner, projectId, reportMachine, status } = await setUp();
     const teammate = await newUser("teammate");
     await addProjectMember(apiClient, projectId, owner, teammate, "write");
@@ -172,7 +172,7 @@ describe("GET /projects/:projectId/setup-status", () => {
     expect(body.others).toEqual({ online: 1 });
   });
 
-  concurrentTest(
+  test(
     "is offline when the DO has no sockets and nothing polled",
     async () => {
       const { owner, projectId, reportMachine, status } = await setUp();
@@ -186,7 +186,7 @@ describe("GET /projects/:projectId/setup-status", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "an empty claim poll keeps a socketless machine unknown",
     async () => {
       const { owner, projectId, reportMachine, pollClaims, status } =
@@ -202,7 +202,7 @@ describe("GET /projects/:projectId/setup-status", () => {
     },
   );
 
-  concurrentTest("is unknown when the DO read fails", async () => {
+  test("is unknown when the DO read fails", async () => {
     const { owner, reportMachine, status } = await setUp();
     await reportMachine(owner, "some-machine", "some-host");
 
@@ -212,7 +212,7 @@ describe("GET /projects/:projectId/setup-status", () => {
     expect(body.mine[0]?.online).toBeNull();
   });
 
-  concurrentTest("is unknown when push is not configured", async () => {
+  test("is unknown when push is not configured", async () => {
     const { owner, projectId, reportMachine, status } = await setUp();
     await reportMachine(owner, "some-machine", "some-host");
     connectedByProject.set(projectId, []);
@@ -223,7 +223,7 @@ describe("GET /projects/:projectId/setup-status", () => {
     expect(body.mine[0]?.online).toBeNull();
   });
 
-  concurrentTest(
+  test(
     "is unknown over the push meter, and reading adds no usage",
     async () => {
       const { owner, project, projectId, reportMachine, status } =
@@ -246,7 +246,7 @@ describe("GET /projects/:projectId/setup-status", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "a non-member gets 404, not the project's machines",
     async () => {
       const { owner, projectId, reportMachine, status } = await setUp();
@@ -261,7 +261,7 @@ describe("GET /projects/:projectId/setup-status", () => {
     },
   );
 
-  concurrentTest("reports a published pipeline", async () => {
+  test("reports a published pipeline", async () => {
     const { owner, projectId, status } = await setUp();
     connectedByProject.set(projectId, []);
     await createSingleStepPipeline(apiClient, owner.authHeaders, projectId);

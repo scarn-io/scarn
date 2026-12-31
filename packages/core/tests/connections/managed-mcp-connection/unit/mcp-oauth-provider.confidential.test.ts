@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import type { ManagedConnectionPreset } from "@/connections/managed-mcp-connection/application/managed-connection-preset";
 import {
@@ -11,7 +11,6 @@ import { GuardedFetch } from "@/connections/managed-mcp-connection/infra/guarded
 import { requireManagedConnectionPreset } from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
 import { McpOAuthProvider } from "@/connections/managed-mcp-connection/infra/mcp-oauth-provider";
 import { InMemoryConfidentialClients } from "tests/connections/support/in-memory-confidential-clients";
-import { concurrentTest } from "tests/utils";
 import { encrypted, NOW } from "./mcp-oauth-provider-fixtures";
 
 const ISSUER = "https://github.com";
@@ -142,7 +141,7 @@ const BASIC = `Basic ${Buffer.from(
 ).toString("base64")}`;
 
 describe("McpOAuthProvider with a confidential client", () => {
-  concurrentTest(
+  test(
     "client_secret_post sends the secret in the body, with no Authorization header",
     async () => {
       const { provider, requests } = providerWith({});
@@ -164,7 +163,7 @@ describe("McpOAuthProvider with a confidential client", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "client_secret_basic sends form-encoded credentials in the header, never in the body",
     async () => {
       const { provider, requests } = providerWith({
@@ -187,7 +186,7 @@ describe("McpOAuthProvider with a confidential client", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "with no preset method, basic is used when advertised and post otherwise",
     async () => {
       const basic = providerWith({
@@ -219,7 +218,7 @@ describe("McpOAuthProvider with a confidential client", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "metadata that only allows public clients is refused before anything is sent",
     async () => {
       const { provider, requests } = providerWith({
@@ -231,7 +230,7 @@ describe("McpOAuthProvider with a confidential client", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "an unset client sends nothing: the exchange fails and the refresh isn't attempted",
     async () => {
       const { provider, requests } = providerWith({
@@ -247,7 +246,7 @@ describe("McpOAuthProvider with a confidential client", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "a grant whose client the operator replaced never gets the new secret",
     async () => {
       const { provider, requests } = providerWith({});
@@ -263,7 +262,7 @@ describe("McpOAuthProvider with a confidential client", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "a store that throws (an undecryptable secret) sends nothing and leaks nothing",
     async () => {
       const clients = new InMemoryConfidentialClients();
@@ -280,7 +279,7 @@ describe("McpOAuthProvider with a confidential client", () => {
     },
   );
 
-  concurrentTest.each([
+  test.each([
     ["bad_refresh_token", "rejected"],
     ["incorrect_client_credentials", "client_rejected"],
   ])(
@@ -301,7 +300,7 @@ describe("McpOAuthProvider with a confidential client", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "a failed exchange's result never carries the secret, even when the server echoes it",
     async () => {
       const { provider } = providerWith({
@@ -321,7 +320,7 @@ describe("McpOAuthProvider with a confidential client", () => {
 });
 
 describe("ManagedConfidentialClientCredentials", () => {
-  concurrentTest("keeps the secret out of JSON, strings and inspection", () => {
+  test("keeps the secret out of JSON, strings and inspection", () => {
     const credentials = new ManagedConfidentialClientCredentials(
       CLIENT_ID,
       SECRET,

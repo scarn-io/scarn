@@ -1,5 +1,4 @@
-import { describe, expect } from "bun:test";
-import { concurrentTest } from "tests/utils";
+import { describe, expect, test } from "bun:test";
 import { PipelineGraphEntity } from "@/pipeline-definitions/pipeline-graph/domain/pipeline-graph-entity";
 import { CoreValidationError } from "@/lib/errors";
 import { parseUuidV7 } from "@/common/contracts/uuid-v7";
@@ -14,7 +13,7 @@ const baseCreateProps = {
 };
 
 describe("pipeline graph entity", () => {
-  concurrentTest("throws when key is empty or whitespace-only", () => {
+  test("throws when key is empty or whitespace-only", () => {
     expect(() =>
       PipelineGraphEntity.create({ ...baseCreateProps, key: "   " }),
     ).toThrow(CoreValidationError);
@@ -29,7 +28,7 @@ describe("pipeline graph entity", () => {
     }
   });
 
-  concurrentTest("throws when name is empty or whitespace-only", () => {
+  test("throws when name is empty or whitespace-only", () => {
     try {
       PipelineGraphEntity.create({ ...baseCreateProps, name: "  " });
     } catch (error) {
@@ -40,7 +39,7 @@ describe("pipeline graph entity", () => {
     }
   });
 
-  concurrentTest("create generates an id and defaults isArchived to false", () => {
+  test("create generates an id and defaults isArchived to false", () => {
     const graph = PipelineGraphEntity.create(baseCreateProps);
 
     expect(graph.id).toBeString();
@@ -51,7 +50,7 @@ describe("pipeline graph entity", () => {
     expect(graph.name).toBe("Code Review");
   });
 
-  concurrentTest("rename produces a new entity with updated name and updatedAt", () => {
+  test("rename produces a new entity with updated name and updatedAt", () => {
     const original = PipelineGraphEntity.create(baseCreateProps);
     const now = new Date("2026-04-22T12:00:00.000Z");
     const renamed = original.rename("Renamed Pipeline", now);
@@ -63,7 +62,7 @@ describe("pipeline graph entity", () => {
     expect(original.name).toBe("Code Review");
   });
 
-  concurrentTest("withCurrentVersion sets currentVersionId", () => {
+  test("withCurrentVersion sets currentVersionId", () => {
     const original = PipelineGraphEntity.create(baseCreateProps);
     const now = new Date("2026-04-22T12:00:00.000Z");
     const updated = original.withCurrentVersion(
@@ -75,7 +74,7 @@ describe("pipeline graph entity", () => {
     expect(original.currentVersionId).toBeNull();
   });
 
-  concurrentTest("withCurrentVersion refuses a draft version", () => {
+  test("withCurrentVersion refuses a draft version", () => {
     const original = PipelineGraphEntity.create(baseCreateProps);
     const now = new Date("2026-04-22T12:00:00.000Z");
 
@@ -87,7 +86,7 @@ describe("pipeline graph entity", () => {
     ).toThrow(/draft/);
   });
 
-  concurrentTest("archive and unarchive toggle isArchived", () => {
+  test("archive and unarchive toggle isArchived", () => {
     const original = PipelineGraphEntity.create(baseCreateProps);
     const now = new Date("2026-04-22T12:00:00.000Z");
 
@@ -100,7 +99,7 @@ describe("pipeline graph entity", () => {
     expect(unarchived.isArchived).toBe(false);
   });
 
-  concurrentTest("rehydrate preserves persisted fields", () => {
+  test("rehydrate preserves persisted fields", () => {
     const graph = PipelineGraphEntity.rehydrate({
       id: "0196917c-532c-75aa-b7d5-0a84b71a1f12" as never,
       projectId,

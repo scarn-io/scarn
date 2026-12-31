@@ -55,7 +55,7 @@ function buildClient(
 }
 
 describe("loadTaskLogLines", () => {
-  test.concurrent("reads the archive for a completed task", async () => {
+  test("reads the archive for a completed task", async () => {
     const result = await loadTaskLogLines(buildClient(), {
       id: "task-1",
       completedAt: "2026-01-01T00:05:00.000Z",
@@ -64,7 +64,7 @@ describe("loadTaskLogLines", () => {
     expect(result).toEqual({ lines: [archivedLine], source: "archive" });
   });
 
-  test.concurrent("reads the live feed for a running task", async () => {
+  test("reads the live feed for a running task", async () => {
     const result = await loadTaskLogLines(buildClient(), {
       id: "task-1",
       completedAt: null,
@@ -73,55 +73,49 @@ describe("loadTaskLogLines", () => {
     expect(result).toEqual({ lines: [liveLine], source: "live" });
   });
 
-  test.concurrent(
-    "reports the read quota as unavailable on a 402",
-    async () => {
-      const client = buildClient({
-        getTaskLogArchive: () =>
-          Promise.resolve({
-            data: undefined,
-            error: { status: 402, title: "Payment Required" },
-          }),
-      });
+  test("reports the read quota as unavailable on a 402", async () => {
+    const client = buildClient({
+      getTaskLogArchive: () =>
+        Promise.resolve({
+          data: undefined,
+          error: { status: 402, title: "Payment Required" },
+        }),
+    });
 
-      const result = await loadTaskLogLines(client, {
-        id: "task-1",
-        completedAt: "2026-01-01T00:05:00.000Z",
-      });
+    const result = await loadTaskLogLines(client, {
+      id: "task-1",
+      completedAt: "2026-01-01T00:05:00.000Z",
+    });
 
-      expect(result).toEqual({
-        unavailable: expect.stringContaining(
-          "log archive read quota exceeded",
-        ) as string,
-      });
-    },
-  );
+    expect(result).toEqual({
+      unavailable: expect.stringContaining(
+        "log archive read quota exceeded",
+      ) as string,
+    });
+  });
 
-  test.concurrent(
-    "reports unavailable when the archive has no presigned URL",
-    async () => {
-      const client = buildClient({
-        getTaskLogArchive: () =>
-          Promise.resolve({
-            data: { url: null, sizeBytes: 0 },
-            error: undefined,
-          }),
-      });
+  test("reports unavailable when the archive has no presigned URL", async () => {
+    const client = buildClient({
+      getTaskLogArchive: () =>
+        Promise.resolve({
+          data: { url: null, sizeBytes: 0 },
+          error: undefined,
+        }),
+    });
 
-      const result = await loadTaskLogLines(client, {
-        id: "task-1",
-        completedAt: "2026-01-01T00:05:00.000Z",
-      });
+    const result = await loadTaskLogLines(client, {
+      id: "task-1",
+      completedAt: "2026-01-01T00:05:00.000Z",
+    });
 
-      expect(result).toEqual({
-        unavailable: expect.stringContaining(
-          "no log archive is available",
-        ) as string,
-      });
-    },
-  );
+    expect(result).toEqual({
+      unavailable: expect.stringContaining(
+        "no log archive is available",
+      ) as string,
+    });
+  });
 
-  test.concurrent("reports unavailable when the live feed fails", async () => {
+  test("reports unavailable when the live feed fails", async () => {
     const client = buildClient({
       readTaskLogs: () =>
         Promise.resolve({

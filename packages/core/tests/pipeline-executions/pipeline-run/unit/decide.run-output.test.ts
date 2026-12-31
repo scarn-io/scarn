@@ -77,7 +77,7 @@ function lanesPipeline() {
 }
 
 describe("decide: run output", () => {
-  test.concurrent("the run stores its succeed node's args as output", () => {
+  test("the run stores its succeed node's args as output", () => {
     const run = new RunSimulator(answerPipeline(), steps).start();
     expect(run.state.run.output).toBeNull();
     run.succeed("answer", { summary: "done" });
@@ -88,7 +88,7 @@ describe("decide: run output", () => {
     });
   });
 
-  test.concurrent("output that doesn't fit outputSchema fails the run", () => {
+  test("output that doesn't fit outputSchema fails the run", () => {
     const run = new RunSimulator(answerPipeline(), steps).start();
     Object.assign(run.document, {
       outputSchema: {
@@ -109,7 +109,7 @@ describe("decide: run output", () => {
     });
   });
 
-  test.concurrent("a missing output field fails the run", () => {
+  test("a missing output field fails the run", () => {
     const run = new RunSimulator(answerPipeline(), steps).start();
     run.succeed("answer", {});
     expect(run.state.run.status).toBe("failed");
@@ -119,31 +119,25 @@ describe("decide: run output", () => {
     );
   });
 
-  test.concurrent(
-    "rerunning clears the output, and completing sets it again",
-    () => {
-      const run = new RunSimulator(answerPipeline(), steps).start();
-      run.succeed("answer", { summary: "first" });
-      expect(run.state.run.output).toEqual({ reply: "first" });
-      run.rerun(run.visits("answer")[0]?.id as string);
-      expect(run.state.run).toMatchObject({ status: "active", output: null });
-      run.succeed("answer", { summary: "second" });
-      expect(run.state.run).toMatchObject({
-        status: "succeeded",
-        output: { reply: "second" },
-      });
-    },
-  );
+  test("rerunning clears the output, and completing sets it again", () => {
+    const run = new RunSimulator(answerPipeline(), steps).start();
+    run.succeed("answer", { summary: "first" });
+    expect(run.state.run.output).toEqual({ reply: "first" });
+    run.rerun(run.visits("answer")[0]?.id as string);
+    expect(run.state.run).toMatchObject({ status: "active", output: null });
+    run.succeed("answer", { summary: "second" });
+    expect(run.state.run).toMatchObject({
+      status: "succeeded",
+      output: { reply: "second" },
+    });
+  });
 
-  test.concurrent(
-    "a run whose path ends in lanes takes the last lane's succeed args",
-    () => {
-      const run = new RunSimulator(lanesPipeline(), steps).start();
-      run.succeed("list", { files: ["a", "b"] });
-      expect(run.state.run).toMatchObject({
-        status: "succeeded",
-        output: { reply: "b" },
-      });
-    },
-  );
+  test("a run whose path ends in lanes takes the last lane's succeed args", () => {
+    const run = new RunSimulator(lanesPipeline(), steps).start();
+    run.succeed("list", { files: ["a", "b"] });
+    expect(run.state.run).toMatchObject({
+      status: "succeeded",
+      output: { reply: "b" },
+    });
+  });
 });

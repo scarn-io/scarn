@@ -11,7 +11,7 @@ import {
 } from "../../src/pipelines";
 
 describe("parseReference", () => {
-  test.concurrent("parses every reference kind", () => {
+  test("parses every reference kind", () => {
     const cases = {
       result: { kind: "result", path: [] },
       "result.files.0": { kind: "result", path: ["files", "0"] },
@@ -51,7 +51,7 @@ describe("parseReference", () => {
     }
   });
 
-  test.concurrent("rejects literals written as strings with a hint", () => {
+  test("rejects literals written as strings with a hint", () => {
     const parsed = parseReference("reproduced");
     expect(parsed.ok).toBe(false);
     if (!parsed.ok) {
@@ -60,7 +60,7 @@ describe("parseReference", () => {
     }
   });
 
-  test.concurrent("rejects malformed references", () => {
+  test("rejects malformed references", () => {
     for (const text of [
       "",
       " result",
@@ -79,7 +79,7 @@ describe("parseReference", () => {
     }
   });
 
-  test.concurrent("rejects workItem references with a run.input hint", () => {
+  test("rejects workItem references with a run.input hint", () => {
     for (const [text, field] of [
       ["workItem.title", "title"],
       ["workItem.description", "description"],
@@ -115,7 +115,7 @@ describe("resolveReferenceString", () => {
     },
   };
 
-  test.concurrent("reads values from every source", () => {
+  test("reads values from every source", () => {
     expect(resolveReferenceString("result.files.1", context)).toBe("b.ts");
     expect(resolveReferenceString("result.files.length", context)).toBe(2);
     expect(resolveReferenceString("result.summary.length", context)).toBe(9);
@@ -136,7 +136,7 @@ describe("resolveReferenceString", () => {
     expect(resolveReferenceString("run.input.ticket", context)).toBe("ENG-12");
   });
 
-  test.concurrent("gives undefined for missing values", () => {
+  test("gives undefined for missing values", () => {
     expect(resolveReferenceString("result.missing.x", context)).toBeUndefined();
     expect(resolveReferenceString("result.files.9", context)).toBeUndefined();
     expect(
@@ -148,22 +148,19 @@ describe("resolveReferenceString", () => {
     expect(resolveReferenceString("error", {})).toBeUndefined();
   });
 
-  test.concurrent(
-    "looks nodes up through a function, as the engine's visit walk does",
-    () => {
-      const lookups: string[] = [];
-      const value = resolveReferenceString("nodes.fix.result.ok", {
-        nodes: (id) => {
-          lookups.push(id);
-          return { result: { ok: true } };
-        },
-      });
-      expect(value).toBe(true);
-      expect(lookups).toEqual(["fix"]);
-    },
-  );
+  test("looks nodes up through a function, as the engine's visit walk does", () => {
+    const lookups: string[] = [];
+    const value = resolveReferenceString("nodes.fix.result.ok", {
+      nodes: (id) => {
+        lookups.push(id);
+        return { result: { ok: true } };
+      },
+    });
+    expect(value).toBe(true);
+    expect(lookups).toEqual(["fix"]);
+  });
 
-  test.concurrent("throws ReferenceError on a malformed reference", () => {
+  test("throws ReferenceError on a malformed reference", () => {
     expect(() => resolveReferenceString("oops", context)).toThrow(
       ReferenceError,
     );
@@ -172,66 +169,55 @@ describe("resolveReferenceString", () => {
     );
   });
 
-  test.concurrent("readPath does not read inherited properties", () => {
+  test("readPath does not read inherited properties", () => {
     expect(readPath({ a: 1 }, ["constructor"])).toBeUndefined();
   });
 });
 
 describe("resolveArgs", () => {
-  test.concurrent(
-    "resolves references and copies literals, dropping missing values",
-    () => {
-      const args = resolveArgs(
-        {
-          plan: "result",
-          retries: { value: 3 },
-          label: { value: "x" },
-          missing: "result.nope",
-        },
-        { result: { summary: "s" } },
-      );
-      expect(args).toEqual({ plan: { summary: "s" }, retries: 3, label: "x" });
-    },
-  );
+  test("resolves references and copies literals, dropping missing values", () => {
+    const args = resolveArgs(
+      {
+        plan: "result",
+        retries: { value: 3 },
+        label: { value: "x" },
+        missing: "result.nope",
+      },
+      { result: { summary: "s" } },
+    );
+    expect(args).toEqual({ plan: { summary: "s" }, retries: 3, label: "x" });
+  });
 
-  test.concurrent(
-    "resolves list args element by element, dropping missing elements",
-    () => {
-      const args = resolveArgs(
-        {
-          reviews: {
-            list: ["result", { value: { ok: false } }, "result.nope"],
-          },
+  test("resolves list args element by element, dropping missing elements", () => {
+    const args = resolveArgs(
+      {
+        reviews: {
+          list: ["result", { value: { ok: false } }, "result.nope"],
         },
-        { result: { ok: true } },
-      );
-      expect(args).toEqual({ reviews: [{ ok: true }, { ok: false }] });
-    },
-  );
+      },
+      { result: { ok: true } },
+    );
+    expect(args).toEqual({ reviews: [{ ok: true }, { ok: false }] });
+  });
 });
 
 describe("resolveArgsReporting", () => {
-  test.concurrent(
-    "reports references that resolve to nothing, as written",
-    () => {
-      const report = resolveArgsReporting(
-        {
-          plan: "result",
-          retries: { value: 3 },
-          failingTest: "nodes.failing-test.result",
-        },
-        { result: { summary: "s" }, nodes: {} },
-      );
-      expect(report).toEqual({
-        resolved: { plan: { summary: "s" }, retries: 3 },
-        missing: [
-          { arg: "failingTest", reference: "nodes.failing-test.result" },
-        ],
-      });
-    },
-  );
+  test("reports references that resolve to nothing, as written", () => {
+    const report = resolveArgsReporting(
+      {
+        plan: "result",
+        retries: { value: 3 },
+        failingTest: "nodes.failing-test.result",
+      },
+      { result: { summary: "s" }, nodes: {} },
+    );
+    expect(report).toEqual({
+      resolved: { plan: { summary: "s" }, retries: 3 },
+      missing: [{ arg: "failingTest", reference: "nodes.failing-test.result" }],
+    });
+  });
 
-  test.concurrent("reports missing list elements with their index", () => {
+  test("reports missing list elements with their index", () => {
     const report = resolveArgsReporting(
       {
         files: {
@@ -246,7 +232,7 @@ describe("resolveArgsReporting", () => {
     });
   });
 
-  test.concurrent("never reports literals, even a null one", () => {
+  test("never reports literals, even a null one", () => {
     const report = resolveArgsReporting(
       { a: { value: null }, b: { list: [{ value: null }] } },
       {},
@@ -254,14 +240,14 @@ describe("resolveArgsReporting", () => {
     expect(report).toEqual({ resolved: { a: null, b: [null] }, missing: [] });
   });
 
-  test.concurrent("reports nothing when there are no args", () => {
+  test("reports nothing when there are no args", () => {
     expect(resolveArgsReporting(undefined, {})).toEqual({
       resolved: {},
       missing: [],
     });
   });
 
-  test.concurrent("does not report a reference that resolves to null", () => {
+  test("does not report a reference that resolves to null", () => {
     const report = resolveArgsReporting(
       { x: "result.x" },
       { result: { x: null } },

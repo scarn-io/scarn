@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { eq, sql } from "drizzle-orm";
 import { createApp } from "@scarn/api/app";
 import {
@@ -15,7 +15,7 @@ import type { ProjectContract } from "@/projects/project/contracts/project-contr
 import type { WorkItemChange } from "@/tasks/task/contracts/work-item-change-contracts";
 import type { WorkItemEntity } from "@/work-items/work-item/domain/work-item-entity";
 import { DrizzleWorkItemRepo } from "@/work-items/work-item/infra/drizzle-work-item-repo";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import { grant } from "tests/tasks/task/grants-test-support";
 
@@ -211,52 +211,46 @@ describe("work item description conflicts on run completion", () => {
     },
   ];
 
-  concurrentTest(
-    "an agent write after a person's edit is refused and the run's other changes roll back",
-    async () => {
-      const root = await createNativeItem();
-      await unwrapAsync(
-        apiClient.api["work-items"]({ workItemId: root }).patch(
-          { description: "A person's edit", descriptionVersion: 1 },
-          { headers: requireSetup().headers },
-        ),
-      );
+  test("an agent write after a person's edit is refused and the run's other changes roll back", async () => {
+    const root = await createNativeItem();
+    await unwrapAsync(
+      apiClient.api["work-items"]({ workItemId: root }).patch(
+        { description: "A person's edit", descriptionVersion: 1 },
+        { headers: requireSetup().headers },
+      ),
+    );
 
-      const run = await runWayfinder(root, agentChanges(root));
+    const run = await runWayfinder(root, agentChanges(root));
 
-      expect(run.status).toBe("failed");
-      expect(run.errorJson).toMatchObject({
-        name: "Scarn.WorkItemChangesInvalid",
-      });
-      expect(JSON.stringify(run.errorJson)).toContain("read it again");
-      expect(await loadItem(root)).toMatchObject({
-        description: "A person's edit",
-        descriptionVersion: 2,
-        labels: [],
-      });
-      expect(await commentsOn(root)).toEqual([]);
-    },
-  );
+    expect(run.status).toBe("failed");
+    expect(run.errorJson).toMatchObject({
+      name: "Scarn.WorkItemChangesInvalid",
+    });
+    expect(JSON.stringify(run.errorJson)).toContain("read it again");
+    expect(await loadItem(root)).toMatchObject({
+      description: "A person's edit",
+      descriptionVersion: 2,
+      labels: [],
+    });
+    expect(await commentsOn(root)).toEqual([]);
+  });
 
-  concurrentTest(
-    "a person's edit landing after validation still refuses the agent write as one transaction",
-    async () => {
-      const root = await createNativeItem();
-      workItemRepo.raced.add(root);
+  test("a person's edit landing after validation still refuses the agent write as one transaction", async () => {
+    const root = await createNativeItem();
+    workItemRepo.raced.add(root);
 
-      const run = await runWayfinder(root, agentChanges(root));
+    const run = await runWayfinder(root, agentChanges(root));
 
-      expect(run.status).toBe("failed");
-      expect(run.errorJson).toMatchObject({
-        name: "Scarn.WorkItemChangesInvalid",
-      });
-      expect(JSON.stringify(run.errorJson)).toContain("read it again");
-      expect(await loadItem(root)).toMatchObject({
-        description: "Original",
-        descriptionVersion: 1,
-        labels: [],
-      });
-      expect(await commentsOn(root)).toEqual([]);
-    },
-  );
+    expect(run.status).toBe("failed");
+    expect(run.errorJson).toMatchObject({
+      name: "Scarn.WorkItemChangesInvalid",
+    });
+    expect(JSON.stringify(run.errorJson)).toContain("read it again");
+    expect(await loadItem(root)).toMatchObject({
+      description: "Original",
+      descriptionVersion: 1,
+      labels: [],
+    });
+    expect(await commentsOn(root)).toEqual([]);
+  });
 });

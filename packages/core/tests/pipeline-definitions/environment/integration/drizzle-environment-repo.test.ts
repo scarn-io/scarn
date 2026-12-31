@@ -1,5 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
-import { concurrentTest } from "tests/utils";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { getDb } from "@/lib/db";
 import { projects } from "@/lib/db/schema";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
@@ -93,23 +92,20 @@ describe("drizzle environment repo", () => {
     );
   };
 
-  concurrentTest(
-    "republishing a name reuses its row and numbers on",
-    async () => {
-      const name = `env-${crypto.randomUUID()}`;
-      const first = await publish(name, "one");
-      const second = await publish(name, "two");
+  test("republishing a name reuses its row and numbers on", async () => {
+    const name = `env-${crypto.randomUUID()}`;
+    const first = await publish(name, "one");
+    const second = await publish(name, "two");
 
-      expect(second.id).toBe(first.id);
-      expect(second.latestVersion).toBe(2);
-      const listed = await environmentRepo.listLiveWithLatestVersion(projectId);
-      const entry = listed.find((row) => row.environment.name === name);
-      expect(entry?.latestVersion.version).toBe(2);
-      expect(entry?.latestVersion.content).toEqual({ description: "two" });
-    },
-  );
+    expect(second.id).toBe(first.id);
+    expect(second.latestVersion).toBe(2);
+    const listed = await environmentRepo.listLiveWithLatestVersion(projectId);
+    const entry = listed.find((row) => row.environment.name === name);
+    expect(entry?.latestVersion.version).toBe(2);
+    expect(entry?.latestVersion.content).toEqual({ description: "two" });
+  });
 
-  concurrentTest("a deleted environment is not listed", async () => {
+  test("a deleted environment is not listed", async () => {
     const name = `env-${crypto.randomUUID()}`;
     const published = await publish(name, "gone");
     await environmentRepo.save(published.delete(new Date()));
@@ -121,19 +117,16 @@ describe("drizzle environment repo", () => {
     );
   });
 
-  concurrentTest(
-    "listActiveStepKeysUsing finds non-archived steps naming it",
-    async () => {
-      const name = `env-${crypto.randomUUID()}`;
-      const suffix = crypto.randomUUID();
-      await createStep(`b_active_${suffix}`, name, "active");
-      await createStep(`a_active_${suffix}`, name, "active");
-      await createStep(`archived_${suffix}`, name, "archived");
-      await createStep(`other_${suffix}`, `${name}-other`, "active");
+  test("listActiveStepKeysUsing finds non-archived steps naming it", async () => {
+    const name = `env-${crypto.randomUUID()}`;
+    const suffix = crypto.randomUUID();
+    await createStep(`b_active_${suffix}`, name, "active");
+    await createStep(`a_active_${suffix}`, name, "active");
+    await createStep(`archived_${suffix}`, name, "archived");
+    await createStep(`other_${suffix}`, `${name}-other`, "active");
 
-      expect(
-        await environmentRepo.listActiveStepKeysUsing(projectId, name),
-      ).toEqual([`a_active_${suffix}`, `b_active_${suffix}`]);
-    },
-  );
+    expect(
+      await environmentRepo.listActiveStepKeysUsing(projectId, name),
+    ).toEqual([`a_active_${suffix}`, `b_active_${suffix}`]);
+  });
 });

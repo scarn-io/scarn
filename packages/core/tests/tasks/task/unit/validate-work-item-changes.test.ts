@@ -13,22 +13,19 @@ import {
 
 describe("validateWorkItemChanges", () => {
   describe("grants", () => {
-    test.concurrent(
-      "grants on self allow updating, commenting on and closing its own item",
-      async () => {
-        const { root, validate } = setup(all("self"));
-        await validate([
-          {
-            kind: "describe",
-            workItemId: uid(root),
-            description: "New",
-            descriptionVersion: 1,
-          },
-          { kind: "comment", workItemId: uid(root), body: "Note" },
-          { kind: "close", workItemId: uid(root), reason: "completed" },
-        ]);
-      },
-    );
+    test("grants on self allow updating, commenting on and closing its own item", async () => {
+      const { root, validate } = setup(all("self"));
+      await validate([
+        {
+          kind: "describe",
+          workItemId: uid(root),
+          description: "New",
+          descriptionVersion: 1,
+        },
+        { kind: "comment", workItemId: uid(root), body: "Note" },
+        { kind: "close", workItemId: uid(root), reason: "completed" },
+      ]);
+    });
 
     for (const [action, change] of [
       [
@@ -60,7 +57,7 @@ describe("validateWorkItemChanges", () => {
       const others = (scope: "self" | "children") =>
         all(scope).filter((granted) => granted.action !== action);
 
-      test.concurrent(`${action} on self needs its grant`, async () => {
+      test(`${action} on self needs its grant`, async () => {
         const { root, validate } = setup([
           ...others("self"),
           ...all("children"),
@@ -72,7 +69,7 @@ describe("validateWorkItemChanges", () => {
         );
       });
 
-      test.concurrent(`${action} on a child needs its grant`, async () => {
+      test(`${action} on a child needs its grant`, async () => {
         const root = item();
         const child = item({ parent: uid(root) });
         const { validate } = setup([...all("self"), ...others("children")], {
@@ -86,55 +83,46 @@ describe("validateWorkItemChanges", () => {
         );
       });
 
-      test.concurrent(
-        `${action} on a child passes with its grant`,
-        async () => {
-          const root = item();
-          const child = item({ parent: uid(root) });
-          const { validate } = setup(
-            all("children").filter((granted) => granted.action === action),
-            { root, items: [child] },
-          );
-          await validate([change(uid(child)) as WorkItemChange]);
-        },
-      );
-    }
-
-    test.concurrent(
-      "grants on self don't cover an existing child",
-      async () => {
+      test(`${action} on a child passes with its grant`, async () => {
         const root = item();
         const child = item({ parent: uid(root) });
-        const { validate } = setup(all("self"), { root, items: [child] });
-        await expectRefused(
-          validate([{ kind: "comment", workItemId: uid(child), body: "Hi" }]),
-          WORK_ITEM_CHANGES_INVALID,
-          /no comment grant on children/,
+        const { validate } = setup(
+          all("children").filter((granted) => granted.action === action),
+          { root, items: [child] },
         );
-      },
-    );
+        await validate([change(uid(child)) as WorkItemChange]);
+      });
+    }
 
-    test.concurrent(
-      "a label grant may add or remove only its labels",
-      async () => {
-        const { root, validate } = setup([grant("label", "self", ["a", "b"])]);
-        await validate([
-          { kind: "label", workItemId: uid(root), add: ["a"], remove: ["b"] },
-        ]);
-        await expectRefused(
-          validate([{ kind: "label", workItemId: uid(root), add: ["c"] }]),
-          WORK_ITEM_CHANGES_INVALID,
-          /labels c/,
-        );
-        await expectRefused(
-          validate([{ kind: "label", workItemId: uid(root), remove: ["d"] }]),
-          WORK_ITEM_CHANGES_INVALID,
-          /labels d/,
-        );
-      },
-    );
+    test("grants on self don't cover an existing child", async () => {
+      const root = item();
+      const child = item({ parent: uid(root) });
+      const { validate } = setup(all("self"), { root, items: [child] });
+      await expectRefused(
+        validate([{ kind: "comment", workItemId: uid(child), body: "Hi" }]),
+        WORK_ITEM_CHANGES_INVALID,
+        /no comment grant on children/,
+      );
+    });
 
-    test.concurrent("a block needs a block grant", async () => {
+    test("a label grant may add or remove only its labels", async () => {
+      const { root, validate } = setup([grant("label", "self", ["a", "b"])]);
+      await validate([
+        { kind: "label", workItemId: uid(root), add: ["a"], remove: ["b"] },
+      ]);
+      await expectRefused(
+        validate([{ kind: "label", workItemId: uid(root), add: ["c"] }]),
+        WORK_ITEM_CHANGES_INVALID,
+        /labels c/,
+      );
+      await expectRefused(
+        validate([{ kind: "label", workItemId: uid(root), remove: ["d"] }]),
+        WORK_ITEM_CHANGES_INVALID,
+        /labels d/,
+      );
+    });
+
+    test("a block needs a block grant", async () => {
       const root = item();
       const first = item({ parent: uid(root) });
       const second = item({ parent: uid(root) });
@@ -155,74 +143,65 @@ describe("validateWorkItemChanges", () => {
       );
     });
 
-    test.concurrent(
-      "a block's blocking item must be in the grant's scope",
-      async () => {
-        const root = item();
-        const child = item({ parent: uid(root) });
-        const { validate } = setup([grant("block", "self")], {
-          root,
-          items: [child],
-        });
-        await expectRefused(
-          validate([
-            {
-              kind: "block",
-              blockedWorkItemId: uid(root),
-              blockingWorkItemId: uid(child),
-            },
-          ]),
-          WORK_ITEM_CHANGES_INVALID,
-          /block grant on self doesn't cover/,
-        );
-      },
-    );
-
-    test.concurrent(
-      "children grants cover block, update and close on children",
-      async () => {
-        const root = item();
-        const child = item({ parent: uid(root), descriptionVersion: 3 });
-        const sibling = item({ parent: uid(root) });
-        const { validate } = setup([...all("self"), ...all("children")], {
-          root,
-          items: [child, sibling],
-        });
-        await validate([
+    test("a block's blocking item must be in the grant's scope", async () => {
+      const root = item();
+      const child = item({ parent: uid(root) });
+      const { validate } = setup([grant("block", "self")], {
+        root,
+        items: [child],
+      });
+      await expectRefused(
+        validate([
           {
             kind: "block",
-            blockedWorkItemId: uid(sibling),
+            blockedWorkItemId: uid(root),
             blockingWorkItemId: uid(child),
           },
-          {
-            kind: "describe",
-            workItemId: uid(child),
-            description: "Sharper",
-            descriptionVersion: 3,
-          },
-          { kind: "close", workItemId: uid(child), reason: "completed" },
-        ]);
-      },
-    );
+        ]),
+        WORK_ITEM_CHANGES_INVALID,
+        /block grant on self doesn't cover/,
+      );
+    });
 
-    test.concurrent(
-      "an item outside the Task's subtree is refused",
-      async () => {
-        const other = item();
-        const { validate } = setup([...all("self"), ...all("children")], {
-          items: [other],
-        });
-        await expectRefused(
-          validate([
-            { kind: "close", workItemId: uid(other), reason: "completed" },
-          ]),
-          WORK_ITEM_CHANGES_INVALID,
-          /neither the Task's work item nor one of its children/,
-        );
-      },
-    );
+    test("children grants cover block, update and close on children", async () => {
+      const root = item();
+      const child = item({ parent: uid(root), descriptionVersion: 3 });
+      const sibling = item({ parent: uid(root) });
+      const { validate } = setup([...all("self"), ...all("children")], {
+        root,
+        items: [child, sibling],
+      });
+      await validate([
+        {
+          kind: "block",
+          blockedWorkItemId: uid(sibling),
+          blockingWorkItemId: uid(child),
+        },
+        {
+          kind: "describe",
+          workItemId: uid(child),
+          description: "Sharper",
+          descriptionVersion: 3,
+        },
+        { kind: "close", workItemId: uid(child), reason: "completed" },
+      ]);
+    });
 
-    test.concurrent("an item in another project is refused", async () => {
+    test("an item outside the Task's subtree is refused", async () => {
+      const other = item();
+      const { validate } = setup([...all("self"), ...all("children")], {
+        items: [other],
+      });
+      await expectRefused(
+        validate([
+          { kind: "close", workItemId: uid(other), reason: "completed" },
+        ]),
+        WORK_ITEM_CHANGES_INVALID,
+        /neither the Task's work item nor one of its children/,
+      );
+    });
+
+    test("an item in another project is refused", async () => {
       const root = item();
       const foreign = item({ parent: uid(root), projectId: createUuidV7() });
       const { validate } = setup(all("children"), {

@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import type { CoreValidationError } from "@/lib/errors";
 import {
@@ -6,7 +6,6 @@ import {
   type AgentSessionEntityProps,
   type CreateRootAgentSessionProps,
 } from "@/tasks/agent-session/domain/agent-session-entity";
-import { concurrentTest } from "tests/utils";
 
 const STARTED_AT = new Date("2026-10-13T12:00:00.000Z");
 const ENDED_AT = new Date("2026-10-13T12:05:00.000Z");
@@ -38,7 +37,7 @@ const codeOf = (create: () => object) => {
 };
 
 describe("agent session entity", () => {
-  concurrentTest("a root session is its own running conversation root", () => {
+  test("a root session is its own running conversation root", () => {
     const session = AgentSessionEntity.createRoot(rootProps());
 
     expect(session.conversationRootId).toBe(session.id);
@@ -51,7 +50,7 @@ describe("agent session entity", () => {
     });
   });
 
-  concurrentTest("a continuation points at the conversation root", () => {
+  test("a continuation points at the conversation root", () => {
     const root = AgentSessionEntity.createRoot(rootProps());
 
     const continuation = AgentSessionEntity.createContinuation({
@@ -64,7 +63,7 @@ describe("agent session entity", () => {
     expect(continuation.status).toBe("running");
   });
 
-  concurrentTest("a continuation cannot be its own root", () => {
+  test("a continuation cannot be its own root", () => {
     const id = createUuidV7();
 
     expect(
@@ -78,7 +77,7 @@ describe("agent session entity", () => {
     ).toBe("AGENT_SESSION_CONVERSATION_ROOT_INVALID");
   });
 
-  concurrentTest("records a subagent's parent session", () => {
+  test("records a subagent's parent session", () => {
     const parent = AgentSessionEntity.createRoot(rootProps());
 
     const subagent = AgentSessionEntity.createRoot({
@@ -89,7 +88,7 @@ describe("agent session entity", () => {
     expect(subagent.parentAgentSessionId).toBe(parent.id);
   });
 
-  concurrentTest("rejects a session that is its own parent", () => {
+  test("rejects a session that is its own parent", () => {
     const id = createUuidV7();
 
     expect(
@@ -103,7 +102,7 @@ describe("agent session entity", () => {
     ).toBe("AGENT_SESSION_PARENT_INVALID");
   });
 
-  concurrentTest("end() and fail() set endedAt", () => {
+  test("end() and fail() set endedAt", () => {
     const session = AgentSessionEntity.createRoot(rootProps());
 
     const ended = session.end(ENDED_AT);
@@ -117,7 +116,7 @@ describe("agent session entity", () => {
     expect(session.endedAt).toBeNull();
   });
 
-  concurrentTest("a finished session cannot end or fail again", () => {
+  test("a finished session cannot end or fail again", () => {
     const ended = AgentSessionEntity.createRoot(rootProps()).end(ENDED_AT);
 
     expect(codeOf(() => ended.end(ENDED_AT))).toBe("AGENT_SESSION_NOT_RUNNING");
@@ -126,7 +125,7 @@ describe("agent session entity", () => {
     );
   });
 
-  concurrentTest("rejects an endedAt before startedAt", () => {
+  test("rejects an endedAt before startedAt", () => {
     const session = AgentSessionEntity.createRoot(rootProps());
 
     expect(
@@ -134,7 +133,7 @@ describe("agent session entity", () => {
     ).toBe("AGENT_SESSION_ENDED_AT_BEFORE_STARTED_AT");
   });
 
-  concurrentTest("status and endedAt must agree", () => {
+  test("status and endedAt must agree", () => {
     expect(
       codeOf(() =>
         AgentSessionEntity.rehydrate({
@@ -150,7 +149,7 @@ describe("agent session entity", () => {
     ).toBe("AGENT_SESSION_ENDED_AT_MISMATCH");
   });
 
-  concurrentTest("rehydrates a session whose root was deleted", () => {
+  test("rehydrates a session whose root was deleted", () => {
     const session = AgentSessionEntity.rehydrate({
       ...rehydrateProps(),
       conversationRootId: null,
@@ -159,7 +158,7 @@ describe("agent session entity", () => {
     expect(session.conversationRootId).toBeNull();
   });
 
-  concurrentTest("rejects an empty provider or external session id", () => {
+  test("rejects an empty provider or external session id", () => {
     expect(
       codeOf(() =>
         AgentSessionEntity.createRoot({ ...rootProps(), provider: " " }),

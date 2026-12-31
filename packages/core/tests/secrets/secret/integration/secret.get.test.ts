@@ -1,6 +1,6 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import type { TimeProvider } from "@/lib/time-provider";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import {
   SECRETS_TEST_NOW,
   createSecretsTestClient,
@@ -24,45 +24,39 @@ const movableTimeProvider = (start: Date) => {
 };
 
 describe("GET /me/secrets", () => {
-  concurrentTest(
-    "returns only the caller's own secrets, newest first",
-    async () => {
-      const apiClient = createSecretsTestClient();
-      const alice = await createSecretsTestUser();
-      const bob = await createSecretsTestUser();
+  test("returns only the caller's own secrets, newest first", async () => {
+    const apiClient = createSecretsTestClient();
+    const alice = await createSecretsTestUser();
+    const bob = await createSecretsTestUser();
 
-      const aliceFirst = await unwrapAsync(
-        apiClient.api.me.secrets.post(jiraApiKeyInput(), {
-          headers: alice.authHeaders,
-        }),
-      );
-      const aliceSecond = await unwrapAsync(
-        apiClient.api.me.secrets.post(jiraApiKeyInput(), {
-          headers: alice.authHeaders,
-        }),
-      );
-      const bobs = await unwrapAsync(
-        apiClient.api.me.secrets.post(jiraApiKeyInput(), {
-          headers: bob.authHeaders,
-        }),
-      );
+    const aliceFirst = await unwrapAsync(
+      apiClient.api.me.secrets.post(jiraApiKeyInput(), {
+        headers: alice.authHeaders,
+      }),
+    );
+    const aliceSecond = await unwrapAsync(
+      apiClient.api.me.secrets.post(jiraApiKeyInput(), {
+        headers: alice.authHeaders,
+      }),
+    );
+    const bobs = await unwrapAsync(
+      apiClient.api.me.secrets.post(jiraApiKeyInput(), {
+        headers: bob.authHeaders,
+      }),
+    );
 
-      const aliceList = await unwrapAsync(
-        apiClient.api.me.secrets.get({ headers: alice.authHeaders }),
-      );
-      const bobList = await unwrapAsync(
-        apiClient.api.me.secrets.get({ headers: bob.authHeaders }),
-      );
+    const aliceList = await unwrapAsync(
+      apiClient.api.me.secrets.get({ headers: alice.authHeaders }),
+    );
+    const bobList = await unwrapAsync(
+      apiClient.api.me.secrets.get({ headers: bob.authHeaders }),
+    );
 
-      expect(aliceList.map((s) => s.id)).toEqual([
-        aliceSecond.id,
-        aliceFirst.id,
-      ]);
-      expect(bobList.map((s) => s.id)).toEqual([bobs.id]);
-    },
-  );
+    expect(aliceList.map((s) => s.id)).toEqual([aliceSecond.id, aliceFirst.id]);
+    expect(bobList.map((s) => s.id)).toEqual([bobs.id]);
+  });
 
-  concurrentTest("filters by kind", async () => {
+  test("filters by kind", async () => {
     const apiClient = createSecretsTestClient();
     const user = await createSecretsTestUser();
     const created = await unwrapAsync(
@@ -88,7 +82,7 @@ describe("GET /me/secrets", () => {
     expect(error?.status).toBe(422);
   });
 
-  concurrentTest("works out status from the current time", async () => {
+  test("works out status from the current time", async () => {
     const clock = movableTimeProvider(SECRETS_TEST_NOW);
     const apiClient = createSecretsTestClient(clock.provider);
     const user = await createSecretsTestUser();

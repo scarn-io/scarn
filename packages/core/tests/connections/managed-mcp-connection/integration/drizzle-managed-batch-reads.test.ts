@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import {
   ManagedConnectionEntity,
@@ -10,7 +10,6 @@ import { DrizzleManagedOAuthGrantRepo } from "@/connections/managed-mcp-connecti
 import { managedConnectionDefinitionFromPreset } from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
 import { getDb } from "@/lib/db";
 import { projects } from "@/lib/db/schema";
-import { concurrentTest } from "tests/utils";
 
 const NOTION_CONNECTION = managedConnectionDefinitionFromPreset("notion");
 
@@ -96,69 +95,63 @@ describe("drizzle managed connection batch reads", () => {
     return ready as ServingManagedConnectionEntity;
   };
 
-  concurrentTest(
-    "loadManyForShare reads the project's connections in ID order and leaves out the rest",
-    async () => {
-      const projectId = await createProject();
-      const first = await readyConnection(projectId, "notion-a");
-      const second = await readyConnection(projectId, "notion-b");
-      const elsewhere = await readyConnection(await createProject(), "notion");
+  test("loadManyForShare reads the project's connections in ID order and leaves out the rest", async () => {
+    const projectId = await createProject();
+    const first = await readyConnection(projectId, "notion-a");
+    const second = await readyConnection(projectId, "notion-b");
+    const elsewhere = await readyConnection(await createProject(), "notion");
 
-      const loaded = await getDb().transaction((tx) =>
-        connectionRepo.loadManyForShare(
+    const loaded = await getDb().transaction((tx) =>
+      connectionRepo.loadManyForShare(
+        projectId,
+        [second.id, elsewhere.id, first.id, createUuidV7()],
+        tx,
+      ),
+    );
+
+    expect(loaded.map((connection) => connection.toJSON())).toEqual(
+      [first, second]
+        .sort((a, b) => a.id.localeCompare(b.id))
+        .map((connection) => connection.toJSON()),
+    );
+    expect(
+      await getDb().transaction((tx) =>
+        connectionRepo.loadManyForShare(projectId, [], tx),
+      ),
+    ).toEqual([]);
+  });
+
+  test("findManyByIds reads each grant only through the connection it is named with", async () => {
+    const projectId = await createProject();
+    const first = await readyConnection(projectId, "notion-a");
+    const second = await readyConnection(projectId, "notion-b");
+    const elsewhere = await readyConnection(await createProject(), "notion");
+
+    const found = await grantRepo.findManyByIds(projectId, [
+      { connectionId: first.id, grantId: grantIdOf(first) },
+      { connectionId: second.id, grantId: grantIdOf(second) },
+      { connectionId: first.id, grantId: grantIdOf(second) },
+      { connectionId: elsewhere.id, grantId: grantIdOf(elsewhere) },
+    ]);
+
+    const byId = (a: { id: string }, b: { id: string }) =>
+      a.id.localeCompare(b.id);
+    const expected = await Promise.all(
+      [first, second].map(async (connection) => {
+        const grant = await grantRepo.findById(
           projectId,
-          [second.id, elsewhere.id, first.id, createUuidV7()],
-          tx,
-        ),
-      );
-
-      expect(loaded.map((connection) => connection.toJSON())).toEqual(
-        [first, second]
-          .sort((a, b) => a.id.localeCompare(b.id))
-          .map((connection) => connection.toJSON()),
-      );
-      expect(
-        await getDb().transaction((tx) =>
-          connectionRepo.loadManyForShare(projectId, [], tx),
-        ),
-      ).toEqual([]);
-    },
-  );
-
-  concurrentTest(
-    "findManyByIds reads each grant only through the connection it is named with",
-    async () => {
-      const projectId = await createProject();
-      const first = await readyConnection(projectId, "notion-a");
-      const second = await readyConnection(projectId, "notion-b");
-      const elsewhere = await readyConnection(await createProject(), "notion");
-
-      const found = await grantRepo.findManyByIds(projectId, [
-        { connectionId: first.id, grantId: grantIdOf(first) },
-        { connectionId: second.id, grantId: grantIdOf(second) },
-        { connectionId: first.id, grantId: grantIdOf(second) },
-        { connectionId: elsewhere.id, grantId: grantIdOf(elsewhere) },
-      ]);
-
-      const byId = (a: { id: string }, b: { id: string }) =>
-        a.id.localeCompare(b.id);
-      const expected = await Promise.all(
-        [first, second].map(async (connection) => {
-          const grant = await grantRepo.findById(
-            projectId,
-            connection.id,
-            grantIdOf(connection),
-          );
-          if (!grant) {
-            throw new Error("expected the serving grant");
-          }
-          return grant.toJSON();
-        }),
-      );
-      expect(found.map((grant) => grant.toJSON()).sort(byId)).toEqual(
-        expected.sort(byId),
-      );
-      expect(await grantRepo.findManyByIds(projectId, [])).toEqual([]);
-    },
-  );
+          connection.id,
+          grantIdOf(connection),
+        );
+        if (!grant) {
+          throw new Error("expected the serving grant");
+        }
+        return grant.toJSON();
+      }),
+    );
+    expect(found.map((grant) => grant.toJSON()).sort(byId)).toEqual(
+      expected.sort(byId),
+    );
+    expect(await grantRepo.findManyByIds(projectId, [])).toEqual([]);
+  });
 });

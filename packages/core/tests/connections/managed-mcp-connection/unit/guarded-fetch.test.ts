@@ -1,11 +1,10 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import {
   GuardedFetch,
   isBlockedAddress,
   OutboundRequestError,
   type GuardedFetchOptions,
 } from "@/connections/managed-mcp-connection/infra/guarded-fetch";
-import { concurrentTest } from "tests/utils";
 
 const ORIGIN = "https://mcp.notion.com";
 const PUBLIC_IP = "104.18.10.10";
@@ -34,7 +33,7 @@ const failureOf = async (promise: Promise<unknown>) => {
 };
 
 describe("GuardedFetch", () => {
-  concurrentTest("only reaches the allowed HTTPS origin", async () => {
+  test("only reaches the allowed HTTPS origin", async () => {
     let called = 0;
     const client = guarded(() => {
       called += 1;
@@ -59,94 +58,85 @@ describe("GuardedFetch", () => {
     expect(called).toBe(1);
   });
 
-  concurrentTest(
-    "asks fetch not to follow redirects and rejects them",
-    async () => {
-      let redirectMode: RequestRedirect | undefined;
-      const client = guarded((_url, init) => {
-        redirectMode = init?.redirect;
-        return Promise.resolve(
-          new Response(null, {
-            status: 302,
-            headers: { location: "http://169.254.169.254/" },
-          }),
-        );
-      });
+  test("asks fetch not to follow redirects and rejects them", async () => {
+    let redirectMode: RequestRedirect | undefined;
+    const client = guarded((_url, init) => {
+      redirectMode = init?.redirect;
+      return Promise.resolve(
+        new Response(null, {
+          status: 302,
+          headers: { location: "http://169.254.169.254/" },
+        }),
+      );
+    });
 
-      expect(
-        await failureOf(client.request(`${ORIGIN}/token`, { method: "POST" })),
-      ).toBe("redirect");
-      expect(redirectMode).toBe("manual");
-    },
-  );
+    expect(
+      await failureOf(client.request(`${ORIGIN}/token`, { method: "POST" })),
+    ).toBe("redirect");
+    expect(redirectMode).toBe("manual");
+  });
 
-  concurrentTest(
-    "rejects a host whose DNS answer includes a private address",
-    async () => {
-      let called = 0;
-      for (const addresses of [
-        ["10.0.0.5"],
-        [PUBLIC_IP, "192.168.1.1"],
-        ["169.254.169.254"],
-        ["::1"],
-        ["fd00:ec2::254"],
-        ["::ffff:127.0.0.1"],
-        [],
-      ]) {
-        const client = guarded(
-          () => {
-            called += 1;
-            return Promise.resolve(new Response("{}"));
-          },
-          { resolveHost: () => Promise.resolve(addresses) },
-        );
-        expect(
-          await failureOf(client.request(`${ORIGIN}/token`, { method: "GET" })),
-        ).toBe("blocked");
-      }
-      expect(called).toBe(0);
-    },
-  );
+  test("rejects a host whose DNS answer includes a private address", async () => {
+    let called = 0;
+    for (const addresses of [
+      ["10.0.0.5"],
+      [PUBLIC_IP, "192.168.1.1"],
+      ["169.254.169.254"],
+      ["::1"],
+      ["fd00:ec2::254"],
+      ["::ffff:127.0.0.1"],
+      [],
+    ]) {
+      const client = guarded(
+        () => {
+          called += 1;
+          return Promise.resolve(new Response("{}"));
+        },
+        { resolveHost: () => Promise.resolve(addresses) },
+      );
+      expect(
+        await failureOf(client.request(`${ORIGIN}/token`, { method: "GET" })),
+      ).toBe("blocked");
+    }
+    expect(called).toBe(0);
+  });
 
-  concurrentTest(
-    "tells a failure before sending apart from one after",
-    async () => {
-      const failing = (error: Error) => guarded(() => Promise.reject(error));
-      const withCode = (code: string) =>
-        Object.assign(new TypeError("fetch failed"), { code });
+  test("tells a failure before sending apart from one after", async () => {
+    const failing = (error: Error) => guarded(() => Promise.reject(error));
+    const withCode = (code: string) =>
+      Object.assign(new TypeError("fetch failed"), { code });
 
-      expect(
-        await failureOf(
-          guarded(() => Promise.resolve(new Response("{}")), {
-            resolveHost: () => Promise.reject(new Error("ENOTFOUND")),
-          }).request(`${ORIGIN}/token`, { method: "POST" }),
-        ),
-      ).toBe("unreachable");
-      expect(
-        await failureOf(
-          failing(withCode("ECONNREFUSED")).request(`${ORIGIN}/token`, {
-            method: "POST",
-          }),
-        ),
-      ).toBe("unreachable");
-      expect(
-        await failureOf(
-          failing(withCode("ECONNRESET")).request(`${ORIGIN}/token`, {
-            method: "POST",
-          }),
-        ),
-      ).toBe("network");
-      expect(
-        await failureOf(
-          failing(new Error("boom")).request(`${ORIGIN}/token`, {
-            method: "POST",
-          }),
-        ),
-      ).toBe("network");
-    },
-  );
+    expect(
+      await failureOf(
+        guarded(() => Promise.resolve(new Response("{}")), {
+          resolveHost: () => Promise.reject(new Error("ENOTFOUND")),
+        }).request(`${ORIGIN}/token`, { method: "POST" }),
+      ),
+    ).toBe("unreachable");
+    expect(
+      await failureOf(
+        failing(withCode("ECONNREFUSED")).request(`${ORIGIN}/token`, {
+          method: "POST",
+        }),
+      ),
+    ).toBe("unreachable");
+    expect(
+      await failureOf(
+        failing(withCode("ECONNRESET")).request(`${ORIGIN}/token`, {
+          method: "POST",
+        }),
+      ),
+    ).toBe("network");
+    expect(
+      await failureOf(
+        failing(new Error("boom")).request(`${ORIGIN}/token`, {
+          method: "POST",
+        }),
+      ),
+    ).toBe("network");
+  });
 
-  concurrentTest("caps the response size", async () => {
+  test("caps the response size", async () => {
     const client = guarded(
       () => Promise.resolve(new Response("x".repeat(2048))),
       { maxResponseBytes: 1024 },
@@ -156,7 +146,7 @@ describe("GuardedFetch", () => {
     expect(await failureOf(response.text())).toBe("too_large");
   });
 
-  concurrentTest("times out a slow response", async () => {
+  test("times out a slow response", async () => {
     const client = guarded(
       (_url, init) =>
         new Promise((_resolve, reject) => {
@@ -172,36 +162,33 @@ describe("GuardedFetch", () => {
     ).toBe("timeout");
   });
 
-  concurrentTest(
-    "lets only an explicit loopback allowance use HTTP and loopback",
-    async () => {
-      expect(
-        () =>
-          new GuardedFetch({
-            allowedOrigins: [ORIGIN],
-            loopbackOrigins: ["http://evil.example"],
-          }),
-      ).toThrow();
+  test("lets only an explicit loopback allowance use HTTP and loopback", async () => {
+    expect(
+      () =>
+        new GuardedFetch({
+          allowedOrigins: [ORIGIN],
+          loopbackOrigins: ["http://evil.example"],
+        }),
+    ).toThrow();
 
-      const client = guarded(() => Promise.resolve(new Response("{}")), {
-        loopbackOrigins: ["http://127.0.0.1:4555"],
-        resolveHost: () => Promise.resolve(["127.0.0.1"]),
-      });
-      const response = await client.request("http://127.0.0.1:4555/token", {
-        method: "GET",
-      });
-      expect(response.status).toBe(200);
-      expect(
-        await failureOf(
-          client.request("http://127.0.0.1:4556/token", { method: "GET" }),
-        ),
-      ).toBe("blocked");
-    },
-  );
+    const client = guarded(() => Promise.resolve(new Response("{}")), {
+      loopbackOrigins: ["http://127.0.0.1:4555"],
+      resolveHost: () => Promise.resolve(["127.0.0.1"]),
+    });
+    const response = await client.request("http://127.0.0.1:4555/token", {
+      method: "GET",
+    });
+    expect(response.status).toBe(200);
+    expect(
+      await failureOf(
+        client.request("http://127.0.0.1:4556/token", { method: "GET" }),
+      ),
+    ).toBe("blocked");
+  });
 });
 
 describe("isBlockedAddress", () => {
-  concurrentTest("blocks non-public addresses only", () => {
+  test("blocks non-public addresses only", () => {
     for (const address of [
       "127.0.0.1",
       "10.1.2.3",

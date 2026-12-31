@@ -14,7 +14,7 @@ const createAuthRequest = (path: string, init: RequestInit = {}) => {
 };
 
 describe("device auth post", () => {
-  test.concurrent("rejects unknown device authorization clients", async () => {
+  test("rejects unknown device authorization clients", async () => {
     const auth = createIdentityAuth();
 
     const response = await auth.handler(
@@ -35,7 +35,7 @@ describe("device auth post", () => {
     });
   });
 
-  test.concurrent("returns null for malformed bearer tokens", async () => {
+  test("returns null for malformed bearer tokens", async () => {
     const auth = createIdentityAuth();
 
     const response = await auth.handler(

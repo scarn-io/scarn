@@ -1,8 +1,8 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createAppContext } from "@/lib/di";
 import { createApp } from "@scarn/api/app";
 import { createScarnTreaty } from "tests/treaty";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { v7 as uuidv7 } from "uuid";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import type { ProjectContract } from "@/projects/project/contracts/project-contracts";
@@ -75,74 +75,68 @@ describe("work item state endpoint", () => {
     );
   };
 
-  concurrentTest(
-    "closing records the reason, resolution and closer, and posts the resolution as a comment",
-    async () => {
-      const { authHeaders, ownerUserId } = setup();
-      const workItem = await createNativeWorkItem();
+  test("closing records the reason, resolution and closer, and posts the resolution as a comment", async () => {
+    const { authHeaders, ownerUserId } = setup();
+    const workItem = await createNativeWorkItem();
 
-      const closed = await unwrapAsync(
-        apiClient.api["work-items"]({ workItemId: workItem.id }).state.put(
-          {
-            state: "closed",
-            reason: "superseded",
-            resolution: "  Replaced by the new importer.  ",
-          },
-          { headers: { ...authHeaders } },
-        ),
-      );
+    const closed = await unwrapAsync(
+      apiClient.api["work-items"]({ workItemId: workItem.id }).state.put(
+        {
+          state: "closed",
+          reason: "superseded",
+          resolution: "  Replaced by the new importer.  ",
+        },
+        { headers: { ...authHeaders } },
+      ),
+    );
 
-      expect(closed).toMatchObject({
-        id: workItem.id,
-        state: "closed",
-        closeReason: "superseded",
-        resolution: "Replaced by the new importer.",
-        closedAt: NOW,
-        closedByUserId: ownerUserId,
-        closedByTaskId: null,
-      });
+    expect(closed).toMatchObject({
+      id: workItem.id,
+      state: "closed",
+      closeReason: "superseded",
+      resolution: "Replaced by the new importer.",
+      closedAt: NOW,
+      closedByUserId: ownerUserId,
+      closedByTaskId: null,
+    });
 
-      const persisted = await unwrapAsync(
-        apiClient.api["work-items"]({ workItemId: workItem.id }).get({
-          headers: { ...authHeaders },
-        }),
-      );
-      expect(persisted).toMatchObject({
-        state: "closed",
-        closeReason: "superseded",
-        resolution: "Replaced by the new importer.",
-      });
+    const persisted = await unwrapAsync(
+      apiClient.api["work-items"]({ workItemId: workItem.id }).get({
+        headers: { ...authHeaders },
+      }),
+    );
+    expect(persisted).toMatchObject({
+      state: "closed",
+      closeReason: "superseded",
+      resolution: "Replaced by the new importer.",
+    });
 
-      const comments = await listComments(workItem.id);
-      expect(comments).toHaveLength(1);
-      expect(comments[0]).toMatchObject({
-        body: "Replaced by the new importer.",
-        authorKind: "user",
-        authorUserId: ownerUserId,
-      });
-    },
-  );
+    const comments = await listComments(workItem.id);
+    expect(comments).toHaveLength(1);
+    expect(comments[0]).toMatchObject({
+      body: "Replaced by the new importer.",
+      authorKind: "user",
+      authorUserId: ownerUserId,
+    });
+  });
 
-  concurrentTest(
-    "closing with a blank resolution stores null and posts no comment",
-    async () => {
-      const { authHeaders } = setup();
-      const workItem = await createNativeWorkItem();
+  test("closing with a blank resolution stores null and posts no comment", async () => {
+    const { authHeaders } = setup();
+    const workItem = await createNativeWorkItem();
 
-      const closed = await unwrapAsync(
-        apiClient.api["work-items"]({ workItemId: workItem.id }).state.put(
-          { state: "closed", reason: "completed", resolution: "   " },
-          { headers: { ...authHeaders } },
-        ),
-      );
+    const closed = await unwrapAsync(
+      apiClient.api["work-items"]({ workItemId: workItem.id }).state.put(
+        { state: "closed", reason: "completed", resolution: "   " },
+        { headers: { ...authHeaders } },
+      ),
+    );
 
-      expect(closed.closeReason).toBe("completed");
-      expect(closed.resolution).toBeNull();
-      expect(await listComments(workItem.id)).toHaveLength(0);
-    },
-  );
+    expect(closed.closeReason).toBe("completed");
+    expect(closed.resolution).toBeNull();
+    expect(await listComments(workItem.id)).toHaveLength(0);
+  });
 
-  concurrentTest("reopening clears every closure column", async () => {
+  test("reopening clears every closure column", async () => {
     const { authHeaders } = setup();
     const workItem = await createNativeWorkItem();
 
@@ -178,33 +172,30 @@ describe("work item state endpoint", () => {
     expect(persisted.closedAt).toBeNull();
   });
 
-  concurrentTest(
-    "closing an already-closed item is rejected and changes nothing",
-    async () => {
-      const { authHeaders } = setup();
-      const workItem = await createNativeWorkItem();
-      await unwrapAsync(
-        apiClient.api["work-items"]({ workItemId: workItem.id }).state.put(
-          { state: "closed", reason: "completed", resolution: "Done." },
-          { headers: { ...authHeaders } },
-        ),
-      );
-
-      const { data, error } = await apiClient.api["work-items"]({
-        workItemId: workItem.id,
-      }).state.put(
-        { state: "closed", reason: "superseded", resolution: "Again." },
+  test("closing an already-closed item is rejected and changes nothing", async () => {
+    const { authHeaders } = setup();
+    const workItem = await createNativeWorkItem();
+    await unwrapAsync(
+      apiClient.api["work-items"]({ workItemId: workItem.id }).state.put(
+        { state: "closed", reason: "completed", resolution: "Done." },
         { headers: { ...authHeaders } },
-      );
+      ),
+    );
 
-      expect(data).toBeNull();
-      expect(error?.status).toBe(422);
-      expect(error?.value).toMatchObject({ code: "WORK_ITEM_ALREADY_CLOSED" });
-      expect(await listComments(workItem.id)).toHaveLength(1);
-    },
-  );
+    const { data, error } = await apiClient.api["work-items"]({
+      workItemId: workItem.id,
+    }).state.put(
+      { state: "closed", reason: "superseded", resolution: "Again." },
+      { headers: { ...authHeaders } },
+    );
 
-  concurrentTest("a person can close a synced work item", async () => {
+    expect(data).toBeNull();
+    expect(error?.status).toBe(422);
+    expect(error?.value).toMatchObject({ code: "WORK_ITEM_ALREADY_CLOSED" });
+    expect(await listComments(workItem.id)).toHaveLength(1);
+  });
+
+  test("a person can close a synced work item", async () => {
     const { project, authHeaders } = setup();
     const workItem = await unwrapAsync(
       apiClient.api["work-items"].put(
@@ -235,46 +226,40 @@ describe("work item state endpoint", () => {
     expect(closed.closeReason).toBe("out_of_scope");
   });
 
-  concurrentTest(
-    "a member without work-items:write cannot close an item",
-    async () => {
-      const { project, authHeaders } = setup();
-      const other = await createTestUserAndSession({
-        email: `work-item-state-other-${crypto.randomUUID()}@example.com`,
-      });
-      await unwrapAsync(
-        apiClient.api
-          .projects({ projectId: project.id })
-          .members({ userId: other.userId })
-          .role.put({ role: "read" }, { headers: { ...authHeaders } }),
-      );
-      const workItem = await createNativeWorkItem();
+  test("a member without work-items:write cannot close an item", async () => {
+    const { project, authHeaders } = setup();
+    const other = await createTestUserAndSession({
+      email: `work-item-state-other-${crypto.randomUUID()}@example.com`,
+    });
+    await unwrapAsync(
+      apiClient.api
+        .projects({ projectId: project.id })
+        .members({ userId: other.userId })
+        .role.put({ role: "read" }, { headers: { ...authHeaders } }),
+    );
+    const workItem = await createNativeWorkItem();
 
-      const { data, error } = await apiClient.api["work-items"]({
-        workItemId: workItem.id,
-      }).state.put(
-        { state: "closed", reason: "completed" },
-        { headers: { ...other.authHeaders } },
-      );
+    const { data, error } = await apiClient.api["work-items"]({
+      workItemId: workItem.id,
+    }).state.put(
+      { state: "closed", reason: "completed" },
+      { headers: { ...other.authHeaders } },
+    );
 
-      expect(data).toBeNull();
-      expect(error?.status).toBe(403);
-    },
-  );
+    expect(data).toBeNull();
+    expect(error?.status).toBe(403);
+  });
 
-  concurrentTest(
-    "returns 404 for a work item that does not exist",
-    async () => {
-      const { authHeaders } = setup();
+  test("returns 404 for a work item that does not exist", async () => {
+    const { authHeaders } = setup();
 
-      const { data, error } = await apiClient.api["work-items"]({
-        workItemId: uuidv7(),
-      }).state.put({ state: "open" }, { headers: { ...authHeaders } });
+    const { data, error } = await apiClient.api["work-items"]({
+      workItemId: uuidv7(),
+    }).state.put({ state: "open" }, { headers: { ...authHeaders } });
 
-      expect(data).toBeNull();
-      expect(error?.status).toBe(404);
-    },
-  );
+    expect(data).toBeNull();
+    expect(error?.status).toBe(404);
+  });
 
   describe("sync", () => {
     const upsert = async (platformKey: string, state: "open" | "closed") => {
@@ -299,71 +284,62 @@ describe("work item state endpoint", () => {
       );
     };
 
-    concurrentTest(
-      "a sync close sets completed with no resolution or closer, and a sync reopen clears it",
-      async () => {
-        const platformKey = `sync-${uuidv7()}`;
-        const created = await upsert(platformKey, "open");
-        expect(created.closeReason).toBeNull();
+    test("a sync close sets completed with no resolution or closer, and a sync reopen clears it", async () => {
+      const platformKey = `sync-${uuidv7()}`;
+      const created = await upsert(platformKey, "open");
+      expect(created.closeReason).toBeNull();
 
-        const closed = await upsert(platformKey, "closed");
-        expect(closed).toMatchObject({
-          id: created.id,
-          state: "closed",
-          closeReason: "completed",
-          resolution: null,
-          closedAt: NOW,
-          closedByUserId: null,
-          closedByTaskId: null,
-        });
-        expect(await listComments(created.id)).toHaveLength(0);
+      const closed = await upsert(platformKey, "closed");
+      expect(closed).toMatchObject({
+        id: created.id,
+        state: "closed",
+        closeReason: "completed",
+        resolution: null,
+        closedAt: NOW,
+        closedByUserId: null,
+        closedByTaskId: null,
+      });
+      expect(await listComments(created.id)).toHaveLength(0);
 
-        const reopened = await upsert(platformKey, "open");
-        expect(reopened).toMatchObject({
-          state: "open",
-          closeReason: null,
-          resolution: null,
-          closedAt: null,
-        });
-      },
-    );
+      const reopened = await upsert(platformKey, "open");
+      expect(reopened).toMatchObject({
+        state: "open",
+        closeReason: null,
+        resolution: null,
+        closedAt: null,
+      });
+    });
 
-    concurrentTest(
-      "a sync that repeats the stored state keeps a person's closure",
-      async () => {
-        const { authHeaders, ownerUserId } = setup();
-        const platformKey = `sync-${uuidv7()}`;
-        const created = await upsert(platformKey, "open");
-        await unwrapAsync(
-          apiClient.api["work-items"]({ workItemId: created.id }).state.put(
-            { state: "closed", reason: "superseded", resolution: "Dup." },
-            { headers: { ...authHeaders } },
-          ),
-        );
+    test("a sync that repeats the stored state keeps a person's closure", async () => {
+      const { authHeaders, ownerUserId } = setup();
+      const platformKey = `sync-${uuidv7()}`;
+      const created = await upsert(platformKey, "open");
+      await unwrapAsync(
+        apiClient.api["work-items"]({ workItemId: created.id }).state.put(
+          { state: "closed", reason: "superseded", resolution: "Dup." },
+          { headers: { ...authHeaders } },
+        ),
+      );
 
-        const resynced = await upsert(platformKey, "closed");
+      const resynced = await upsert(platformKey, "closed");
 
-        expect(resynced).toMatchObject({
-          state: "closed",
-          closeReason: "superseded",
-          resolution: "Dup.",
-          closedByUserId: ownerUserId,
-        });
-      },
-    );
+      expect(resynced).toMatchObject({
+        state: "closed",
+        closeReason: "superseded",
+        resolution: "Dup.",
+        closedByUserId: ownerUserId,
+      });
+    });
 
-    concurrentTest(
-      "an item first synced as closed gets a sync closure",
-      async () => {
-        const created = await upsert(`sync-${uuidv7()}`, "closed");
+    test("an item first synced as closed gets a sync closure", async () => {
+      const created = await upsert(`sync-${uuidv7()}`, "closed");
 
-        expect(created).toMatchObject({
-          state: "closed",
-          closeReason: "completed",
-          resolution: null,
-          closedByUserId: null,
-        });
-      },
-    );
+      expect(created).toMatchObject({
+        state: "closed",
+        closeReason: "completed",
+        resolution: null,
+        closedByUserId: null,
+      });
+    });
   });
 });

@@ -39,33 +39,25 @@ async function exists(filePath: string): Promise<boolean> {
 }
 
 describe("finishTask", () => {
-  test.concurrent(
-    "refuses without writing the marker when the step has a result schema",
-    async () => {
-      const workspacePath = await workspaceWith({ type: "object" });
+  test("refuses without writing the marker when the step has a result schema", async () => {
+    const workspacePath = await workspaceWith({ type: "object" });
 
-      expect(await finishTask(workspacePath)).toBe(FINISH_TASK_REFUSED_MESSAGE);
-      expect(
-        await exists(path.join(workspacePath, FINISH_TASK_RELATIVE_PATH)),
-      ).toBe(false);
-    },
-  );
+    expect(await finishTask(workspacePath)).toBe(FINISH_TASK_REFUSED_MESSAGE);
+    expect(
+      await exists(path.join(workspacePath, FINISH_TASK_RELATIVE_PATH)),
+    ).toBe(false);
+  });
 
-  test.concurrent(
-    "writes the marker and tells the agent to end its turn on a step without findings",
-    async () => {
-      const workspacePath = await workspaceWith(null);
+  test("writes the marker and tells the agent to end its turn on a step without findings", async () => {
+    const workspacePath = await workspaceWith(null);
 
-      expect(await finishTask(workspacePath)).toBe(
-        FINISH_TASK_ACCEPTED_MESSAGE,
-      );
-      const marker = JSON.parse(
-        await readFile(
-          path.join(workspacePath, FINISH_TASK_RELATIVE_PATH),
-          "utf8",
-        ),
-      ) as { finishedAt?: unknown };
-      expect(typeof marker.finishedAt).toBe("string");
-    },
-  );
+    expect(await finishTask(workspacePath)).toBe(FINISH_TASK_ACCEPTED_MESSAGE);
+    const marker = JSON.parse(
+      await readFile(
+        path.join(workspacePath, FINISH_TASK_RELATIVE_PATH),
+        "utf8",
+      ),
+    ) as { finishedAt?: unknown };
+    expect(typeof marker.finishedAt).toBe("string");
+  });
 });

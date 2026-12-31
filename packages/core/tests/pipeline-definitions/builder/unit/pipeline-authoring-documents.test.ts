@@ -1,7 +1,6 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { concurrentTest } from "tests/utils";
 import { builderBundleStepSchema } from "@/pipeline-definitions/builder/contracts/builder-bundle-contracts";
 import { pipelineDocumentSchema } from "@scarn/shared-core/pipelines";
 import { automationDocumentSchema } from "@scarn/shared-core/automations";
@@ -42,14 +41,14 @@ const jsonFences = (markdown: string) => {
 describe("pipeline-authoring documents.md", () => {
   const fences = jsonFences(readFileSync(documentsPath, "utf8"));
 
-  concurrentTest("shows one example per document kind", () => {
+  test("shows one example per document kind", () => {
     expect(fences.map((fence) => fence.heading).sort()).toEqual(
       Object.keys(SCHEMAS).sort(),
     );
   });
 
   for (const fence of fences) {
-    concurrentTest(`its ${fence.heading} example parses`, () => {
+    test(`its ${fence.heading} example parses`, () => {
       const schema = SCHEMAS[fence.heading];
       if (!schema) throw new Error(`No schema for '${fence.heading}'`);
       const result = schema.safeParse(JSON.parse(fence.json));

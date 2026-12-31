@@ -1,10 +1,9 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import {
   isLoopbackRedirectUri,
   parseLoopbackRedirectUri,
 } from "@/connections/managed-mcp-connection/domain/loopback-redirect";
 import { CoreError } from "@/lib/errors";
-import { concurrentTest } from "tests/utils";
 
 const accepted = [
   "http://127.0.0.1/callback",
@@ -40,14 +39,14 @@ const refused = [
 ];
 
 describe("loopback redirect", () => {
-  concurrentTest("accepts loopback hosts on any port and path", () => {
+  test("accepts loopback hosts on any port and path", () => {
     for (const uri of accepted) {
       expect(isLoopbackRedirectUri(uri)).toBe(true);
       expect(parseLoopbackRedirectUri(uri)).toBe(uri);
     }
   });
 
-  concurrentTest("refuses other schemes, hosts, userinfo and fragments", () => {
+  test("refuses other schemes, hosts, userinfo and fragments", () => {
     for (const uri of refused) {
       expect(isLoopbackRedirectUri(uri)).toBe(false);
       let error: unknown;

@@ -1,7 +1,6 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import type { ManagedConnectionDiscovery } from "@/connections/managed-mcp-connection/contracts/managed-connection-discovery";
 import { ManagedOAuthDiscoveryError } from "@/connections/managed-mcp-connection/infra/mcp-oauth-metadata";
-import { concurrentTest } from "tests/utils";
 import {
   NOW,
   exchange,
@@ -74,27 +73,24 @@ const discoveryError = async (
 };
 
 describe("McpOAuthProvider discovery with overrides", () => {
-  concurrentTest(
-    "reads the override metadata URL and takes the advertised resource as the audience",
-    async () => {
-      const { provider, requests } = providerWith(
-        {},
-        undefined,
-        undefined,
-        slackTarget(),
-      );
-      expect(await provider.discover()).toMatchObject({
-        issuer: MCP_ORIGIN,
-        resource: MCP_ORIGIN,
-        authorizationEndpoint: `${ENDPOINT_ORIGIN}/oauth/v2_user/authorize`,
-        tokenEndpoint: `${ENDPOINT_ORIGIN}/api/token`,
-      });
-      expect(requests.map((request) => request.url)).toEqual([
-        ROOT_METADATA,
-        `${MCP_ORIGIN}/.well-known/oauth-authorization-server`,
-      ]);
-    },
-  );
+  test("reads the override metadata URL and takes the advertised resource as the audience", async () => {
+    const { provider, requests } = providerWith(
+      {},
+      undefined,
+      undefined,
+      slackTarget(),
+    );
+    expect(await provider.discover()).toMatchObject({
+      issuer: MCP_ORIGIN,
+      resource: MCP_ORIGIN,
+      authorizationEndpoint: `${ENDPOINT_ORIGIN}/oauth/v2_user/authorize`,
+      tokenEndpoint: `${ENDPOINT_ORIGIN}/api/token`,
+    });
+    expect(requests.map((request) => request.url)).toEqual([
+      ROOT_METADATA,
+      `${MCP_ORIGIN}/.well-known/oauth-authorization-server`,
+    ]);
+  });
 
   const rejected: [string, Stub, Target?][] = [
     [
@@ -152,32 +148,26 @@ describe("McpOAuthProvider discovery with overrides", () => {
   ];
 
   for (const [name, stub, target] of rejected) {
-    concurrentTest(`rejects ${name}`, async () => {
+    test(`rejects ${name}`, async () => {
       expect(await discoveryError(stub, target)).toBeInstanceOf(
         ManagedOAuthDiscoveryError,
       );
     });
   }
 
-  concurrentTest(
-    "accepts client_secret_post only for a supplied client",
-    async () => {
-      expect(await discoveryError({})).toBeNull();
-    },
-  );
+  test("accepts client_secret_post only for a supplied client", async () => {
+    expect(await discoveryError({})).toBeNull();
+  });
 
-  concurrentTest(
-    "accepts a revocation endpoint on an endpoint origin",
-    async () => {
-      expect(
-        await discoveryError({
-          authorizationServer: {
-            revocation_endpoint: `${ENDPOINT_ORIGIN}/revoke`,
-          },
-        }),
-      ).toBeNull();
-    },
-  );
+  test("accepts a revocation endpoint on an endpoint origin", async () => {
+    expect(
+      await discoveryError({
+        authorizationServer: {
+          revocation_endpoint: `${ENDPOINT_ORIGIN}/revoke`,
+        },
+      }),
+    ).toBeNull();
+  });
 });
 
 describe("McpOAuthProvider with Slack token errors", () => {
@@ -200,7 +190,7 @@ describe("McpOAuthProvider with Slack token errors", () => {
       },
     });
 
-  concurrentTest.each([
+  test.each([
     ["invalid_refresh_token", "rejected"],
     ["token_revoked", "rejected"],
     ["invalid_client_id", "client_rejected"],
@@ -215,29 +205,23 @@ describe("McpOAuthProvider with Slack token errors", () => {
     },
   );
 
-  concurrentTest(
-    "refreshes on 200 ok:true with a comma-separated scope",
-    async () => {
-      expect(
-        await refreshWith(json({ ok: true, ...tokenResponse, scope: "a,b" })),
-      ).toMatchObject({ status: "refreshed" });
-    },
-  );
+  test("refreshes on 200 ok:true with a comma-separated scope", async () => {
+    expect(
+      await refreshWith(json({ ok: true, ...tokenResponse, scope: "a,b" })),
+    ).toMatchObject({ status: "refreshed" });
+  });
 
-  concurrentTest(
-    "reads 200 ok:false as unknown without the override",
-    async () => {
-      expect(
-        await refreshWith(json({ ok: false, error: "invalid_refresh_token" }), {
-          resourceMetadataUrl: ROOT_METADATA,
-          advertisedResource: MCP_ORIGIN,
-          endpointOrigins: [ENDPOINT_ORIGIN],
-        }),
-      ).toEqual({ status: "unknown" });
-    },
-  );
+  test("reads 200 ok:false as unknown without the override", async () => {
+    expect(
+      await refreshWith(json({ ok: false, error: "invalid_refresh_token" }), {
+        resourceMetadataUrl: ROOT_METADATA,
+        advertisedResource: MCP_ORIGIN,
+        endpointOrigins: [ENDPOINT_ORIGIN],
+      }),
+    ).toEqual({ status: "unknown" });
+  });
 
-  concurrentTest.each([
+  test.each([
     ["invalid_code", "exchange_failed"],
     ["invalid_client_id", "client_configuration"],
   ] as const)(

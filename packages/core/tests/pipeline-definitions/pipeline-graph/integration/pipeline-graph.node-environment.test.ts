@@ -1,11 +1,11 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import type { PipelineDocument } from "@scarn/shared-core/pipelines";
 import { createApp } from "@scarn/api/app";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import type { EnvironmentContentInput } from "@/pipeline-definitions/environment/contracts/environment-format";
 import { createAppContext } from "@/lib/di";
 import { createScarnApiClient } from "tests/treaty";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import {
   environmentContent,
@@ -125,19 +125,16 @@ describe("publishing a pipeline whose node chooses an environment", () => {
     });
   });
 
-  concurrentTest(
-    "an override on a named step with fitting inputs publishes",
-    async () => {
-      const response = await publish(await putStep(), {
-        name: withInputs,
-        inputs: { appUrl: "{{input.previewUrl}}" },
-      });
+  test("an override on a named step with fitting inputs publishes", async () => {
+    const response = await publish(await putStep(), {
+      name: withInputs,
+      inputs: { appUrl: "{{input.previewUrl}}" },
+    });
 
-      expect(response.status).toBe(200);
-    },
-  );
+    expect(response.status).toBe(200);
+  });
 
-  concurrentTest("an override on a repo-default step publishes", async () => {
+  test("an override on a repo-default step publishes", async () => {
     const response = await publish(await putStep({ environment: null }), {
       name: stepEnvironment,
     });
@@ -145,7 +142,7 @@ describe("publishing a pipeline whose node chooses an environment", () => {
     expect(response.status).toBe(200);
   });
 
-  concurrentTest("an override on an inline step publishes", async () => {
+  test("an override on an inline step publishes", async () => {
     const stepKey = await putStep({
       environment: { kind: "inline", runtime: { kind: "devcontainer" } },
     });
@@ -155,102 +152,84 @@ describe("publishing a pipeline whose node chooses an environment", () => {
     expect(response.status).toBe(200);
   });
 
-  concurrentTest(
-    "an environment the project doesn't have is a 422 ENVIRONMENT_NOT_FOUND",
-    async () => {
-      expectRefused(
-        await publish(await putStep(), { name: uniqueEnvironmentName() }),
-        "ENVIRONMENT_NOT_FOUND",
-      );
-    },
-  );
+  test("an environment the project doesn't have is a 422 ENVIRONMENT_NOT_FOUND", async () => {
+    expectRefused(
+      await publish(await putStep(), { name: uniqueEnvironmentName() }),
+      "ENVIRONMENT_NOT_FOUND",
+    );
+  });
 
-  concurrentTest(
-    "the step's bindings don't count: an unbound required input is a 422 ENVIRONMENT_INPUT_MISSING",
-    async () => {
-      const stepKey = await putStep({
-        environment: {
-          kind: "named",
-          name: withInputs,
-          inputs: { appUrl: "https://example.test" },
-        },
-      });
+  test("the step's bindings don't count: an unbound required input is a 422 ENVIRONMENT_INPUT_MISSING", async () => {
+    const stepKey = await putStep({
+      environment: {
+        kind: "named",
+        name: withInputs,
+        inputs: { appUrl: "https://example.test" },
+      },
+    });
 
-      expectRefused(
-        await publish(stepKey, { name: withInputs, inputs: { locale: "fr" } }),
-        "ENVIRONMENT_INPUT_MISSING",
-      );
-    },
-  );
+    expectRefused(
+      await publish(stepKey, { name: withInputs, inputs: { locale: "fr" } }),
+      "ENVIRONMENT_INPUT_MISSING",
+    );
+  });
 
-  concurrentTest(
-    "a literal that fails its field is a 422 ENVIRONMENT_INPUT_INVALID",
-    async () => {
-      expectRefused(
-        await publish(await putStep(), {
-          name: withInputs,
-          inputs: { appUrl: "not a url" },
-        }),
-        "ENVIRONMENT_INPUT_INVALID",
-      );
-    },
-  );
+  test("a literal that fails its field is a 422 ENVIRONMENT_INPUT_INVALID", async () => {
+    expectRefused(
+      await publish(await putStep(), {
+        name: withInputs,
+        inputs: { appUrl: "not a url" },
+      }),
+      "ENVIRONMENT_INPUT_INVALID",
+    );
+  });
 
-  concurrentTest(
-    "a template naming no field of the step's input is a 422 ENVIRONMENT_INPUT_INVALID",
-    async () => {
-      expectRefused(
-        await publish(await putStep(), {
-          name: withInputs,
-          inputs: { appUrl: "{{input.nope}}" },
-        }),
-        "ENVIRONMENT_INPUT_INVALID",
-      );
-    },
-  );
+  test("a template naming no field of the step's input is a 422 ENVIRONMENT_INPUT_INVALID", async () => {
+    expectRefused(
+      await publish(await putStep(), {
+        name: withInputs,
+        inputs: { appUrl: "{{input.nope}}" },
+      }),
+      "ENVIRONMENT_INPUT_INVALID",
+    );
+  });
 
-  concurrentTest(
-    "a code step on an image runtime is a 422 ENVIRONMENT_OVERRIDE_INCOMPATIBLE",
-    async () => {
-      const image = await putEnvironment({
-        runtime: { kind: "image", ref: "ghcr.io/example/app:1" },
-      });
-      const stepKey = await putStep({
-        kind: "code",
-        prompt: undefined,
-        entrypointJson: { sourceFile: ".scarn/steps/sync.ts" },
-        resultSchemaJson: { type: "object" },
-        environment: null,
-      });
+  test("a code step on an image runtime is a 422 ENVIRONMENT_OVERRIDE_INCOMPATIBLE", async () => {
+    const image = await putEnvironment({
+      runtime: { kind: "image", ref: "ghcr.io/example/app:1" },
+    });
+    const stepKey = await putStep({
+      kind: "code",
+      prompt: undefined,
+      entrypointJson: { sourceFile: ".scarn/steps/sync.ts" },
+      resultSchemaJson: { type: "object" },
+      environment: null,
+    });
 
-      expectRefused(
-        await publish(stepKey, { name: image }),
-        "ENVIRONMENT_OVERRIDE_INCOMPATIBLE",
-      );
-    },
-  );
+    expectRefused(
+      await publish(stepKey, { name: image }),
+      "ENVIRONMENT_OVERRIDE_INCOMPATIBLE",
+    );
+  });
 
-  concurrentTest(
-    "a repo.baseBranch var the override lacks is a 422 ENVIRONMENT_OVERRIDE_INCOMPATIBLE",
-    async () => {
-      const ticketVar = {
-        name: "TICKET",
-        source: "value" as const,
-        value: "T-1",
-        secret: false,
-        applies: "both" as const,
-      };
-      const withTicket = await putEnvironment({ vars: [ticketVar] });
-      const stepKey = await putStep({
-        environment: { kind: "named", name: withTicket },
-        repo: { mode: "readOnly", baseBranch: "feature/{{env.TICKET}}" },
-      });
+  test("a repo.baseBranch var the override lacks is a 422 ENVIRONMENT_OVERRIDE_INCOMPATIBLE", async () => {
+    const ticketVar = {
+      name: "TICKET",
+      source: "value" as const,
+      value: "T-1",
+      secret: false,
+      applies: "both" as const,
+    };
+    const withTicket = await putEnvironment({ vars: [ticketVar] });
+    const stepKey = await putStep({
+      environment: { kind: "named", name: withTicket },
+      repo: { mode: "readOnly", baseBranch: "feature/{{env.TICKET}}" },
+    });
 
-      expectRefused(
-        await publish(stepKey, { name: stepEnvironment }),
-        "ENVIRONMENT_OVERRIDE_INCOMPATIBLE",
-      );
-      expect((await publish(stepKey, { name: withTicket })).status).toBe(200);
-    },
-  );
+    expectRefused(
+      await publish(stepKey, { name: stepEnvironment }),
+      "ENVIRONMENT_OVERRIDE_INCOMPATIBLE",
+    );
+    expect((await publish(stepKey, { name: withTicket })).status).toBe(200);
+  });
 });

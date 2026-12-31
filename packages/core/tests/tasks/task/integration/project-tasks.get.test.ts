@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "@scarn/api/app";
 import {
@@ -21,7 +21,7 @@ import {
   workItems,
 } from "@/lib/db/schema";
 import type { ProjectContract } from "@/projects/project/contracts/project-contracts";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import { seedWorkItem } from "tests/lib/db/seed-task-prerequisites";
 
@@ -205,58 +205,55 @@ describe("project Tasks list", () => {
       .projects({ projectId })
       .tasks.get({ query, headers: { ...headers } });
 
-  concurrentTest(
-    "lists standalone and pipeline step Tasks newest first",
-    async () => {
-      const { userId } = requireOwner();
-      const seeded = await seedProjectWithTasks();
-      await seedProjectWithTasks();
+  test("lists standalone and pipeline step Tasks newest first", async () => {
+    const { userId } = requireOwner();
+    const seeded = await seedProjectWithTasks();
+    await seedProjectWithTasks();
 
-      const page = await unwrapAsync(list(seeded.projectId));
+    const page = await unwrapAsync(list(seeded.projectId));
 
-      expect(page.nextCursor).toBeNull();
-      expect(page.tasks.map((task) => task.id)).toEqual([
-        seeded.newest,
-        seeded.pipeline.taskId,
-        seeded.oldest,
-      ]);
-      const [newest, pipeline, oldest] = page.tasks;
-      expect(newest?.waitingOnYou).toBe(true);
-      expect(newest?.waitingOn).toEqual([
-        { userId: parseUuidV7(userId), username: OWNER_USERNAME },
-      ]);
-      expect(newest?.conversationId).not.toBeNull();
-      expect(newest?.pipelineRunId).toBeNull();
-      expect(newest?.startedBy).toEqual({ kind: "system" });
-      expect(newest?.source).toEqual({
-        kind: "prompt",
-        promptPreview: "Do the thing.",
-      });
-      expect(pipeline?.waitingOnYou).toBe(false);
-      expect(pipeline?.waitingOn).toEqual([]);
-      expect(pipeline?.conversationId).toBeNull();
-      expect(pipeline?.pipelineRunId).toBe(seeded.pipeline.pipelineRunId);
-      expect(pipeline?.nodeId).toBe("triage");
-      expect(pipeline?.workItem?.id).toBe(seeded.itemB);
-      expect(pipeline?.source).toEqual({
-        kind: "step_definition",
-        stepDefinitionId: seeded.pipeline.stepDefinitionId,
-        key: seeded.pipeline.key,
-        name: "Triage",
-        version: 3,
-      });
-      expect(oldest?.startedBy).toMatchObject({
-        kind: "user",
-        userId: parseUuidV7(userId),
-      });
-      expect(oldest?.source.kind).toBe("prompt");
-      if (oldest?.source.kind === "prompt") {
-        expect(oldest.source.promptPreview.length).toBe(120);
-      }
-    },
-  );
+    expect(page.nextCursor).toBeNull();
+    expect(page.tasks.map((task) => task.id)).toEqual([
+      seeded.newest,
+      seeded.pipeline.taskId,
+      seeded.oldest,
+    ]);
+    const [newest, pipeline, oldest] = page.tasks;
+    expect(newest?.waitingOnYou).toBe(true);
+    expect(newest?.waitingOn).toEqual([
+      { userId: parseUuidV7(userId), username: OWNER_USERNAME },
+    ]);
+    expect(newest?.conversationId).not.toBeNull();
+    expect(newest?.pipelineRunId).toBeNull();
+    expect(newest?.startedBy).toEqual({ kind: "system" });
+    expect(newest?.source).toEqual({
+      kind: "prompt",
+      promptPreview: "Do the thing.",
+    });
+    expect(pipeline?.waitingOnYou).toBe(false);
+    expect(pipeline?.waitingOn).toEqual([]);
+    expect(pipeline?.conversationId).toBeNull();
+    expect(pipeline?.pipelineRunId).toBe(seeded.pipeline.pipelineRunId);
+    expect(pipeline?.nodeId).toBe("triage");
+    expect(pipeline?.workItem?.id).toBe(seeded.itemB);
+    expect(pipeline?.source).toEqual({
+      kind: "step_definition",
+      stepDefinitionId: seeded.pipeline.stepDefinitionId,
+      key: seeded.pipeline.key,
+      name: "Triage",
+      version: 3,
+    });
+    expect(oldest?.startedBy).toMatchObject({
+      kind: "user",
+      userId: parseUuidV7(userId),
+    });
+    expect(oldest?.source.kind).toBe("prompt");
+    if (oldest?.source.kind === "prompt") {
+      expect(oldest.source.promptPreview.length).toBe(120);
+    }
+  });
 
-  concurrentTest("filters by status and work item, and pages", async () => {
+  test("filters by status and work item, and pages", async () => {
     const seeded = await seedProjectWithTasks();
 
     const waiting = await unwrapAsync(
@@ -288,114 +285,108 @@ describe("project Tasks list", () => {
     expect(second.nextCursor).toBeNull();
   });
 
-  concurrentTest(
-    "a Task waits on you only when its conversation waits on you",
-    async () => {
-      const seeded = await seedProjectWithTasks();
-      const member = await createTestUserAndSession({
-        email: `project-tasks-get-member-${crypto.randomUUID()}@example.com`,
+  test("a Task waits on you only when its conversation waits on you", async () => {
+    const seeded = await seedProjectWithTasks();
+    const member = await createTestUserAndSession({
+      email: `project-tasks-get-member-${crypto.randomUUID()}@example.com`,
+    });
+    await unwrapAsync(
+      apiClient.api
+        .projects({ projectId: seeded.projectId })
+        .members({ userId: member.userId })
+        .role.put(
+          { role: "read" },
+          { headers: { ...requireOwner().authHeaders } },
+        ),
+    );
+
+    const ownerView = await unwrapAsync(
+      apiClient.api
+        .tasks({ taskId: seeded.newest })
+        .get({ headers: { ...requireOwner().authHeaders } }),
+    );
+    const memberView = await unwrapAsync(
+      apiClient.api
+        .tasks({ taskId: seeded.newest })
+        .get({ headers: { ...member.authHeaders } }),
+    );
+    const memberPage = await unwrapAsync(
+      list(seeded.projectId, {}, member.authHeaders),
+    );
+
+    expect(ownerView.waitingOnYou).toBe(true);
+    expect(memberView.waitingOnYou).toBe(false);
+    expect(memberView.waitingOn).toEqual(ownerView.waitingOn);
+    expect(memberView.conversationId).toBe(ownerView.conversationId);
+    expect(memberPage.tasks.map((task) => task.waitingOnYou)).toEqual([
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  test("a running Task whose run's lease lapsed reads as failed", async () => {
+    const project = await createProject();
+    const projectId = parseUuidV7(project.id);
+    const workItemId = await seedWorkItem(projectId);
+    const createdAt = new Date(Date.now() - 60 * 60_000);
+    const seedRunningTask = async (leaseExpiresAt: Date) => {
+      const taskId = createUuidV7();
+      await getDb().insert(tasks).values({
+        id: taskId,
+        projectId,
+        workItemId,
+        kind: "agent",
+        prompt: "Do the thing.",
+        status: "running",
+        schemaVersion: 1,
+        createdAt,
+        updatedAt: createdAt,
       });
-      await unwrapAsync(
-        apiClient.api
-          .projects({ projectId: seeded.projectId })
-          .members({ userId: member.userId })
-          .role.put(
-            { role: "read" },
-            { headers: { ...requireOwner().authHeaders } },
-          ),
-      );
-
-      const ownerView = await unwrapAsync(
-        apiClient.api
-          .tasks({ taskId: seeded.newest })
-          .get({ headers: { ...requireOwner().authHeaders } }),
-      );
-      const memberView = await unwrapAsync(
-        apiClient.api
-          .tasks({ taskId: seeded.newest })
-          .get({ headers: { ...member.authHeaders } }),
-      );
-      const memberPage = await unwrapAsync(
-        list(seeded.projectId, {}, member.authHeaders),
-      );
-
-      expect(ownerView.waitingOnYou).toBe(true);
-      expect(memberView.waitingOnYou).toBe(false);
-      expect(memberView.waitingOn).toEqual(ownerView.waitingOn);
-      expect(memberView.conversationId).toBe(ownerView.conversationId);
-      expect(memberPage.tasks.map((task) => task.waitingOnYou)).toEqual([
-        false,
-        false,
-        false,
-      ]);
-    },
-  );
-
-  concurrentTest(
-    "a running Task whose run's lease lapsed reads as failed",
-    async () => {
-      const project = await createProject();
-      const projectId = parseUuidV7(project.id);
-      const workItemId = await seedWorkItem(projectId);
-      const createdAt = new Date(Date.now() - 60 * 60_000);
-      const seedRunningTask = async (leaseExpiresAt: Date) => {
-        const taskId = createUuidV7();
-        await getDb().insert(tasks).values({
-          id: taskId,
-          projectId,
-          workItemId,
-          kind: "agent",
-          prompt: "Do the thing.",
-          status: "running",
-          schemaVersion: 1,
-          createdAt,
-          updatedAt: createdAt,
-        });
-        await getDb().insert(taskRuns).values({
-          id: createUuidV7(),
-          taskId,
-          turn: 1,
-          attempt: 1,
-          projectId,
-          workItemId,
-          status: "running",
-          claimedBy: "gone-worker",
-          claimToken: crypto.randomUUID(),
-          claimedAt: createdAt,
-          startedAt: createdAt,
-          leaseExpiresAt,
-          createdAt,
-          updatedAt: createdAt,
-        });
-        return taskId;
-      };
-      const lapsed = await seedRunningTask(new Date(Date.now() - 30 * 60_000));
-      const live = await seedRunningTask(new Date(Date.now() + 30 * 60_000));
-
-      const page = await unwrapAsync(list(projectId));
-      const byId = new Map(page.tasks.map((task) => [task.id, task]));
-      expect(byId.get(lapsed)?.status).toBe("failed");
-      expect(byId.get(lapsed)?.latest).toEqual({
-        kind: "error",
-        text: "The step stopped sending heartbeats",
+      await getDb().insert(taskRuns).values({
+        id: createUuidV7(),
+        taskId,
+        turn: 1,
+        attempt: 1,
+        projectId,
+        workItemId,
+        status: "running",
+        claimedBy: "gone-worker",
+        claimToken: crypto.randomUUID(),
+        claimedAt: createdAt,
+        startedAt: createdAt,
+        leaseExpiresAt,
+        createdAt,
+        updatedAt: createdAt,
       });
-      expect(byId.get(live)?.status).toBe("running");
-      expect(page.counts.running).toBe(1);
-      expect(page.counts.failed).toBe(1);
+      return taskId;
+    };
+    const lapsed = await seedRunningTask(new Date(Date.now() - 30 * 60_000));
+    const live = await seedRunningTask(new Date(Date.now() + 30 * 60_000));
 
-      const running = await unwrapAsync(list(projectId, { status: "running" }));
-      expect(running.tasks.map((task) => task.id)).toEqual([live]);
+    const page = await unwrapAsync(list(projectId));
+    const byId = new Map(page.tasks.map((task) => [task.id, task]));
+    expect(byId.get(lapsed)?.status).toBe("failed");
+    expect(byId.get(lapsed)?.latest).toEqual({
+      kind: "error",
+      text: "The step stopped sending heartbeats",
+    });
+    expect(byId.get(live)?.status).toBe("running");
+    expect(page.counts.running).toBe(1);
+    expect(page.counts.failed).toBe(1);
 
-      const detail = await unwrapAsync(
-        apiClient.api
-          .tasks({ taskId: lapsed })
-          .get({ headers: { ...requireOwner().authHeaders } }),
-      );
-      expect(detail.status).toBe("failed");
-    },
-  );
+    const running = await unwrapAsync(list(projectId, { status: "running" }));
+    expect(running.tasks.map((task) => task.id)).toEqual([live]);
 
-  concurrentTest("rejects a caller outside the project", async () => {
+    const detail = await unwrapAsync(
+      apiClient.api
+        .tasks({ taskId: lapsed })
+        .get({ headers: { ...requireOwner().authHeaders } }),
+    );
+    expect(detail.status).toBe("failed");
+  });
+
+  test("rejects a caller outside the project", async () => {
     const seeded = await seedProjectWithTasks();
     const outsider = await createTestUserAndSession({
       email: `project-tasks-get-outsider-${crypto.randomUUID()}@example.com`,
@@ -411,7 +402,7 @@ describe("project Tasks list", () => {
     expect(error?.status).toBe(403);
   });
 
-  concurrentTest("GET /tasks/:taskId carries the view header", async () => {
+  test("GET /tasks/:taskId carries the view header", async () => {
     const seeded = await seedProjectWithTasks();
 
     const task = await unwrapAsync(

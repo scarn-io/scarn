@@ -1,6 +1,5 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { parseGoogleIdentity } from "@/connections/managed-mcp-connection/infra/google-identity";
-import { concurrentTest } from "tests/utils";
 
 const NO_IDENTITY = {
   userId: null,
@@ -32,7 +31,7 @@ const googleClaims = {
 };
 
 describe("parseGoogleIdentity", () => {
-  concurrentTest("reads the user from the ID token", () => {
+  test("reads the user from the ID token", () => {
     expect(
       parseGoogleIdentity({
         access_token: "token",
@@ -46,20 +45,20 @@ describe("parseGoogleIdentity", () => {
     });
   });
 
-  concurrentTest("leaves claims Google didn't send null", () => {
+  test("leaves claims Google didn't send null", () => {
     expect(
       parseGoogleIdentity({ id_token: jwt({ sub: "user-1", email: " " }) }),
     ).toEqual({ ...NO_IDENTITY, userId: "user-1" });
   });
 
-  concurrentTest("returns all nulls when there is no ID token", () => {
+  test("returns all nulls when there is no ID token", () => {
     expect(parseGoogleIdentity({ access_token: "token" })).toEqual(
       NO_IDENTITY,
     );
     expect(parseGoogleIdentity({ id_token: null })).toEqual(NO_IDENTITY);
   });
 
-  concurrentTest("returns null for a malformed ID token", () => {
+  test("returns null for a malformed ID token", () => {
     expect(parseGoogleIdentity({ id_token: "not-a-jwt" })).toBeNull();
     expect(parseGoogleIdentity({ id_token: "a.%%%.c" })).toBeNull();
     expect(

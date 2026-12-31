@@ -2,9 +2,8 @@
  * `DrizzleProjectIntegrationRepo` with Slack integrations: the workspace
  * scope round-trips, and the database insists on a Slack installation id.
  */
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
-import { concurrentTest } from "tests/utils";
 import { expectPgError } from "tests/lib/db/orchestration-schema-test-support";
 import { getDb } from "@/lib/db";
 import { projectIntegrations, projects } from "@/lib/db/schema";
@@ -35,7 +34,7 @@ describe("DrizzleProjectIntegrationRepo — Slack integrations", () => {
   const repo = new DrizzleProjectIntegrationRepo();
   const newTeamId = () => `T${crypto.randomUUID()}`;
 
-  concurrentTest(
+  test(
     "saves and reads back a Slack integration with its workspace",
     async () => {
       const projectId = await seedProject("slack-round-trip");
@@ -68,7 +67,7 @@ describe("DrizzleProjectIntegrationRepo — Slack integrations", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "two projects can link the same workspace",
     async () => {
       const firstProjectId = await seedProject("slack-shared-first");
@@ -98,7 +97,7 @@ describe("DrizzleProjectIntegrationRepo — Slack integrations", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "the database rejects a Slack row without a Slack installation id",
     async () => {
       const projectId = await seedProject("slack-installation-check");

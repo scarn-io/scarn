@@ -1,11 +1,10 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import {
   adfLinkMark,
   adfText,
   markdownToAdf,
   type AdfNode,
 } from "@/integrations/jira-ingest/infra/markdown-to-adf";
-import { concurrentTest } from "tests/utils";
 
 const paragraph = (...content: AdfNode[]): AdfNode => ({
   type: "paragraph",
@@ -13,7 +12,7 @@ const paragraph = (...content: AdfNode[]): AdfNode => ({
 });
 
 describe("markdownToAdf", () => {
-  concurrentTest("converts paragraphs, headings and inline marks", () => {
+  test("converts paragraphs, headings and inline marks", () => {
     const doc = markdownToAdf(
       "## Repro\n\nThis is *very* **bad** and `npm test` ~~works~~.",
     );
@@ -38,7 +37,7 @@ describe("markdownToAdf", () => {
     });
   });
 
-  concurrentTest("keeps only the link mark alongside code", () => {
+  test("keeps only the link mark alongside code", () => {
     const doc = markdownToAdf("**[`run()`](https://x.test)**");
     expect(doc.content).toEqual([
       paragraph(
@@ -47,7 +46,7 @@ describe("markdownToAdf", () => {
     ]);
   });
 
-  concurrentTest("converts links, reference links and hard breaks", () => {
+  test("converts links, reference links and hard breaks", () => {
     const doc = markdownToAdf(
       "See [docs](https://docs.test)  \nand [ref][r].\n\n[r]: https://ref.test",
     );
@@ -63,7 +62,7 @@ describe("markdownToAdf", () => {
     ]);
   });
 
-  concurrentTest("converts code blocks with and without a language", () => {
+  test("converts code blocks with and without a language", () => {
     const doc = markdownToAdf("```ts\nconst a = 1;\n```\n\n    indented");
     expect(doc.content).toEqual([
       {
@@ -75,7 +74,7 @@ describe("markdownToAdf", () => {
     ]);
   });
 
-  concurrentTest("converts nested and ordered lists", () => {
+  test("converts nested and ordered lists", () => {
     const doc = markdownToAdf("3. one\n4. two\n   - nested\n");
     expect(doc.content).toEqual([
       {
@@ -100,21 +99,18 @@ describe("markdownToAdf", () => {
     ]);
   });
 
-  concurrentTest(
-    "converts blockquotes, flattening headings inside them",
-    () => {
-      const doc = markdownToAdf("> # Title\n> quoted\n\n---");
-      expect(doc.content).toEqual([
-        {
-          type: "blockquote",
-          content: [paragraph(adfText("Title")), paragraph(adfText("quoted"))],
-        },
-        { type: "rule" },
-      ]);
-    },
-  );
+  test("converts blockquotes, flattening headings inside them", () => {
+    const doc = markdownToAdf("> # Title\n> quoted\n\n---");
+    expect(doc.content).toEqual([
+      {
+        type: "blockquote",
+        content: [paragraph(adfText("Title")), paragraph(adfText("quoted"))],
+      },
+      { type: "rule" },
+    ]);
+  });
 
-  concurrentTest("falls back to text for HTML and images", () => {
+  test("falls back to text for HTML and images", () => {
     const doc = markdownToAdf(
       "<details>raw</details>\n\n![shot](https://img.test/a.png)",
     );
@@ -124,7 +120,7 @@ describe("markdownToAdf", () => {
     ]);
   });
 
-  concurrentTest("converts GFM tables", () => {
+  test("converts GFM tables", () => {
     const doc = markdownToAdf("| a | b |\n|---|---|\n| 1 | 2 |");
     expect(doc.content).toEqual([
       {
@@ -149,7 +145,7 @@ describe("markdownToAdf", () => {
     ]);
   });
 
-  concurrentTest("returns an empty document for a blank body", () => {
+  test("returns an empty document for a blank body", () => {
     expect(markdownToAdf("\n  \n")).toEqual({
       type: "doc",
       version: 1,
@@ -162,7 +158,7 @@ describe("markdownToAdf placeholders", () => {
   const media: AdfNode = { type: "mediaSingle", attrs: { layout: "center" } };
   const link = adfText("the log", [adfLinkMark("https://app.test/log")]);
 
-  concurrentTest("puts block nodes where a standalone placeholder was", () => {
+  test("puts block nodes where a standalone placeholder was", () => {
     const body = "Intro\n\n![Video](artifact:video.mp4)\n\nOutro";
     const start = body.indexOf("![");
     const end = body.indexOf(")") + 1;
@@ -178,31 +174,28 @@ describe("markdownToAdf placeholders", () => {
     ]);
   });
 
-  concurrentTest(
-    "puts inline nodes, with surrounding marks, inside text",
-    () => {
-      const body = "See **[log](artifact:log.txt)** now.";
-      const start = body.indexOf("[");
-      const end = body.indexOf(")") + 1;
+  test("puts inline nodes, with surrounding marks, inside text", () => {
+    const body = "See **[log](artifact:log.txt)** now.";
+    const start = body.indexOf("[");
+    const end = body.indexOf(")") + 1;
 
-      const doc = markdownToAdf(body, [
-        { range: { start, end }, block: [media], inline: [link] },
-      ]);
+    const doc = markdownToAdf(body, [
+      { range: { start, end }, block: [media], inline: [link] },
+    ]);
 
-      expect(doc.content).toEqual([
-        paragraph(
-          adfText("See "),
-          adfText("the log", [
-            { type: "strong" },
-            adfLinkMark("https://app.test/log"),
-          ]),
-          adfText(" now."),
-        ),
-      ]);
-    },
-  );
+    expect(doc.content).toEqual([
+      paragraph(
+        adfText("See "),
+        adfText("the log", [
+          { type: "strong" },
+          adfLinkMark("https://app.test/log"),
+        ]),
+        adfText(" now."),
+      ),
+    ]);
+  });
 
-  concurrentTest("restores a placeholder's source text inside code", () => {
+  test("restores a placeholder's source text inside code", () => {
     const body = "```\n![x](artifact:a.png)\n```";
     const start = body.indexOf("![");
     const end = body.indexOf(")") + 1;
@@ -216,7 +209,7 @@ describe("markdownToAdf placeholders", () => {
     ]);
   });
 
-  concurrentTest("fills in several placeholders in a list", () => {
+  test("fills in several placeholders in a list", () => {
     const body = "- [a](artifact:a)\n- [b](artifact:b)";
     const ranges = [...body.matchAll(/\[[ab]\]\(artifact:[ab]\)/g)].map(
       (match) => ({ start: match.index, end: match.index + match[0].length }),

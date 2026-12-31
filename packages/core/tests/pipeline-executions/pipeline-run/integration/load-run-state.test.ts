@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import {
   createUuidV7,
@@ -14,7 +14,7 @@ import type { PipelineRunHistory } from "@/pipeline-executions/pipeline-run/appl
 import type { PipelineRunEntity } from "@/pipeline-executions/pipeline-run/domain/pipeline-run-entity";
 import { DrizzleTaskRunRepo } from "@/tasks/task-run/infra/drizzle-task-run-repo";
 import { DrizzleTaskRunSnapshotReader } from "@/tasks/task-run/infra/drizzle-task-run-snapshot-reader";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import {
   seedTaskRunParent,
@@ -91,101 +91,98 @@ describe("loadRunState", () => {
     return id;
   };
 
-  concurrentTest(
-    "reads each visit's Task as the full Task run read did",
-    async () => {
-      const workItemId = await seedWorkItem(requireProjectId());
-      const { taskId } = await seedTaskRunParent({
-        projectId: requireProjectId(),
-        workItemId,
-      });
-      const task = { taskId, workItemId };
-      const succeeded = await insertRun({
-        ...task,
-        number: 1,
-        status: "succeeded",
-        resultJson: { verdict: "fixed" },
-        workBranch: "scarn/fix-cart",
-      });
-      const failed = await insertRun({
-        ...task,
-        number: 2,
-        status: "failed",
-        errorJson: { name: "boom", message: "it broke" },
-      });
-      const abandoned = await insertRun({
-        ...task,
-        number: 3,
-        status: "running",
-        leaseExpiresAt: new Date("2026-08-01T11:00:00.000Z"),
-      });
-      const ids = [succeeded, failed, abandoned];
-      const history = {
-        visits: [],
-        laneGroups: [],
-        lanes: [],
-        visitTasks: ids.map((id, index) => ({
-          visitId: createUuidV7(),
-          attemptNumber: index + 1,
-          taskId: id,
-        })),
-      } as unknown as PipelineRunHistory;
-      const run = {
-        id: createUuidV7(),
-        workItemId,
-        toRunInfo: () => ({}),
-      } as unknown as PipelineRunEntity;
+  test("reads each visit's Task as the full Task run read did", async () => {
+    const workItemId = await seedWorkItem(requireProjectId());
+    const { taskId } = await seedTaskRunParent({
+      projectId: requireProjectId(),
+      workItemId,
+    });
+    const task = { taskId, workItemId };
+    const succeeded = await insertRun({
+      ...task,
+      number: 1,
+      status: "succeeded",
+      resultJson: { verdict: "fixed" },
+      workBranch: "scarn/fix-cart",
+    });
+    const failed = await insertRun({
+      ...task,
+      number: 2,
+      status: "failed",
+      errorJson: { name: "boom", message: "it broke" },
+    });
+    const abandoned = await insertRun({
+      ...task,
+      number: 3,
+      status: "running",
+      leaseExpiresAt: new Date("2026-08-01T11:00:00.000Z"),
+    });
+    const ids = [succeeded, failed, abandoned];
+    const history = {
+      visits: [],
+      laneGroups: [],
+      lanes: [],
+      visitTasks: ids.map((id, index) => ({
+        visitId: createUuidV7(),
+        attemptNumber: index + 1,
+        taskId: id,
+      })),
+    } as unknown as PipelineRunHistory;
+    const run = {
+      id: createUuidV7(),
+      workItemId,
+      toRunInfo: () => ({}),
+    } as unknown as PipelineRunEntity;
 
-      const { state } = await loadRunState(
-        run,
+    const { state } = await loadRunState(
+      run,
+      {
+        pipelineRunRepo: {
+          loadHistory: () => Promise.resolve(history),
+        } as never,
+        workItemRepo: { load: () => Promise.resolve(null) } as never,
+        nodeVisitQuestionRepo: {
+          loadByRunId: () => Promise.resolve([]),
+        } as never,
+        taskRunSnapshotReader,
+      },
+      getDb(),
+    );
+    const fullRead = (await taskRunRepo.loadManyByIds(ids)).map((each) => ({
+      id: each.id,
+      status: each.status,
+      result: each.resultJson,
+      error: each.errorJson,
+      workBranch: each.workBranch,
+    }));
+
+    const byId = <T extends { id: string }>(items: T[]) =>
+      [...items].sort((a, b) => a.id.localeCompare(b.id));
+    expect(byId(state.tasks)).toEqual(byId(fullRead));
+    expect(byId(state.tasks)).toEqual(
+      byId([
         {
-          pipelineRunRepo: {
-            loadHistory: () => Promise.resolve(history),
-          } as never,
-          workItemRepo: { load: () => Promise.resolve(null) } as never,
-          nodeVisitQuestionRepo: {
-            loadByRunId: () => Promise.resolve([]),
-          } as never,
-          taskRunSnapshotReader,
+          id: succeeded,
+          status: "succeeded",
+          result: { verdict: "fixed" },
+          error: null,
+          workBranch: "scarn/fix-cart",
         },
-        getDb(),
-      );
-      const fullRead = (await taskRunRepo.loadManyByIds(ids)).map((each) => ({
-        id: each.id,
-        status: each.status,
-        result: each.resultJson,
-        error: each.errorJson,
-        workBranch: each.workBranch,
-      }));
-
-      const byId = <T extends { id: string }>(items: T[]) =>
-        [...items].sort((a, b) => a.id.localeCompare(b.id));
-      expect(byId(state.tasks)).toEqual(byId(fullRead));
-      expect(byId(state.tasks)).toEqual(
-        byId([
-          {
-            id: succeeded,
-            status: "succeeded",
-            result: { verdict: "fixed" },
-            error: null,
-            workBranch: "scarn/fix-cart",
-          },
-          {
-            id: failed,
-            status: "failed",
-            result: null,
-            error: { name: "boom", message: "it broke" },
-            workBranch: null,
-          },
-          {
-            id: abandoned,
-            status: "abandoned",
-            result: null,
-            error: null,
-            workBranch: null,
-          },
-        ]),
-      );
-    },
-  );
+        {
+          id: failed,
+          status: "failed",
+          result: null,
+          error: { name: "boom", message: "it broke" },
+          workBranch: null,
+        },
+        {
+          id: abandoned,
+          status: "abandoned",
+          result: null,
+          error: null,
+          workBranch: null,
+        },
+      ]),
+    );
+  });
 });

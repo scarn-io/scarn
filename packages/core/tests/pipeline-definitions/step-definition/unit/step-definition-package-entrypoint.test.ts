@@ -1,10 +1,9 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import { CoreValidationError } from "@/lib/errors";
 import { createStepDefinitionInputSchema } from "@/pipeline-definitions/step-definition/contracts/step-definition-contracts";
 import { readStoredStepDefinition } from "@/pipeline-definitions/step-definition/contracts/step-definition-stored";
 import { StepDefinitionEntity } from "@/pipeline-definitions/step-definition/domain/step-definition-entity";
-import { concurrentTest } from "tests/utils";
 import v1CodeFixture from "../fixtures/v1-code.json";
 import v2CodePackageFixture from "../fixtures/v2-code-package.json";
 
@@ -36,7 +35,7 @@ const entrypointIssues = (entrypointJson: object) => {
 };
 
 describe("package entrypoint write rules", () => {
-  concurrentTest("accepts a package entrypoint and a source file", () => {
+  test("accepts a package entrypoint and a source file", () => {
     expect(entrypointIssues(packageEntrypoint)).toEqual([]);
     expect(entrypointIssues({ sourceFile: ".scarn/steps.ts" })).toEqual([]);
   });
@@ -53,7 +52,7 @@ describe("package entrypoint write rules", () => {
     "0.14",
     "latest",
   ]) {
-    concurrentTest(`rejects the version spec ${spec}`, () => {
+    test(`rejects the version spec ${spec}`, () => {
       expect(
         entrypointIssues({ ...packageEntrypoint, versionSpec: spec }),
       ).toContain("entrypointJson.versionSpec");
@@ -72,7 +71,7 @@ describe("package entrypoint write rules", () => {
     ["options without a key", { options: { site: "x" } }],
     ["options naming another key", { options: { key: "other" } }],
   ] as const) {
-    concurrentTest(`rejects ${name}`, () => {
+    test(`rejects ${name}`, () => {
       const issues = entrypointIssues({ ...packageEntrypoint, ...change });
       expect(issues).not.toEqual([]);
       expect(issues.every((issue) => issue.startsWith("entrypointJson"))).toBe(
@@ -81,7 +80,7 @@ describe("package entrypoint write rules", () => {
     });
   }
 
-  concurrentTest("the entity refuses options naming another key", () => {
+  test("the entity refuses options naming another key", () => {
     const create = () =>
       StepDefinitionEntity.create({
         ...codeInput({ ...packageEntrypoint, options: { key: "other" } }),
@@ -96,7 +95,7 @@ describe("package entrypoint write rules", () => {
     expect(create).toThrow(CoreValidationError);
   });
 
-  concurrentTest("the entity keeps a package entrypoint as given", () => {
+  test("the entity keeps a package entrypoint as given", () => {
     const entity = StepDefinitionEntity.create({
       ...codeInput(packageEntrypoint),
       projectId: createUuidV7(),
@@ -112,7 +111,7 @@ describe("package entrypoint stored reader", () => {
     ...fixture,
   });
 
-  concurrentTest("reads the v2 code-package fixture", () => {
+  test("reads the v2 code-package fixture", () => {
     const read = readStoredStepDefinition(
       v2CodePackageFixture.schemaVersion,
       columnsOf(v2CodePackageFixture),
@@ -123,41 +122,33 @@ describe("package entrypoint stored reader", () => {
     );
   });
 
-  concurrentTest("still reads a source-file entrypoint with no kind", () => {
+  test("still reads a source-file entrypoint with no kind", () => {
     const read = readStoredStepDefinition(1, v1CodeFixture);
     expect(read.success && read.value.entrypointJson).toEqual({
       sourceFile: ".scarn/example/steps.ts",
     });
   });
 
-  concurrentTest(
-    "doesn't re-apply the write rules to a stored package entrypoint",
-    () => {
-      const read = readStoredStepDefinition(2, {
-        ...v2CodePackageFixture,
-        entrypointJson: {
-          ...packageEntrypoint,
-          versionSpec: "^0.14.0",
-          integrity: "sha1-old",
-        },
-      });
-      expect(read.success).toBe(true);
-    },
-  );
+  test("doesn't re-apply the write rules to a stored package entrypoint", () => {
+    const read = readStoredStepDefinition(2, {
+      ...v2CodePackageFixture,
+      entrypointJson: {
+        ...packageEntrypoint,
+        versionSpec: "^0.14.0",
+        integrity: "sha1-old",
+      },
+    });
+    expect(read.success).toBe(true);
+  });
 
-  concurrentTest(
-    "a package entrypoint missing its factory is unreadable",
-    () => {
-      const withoutFactory = Object.fromEntries(
-        Object.entries(packageEntrypoint).filter(
-          ([name]) => name !== "factory",
-        ),
-      );
-      const read = readStoredStepDefinition(2, {
-        ...v2CodePackageFixture,
-        entrypointJson: withoutFactory,
-      });
-      expect(read.success).toBe(false);
-    },
-  );
+  test("a package entrypoint missing its factory is unreadable", () => {
+    const withoutFactory = Object.fromEntries(
+      Object.entries(packageEntrypoint).filter(([name]) => name !== "factory"),
+    );
+    const read = readStoredStepDefinition(2, {
+      ...v2CodePackageFixture,
+      entrypointJson: withoutFactory,
+    });
+    expect(read.success).toBe(false);
+  });
 });

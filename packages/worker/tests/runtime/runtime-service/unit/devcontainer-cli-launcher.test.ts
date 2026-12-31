@@ -6,13 +6,13 @@ import {
 } from "../../../../src/runtime/runtime-service/infra/devcontainer-cli-launcher";
 
 describe("devcontainer CLI launcher", () => {
-  test.concurrent("invokes the devcontainer bundle using the current executable", () => {
+  test("invokes the devcontainer bundle using the current executable", () => {
     expect(
       buildDevcontainerCliCommand("/tmp/devcontainer.js", ["up", "--help"]),
     ).toEqual([process.execPath, "/tmp/devcontainer.js", "up", "--help"]);
   });
 
-  test.concurrent("resolves script path from SCARN_DEVCONTAINER_SCRIPT env var when set", () => {
+  test("resolves script path from SCARN_DEVCONTAINER_SCRIPT env var when set", () => {
     const original = process.env["SCARN_DEVCONTAINER_SCRIPT"];
     // Must point at a real file: resolveDevcontainerCliScriptPath() verifies
     // existence (see the "throws when the configured script path does not
@@ -29,7 +29,7 @@ describe("devcontainer CLI launcher", () => {
     }
   });
 
-  test.concurrent("throws a clear, actionable error when SCARN_DEVCONTAINER_SCRIPT is unset", () => {
+  test("throws a clear, actionable error when SCARN_DEVCONTAINER_SCRIPT is unset", () => {
     const original = process.env["SCARN_DEVCONTAINER_SCRIPT"];
     delete process.env["SCARN_DEVCONTAINER_SCRIPT"];
     try {
@@ -43,7 +43,7 @@ describe("devcontainer CLI launcher", () => {
     }
   });
 
-  test.concurrent("throws a clear, actionable error when the configured script path does not exist", () => {
+  test("throws a clear, actionable error when the configured script path does not exist", () => {
     // Regression test: a corrupted/partial npm install (e.g. an interrupted
     // extraction) can leave SCARN_DEVCONTAINER_SCRIPT pointing at a path
     // that was never written. Previously this surfaced 8+ seconds later as an
@@ -67,7 +67,7 @@ describe("devcontainer CLI launcher", () => {
 });
 
 describe("parseDevcontainerProgress", () => {
-  test.concurrent("maps a lifecycle `start` line to a milestone", () => {
+  test("maps a lifecycle `start` line to a milestone", () => {
     const line = JSON.stringify({
       type: "start",
       level: 2,
@@ -83,7 +83,7 @@ describe("parseDevcontainerProgress", () => {
     ]);
   });
 
-  test.concurrent("maps a low-level `Run:` start to a detail line", () => {
+  test("maps a low-level `Run:` start to a detail line", () => {
     const line = JSON.stringify({
       type: "start",
       level: 2,
@@ -98,7 +98,7 @@ describe("parseDevcontainerProgress", () => {
     ]);
   });
 
-  test.concurrent("maps a running `progress` line to a milestone", () => {
+  test("maps a running `progress` line to a milestone", () => {
     const line = JSON.stringify({
       type: "progress",
       name: "Installing Dotfiles",
@@ -109,7 +109,7 @@ describe("parseDevcontainerProgress", () => {
     ]);
   });
 
-  test.concurrent("surfaces a multi-line `text`/`raw` payload as one detail", () => {
+  test("surfaces a multi-line `text`/`raw` payload as one detail", () => {
     // One CLI event is one idea: the whole payload ships as a single line,
     // preserving internal newlines (only trailing whitespace is trimmed).
     expect(
@@ -134,7 +134,7 @@ describe("parseDevcontainerProgress", () => {
     ).toEqual([{ kind: "detail", phase: "raw bytes", level: "info" }]);
   });
 
-  test.concurrent("maps the CLI LogLevel to a severity (error/warn/info)", () => {
+  test("maps the CLI LogLevel to a severity (error/warn/info)", () => {
     expect(
       parseDevcontainerProgress(
         JSON.stringify({ type: "text", level: 5, text: "init.sh: command failed" }),
@@ -149,7 +149,7 @@ describe("parseDevcontainerProgress", () => {
     ).toEqual([{ kind: "detail", phase: "deprecation warning", level: "warn" }]);
   });
 
-  test.concurrent("raises red ANSI-coloured info output to error", () => {
+  test("raises red ANSI-coloured info output to error", () => {
     // Exactly what the CLI emits when a lifecycle hook fails: toErrorText()
     // wraps the line in bold red, but the event itself is LogLevel.Info.
     const text =
@@ -177,7 +177,7 @@ describe("parseDevcontainerProgress", () => {
     ]);
   });
 
-  test.concurrent("raises yellow ANSI-coloured info output to warn", () => {
+  test("raises yellow ANSI-coloured info output to warn", () => {
     expect(
       parseDevcontainerProgress(
         JSON.stringify({
@@ -189,7 +189,7 @@ describe("parseDevcontainerProgress", () => {
     ).toEqual([{ kind: "detail", phase: "User vscode not found", level: "warn" }]);
   });
 
-  test.concurrent("never lowers the CLI's own severity and ignores other colours", () => {
+  test("never lowers the CLI's own severity and ignores other colours", () => {
     expect(
       parseDevcontainerProgress(
         JSON.stringify({ type: "text", level: 5, text: "\u001b[33mboom\u001b[39m" }),
@@ -223,7 +223,7 @@ describe("parseDevcontainerProgress", () => {
     ).toEqual([{ kind: "detail", phase: "ok", level: "info" }]);
   });
 
-  test.concurrent("maps a failed lifecycle `progress` to an error milestone", () => {
+  test("maps a failed lifecycle `progress` to an error milestone", () => {
     expect(
       parseDevcontainerProgress(
         JSON.stringify({
@@ -241,7 +241,7 @@ describe("parseDevcontainerProgress", () => {
     ]);
   });
 
-  test.concurrent("maps a `stop` line to a detail", () => {
+  test("maps a `stop` line to a detail", () => {
     expect(
       parseDevcontainerProgress(
         JSON.stringify({
@@ -256,7 +256,7 @@ describe("parseDevcontainerProgress", () => {
     ]);
   });
 
-  test.concurrent("collapses multi-line / padded `start` text to a single line", () => {
+  test("collapses multi-line / padded `start` text to a single line", () => {
     expect(
       parseDevcontainerProgress(
         JSON.stringify({ type: "start", text: "Run: foo\n  bar\tbaz  " }),
@@ -264,7 +264,7 @@ describe("parseDevcontainerProgress", () => {
     ).toEqual([{ kind: "detail", phase: "Run: foo bar baz", level: "info" }]);
   });
 
-  test.concurrent("ignores non-running progress and empty/blank labels", () => {
+  test("ignores non-running progress and empty/blank labels", () => {
     expect(
       parseDevcontainerProgress(
         JSON.stringify({ type: "progress", name: "X", status: "succeeded" }),
@@ -278,7 +278,7 @@ describe("parseDevcontainerProgress", () => {
     ).toEqual([]);
   });
 
-  test.concurrent("ignores non-JSON and non-object lines", () => {
+  test("ignores non-JSON and non-object lines", () => {
     expect(parseDevcontainerProgress("")).toEqual([]);
     expect(parseDevcontainerProgress("plain text log")).toEqual([]);
     expect(parseDevcontainerProgress("{not valid json")).toEqual([]);

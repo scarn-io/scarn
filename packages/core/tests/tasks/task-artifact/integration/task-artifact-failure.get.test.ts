@@ -1,16 +1,12 @@
 import { eq } from "drizzle-orm";
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { createScarnTreaty } from "tests/treaty";
 import { createAppContext } from "@/lib/di";
 import { getDb } from "@/lib/db";
 import { projects } from "@/lib/db/schema";
-import {
-  concurrentTest,
-  unwrapAsync,
-  unwrapStartedTaskAsync,
-} from "tests/utils";
+import { unwrapAsync, unwrapStartedTaskAsync } from "tests/utils";
 import { v7 as uuidv7 } from "uuid";
 import type { ProjectContract } from "@/projects/project/contracts/project-contracts";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
@@ -27,8 +23,8 @@ import { seedWorkItem } from "tests/lib/db/seed-task-prerequisites";
  * Each test builds its own project/step-definition/task rather
  * than sharing one across the describe block (unlike most sibling
  * integration files): the public-project test flips a project's visibility
- * via a direct DB write, which would otherwise race against the other
- * `concurrentTest` cases sharing the same row.
+ * via a direct DB write, which would otherwise leak into the other
+ * cases sharing the same row.
  */
 describe("task artifact failure get endpoint", () => {
   const app = createApp(createAppContext());
@@ -135,7 +131,7 @@ describe("task artifact failure get endpoint", () => {
       ),
     );
 
-  concurrentTest("returns 404 for an unknown task id", async () => {
+  test("returns 404 for an unknown task id", async () => {
     const { owner } = await setup("unknown-id");
 
     const { data, error } = await apiClient.api["task-runs"]({
@@ -149,7 +145,7 @@ describe("task artifact failure get endpoint", () => {
     });
   });
 
-  concurrentTest("lists failures newest first", async () => {
+  test("lists failures newest first", async () => {
     const { owner, project, stepDefinitionId } = await setup("ordering");
     const { taskRunId, claimToken } = await claimStep(
       owner,
@@ -181,29 +177,26 @@ describe("task artifact failure get endpoint", () => {
     expect(listed.map((failure) => failure.id)).toEqual([newer.id, older.id]);
   });
 
-  concurrentTest(
-    "an anonymous caller can read a public project's task artifact failures",
-    async () => {
-      const { owner, project, stepDefinitionId } = await setup("public-anon");
-      const { taskRunId, claimToken } = await claimStep(
-        owner,
-        project,
-        stepDefinitionId,
-        "worker-artifact-failure-public",
-      );
-      await recordFailure(owner, taskRunId, claimToken, "reports/public.json");
-      await getDb()
-        .update(projects)
-        .set({ visibility: "public" })
-        .where(eq(projects.id, project.id));
+  test("an anonymous caller can read a public project's task artifact failures", async () => {
+    const { owner, project, stepDefinitionId } = await setup("public-anon");
+    const { taskRunId, claimToken } = await claimStep(
+      owner,
+      project,
+      stepDefinitionId,
+      "worker-artifact-failure-public",
+    );
+    await recordFailure(owner, taskRunId, claimToken, "reports/public.json");
+    await getDb()
+      .update(projects)
+      .set({ visibility: "public" })
+      .where(eq(projects.id, project.id));
 
-      const { data, error } = await apiClient.api["task-runs"]({
-        taskRunId: taskRunId,
-      })["artifact-failures"].get();
+    const { data, error } = await apiClient.api["task-runs"]({
+      taskRunId: taskRunId,
+    })["artifact-failures"].get();
 
-      expect(error).toBeNull();
-      expect(data).toHaveLength(1);
-      expect(data?.[0]?.relativeStorePath).toBe("reports/public.json");
-    },
-  );
+    expect(error).toBeNull();
+    expect(data).toHaveLength(1);
+    expect(data?.[0]?.relativeStorePath).toBe("reports/public.json");
+  });
 });

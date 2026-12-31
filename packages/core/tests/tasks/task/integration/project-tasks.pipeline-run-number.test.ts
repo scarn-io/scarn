@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import {
   createUuidV7,
@@ -15,7 +15,7 @@ import {
   pipelineRuns,
   tasks,
 } from "@/lib/db/schema";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 
 /** A step Task's `pipelineRun.number` on a run that isn't about a work item. */
@@ -105,7 +105,7 @@ describe("project Tasks list: pipeline run number without a work item", () => {
     return taskId;
   };
 
-  concurrentTest("numbers the run among its pipeline's runs", async () => {
+  test("numbers the run among its pipeline's runs", async () => {
     const projectId = await createProject();
     const first = await seedStepTask(projectId, "Nightly sweep");
     const second = await seedStepTask(projectId, "Weekly report");

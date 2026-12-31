@@ -33,14 +33,14 @@ function waitRow(result: JsonValue | null): NodeVisitRowProps {
 }
 
 describe("NodeVisitEntity: wait results", () => {
-  test.concurrent("a decision result round-trips", () => {
+  test("a decision result round-trips", () => {
     const result = { action: "revise", body: "Handle the empty cart" };
     const visit = NodeVisitEntity.rehydrate(waitRow(result));
     expect(visit.toRow().result).toEqual(result);
     expect(visit.toEngineVisit().result).toEqual(result);
   });
 
-  test.concurrent("a decision without a body keeps body null", () => {
+  test("a decision without a body keeps body null", () => {
     const visit = NodeVisitEntity.rehydrate(waitRow(null)).withPatch({
       status: "succeeded",
       result: { action: "approve", body: null },
@@ -48,20 +48,20 @@ describe("NodeVisitEntity: wait results", () => {
     expect(visit.toRow().result).toEqual({ action: "approve", body: null });
   });
 
-  test.concurrent("a reply result round-trips", () => {
+  test("a reply result round-trips", () => {
     const reply = { replied: true, body: "Chrome", commentId: "c" };
     expect(NodeVisitEntity.rehydrate(waitRow(reply)).toRow().result).toEqual(
       reply,
     );
   });
 
-  test.concurrent("an approval result is rejected", () => {
+  test("an approval result is rejected", () => {
     expect(() =>
       NodeVisitEntity.rehydrate(waitRow({ approved: true, comment: null })),
     ).toThrow("{ action, body } or { replied, body, commentId }");
   });
 
-  test.concurrent("an unrecognised result names every accepted shape", () => {
+  test("an unrecognised result names every accepted shape", () => {
     expect(() => NodeVisitEntity.rehydrate(waitRow({ verdict: "ok" }))).toThrow(
       "{ action, body } or { replied, body, commentId }",
     );

@@ -47,7 +47,7 @@ async function decide(input: {
 }
 
 describe("decideTurnEnd — a default-mode Task's grant request", () => {
-  test.concurrent(
+  test(
     "hands over a chat that may ask for grants and recorded a request",
     async () => {
       expect(
@@ -64,7 +64,7 @@ describe("decideTurnEnd — a default-mode Task's grant request", () => {
     },
   );
 
-  test.concurrent("ends such a chat when no request was recorded", async () => {
+  test("ends such a chat when no request was recorded", async () => {
     expect(
       await decide({
         conversation: true,
@@ -74,7 +74,7 @@ describe("decideTurnEnd — a default-mode Task's grant request", () => {
     ).toEqual({ kind: "end", summary: "Asked for access." });
   });
 
-  test.concurrent(
+  test(
     "ends a chat that may not ask for grants, ignoring a stray request file",
     async () => {
       expect(
@@ -87,7 +87,7 @@ describe("decideTurnEnd — a default-mode Task's grant request", () => {
     },
   );
 
-  test.concurrent(
+  test(
     "takes the missing-findings path for a step with a schema, even with a request file",
     async () => {
       expect(

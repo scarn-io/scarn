@@ -1,5 +1,5 @@
-import { describe, expect, vi } from "bun:test";
-import { concurrentTest, fixedTimeProvider } from "tests/utils";
+import { describe, expect, vi, test } from "bun:test";
+import { fixedTimeProvider } from "tests/utils";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import type { UserAuthorizationService } from "@/access/authorization/application/user-authorization-service";
 import type { DbExecutor } from "@/lib/db/db-executor";
@@ -124,36 +124,33 @@ const rejectionOf = async <T>(promise: Promise<T>): Promise<unknown> => {
 };
 
 describe("issueWorkSignalToken", () => {
-  concurrentTest(
-    "signs a 60-minute token carrying the project's org id",
-    async () => {
-      const projectId = createUuidV7();
-      const orgId = createUuidV7();
+  test("signs a 60-minute token carrying the project's org id", async () => {
+    const projectId = createUuidV7();
+    const orgId = createUuidV7();
 
-      const issued = await issueWorkSignalToken(
-        projectId,
-        { workerId: "worker-a" },
-        {
-          userAuthz: fakeAuthz(orgId),
-          ...fakeMetering(orgId).deps,
-          workSignalConnection: WORK_SIGNAL,
-          timeProvider: fixedTimeProvider(NOW),
-        },
-      );
+    const issued = await issueWorkSignalToken(
+      projectId,
+      { workerId: "worker-a" },
+      {
+        userAuthz: fakeAuthz(orgId),
+        ...fakeMetering(orgId).deps,
+        workSignalConnection: WORK_SIGNAL,
+        timeProvider: fixedTimeProvider(NOW),
+      },
+    );
 
-      const exp = NOW.getTime() / 1000 + 60 * 60;
-      expect(issued.url).toBe(WORK_SIGNAL.url);
-      expect(issued.expiresAt).toBe(new Date(exp * 1000).toISOString());
-      expect(decodePayload(issued.token)).toEqual({
-        pid: projectId,
-        oid: orgId,
-        sub: "worker-a",
-        exp,
-      });
-    },
-  );
+    const exp = NOW.getTime() / 1000 + 60 * 60;
+    expect(issued.url).toBe(WORK_SIGNAL.url);
+    expect(issued.expiresAt).toBe(new Date(exp * 1000).toISOString());
+    expect(decodePayload(issued.token)).toEqual({
+      pid: projectId,
+      oid: orgId,
+      sub: "worker-a",
+      exp,
+    });
+  });
 
-  concurrentTest("404s when push is not configured", async () => {
+  test("404s when push is not configured", async () => {
     const orgId = createUuidV7();
     const metering = fakeMetering(orgId);
     const error = await rejectionOf(
@@ -176,7 +173,7 @@ describe("issueWorkSignalToken", () => {
     expect(metering.signalTokens()).toBe(0);
   });
 
-  concurrentTest("records one push session per issued token", async () => {
+  test("records one push session per issued token", async () => {
     const orgId = createUuidV7();
     const metering = fakeMetering(orgId);
     const deps = {
@@ -193,41 +190,12 @@ describe("issueWorkSignalToken", () => {
     expect(metering.published).toEqual([]);
   });
 
-  concurrentTest(
-    "402s at the cap without signing, and the rolled-back session is not kept",
-    async () => {
-      const orgId = createUuidV7();
-      const metering = fakeMetering(orgId, SIGNAL_CAP);
+  test("402s at the cap without signing, and the rolled-back session is not kept", async () => {
+    const orgId = createUuidV7();
+    const metering = fakeMetering(orgId, SIGNAL_CAP);
 
-      const error = await rejectionOf(
-        issueWorkSignalToken(
-          createUuidV7(),
-          {},
-          {
-            userAuthz: fakeAuthz(orgId),
-            ...metering.deps,
-            workSignalConnection: WORK_SIGNAL,
-            timeProvider: fixedTimeProvider(NOW),
-          },
-        ),
-      );
-
-      expect(error).toMatchObject({
-        code: "USAGE_LIMIT_EXCEEDED_SIGNAL",
-        status: 402,
-      });
-      expect(metering.signalTokens()).toBe(SIGNAL_CAP);
-      expect(metering.published).toEqual([]);
-    },
-  );
-
-  concurrentTest(
-    "publishes UsageLimitReached on the issue that reaches the cap",
-    async () => {
-      const orgId = createUuidV7();
-      const metering = fakeMetering(orgId, SIGNAL_CAP - 1);
-
-      const issued = await issueWorkSignalToken(
+    const error = await rejectionOf(
+      issueWorkSignalToken(
         createUuidV7(),
         {},
         {
@@ -236,121 +204,135 @@ describe("issueWorkSignalToken", () => {
           workSignalConnection: WORK_SIGNAL,
           timeProvider: fixedTimeProvider(NOW),
         },
-      );
+      ),
+    );
 
-      expect(issued.token).toBeString();
-      expect(metering.signalTokens()).toBe(SIGNAL_CAP);
-      expect(metering.published).toMatchObject([
-        {
-          type: "usage.limit-reached",
-          payload: { orgId, period: PERIOD, kind: "signal" },
+    expect(error).toMatchObject({
+      code: "USAGE_LIMIT_EXCEEDED_SIGNAL",
+      status: 402,
+    });
+    expect(metering.signalTokens()).toBe(SIGNAL_CAP);
+    expect(metering.published).toEqual([]);
+  });
+
+  test("publishes UsageLimitReached on the issue that reaches the cap", async () => {
+    const orgId = createUuidV7();
+    const metering = fakeMetering(orgId, SIGNAL_CAP - 1);
+
+    const issued = await issueWorkSignalToken(
+      createUuidV7(),
+      {},
+      {
+        userAuthz: fakeAuthz(orgId),
+        ...metering.deps,
+        workSignalConnection: WORK_SIGNAL,
+        timeProvider: fixedTimeProvider(NOW),
+      },
+    );
+
+    expect(issued.token).toBeString();
+    expect(metering.signalTokens()).toBe(SIGNAL_CAP);
+    expect(metering.published).toMatchObject([
+      {
+        type: "usage.limit-reached",
+        payload: { orgId, period: PERIOD, kind: "signal" },
+      },
+    ]);
+  });
+
+  test("records the reported machine and carries its id as mid", async () => {
+    const projectId = createUuidV7();
+    const orgId = createUuidV7();
+    const userAuthz = fakeAuthz(orgId);
+    const metering = fakeMetering(orgId);
+
+    const issued = await issueWorkSignalToken(
+      projectId,
+      {
+        workerId: "worker-a",
+        machineId: "m-0f3c9a",
+        machineName: "dev-laptop",
+        cliVersion: "1.4.0",
+        providers: {
+          ids: ["anthropic", "openai", "anthropic"],
+          defaultModel: "anthropic/claude-sonnet-4-5",
         },
-      ]);
-    },
-  );
+      },
+      {
+        userAuthz,
+        ...metering.deps,
+        workSignalConnection: WORK_SIGNAL,
+        timeProvider: fixedTimeProvider(NOW),
+      },
+    );
 
-  concurrentTest(
-    "records the reported machine and carries its id as mid",
-    async () => {
-      const projectId = createUuidV7();
-      const orgId = createUuidV7();
-      const userAuthz = fakeAuthz(orgId);
-      const metering = fakeMetering(orgId);
-
-      const issued = await issueWorkSignalToken(
+    expect(decodePayload(issued.token)).toMatchObject({
+      sub: "worker-a",
+      mid: "m-0f3c9a",
+    });
+    expect(metering.reports).toEqual([
+      {
         projectId,
-        {
-          workerId: "worker-a",
+        report: {
+          userId: userAuthz.actorId,
           machineId: "m-0f3c9a",
-          machineName: "dev-laptop",
+          name: "dev-laptop",
           cliVersion: "1.4.0",
           providers: {
-            ids: ["anthropic", "openai", "anthropic"],
+            ids: ["anthropic", "openai"],
             defaultModel: "anthropic/claude-sonnet-4-5",
           },
+          connectorOverrides: null,
         },
-        {
-          userAuthz,
-          ...metering.deps,
-          workSignalConnection: WORK_SIGNAL,
-          timeProvider: fixedTimeProvider(NOW),
-        },
-      );
+      },
+    ]);
+  });
 
-      expect(decodePayload(issued.token)).toMatchObject({
-        sub: "worker-a",
-        mid: "m-0f3c9a",
-      });
-      expect(metering.reports).toEqual([
-        {
-          projectId,
-          report: {
-            userId: userAuthz.actorId,
-            machineId: "m-0f3c9a",
-            name: "dev-laptop",
-            cliVersion: "1.4.0",
-            providers: {
-              ids: ["anthropic", "openai"],
-              defaultModel: "anthropic/claude-sonnet-4-5",
-            },
-            connectorOverrides: null,
-          },
-        },
-      ]);
-    },
-  );
+  test("records a machine id alone, leaving the other fields unset", async () => {
+    const orgId = createUuidV7();
+    const metering = fakeMetering(orgId);
 
-  concurrentTest(
-    "records a machine id alone, leaving the other fields unset",
-    async () => {
-      const orgId = createUuidV7();
-      const metering = fakeMetering(orgId);
+    await issueWorkSignalToken(
+      createUuidV7(),
+      { machineId: "m-1" },
+      {
+        userAuthz: fakeAuthz(orgId),
+        ...metering.deps,
+        workSignalConnection: WORK_SIGNAL,
+        timeProvider: fixedTimeProvider(NOW),
+      },
+    );
 
-      await issueWorkSignalToken(
+    expect(metering.reports[0]?.report).toMatchObject({
+      machineId: "m-1",
+      name: null,
+      cliVersion: null,
+      providers: null,
+    });
+  });
+
+  test("records the machine even when push is not configured", async () => {
+    const orgId = createUuidV7();
+    const metering = fakeMetering(orgId);
+
+    const error = await rejectionOf(
+      issueWorkSignalToken(
         createUuidV7(),
         { machineId: "m-1" },
         {
           userAuthz: fakeAuthz(orgId),
           ...metering.deps,
-          workSignalConnection: WORK_SIGNAL,
+          workSignalConnection: null,
           timeProvider: fixedTimeProvider(NOW),
         },
-      );
+      ),
+    );
 
-      expect(metering.reports[0]?.report).toMatchObject({
-        machineId: "m-1",
-        name: null,
-        cliVersion: null,
-        providers: null,
-      });
-    },
-  );
+    expect(error).toMatchObject({ status: 404 });
+    expect(metering.reports).toHaveLength(1);
+  });
 
-  concurrentTest(
-    "records the machine even when push is not configured",
-    async () => {
-      const orgId = createUuidV7();
-      const metering = fakeMetering(orgId);
-
-      const error = await rejectionOf(
-        issueWorkSignalToken(
-          createUuidV7(),
-          { machineId: "m-1" },
-          {
-            userAuthz: fakeAuthz(orgId),
-            ...metering.deps,
-            workSignalConnection: null,
-            timeProvider: fixedTimeProvider(NOW),
-          },
-        ),
-      );
-
-      expect(error).toMatchObject({ status: 404 });
-      expect(metering.reports).toHaveLength(1);
-    },
-  );
-
-  concurrentTest("old bodies record no machine and sign no mid", async () => {
+  test("old bodies record no machine and sign no mid", async () => {
     const orgId = createUuidV7();
     const metering = fakeMetering(orgId);
     const deps = {
@@ -397,7 +379,7 @@ describe("issueWorkSignalToken", () => {
       },
     ],
   ] as const) {
-    concurrentTest(`rejects ${name}`, async () => {
+    test(`rejects ${name}`, async () => {
       const orgId = createUuidV7();
       const metering = fakeMetering(orgId);
       const error = await rejectionOf(

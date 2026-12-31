@@ -1,11 +1,11 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import { parseUuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { AnyJsonValue } from "@scarn/core/common/contracts/json";
 import { createScarnTreaty } from "tests/treaty";
 import { createAppContext } from "@/lib/di";
 import { RecordingAnalytics } from "@/lib/analytics/recording-analytics";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import {
   buildStepDefinitionPayload,
@@ -95,64 +95,55 @@ describe("investigation report analytics", () => {
     return { owner, projectId, taskRunId: claim.task.id };
   };
 
-  concurrentTest(
-    "a succeeded result with a report captures one event for the completing actor",
-    async () => {
-      const { owner, projectId, taskRunId } = await completeTask(
-        "report",
-        "succeeded",
-        {
-          report: "Checkout total ignores the discount code.",
+  test("a succeeded result with a report captures one event for the completing actor", async () => {
+    const { owner, projectId, taskRunId } = await completeTask(
+      "report",
+      "succeeded",
+      {
+        report: "Checkout total ignores the discount code.",
+        reproduced: true,
+        tracePath: ".scarn/step-artifacts/repro.zip",
+      },
+    );
+
+    expect(reportsFor(taskRunId)).toEqual([
+      {
+        distinctId: owner.userId,
+        event: "investigation_report_produced",
+        properties: {
+          project_id: projectId,
+          task_id: taskRunId,
           reproduced: true,
-          tracePath: ".scarn/step-artifacts/repro.zip",
+          has_trace: true,
         },
-      );
+      },
+    ]);
+  });
 
-      expect(reportsFor(taskRunId)).toEqual([
-        {
-          distinctId: owner.userId,
-          event: "investigation_report_produced",
-          properties: {
-            project_id: projectId,
-            task_id: taskRunId,
-            reproduced: true,
-            has_trace: true,
-          },
-        },
-      ]);
-    },
-  );
+  test("an unreproduced report without a trace reports both flags as false", async () => {
+    const { taskRunId } = await completeTask("unreproduced", "succeeded", {
+      report: "Could not reach the checkout page.",
+      reproduced: false,
+    });
 
-  concurrentTest(
-    "an unreproduced report without a trace reports both flags as false",
-    async () => {
-      const { taskRunId } = await completeTask("unreproduced", "succeeded", {
-        report: "Could not reach the checkout page.",
-        reproduced: false,
-      });
+    expect(reportsFor(taskRunId)).toMatchObject([
+      { properties: { reproduced: false, has_trace: false } },
+    ]);
+  });
 
-      expect(reportsFor(taskRunId)).toMatchObject([
-        { properties: { reproduced: false, has_trace: false } },
-      ]);
-    },
-  );
+  test("a result without a report, or a failed task, captures nothing", async () => {
+    const noReport = await completeTask("no-report", "succeeded", {
+      summary: "done",
+    });
+    const blankReport = await completeTask("blank-report", "succeeded", {
+      report: "  ",
+    });
+    const failed = await completeTask("failed", "failed", {
+      report: "Partial findings.",
+    });
 
-  concurrentTest(
-    "a result without a report, or a failed task, captures nothing",
-    async () => {
-      const noReport = await completeTask("no-report", "succeeded", {
-        summary: "done",
-      });
-      const blankReport = await completeTask("blank-report", "succeeded", {
-        report: "  ",
-      });
-      const failed = await completeTask("failed", "failed", {
-        report: "Partial findings.",
-      });
-
-      expect(reportsFor(noReport.taskRunId)).toEqual([]);
-      expect(reportsFor(blankReport.taskRunId)).toEqual([]);
-      expect(reportsFor(failed.taskRunId)).toEqual([]);
-    },
-  );
+    expect(reportsFor(noReport.taskRunId)).toEqual([]);
+    expect(reportsFor(blankReport.taskRunId)).toEqual([]);
+    expect(reportsFor(failed.taskRunId)).toEqual([]);
+  });
 });

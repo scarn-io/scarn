@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { ConversationEntity } from "@/conversations/conversation/domain/conversation-entity";
 import { getDb } from "@/lib/db";
 import type { Result } from "@/lib/result";
@@ -7,7 +7,7 @@ import {
   type StartedTask,
 } from "@/tasks/task/application/start-task-from-step-definition";
 import type { ConcurrencyGroupFullError } from "@/tasks/task/application/task-group";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import {
   createConcurrencyGroupHarness,
   membershipsOf,
@@ -80,133 +80,121 @@ describe("Steps join named concurrency groups", () => {
     );
   };
 
-  concurrentTest(
-    "two steps naming one per-work-item group take turns on a work item, not across work items",
-    async () => {
-      const branch = uniqueKey("branch");
-      await defineGroup(branch, { per: "workItem", max: 1, waiting: 1 });
-      const proposeFix = await createStep(null, {
-        key: uniqueKey("propose-fix"),
-        concurrencyGroups: [branch],
-      });
-      const writeTest = await createStep(null, {
-        key: uniqueKey("write-test"),
-        concurrencyGroups: [branch],
-      });
-      const item = await seedItem();
-      const other = await seedItem();
+  test("two steps naming one per-work-item group take turns on a work item, not across work items", async () => {
+    const branch = uniqueKey("branch");
+    await defineGroup(branch, { per: "workItem", max: 1, waiting: 1 });
+    const proposeFix = await createStep(null, {
+      key: uniqueKey("propose-fix"),
+      concurrencyGroups: [branch],
+    });
+    const writeTest = await createStep(null, {
+      key: uniqueKey("write-test"),
+      concurrencyGroups: [branch],
+    });
+    const item = await seedItem();
+    const other = await seedItem();
 
-      const fix = await startTask(item, proposeFix);
-      const test = await startTask(item, writeTest);
-      const elsewhere = await startTask(other, writeTest);
+    const fix = await startTask(item, proposeFix);
+    const test = await startTask(item, writeTest);
+    const elsewhere = await startTask(other, writeTest);
 
-      expect(fix.task.status).toBe("queued");
-      expect(test.task.status).toBe("waiting_for_concurrency_slot");
-      expect(elsewhere.task.status).toBe("queued");
-      expect(await membershipsOf(test.task.id)).toEqual([
-        { kind: "step", name: writeTest.key, per: "workItem", scope: item },
-        { kind: "named", name: branch, per: "workItem", scope: item },
-      ]);
+    expect(fix.task.status).toBe("queued");
+    expect(test.task.status).toBe("waiting_for_concurrency_slot");
+    expect(elsewhere.task.status).toBe("queued");
+    expect(await membershipsOf(test.task.id)).toEqual([
+      { kind: "step", name: writeTest.key, per: "workItem", scope: item },
+      { kind: "named", name: branch, per: "workItem", scope: item },
+    ]);
 
-      await cancel(fix.task.id);
+    await cancel(fix.task.id);
 
-      expect((await stateOf(test.task.id)).status).toBe("queued");
-    },
-  );
+    expect((await stateOf(test.task.id)).status).toBe("queued");
+  });
 
-  concurrentTest(
-    "a step with its own limit and a named group waits for both",
-    async () => {
-      const api = uniqueKey("api");
-      await defineGroup(api, { per: "project", max: 1, waiting: 5 });
-      const own = await createStep(
-        { max: 1, waiting: 5 },
-        { concurrencyGroups: [api] },
-      );
-      const other = await createStep(null, { concurrencyGroups: [api] });
-      const item = await seedItem();
+  test("a step with its own limit and a named group waits for both", async () => {
+    const api = uniqueKey("api");
+    await defineGroup(api, { per: "project", max: 1, waiting: 5 });
+    const own = await createStep(
+      { max: 1, waiting: 5 },
+      { concurrencyGroups: [api] },
+    );
+    const other = await createStep(null, { concurrencyGroups: [api] });
+    const item = await seedItem();
 
-      const holder = await startTask(item, own);
-      const sameStep = await startTask(item, own);
-      const otherStep = await startTask(await seedItem(), other);
+    const holder = await startTask(item, own);
+    const sameStep = await startTask(item, own);
+    const otherStep = await startTask(await seedItem(), other);
 
-      expect(sameStep.task.status).toBe("waiting_for_concurrency_slot");
-      expect(otherStep.task.status).toBe("waiting_for_concurrency_slot");
+    expect(sameStep.task.status).toBe("waiting_for_concurrency_slot");
+    expect(otherStep.task.status).toBe("waiting_for_concurrency_slot");
 
-      await cancel(holder.task.id);
+    await cancel(holder.task.id);
 
-      expect((await stateOf(sameStep.task.id)).status).toBe("queued");
-      expect((await stateOf(otherStep.task.id)).status).toBe(
-        "waiting_for_concurrency_slot",
-      );
-    },
-  );
+    expect((await stateOf(sameStep.task.id)).status).toBe("queued");
+    expect((await stateOf(otherStep.task.id)).status).toBe(
+      "waiting_for_concurrency_slot",
+    );
+  });
 
-  concurrentTest(
-    "each Task keeps the groups of its own step version",
-    async () => {
-      const first = uniqueKey("first");
-      const second = uniqueKey("second");
-      await defineGroup(first, { per: "project", max: 5, waiting: 0 });
-      await defineGroup(second, { per: "project", max: 5, waiting: 0 });
-      const v1 = await createStep(null, { concurrencyGroups: [first] });
-      const v2 = await createStep(null, {
-        key: v1.key,
-        version: 2,
-        concurrencyGroups: [second],
-      });
-      const item = await seedItem();
+  test("each Task keeps the groups of its own step version", async () => {
+    const first = uniqueKey("first");
+    const second = uniqueKey("second");
+    await defineGroup(first, { per: "project", max: 5, waiting: 0 });
+    await defineGroup(second, { per: "project", max: 5, waiting: 0 });
+    const v1 = await createStep(null, { concurrencyGroups: [first] });
+    const v2 = await createStep(null, {
+      key: v1.key,
+      version: 2,
+      concurrencyGroups: [second],
+    });
+    const item = await seedItem();
 
-      const fromV1 = await startTask(item, v1);
-      const fromV2 = await startTask(item, v2);
+    const fromV1 = await startTask(item, v1);
+    const fromV2 = await startTask(item, v2);
 
-      expect(
-        (await membershipsOf(fromV1.task.id)).filter(
-          ({ kind }) => kind === "named",
-        ),
-      ).toEqual([{ kind: "named", name: first, per: "project", scope: "" }]);
-      expect(
-        (await membershipsOf(fromV2.task.id)).filter(
-          ({ kind }) => kind === "named",
-        ),
-      ).toEqual([{ kind: "named", name: second, per: "project", scope: "" }]);
-    },
-  );
+    expect(
+      (await membershipsOf(fromV1.task.id)).filter(
+        ({ kind }) => kind === "named",
+      ),
+    ).toEqual([{ kind: "named", name: first, per: "project", scope: "" }]);
+    expect(
+      (await membershipsOf(fromV2.task.id)).filter(
+        ({ kind }) => kind === "named",
+      ),
+    ).toEqual([{ kind: "named", name: second, per: "project", scope: "" }]);
+  });
 
-  concurrentTest(
-    "a Slack-started Task joins its step's project-wide named group; a manual start while it runs is dropped naming it",
-    async () => {
-      const jira = uniqueKey("jira");
-      await defineGroup(jira, { per: "project", max: 1, waiting: 0 });
-      const jiraSyncNow = await createStep(null, {
-        key: uniqueKey("jira-sync-now"),
-        concurrencyGroups: [jira],
-      });
+  test("a Slack-started Task joins its step's project-wide named group; a manual start while it runs is dropped naming it", async () => {
+    const jira = uniqueKey("jira");
+    await defineGroup(jira, { per: "project", max: 1, waiting: 0 });
+    const jiraSyncNow = await createStep(null, {
+      key: uniqueKey("jira-sync-now"),
+      concurrencyGroups: [jira],
+    });
 
-      const started = await startOnConversation(jiraSyncNow);
-      if (!started.ok) {
-        throw started.error;
-      }
-      const dropped = await postTask(await seedItem(), jiraSyncNow);
+    const started = await startOnConversation(jiraSyncNow);
+    if (!started.ok) {
+      throw started.error;
+    }
+    const dropped = await postTask(await seedItem(), jiraSyncNow);
 
-      expect(await membershipsOf(started.value.task.id)).toEqual([
-        { kind: "named", name: jira, per: "project", scope: "" },
-      ]);
-      expect(dropped.error?.status).toBe(409);
-      expect(dropped.error?.value).toMatchObject({
-        code: "Scarn.ConcurrencyGroupFull",
-        meta: {
-          group: { kind: "named", name: jira, scope: null },
-          heldBy: [started.value.task.id],
-        },
-      });
-      expect(
-        (dropped.error?.value as { detail?: string } | undefined)?.detail,
-      ).toContain(`"${jira}"`);
-    },
-  );
+    expect(await membershipsOf(started.value.task.id)).toEqual([
+      { kind: "named", name: jira, per: "project", scope: "" },
+    ]);
+    expect(dropped.error?.status).toBe(409);
+    expect(dropped.error?.value).toMatchObject({
+      code: "Scarn.ConcurrencyGroupFull",
+      meta: {
+        group: { kind: "named", name: jira, scope: null },
+        heldBy: [started.value.task.id],
+      },
+    });
+    expect(
+      (dropped.error?.value as { detail?: string } | undefined)?.detail,
+    ).toContain(`"${jira}"`);
+  });
 
-  concurrentTest("the same group named twice is rejected", async () => {
+  test("the same group named twice is rejected", async () => {
     const group = uniqueKey("dup");
     await defineGroup(group, { max: 1, waiting: 0 });
 
@@ -221,7 +209,7 @@ describe("Steps join named concurrency groups", () => {
     });
   });
 
-  concurrentTest("an unknown or deleted group is rejected", async () => {
+  test("an unknown or deleted group is rejected", async () => {
     const { projectId, headers } = requireSetup();
     const deleted = uniqueKey("deleted");
     await defineGroup(deleted, { max: 1, waiting: 0 });
@@ -245,7 +233,7 @@ describe("Steps join named concurrency groups", () => {
     });
   });
 
-  concurrentTest("three groups are rejected", async () => {
+  test("three groups are rejected", async () => {
     const keys = [uniqueKey("a"), uniqueKey("b"), uniqueKey("c")];
     for (const key of keys) {
       await defineGroup(key, { max: 1, waiting: 0 });
@@ -262,50 +250,44 @@ describe("Steps join named concurrency groups", () => {
     });
   });
 
-  concurrentTest(
-    "a group an active step names can't be deleted; once no active version names it, it can",
-    async () => {
-      const { projectId, headers } = requireSetup();
-      const group = uniqueKey("held");
-      await defineGroup(group, { max: 1, waiting: 0 });
-      const step = await createStep(null, { concurrencyGroups: [group] });
-      const remove = async () =>
-        await apiClient.api
-          .projects({ projectId })
-          ["concurrency-groups"]({ key: group })
-          .delete(undefined, { headers });
+  test("a group an active step names can't be deleted; once no active version names it, it can", async () => {
+    const { projectId, headers } = requireSetup();
+    const group = uniqueKey("held");
+    await defineGroup(group, { max: 1, waiting: 0 });
+    const step = await createStep(null, { concurrencyGroups: [group] });
+    const remove = async () =>
+      await apiClient.api
+        .projects({ projectId })
+        ["concurrency-groups"]({ key: group })
+        .delete(undefined, { headers });
 
-      const refused = await remove();
-      await unwrapAsync(
-        apiClient.api["step-definitions"]({
-          stepDefinitionId: step.id,
-        }).archive.put(undefined, { headers }),
-      );
-      const accepted = await remove();
+    const refused = await remove();
+    await unwrapAsync(
+      apiClient.api["step-definitions"]({
+        stepDefinitionId: step.id,
+      }).archive.put(undefined, { headers }),
+    );
+    const accepted = await remove();
 
-      expect(refused.error?.status).toBe(409);
-      expect(refused.error?.value).toMatchObject({
-        code: "CONCURRENCY_GROUP_IN_USE",
-        meta: { stepKeys: [step.key] },
-      });
-      expect(accepted.error).toBeNull();
-    },
-  );
+    expect(refused.error?.status).toBe(409);
+    expect(refused.error?.value).toMatchObject({
+      code: "CONCURRENCY_GROUP_IN_USE",
+      meta: { stepKeys: [step.key] },
+    });
+    expect(accepted.error).toBeNull();
+  });
 
-  concurrentTest(
-    "the step definition reads back its named groups",
-    async () => {
-      const group = uniqueKey("read");
-      await defineGroup(group, { max: 1, waiting: 0 });
-      const step = await createStep(null, { concurrencyGroups: [group] });
+  test("the step definition reads back its named groups", async () => {
+    const group = uniqueKey("read");
+    await defineGroup(group, { max: 1, waiting: 0 });
+    const step = await createStep(null, { concurrencyGroups: [group] });
 
-      const read = await unwrapAsync(
-        apiClient.api["step-definitions"]({ stepDefinitionId: step.id }).get({
-          headers: requireSetup().headers,
-        }),
-      );
+    const read = await unwrapAsync(
+      apiClient.api["step-definitions"]({ stepDefinitionId: step.id }).get({
+        headers: requireSetup().headers,
+      }),
+    );
 
-      expect(read.concurrencyGroups).toEqual([group]);
-    },
-  );
+    expect(read.concurrencyGroups).toEqual([group]);
+  });
 });

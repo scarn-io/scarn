@@ -17,44 +17,41 @@ import {
 } from "./scarn-files-read-tools";
 
 describe("scarn-files-read", () => {
-  test.concurrent(
-    "returns a text file's lines with its revision, capped",
-    async () => {
-      const directory = await filesWorkspace([filesGrant("read", "/")]);
-      const long = Array.from(
-        { length: 3_000 },
-        (_, index) => `line ${String(index + 1)} ${"x".repeat(40)}`,
-      ).join("\n");
-      const { fetch } = fakeApi({
-        "files-download-url": () =>
-          json({
-            file: fileInfo("/notes.md"),
-            url: "http://store.test/get",
-            expiresInSeconds: 60,
-          }),
-        "http://store.test/get": () => new Response(long),
-      });
+  test("returns a text file's lines with its revision, capped", async () => {
+    const directory = await filesWorkspace([filesGrant("read", "/")]);
+    const long = Array.from(
+      { length: 3_000 },
+      (_, index) => `line ${String(index + 1)} ${"x".repeat(40)}`,
+    ).join("\n");
+    const { fetch } = fakeApi({
+      "files-download-url": () =>
+        json({
+          file: fileInfo("/notes.md"),
+          url: "http://store.test/get",
+          expiresInSeconds: 60,
+        }),
+      "http://store.test/get": () => new Response(long),
+    });
 
-      const output = await readFile({ path: "/notes.md" }, directory, fetch);
+    const output = await readFile({ path: "/notes.md" }, directory, fetch);
 
-      expect(output).toContain("revision 3");
-      expect(output).toContain("`ifRevision: 3`");
-      expect(output).toContain("line 1 ");
-      expect(output.length).toBeLessThan(FILES_TOOL_MAX_OUTPUT_CHARS + 200);
-      expect(output).toContain("output cut at");
+    expect(output).toContain("revision 3");
+    expect(output).toContain("`ifRevision: 3`");
+    expect(output).toContain("line 1 ");
+    expect(output.length).toBeLessThan(FILES_TOOL_MAX_OUTPUT_CHARS + 200);
+    expect(output).toContain("output cut at");
 
-      const page = await readFile(
-        { path: "/notes.md", offset: 2_999, limit: 5 },
-        directory,
-        fetch,
-      );
-      expect(page).toContain("line 2999 ");
-      expect(page).toContain("line 3000 ");
-      expect(page).not.toContain("line 2998 ");
-    },
-  );
+    const page = await readFile(
+      { path: "/notes.md", offset: 2_999, limit: 5 },
+      directory,
+      fetch,
+    );
+    expect(page).toContain("line 2999 ");
+    expect(page).toContain("line 3000 ");
+    expect(page).not.toContain("line 2998 ");
+  });
 
-  test.concurrent("says how to read on past the line limit", async () => {
+  test("says how to read on past the line limit", async () => {
     const directory = await filesWorkspace([filesGrant("read", "/")]);
     const { fetch } = fakeApi({
       "files-download-url": () =>
@@ -71,30 +68,27 @@ describe("scarn-files-read", () => {
     ).toContain("lines 1–2 of 4; read on with `offset: 3`");
   });
 
-  test.concurrent(
-    "returns a binary file's details and suggests download",
-    async () => {
-      const directory = await filesWorkspace([filesGrant("read", "/")]);
-      const { fetch, calls } = fakeApi({
-        "files-download-url": () =>
-          json({
-            file: fileInfo("/shot.png", { contentType: "image/png" }),
-            url: "http://store.test/get",
-            expiresInSeconds: 60,
-          }),
-      });
+  test("returns a binary file's details and suggests download", async () => {
+    const directory = await filesWorkspace([filesGrant("read", "/")]);
+    const { fetch, calls } = fakeApi({
+      "files-download-url": () =>
+        json({
+          file: fileInfo("/shot.png", { contentType: "image/png" }),
+          url: "http://store.test/get",
+          expiresInSeconds: 60,
+        }),
+    });
 
-      const output = await readFile({ path: "/shot.png" }, directory, fetch);
+    const output = await readFile({ path: "/shot.png" }, directory, fetch);
 
-      expect(output).toContain("binary file");
-      expect(output).toContain(SCARN_FILES_DOWNLOAD_TOOL);
-      expect(calls).toHaveLength(1);
-    },
-  );
+    expect(output).toContain("binary file");
+    expect(output).toContain(SCARN_FILES_DOWNLOAD_TOOL);
+    expect(calls).toHaveLength(1);
+  });
 });
 
 describe("scarn-files-list", () => {
-  test.concurrent("lists to the depth asked, with last modified", async () => {
+  test("lists to the depth asked, with last modified", async () => {
     const directory = await filesWorkspace([filesGrant("read", "/")]);
     const { fetch } = fakeApi({
       "files-list": (body) =>
@@ -145,7 +139,7 @@ describe("scarn-files-download", () => {
       "http://store.test/get": () => new Response("a,b\n"),
     });
 
-  test.concurrent("saves under .scarn/files by default", async () => {
+  test("saves under .scarn/files by default", async () => {
     const directory = await filesWorkspace([filesGrant("read", "/")]);
     const { fetch } = downloadApi();
 
@@ -165,7 +159,7 @@ describe("scarn-files-download", () => {
     ).toBe("a,b\n");
   });
 
-  test.concurrent("refuses paths escaping the worktree", async () => {
+  test("refuses paths escaping the worktree", async () => {
     const directory = await filesWorkspace([filesGrant("read", "/")]);
     const { fetch, calls } = downloadApi();
 
@@ -177,33 +171,30 @@ describe("scarn-files-download", () => {
     expect(calls).toHaveLength(0);
   });
 
-  test.concurrent(
-    "keeps an existing local file unless asked to overwrite",
-    async () => {
-      const directory = await filesWorkspace([filesGrant("read", "/")]);
-      await mkdir(path.join(directory, "local"), { recursive: true });
-      await writeFile(path.join(directory, "local/in.csv"), "old");
-      const { fetch } = downloadApi();
+  test("keeps an existing local file unless asked to overwrite", async () => {
+    const directory = await filesWorkspace([filesGrant("read", "/")]);
+    await mkdir(path.join(directory, "local"), { recursive: true });
+    await writeFile(path.join(directory, "local/in.csv"), "old");
+    const { fetch } = downloadApi();
 
-      expect(
-        await downloadFile(
-          { path: "/data/in.csv", to: "local/in.csv" },
-          directory,
-          fetch,
-        ),
-      ).toContain("already exists");
-      expect(
-        await readLocal(path.join(directory, "local/in.csv"), "utf8"),
-      ).toBe("old");
-
+    expect(
       await downloadFile(
-        { path: "/data/in.csv", to: "local/in.csv", overwrite: true },
+        { path: "/data/in.csv", to: "local/in.csv" },
         directory,
         fetch,
-      );
-      expect(
-        await readLocal(path.join(directory, "local/in.csv"), "utf8"),
-      ).toBe("a,b\n");
-    },
-  );
+      ),
+    ).toContain("already exists");
+    expect(await readLocal(path.join(directory, "local/in.csv"), "utf8")).toBe(
+      "old",
+    );
+
+    await downloadFile(
+      { path: "/data/in.csv", to: "local/in.csv", overwrite: true },
+      directory,
+      fetch,
+    );
+    expect(await readLocal(path.join(directory, "local/in.csv"), "utf8")).toBe(
+      "a,b\n",
+    );
+  });
 });

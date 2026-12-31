@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import type { AnyJsonValue } from "@/common/contracts/json";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import {
@@ -7,7 +7,6 @@ import {
 } from "@/secrets/secret/contracts/secret-metadata-stored";
 import type { SecretKind } from "@/secrets/secret/domain/secret-entity";
 import { secretFromRow } from "@/secrets/secret/infra/drizzle-secret-repo";
-import { concurrentTest } from "tests/utils";
 import v1JiraFixture from "../fixtures/v1-jira-api-key.json";
 import v1GitHubFixture from "../fixtures/v1-github-token.json";
 import v1BitbucketFixture from "../fixtures/v1-bitbucket-api-token.json";
@@ -64,80 +63,71 @@ const secretRow = (fixture: Fixture, name = "Example key") => {
 
 describe("secret stored metadata read", () => {
   for (const [name, fixture] of fixtures) {
-    concurrentTest(`reads the v1 ${name} fixture as stored`, () => {
+    test(`reads the v1 ${name} fixture as stored`, () => {
       const read = readStoredSecretMetadata(fixture.schemaVersion, fixture);
       if (!read.success) throw new Error(read.reason);
       expect(read.value.kind).toBe(fixture.kind);
     });
 
-    concurrentTest(
-      `reads the v1 ${name} fixture through the row mapper`,
-      () => {
-        const row = secretRow(fixture);
-        const secret = secretFromRow(row);
-        expect(secret.kind).toBe(fixture.kind);
-        expect(secret.toJSON().metadataJson).toEqual(fixture.metadataJson);
-      },
-    );
+    test(`reads the v1 ${name} fixture through the row mapper`, () => {
+      const row = secretRow(fixture);
+      const secret = secretFromRow(row);
+      expect(secret.kind).toBe(fixture.kind);
+      expect(secret.toJSON().metadataJson).toEqual(fixture.metadataJson);
+    });
   }
 
-  concurrentTest(
-    "strips unknown metadata keys instead of rejecting them",
-    () => {
-      const read = readStoredSecretMetadata(1, {
-        kind: "jira_api_key",
-        metadataJson: { email: "person@example.test", siteUrl: "example" },
-      });
-      if (!read.success) throw new Error(read.reason);
-      expect(read.value).toEqual({
-        kind: "jira_api_key",
-        metadata: { email: "person@example.test" },
-      });
-    },
-  );
+  test("strips unknown metadata keys instead of rejecting them", () => {
+    const read = readStoredSecretMetadata(1, {
+      kind: "jira_api_key",
+      metadataJson: { email: "person@example.test", siteUrl: "example" },
+    });
+    if (!read.success) throw new Error(read.reason);
+    expect(read.value).toEqual({
+      kind: "jira_api_key",
+      metadata: { email: "person@example.test" },
+    });
+  });
 
-  concurrentTest("ignores a project secret's metadata", () => {
+  test("ignores a project secret's metadata", () => {
     const secret = secretFromRow(
       secretRow({ ...(v1ProjectSecretFixture as Fixture), metadataJson: [] }),
     );
     expect(secret.kind).toBe("project_secret");
   });
 
-  concurrentTest(
-    "does not reapply write rules (email format, login trimming, names)",
-    () => {
-      const jira = secretFromRow(
-        secretRow(
-          {
-            schemaVersion: 1,
-            kind: "jira_api_key",
-            metadataJson: { email: "Not An Email" },
-          },
-          "",
-        ),
-      );
-      expect(jira.toJSON()).toMatchObject({
-        name: "",
-        metadataJson: { email: "Not An Email" },
-      });
-
-      const github = secretFromRow(
-        secretRow({
+  test("does not reapply write rules (email format, login trimming, names)", () => {
+    const jira = secretFromRow(
+      secretRow(
+        {
           schemaVersion: 1,
-          kind: "github_token",
-          metadataJson: { login: "  " },
-        }),
-      );
-      expect(github.toJSON().metadataJson).toEqual({ login: "  " });
+          kind: "jira_api_key",
+          metadataJson: { email: "Not An Email" },
+        },
+        "",
+      ),
+    );
+    expect(jira.toJSON()).toMatchObject({
+      name: "",
+      metadataJson: { email: "Not An Email" },
+    });
 
-      const project = secretFromRow(
-        secretRow(v1ProjectSecretFixture as Fixture, "lower-case name"),
-      );
-      expect(project.name).toBe("lower-case name");
-    },
-  );
+    const github = secretFromRow(
+      secretRow({
+        schemaVersion: 1,
+        kind: "github_token",
+        metadataJson: { login: "  " },
+      }),
+    );
+    expect(github.toJSON().metadataJson).toEqual({ login: "  " });
 
-  concurrentTest("metadata that does not fit its kind is unreadable", () => {
+    const project = secretFromRow(
+      secretRow(v1ProjectSecretFixture as Fixture, "lower-case name"),
+    );
+    expect(project.name).toBe("lower-case name");
+  });
+
+  test("metadata that does not fit its kind is unreadable", () => {
     const read = readStoredSecretMetadata(1, {
       kind: "github_token",
       metadataJson: v1JiraFixture.metadataJson,
@@ -152,7 +142,7 @@ describe("secret stored metadata read", () => {
     ).toMatchObject({ code: "SECRET_ROW_UNREADABLE" });
   });
 
-  concurrentTest("a row without a required expiry is unreadable", () => {
+  test("a row without a required expiry is unreadable", () => {
     expect(
       thrownBy(() =>
         secretFromRow({
@@ -163,7 +153,7 @@ describe("secret stored metadata read", () => {
     ).toMatchObject({ code: "SECRET_ROW_UNREADABLE" });
   });
 
-  concurrentTest("an unknown kind or schema version is unreadable", () => {
+  test("an unknown kind or schema version is unreadable", () => {
     expect(
       readStoredSecretMetadata(CURRENT_SECRET_SCHEMA_VERSION + 1, v1JiraFixture)
         .success,

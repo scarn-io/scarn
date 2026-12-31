@@ -1,10 +1,9 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import {
   bitbucketCredentialRejectedError,
   resolveBitbucketCredential,
 } from "@/secrets/secret/application/resolve-bitbucket-credential";
-import { concurrentTest } from "tests/utils";
 import {
   createResolverHarness,
   daysFrom,
@@ -19,7 +18,7 @@ const bitbucketToken = (expiresAt: Date = daysFrom(90)) => ({
 });
 
 describe("resolveBitbucketCredential", () => {
-  concurrentTest(
+  test(
     "throws BITBUCKET_API_TOKEN_REQUIRED without a choice",
     async () => {
       const { deps } = createResolverHarness();
@@ -31,7 +30,7 @@ describe("resolveBitbucketCredential", () => {
     },
   );
 
-  concurrentTest("passes a pasted email + API token through", async () => {
+  test("passes a pasted email + API token through", async () => {
     const { deps } = createResolverHarness();
 
     expect(
@@ -47,7 +46,7 @@ describe("resolveBitbucketCredential", () => {
     });
   });
 
-  concurrentTest("decrypts a saved token with its email", async () => {
+  test("decrypts a saved token with its email", async () => {
     const { deps, saveSecret } = createResolverHarness();
     const secret = await saveSecret(bitbucketToken(), "bb-saved");
 
@@ -61,7 +60,7 @@ describe("resolveBitbucketCredential", () => {
     });
   });
 
-  concurrentTest(
+  test(
     "throws CREDENTIAL_PLATFORM_MISMATCH for a pasted Jira or GitHub credential",
     async () => {
       const { deps } = createResolverHarness();
@@ -83,7 +82,7 @@ describe("resolveBitbucketCredential", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "throws SECRET_KIND_MISMATCH for a saved Jira key",
     async () => {
       const { deps, saveSecret } = createResolverHarness();
@@ -104,7 +103,7 @@ describe("resolveBitbucketCredential", () => {
     },
   );
 
-  concurrentTest("throws SECRET_EXPIRED for an expired token", async () => {
+  test("throws SECRET_EXPIRED for an expired token", async () => {
     const { deps, saveSecret } = createResolverHarness(daysFrom(10));
     const secret = await saveSecret(bitbucketToken(daysFrom(10)), "bb-old");
 
@@ -114,7 +113,7 @@ describe("resolveBitbucketCredential", () => {
     );
   });
 
-  concurrentTest("throws SECRET_NOT_FOUND for a missing secret", async () => {
+  test("throws SECRET_NOT_FOUND for a missing secret", async () => {
     const { deps } = createResolverHarness();
 
     await expectCoreErrorAsync(
@@ -125,7 +124,7 @@ describe("resolveBitbucketCredential", () => {
 });
 
 describe("bitbucketCredentialRejectedError", () => {
-  concurrentTest("names the saved key, or the pasted pair generically", () => {
+  test("names the saved key, or the pasted pair generically", () => {
     const saved = bitbucketCredentialRejectedError({
       secretName: "Work Bitbucket",
     });

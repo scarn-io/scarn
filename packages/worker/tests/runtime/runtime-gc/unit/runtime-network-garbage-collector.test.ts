@@ -1,9 +1,8 @@
-import { describe, expect, vi } from "bun:test";
+import { describe, expect, vi, test } from "bun:test";
 import { RuntimeNetworkGarbageCollector } from "../../../../src/runtime/runtime-gc/application/runtime-network-garbage-collector";
-import { concurrentTest } from "../../../utils";
 
 describe("RuntimeNetworkGarbageCollector", () => {
-  concurrentTest("removes only empty Scarn runtime networks", async () => {
+  test("removes only empty Scarn runtime networks", async () => {
     const execFileAsync = vi.fn(
       (_file: string, args: string[]): Promise<{ stdout: string; stderr: string }> => {
         if (args[0] === "network" && args[1] === "ls") {

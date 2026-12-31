@@ -1,5 +1,4 @@
-import { describe, expect, vi } from "bun:test";
-import { concurrentTest } from "tests/utils";
+import { describe, expect, vi, test } from "bun:test";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import type { DbExecutor } from "@/lib/db/db-executor";
 import type { NotificationDeliveryEntity } from "@/notifications/notification-delivery/domain/notification-delivery-entity";
@@ -52,7 +51,7 @@ const setup = () => {
 };
 
 describe("createUserNotificationsFromTaskResult", () => {
-  concurrentTest(
+  test(
     "keeps in-app delivery when a deployed step suggests email",
     async () => {
       const { taskId, deliveries, updateStatus, deps } = setup();
@@ -86,7 +85,7 @@ describe("createUserNotificationsFromTaskResult", () => {
   );
 
   for (const wantsComment of [false, true]) {
-    concurrentTest(
+    test(
       wantsComment
         ? "ignores email/slack suggestions while keeping a pending comment draft"
         : "ignores email/slack suggestions and marks in-app-only notification delivered",
@@ -134,7 +133,7 @@ describe("createUserNotificationsFromTaskResult", () => {
 });
 
 describe("notification channel contracts", () => {
-  concurrentTest(
+  test(
     "parses unknown suggestions without losing other notifications",
     () => {
       const items = [
@@ -160,7 +159,7 @@ describe("notification channel contracts", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "supports only in-app and platform-comment delivery channels",
     () => {
       expect(notificationChannelSchema.options).toEqual([

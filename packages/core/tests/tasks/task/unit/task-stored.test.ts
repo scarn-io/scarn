@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { findArtifactFieldsWithProblems } from "@scarn/sdk/contracts/artifacts";
 import { findBundleField } from "@/tasks/task-artifact/domain/bundle-field";
 import {
@@ -7,7 +7,6 @@ import {
   readStoredTaskInstructions,
   readStoredTaskRunFacts,
 } from "@/tasks/task/contracts/task-stored";
-import { concurrentTest } from "tests/utils";
 import {
   currentRetryJson,
   storedTaskFixtures,
@@ -22,7 +21,7 @@ const columnsOf = (fixture: StoredTaskFixture) => ({
 
 describe("tasks stored reader", () => {
   for (const [name, fixture] of Object.entries(storedTaskFixtures)) {
-    concurrentTest(`reads the ${name} fixture`, () => {
+    test(`reads the ${name} fixture`, () => {
       expect(fixture.schemaVersion).toBeLessThanOrEqual(
         CURRENT_TASK_SCHEMA_VERSION,
       );
@@ -57,50 +56,44 @@ describe("tasks stored reader", () => {
     });
   }
 
-  concurrentTest(
-    "keeps a pipeline node's retry delays and an error's extra keys",
-    () => {
-      const read = readStoredTask(2, columnsOf(storedTaskFixtures["v2-agent"]));
-      expect(read.success && read.value.retryJson).toEqual([
-        {
-          on: ["Scarn.StepFailed"],
-          maxAttempts: 3,
-          intervalSeconds: 5,
-          backoffRate: 2,
-        },
-      ]);
-      const failed = readStoredTask(1, columnsOf(storedTaskFixtures.failed));
-      expect(failed.success && failed.value.errorJson).toMatchObject({
-        code: "SCARN_WORKER_EXECUTION_FAILED",
-        cause: { exitCode: 1 },
-      });
-    },
-  );
+  test("keeps a pipeline node's retry delays and an error's extra keys", () => {
+    const read = readStoredTask(2, columnsOf(storedTaskFixtures["v2-agent"]));
+    expect(read.success && read.value.retryJson).toEqual([
+      {
+        on: ["Scarn.StepFailed"],
+        maxAttempts: 3,
+        intervalSeconds: 5,
+        backoffRate: 2,
+      },
+    ]);
+    const failed = readStoredTask(1, columnsOf(storedTaskFixtures.failed));
+    expect(failed.success && failed.value.errorJson).toMatchObject({
+      code: "SCARN_WORKER_EXECUTION_FAILED",
+      cause: { exitCode: 1 },
+    });
+  });
 
-  concurrentTest(
-    "v1 → v2 adds 1 to every retry maxAttempts; a null retry stays null",
-    () => {
-      const v1 = readStoredTask(1, columnsOf(storedTaskFixtures.agent));
-      const v2 = readStoredTask(2, columnsOf(storedTaskFixtures["v2-agent"]));
-      expect(v1.success && v1.value.retryJson).toEqual(
-        v2.success && v2.value.retryJson,
-      );
-      const zero = readStoredTask(1, {
-        ...columnsOf(storedTaskFixtures.code),
-        retryJson: [{ on: ["Scarn.All"], maxAttempts: 0 }],
-      });
-      expect(zero.success && zero.value.retryJson).toEqual([
-        { on: ["Scarn.All"], maxAttempts: 1 },
-      ]);
-      const none = readStoredTask(1, {
-        ...columnsOf(storedTaskFixtures.code),
-        retryJson: null,
-      });
-      expect(none.success && none.value.retryJson).toBeNull();
-    },
-  );
+  test("v1 → v2 adds 1 to every retry maxAttempts; a null retry stays null", () => {
+    const v1 = readStoredTask(1, columnsOf(storedTaskFixtures.agent));
+    const v2 = readStoredTask(2, columnsOf(storedTaskFixtures["v2-agent"]));
+    expect(v1.success && v1.value.retryJson).toEqual(
+      v2.success && v2.value.retryJson,
+    );
+    const zero = readStoredTask(1, {
+      ...columnsOf(storedTaskFixtures.code),
+      retryJson: [{ on: ["Scarn.All"], maxAttempts: 0 }],
+    });
+    expect(zero.success && zero.value.retryJson).toEqual([
+      { on: ["Scarn.All"], maxAttempts: 1 },
+    ]);
+    const none = readStoredTask(1, {
+      ...columnsOf(storedTaskFixtures.code),
+      retryJson: null,
+    });
+    expect(none.success && none.value.retryJson).toBeNull();
+  });
 
-  concurrentTest("reads grants today's write rules would refuse", () => {
+  test("reads grants today's write rules would refuse", () => {
     const grantsJson = [
       { resource: "workItem", action: "read", scope: "self" },
       { resource: "workItem", action: "read", scope: "self" },
@@ -113,7 +106,7 @@ describe("tasks stored reader", () => {
     expect(read.success && (read.value.grants as unknown)).toEqual(grantsJson);
   });
 
-  concurrentTest("keeps a project grant's keyPrefix", () => {
+  test("keeps a project grant's keyPrefix", () => {
     const grantsJson = [
       { resource: "workItem", action: "read", scope: "project" },
       {
@@ -137,28 +130,25 @@ describe("tasks stored reader", () => {
     expect(read.success && (read.value.grants as unknown)).toEqual(grantsJson);
   });
 
-  concurrentTest(
-    "reads held work item changes today's write rules would refuse",
-    () => {
-      const heldWorkItemChangesJson = [
-        {
-          kind: "close",
-          workItemId: "not-a-uuid",
-          reason: "retired_reason",
-        },
-        { kind: "comment", workItemId: "not-a-uuid", body: "" },
-      ];
-      const read = readStoredTask(1, {
-        ...columnsOf(storedTaskFixtures["held-changes"]),
-        heldWorkItemChangesJson,
-      });
-      expect(
-        read.success && (read.value.heldWorkItemChanges as unknown),
-      ).toEqual(heldWorkItemChangesJson);
-    },
-  );
+  test("reads held work item changes today's write rules would refuse", () => {
+    const heldWorkItemChangesJson = [
+      {
+        kind: "close",
+        workItemId: "not-a-uuid",
+        reason: "retired_reason",
+      },
+      { kind: "comment", workItemId: "not-a-uuid", body: "" },
+    ];
+    const read = readStoredTask(1, {
+      ...columnsOf(storedTaskFixtures["held-changes"]),
+      heldWorkItemChangesJson,
+    });
+    expect(read.success && (read.value.heldWorkItemChanges as unknown)).toEqual(
+      heldWorkItemChangesJson,
+    );
+  });
 
-  concurrentTest("a held change of an unknown kind is unreadable", () => {
+  test("a held change of an unknown kind is unreadable", () => {
     const read = readStoredTask(1, {
       ...columnsOf(storedTaskFixtures["held-changes"]),
       heldWorkItemChangesJson: [{ kind: "rename", workItemId: "x" }],
@@ -166,7 +156,7 @@ describe("tasks stored reader", () => {
     expect(read.success).toBe(false);
   });
 
-  concurrentTest("an error without a message is unreadable", () => {
+  test("an error without a message is unreadable", () => {
     const read = readStoredTask(1, {
       ...columnsOf(storedTaskFixtures.failed),
       errorJson: { name: "Scarn.StepFailed" },
@@ -174,49 +164,43 @@ describe("tasks stored reader", () => {
     expect(read.success).toBe(false);
   });
 
-  concurrentTest(
-    "drops stored extra connectors, reporting their ids only as run facts",
-    () => {
-      const fixture = storedTaskFixtures["v2-agent"];
-      const read = readStoredTask(2, columnsOf(fixture));
-      expect(read.success && read.value).not.toHaveProperty(
-        "environmentSelection",
-      );
-      expect(
-        readStoredTaskRunFacts(2, {
-          grants: fixture.grantsJson,
-          environmentSelectionJson: fixture.environmentSelectionJson,
-          chatConfigJson: null,
-        }),
-      ).toMatchObject({
-        success: true,
-        value: { droppedExtraConnectorIds: ["example-connector"] },
-      });
-      expect(
-        readStoredTaskRunFacts(2, {
-          grants: [],
-          environmentSelectionJson: null,
-          chatConfigJson: null,
-        }),
-      ).toMatchObject({
-        success: true,
-        value: { droppedExtraConnectorIds: [] },
-      });
-    },
-  );
+  test("drops stored extra connectors, reporting their ids only as run facts", () => {
+    const fixture = storedTaskFixtures["v2-agent"];
+    const read = readStoredTask(2, columnsOf(fixture));
+    expect(read.success && read.value).not.toHaveProperty(
+      "environmentSelection",
+    );
+    expect(
+      readStoredTaskRunFacts(2, {
+        grants: fixture.grantsJson,
+        environmentSelectionJson: fixture.environmentSelectionJson,
+        chatConfigJson: null,
+      }),
+    ).toMatchObject({
+      success: true,
+      value: { droppedExtraConnectorIds: ["example-connector"] },
+    });
+    expect(
+      readStoredTaskRunFacts(2, {
+        grants: [],
+        environmentSelectionJson: null,
+        chatConfigJson: null,
+      }),
+    ).toMatchObject({
+      success: true,
+      value: { droppedExtraConnectorIds: [] },
+    });
+  });
 
-  concurrentTest(
-    "an unreadable environment selection makes the row unreadable",
-    () => {
-      const read = readStoredTask(1, {
-        ...columnsOf(storedTaskFixtures.agent),
-        environmentSelectionJson: { schemaVersion: 99, extraConnectors: [] },
-      });
-      expect(read.success).toBe(false);
-    },
-  );
+  test("an unreadable environment selection makes the row unreadable", () => {
+    const read = readStoredTask(1, {
+      ...columnsOf(storedTaskFixtures.agent),
+      environmentSelectionJson: { schemaVersion: 99, extraConnectors: [] },
+    });
+    expect(read.success).toBe(false);
+  });
 
-  concurrentTest("a broken tool call is unreadable", () => {
+  test("a broken tool call is unreadable", () => {
     const columns = {
       ...columnsOf(storedTaskFixtures["mcp-tool"]),
       toolCallJson: { server: "inventory" },
@@ -225,7 +209,7 @@ describe("tasks stored reader", () => {
     expect(readStoredTaskInstructions(1, columns).success).toBe(false);
   });
 
-  concurrentTest("an unknown schema version is unreadable", () => {
+  test("an unknown schema version is unreadable", () => {
     const fixture = storedTaskFixtures.agent as StoredTaskFixture;
     expect(readStoredTask(99, columnsOf(fixture))).toEqual({
       success: false,
@@ -234,52 +218,49 @@ describe("tasks stored reader", () => {
     expect(readStoredTaskInstructions(99, fixture).success).toBe(false);
   });
 
-  concurrentTest(
-    "the SDK reads bundle and share from a stored bundle field",
-    () => {
-      const read = readStoredTask(
-        1,
-        columnsOf(storedTaskFixtures["agent-bundle-field"]),
-      );
-      const schema = read.success ? read.value.resultSchemaJson : null;
-      expect(findArtifactFieldsWithProblems(schema)).toEqual({
-        fields: [
-          {
-            path: "report",
-            accept: [],
-            nullable: false,
-            description: null,
-            inArray: false,
-            bundle: { entry: "index.html" },
-            share: true,
-          },
-          {
-            path: "coverage",
-            accept: [],
-            nullable: true,
-            description: null,
-            inArray: false,
-            bundle: { entry: "docs/start.html" },
-            share: false,
-          },
-          {
-            path: "clip",
-            accept: [".webm"],
-            nullable: false,
-            description: null,
-            inArray: false,
-            bundle: null,
-            share: false,
-          },
-        ],
-        problems: [],
-      });
-      expect(findBundleField(schema, "report")).toEqual({
-        path: "report",
-        entry: "index.html",
-        share: true,
-      });
-      expect(findBundleField(schema, "clip")).toBeNull();
-    },
-  );
+  test("the SDK reads bundle and share from a stored bundle field", () => {
+    const read = readStoredTask(
+      1,
+      columnsOf(storedTaskFixtures["agent-bundle-field"]),
+    );
+    const schema = read.success ? read.value.resultSchemaJson : null;
+    expect(findArtifactFieldsWithProblems(schema)).toEqual({
+      fields: [
+        {
+          path: "report",
+          accept: [],
+          nullable: false,
+          description: null,
+          inArray: false,
+          bundle: { entry: "index.html" },
+          share: true,
+        },
+        {
+          path: "coverage",
+          accept: [],
+          nullable: true,
+          description: null,
+          inArray: false,
+          bundle: { entry: "docs/start.html" },
+          share: false,
+        },
+        {
+          path: "clip",
+          accept: [".webm"],
+          nullable: false,
+          description: null,
+          inArray: false,
+          bundle: null,
+          share: false,
+        },
+      ],
+      problems: [],
+    });
+    expect(findBundleField(schema, "report")).toEqual({
+      path: "report",
+      entry: "index.html",
+      share: true,
+    });
+    expect(findBundleField(schema, "clip")).toBeNull();
+  });
 });

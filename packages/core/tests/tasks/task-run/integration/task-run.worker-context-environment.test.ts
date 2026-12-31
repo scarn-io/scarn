@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { and, eq } from "drizzle-orm";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import type { EnvironmentContentInput } from "@/pipeline-definitions/environment/contracts/environment-format";
@@ -10,7 +10,7 @@ import {
   taskRuns,
   tasks,
 } from "@/lib/db/schema";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import { seedWorkItem } from "tests/lib/db/seed-task-prerequisites";
 import {
   createEnvironmentsTestClient,
@@ -140,181 +140,166 @@ describe("task worker context: named environment version", () => {
     return row.id;
   };
 
-  concurrentTest(
-    "a run pins the latest version and keeps it after a newer one is published; a new Task gets the newer one",
-    async () => {
-      const name = uniqueEnvironmentName();
-      await publish(name, V1);
-      const step = await stepUsing(name);
-      const first = await startTask(step);
-      const claimToken = await claim(first.workItemId, first.taskRunId);
+  test("a run pins the latest version and keeps it after a newer one is published; a new Task gets the newer one", async () => {
+    const name = uniqueEnvironmentName();
+    await publish(name, V1);
+    const step = await stepUsing(name);
+    const first = await startTask(step);
+    const claimToken = await claim(first.workItemId, first.taskRunId);
 
-      expect(await environmentOf(first.taskRunId, claimToken)).toMatchObject({
-        kind: "named",
-        name,
-        version: 1,
-        content: V1,
-      });
-      expect(await pinnedVersionOf(first.taskRunId)).toBe(
-        await versionIdOf(name, 1),
-      );
+    expect(await environmentOf(first.taskRunId, claimToken)).toMatchObject({
+      kind: "named",
+      name,
+      version: 1,
+      content: V1,
+    });
+    expect(await pinnedVersionOf(first.taskRunId)).toBe(
+      await versionIdOf(name, 1),
+    );
 
-      await publish(name, V2);
-      expect(await environmentOf(first.taskRunId, claimToken)).toMatchObject({
-        version: 1,
-        content: V1,
-      });
+    await publish(name, V2);
+    expect(await environmentOf(first.taskRunId, claimToken)).toMatchObject({
+      version: 1,
+      content: V1,
+    });
 
-      const second = await startTask(step);
-      expect(
-        await environmentOf(
-          second.taskRunId,
-          await claim(second.workItemId, second.taskRunId),
-        ),
-      ).toMatchObject({ kind: "named", name, version: 2, content: V2 });
-    },
-  );
+    const second = await startTask(step);
+    expect(
+      await environmentOf(
+        second.taskRunId,
+        await claim(second.workItemId, second.taskRunId),
+      ),
+    ).toMatchObject({ kind: "named", name, version: 2, content: V2 });
+  });
 
-  concurrentTest(
-    "a continuation keeps the version its Task's earlier run used",
-    async () => {
-      const name = uniqueEnvironmentName();
-      await publish(name, V1);
-      const { workItemId, taskId, taskRunId } = await startTask(
-        await stepUsing(name),
-      );
-      const claimToken = await claim(workItemId, taskRunId);
-      await environmentOf(taskRunId, claimToken);
-      await unwrapAsync(
-        apiClient.api["task-runs"]({ taskRunId }).yields.post(
-          { claimToken, message: "Which one?" },
-          { headers: owner.authHeaders },
-        ),
-      );
-      await publish(name, V2);
-      const conversationId = (
-        await getDb()
-          .select({ id: tasks.conversationId })
-          .from(tasks)
-          .where(eq(tasks.id, taskId))
-      )[0]?.id;
-      if (!conversationId) {
-        throw new Error("Expected the Task's conversation");
-      }
-
-      await unwrapAsync(
-        apiClient.api
-          .conversations({ conversationId: parseUuidV7(conversationId) })
-          .messages.post({ body: "v1." }, { headers: owner.authHeaders }),
-      );
-      const continuationId = (
-        await getDb()
-          .select({ id: taskRuns.id })
-          .from(taskRuns)
-          .where(and(eq(taskRuns.taskId, taskId), eq(taskRuns.turn, 2)))
-      )[0]?.id;
-      if (!continuationId) {
-        throw new Error("Expected the continuation run");
-      }
-
-      expect(await pinnedVersionOf(continuationId)).toBe(
-        await versionIdOf(name, 1),
-      );
-      expect(
-        await environmentOf(
-          continuationId,
-          await claim(workItemId, continuationId),
-        ),
-      ).toMatchObject({ kind: "named", name, version: 1, content: V1 });
-    },
-  );
-
-  concurrentTest(
-    "a deleted environment is not found when the run is claimed",
-    async () => {
-      const name = uniqueEnvironmentName();
-      await publish(name, V1);
-      const step = await stepUsing(name);
-      const { workItemId, taskRunId } = await startTask(step);
-      await unwrapAsync(
-        apiClient.api["step-definitions"]({
-          stepDefinitionId: parseUuidV7(step.id),
-        }).archive.put(undefined, { headers: owner.authHeaders }),
-      );
-      await unwrapAsync(
-        apiClient.api
-          .projects({ projectId })
-          .environments({ name })
-          .delete(undefined, { headers: owner.authHeaders }),
-      );
-
-      expect(
-        await environmentOf(taskRunId, await claim(workItemId, taskRunId)),
-      ).toEqual({ kind: "named", name, notFound: true });
-      expect(await pinnedVersionOf(taskRunId)).toBeNull();
-    },
-  );
-
-  concurrentTest(
-    "a version inherited from a different environment is replaced by the step's own",
-    async () => {
-      const name = uniqueEnvironmentName();
-      const other = uniqueEnvironmentName();
-      await publish(name, V1);
-      await publish(other, V2);
-      const { workItemId, taskRunId } = await startTask(await stepUsing(name));
+  test("a continuation keeps the version its Task's earlier run used", async () => {
+    const name = uniqueEnvironmentName();
+    await publish(name, V1);
+    const { workItemId, taskId, taskRunId } = await startTask(
+      await stepUsing(name),
+    );
+    const claimToken = await claim(workItemId, taskRunId);
+    await environmentOf(taskRunId, claimToken);
+    await unwrapAsync(
+      apiClient.api["task-runs"]({ taskRunId }).yields.post(
+        { claimToken, message: "Which one?" },
+        { headers: owner.authHeaders },
+      ),
+    );
+    await publish(name, V2);
+    const conversationId = (
       await getDb()
-        .update(taskRuns)
-        .set({ environmentVersionId: await versionIdOf(other, 1) })
-        .where(eq(taskRuns.id, taskRunId));
+        .select({ id: tasks.conversationId })
+        .from(tasks)
+        .where(eq(tasks.id, taskId))
+    )[0]?.id;
+    if (!conversationId) {
+      throw new Error("Expected the Task's conversation");
+    }
 
-      expect(
-        await environmentOf(taskRunId, await claim(workItemId, taskRunId)),
-      ).toMatchObject({ kind: "named", name, version: 1, content: V1 });
-      expect(await pinnedVersionOf(taskRunId)).toBe(await versionIdOf(name, 1));
-    },
-  );
+    await unwrapAsync(
+      apiClient.api
+        .conversations({ conversationId: parseUuidV7(conversationId) })
+        .messages.post({ body: "v1." }, { headers: owner.authHeaders }),
+    );
+    const continuationId = (
+      await getDb()
+        .select({ id: taskRuns.id })
+        .from(taskRuns)
+        .where(and(eq(taskRuns.taskId, taskId), eq(taskRuns.turn, 2)))
+    )[0]?.id;
+    if (!continuationId) {
+      throw new Error("Expected the continuation run");
+    }
 
-  concurrentTest(
-    "the worker context carries the step's declared errors",
-    async () => {
-      const name = uniqueEnvironmentName();
-      await publish(name, V1);
-      const key = `declares-${crypto.randomUUID().slice(0, 8)}`;
-      const step = await unwrapAsync(
-        apiClient.api["step-definitions"].put(
-          {
-            projectId,
-            key,
-            name: `Step ${key}`,
-            kind: "user_defined",
-            version: 1,
-            description: null,
-            prompt: "Do the thing",
-            inputSchemaJson: { type: "object", properties: {} },
-            resultSchemaJson: null,
-            status: "active",
-            environment: { kind: "named", name },
-            errors: ["Billing.Declined", "Billing.Expired"],
-          },
-          { headers: owner.authHeaders },
-        ),
-      );
-      const { workItemId, taskRunId } = await startTask(step);
-      const claimToken = await claim(workItemId, taskRunId);
+    expect(await pinnedVersionOf(continuationId)).toBe(
+      await versionIdOf(name, 1),
+    );
+    expect(
+      await environmentOf(
+        continuationId,
+        await claim(workItemId, continuationId),
+      ),
+    ).toMatchObject({ kind: "named", name, version: 1, content: V1 });
+  });
 
-      const context = await unwrapAsync(
-        apiClient.api["task-runs"]({ taskRunId })["worker-context"].post(
-          { claimToken },
-          { headers: owner.authHeaders },
-        ),
-      );
-      expect(context.task.declaredErrors).toEqual([
-        "Billing.Declined",
-        "Billing.Expired",
-      ]);
-    },
-  );
+  test("a deleted environment is not found when the run is claimed", async () => {
+    const name = uniqueEnvironmentName();
+    await publish(name, V1);
+    const step = await stepUsing(name);
+    const { workItemId, taskRunId } = await startTask(step);
+    await unwrapAsync(
+      apiClient.api["step-definitions"]({
+        stepDefinitionId: parseUuidV7(step.id),
+      }).archive.put(undefined, { headers: owner.authHeaders }),
+    );
+    await unwrapAsync(
+      apiClient.api
+        .projects({ projectId })
+        .environments({ name })
+        .delete(undefined, { headers: owner.authHeaders }),
+    );
+
+    expect(
+      await environmentOf(taskRunId, await claim(workItemId, taskRunId)),
+    ).toEqual({ kind: "named", name, notFound: true });
+    expect(await pinnedVersionOf(taskRunId)).toBeNull();
+  });
+
+  test("a version inherited from a different environment is replaced by the step's own", async () => {
+    const name = uniqueEnvironmentName();
+    const other = uniqueEnvironmentName();
+    await publish(name, V1);
+    await publish(other, V2);
+    const { workItemId, taskRunId } = await startTask(await stepUsing(name));
+    await getDb()
+      .update(taskRuns)
+      .set({ environmentVersionId: await versionIdOf(other, 1) })
+      .where(eq(taskRuns.id, taskRunId));
+
+    expect(
+      await environmentOf(taskRunId, await claim(workItemId, taskRunId)),
+    ).toMatchObject({ kind: "named", name, version: 1, content: V1 });
+    expect(await pinnedVersionOf(taskRunId)).toBe(await versionIdOf(name, 1));
+  });
+
+  test("the worker context carries the step's declared errors", async () => {
+    const name = uniqueEnvironmentName();
+    await publish(name, V1);
+    const key = `declares-${crypto.randomUUID().slice(0, 8)}`;
+    const step = await unwrapAsync(
+      apiClient.api["step-definitions"].put(
+        {
+          projectId,
+          key,
+          name: `Step ${key}`,
+          kind: "user_defined",
+          version: 1,
+          description: null,
+          prompt: "Do the thing",
+          inputSchemaJson: { type: "object", properties: {} },
+          resultSchemaJson: null,
+          status: "active",
+          environment: { kind: "named", name },
+          errors: ["Billing.Declined", "Billing.Expired"],
+        },
+        { headers: owner.authHeaders },
+      ),
+    );
+    const { workItemId, taskRunId } = await startTask(step);
+    const claimToken = await claim(workItemId, taskRunId);
+
+    const context = await unwrapAsync(
+      apiClient.api["task-runs"]({ taskRunId })["worker-context"].post(
+        { claimToken },
+        { headers: owner.authHeaders },
+      ),
+    );
+    expect(context.task.declaredErrors).toEqual([
+      "Billing.Declined",
+      "Billing.Expired",
+    ]);
+  });
 
   describe("an image runtime on an old worker", () => {
     const IMAGE = "oven/bun:1.4.4-debian";
@@ -352,28 +337,25 @@ describe("task worker context: named environment version", () => {
         { headers: owner.authHeaders },
       );
 
-    concurrentTest(
-      "a worker on a CLI release before image runtimes is told to upgrade",
-      async () => {
-        const { workItemId, taskRunId } = await startImageRun();
-        const claimToken = await claim(
-          workItemId,
-          taskRunId,
-          await machineOn("0.8.36"),
-        );
+    test("a worker on a CLI release before image runtimes is told to upgrade", async () => {
+      const { workItemId, taskRunId } = await startImageRun();
+      const claimToken = await claim(
+        workItemId,
+        taskRunId,
+        await machineOn("0.8.36"),
+      );
 
-        const response = await workerContextOf(taskRunId, claimToken);
-        expect(response.status).toBe(422);
-        expect(response.error?.value).toMatchObject({
-          code: "CLI_UPGRADE_REQUIRED",
-        });
-        expect(JSON.stringify(response.error?.value)).toContain(
-          "Upgrade the Scarn CLI to 0.8.37 or later",
-        );
-      },
-    );
+      const response = await workerContextOf(taskRunId, claimToken);
+      expect(response.status).toBe(422);
+      expect(response.error?.value).toMatchObject({
+        code: "CLI_UPGRADE_REQUIRED",
+      });
+      expect(JSON.stringify(response.error?.value)).toContain(
+        "Upgrade the Scarn CLI to 0.8.37 or later",
+      );
+    });
 
-    concurrentTest.each([
+    test.each([
       ["a current release", "0.8.37"],
       ["a dev build", "0.0.0+dev.20261223120000.a1b2c3"],
       ["an unreported version", null],
@@ -392,35 +374,27 @@ describe("task worker context: named environment version", () => {
       });
     });
 
-    concurrentTest(
-      "a worker that claims without a machine gets the image runtime",
-      async () => {
-        const { workItemId, taskRunId } = await startImageRun();
-        const response = await workerContextOf(
-          taskRunId,
-          await claim(workItemId, taskRunId),
-        );
-        expect(response.error).toBeNull();
-      },
-    );
+    test("a worker that claims without a machine gets the image runtime", async () => {
+      const { workItemId, taskRunId } = await startImageRun();
+      const response = await workerContextOf(
+        taskRunId,
+        await claim(workItemId, taskRunId),
+      );
+      expect(response.error).toBeNull();
+    });
 
-    concurrentTest(
-      "an old worker still gets a non-image environment",
-      async () => {
-        const name = uniqueEnvironmentName();
-        await publish(name, V1);
-        const { workItemId, taskRunId } = await startTask(
-          await stepUsing(name),
-        );
-        const claimToken = await claim(
-          workItemId,
-          taskRunId,
-          await machineOn("0.8.0"),
-        );
-        expect(await environmentOf(taskRunId, claimToken)).toMatchObject({
-          content: V1,
-        });
-      },
-    );
+    test("an old worker still gets a non-image environment", async () => {
+      const name = uniqueEnvironmentName();
+      await publish(name, V1);
+      const { workItemId, taskRunId } = await startTask(await stepUsing(name));
+      const claimToken = await claim(
+        workItemId,
+        taskRunId,
+        await machineOn("0.8.0"),
+      );
+      expect(await environmentOf(taskRunId, claimToken)).toMatchObject({
+        content: V1,
+      });
+    });
   });
 });

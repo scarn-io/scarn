@@ -1,7 +1,7 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import { createAppContext } from "@/lib/di";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createScarnTreaty } from "tests/treaty";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import { parseUuidV7 } from "@/common/contracts/uuid-v7";
@@ -20,8 +20,7 @@ import {
  * notification gets one by default, Decision 3/4) is never clobbered. The
  * notification's own `status` is then recomputed from all of its
  * deliveries via `UserNotificationEntity.deriveStatus()`. Never reassigns
- * `globalThis.fetch` (reject never calls GitHub), so this file uses
- * `concurrentTest` as normal.
+ * `globalThis.fetch` (reject never calls GitHub).
  */
 describe("reject comment draft", () => {
   const NOW = new Date("2026-04-22T12:00:00.000Z");
@@ -104,7 +103,7 @@ describe("reject comment draft", () => {
   // `work_item_platform_comment` one (Decision 3/4's default-candidate
   // behavior), so this single test both exercises the ordinary reject path
   // and proves the overall status derivation is no longer clobbered.
-  concurrentTest(
+  test(
     "suppresses only the platform-comment delivery, leaves the in_app delivery and its own status untouched, derives the notification's overall status from both, and creates no comment row",
     async () => {
       const { owner, project, workItem } =
@@ -169,7 +168,7 @@ describe("reject comment draft", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "rejecting an already-actioned draft returns a 409 conflict",
     async () => {
       const { owner, project, workItem } =

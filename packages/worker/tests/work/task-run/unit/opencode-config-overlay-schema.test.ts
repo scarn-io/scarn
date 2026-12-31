@@ -121,7 +121,7 @@ describe("fake-AI seeded global config", () => {
 });
 
 describe("host TUI overlay", () => {
-  test.concurrent("the pipeline-designer overlay is valid", () => {
+  test("the pipeline-designer overlay is valid", () => {
     expectValid(
       validate(buildOpencodeTuiConfig({ description: "d", prompt: "p" })),
     );
@@ -129,7 +129,7 @@ describe("host TUI overlay", () => {
 });
 
 describe("v1-shaped overlays are rejected", () => {
-  test.concurrent.each([
+  test.each([
     [
       "v1 `permission` object",
       { permission: { "*": "allow", question: "deny" } },

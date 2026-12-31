@@ -41,45 +41,39 @@ const setup = (holding: TaskEntity[]) => {
 };
 
 describe("TaskGroup.reacquire", () => {
-  test.concurrent("reacquires under the same advisory group lock", async () => {
+  test("reacquires under the same advisory group lock", async () => {
     const { group, task, key, lockConcurrencyGroups } = setup([]);
     await group.reacquire(task, tx);
     expect(lockConcurrencyGroups).toHaveBeenCalledWith([key], tx);
   });
 
-  test.concurrent(
-    "does not defer even when the step has waiting room",
-    async () => {
-      const holder = buildTask("running");
-      const { group, task } = setup([holder]);
-      let failure: Error | undefined;
-      try {
-        await group.reacquire(task, tx);
-      } catch (error) {
-        if (!(error instanceof Error)) {
-          throw error;
-        }
-        failure = error;
+  test("does not defer even when the step has waiting room", async () => {
+    const holder = buildTask("running");
+    const { group, task } = setup([holder]);
+    let failure: Error | undefined;
+    try {
+      await group.reacquire(task, tx);
+    } catch (error) {
+      if (!(error instanceof Error)) {
+        throw error;
       }
-      expect(failure).toBeInstanceOf(ConcurrencyGroupFullError);
-      expect(failure).toMatchObject({
-        heldBy: [holder.id],
-        meta: { stepKey: "fix", heldBy: [holder.id] },
-      });
-    },
-  );
+      failure = error;
+    }
+    expect(failure).toBeInstanceOf(ConcurrencyGroupFullError);
+    expect(failure).toMatchObject({
+      heldBy: [holder.id],
+      meta: { stepKey: "fix", heldBy: [holder.id] },
+    });
+  });
 
-  test.concurrent("slot-waiting Tasks do not hold a place", async () => {
+  test("slot-waiting Tasks do not hold a place", async () => {
     const { group, task } = setup([buildTask("waiting_for_concurrency_slot")]);
     await group.reacquire(task, tx);
   });
 
-  test.concurrent(
-    "a task with no group membership skips the group",
-    async () => {
-      const { group, lockConcurrencyGroups } = setup([]);
-      await group.reacquire(buildTask("failed"), tx);
-      expect(lockConcurrencyGroups).not.toHaveBeenCalled();
-    },
-  );
+  test("a task with no group membership skips the group", async () => {
+    const { group, lockConcurrencyGroups } = setup([]);
+    await group.reacquire(buildTask("failed"), tx);
+    expect(lockConcurrencyGroups).not.toHaveBeenCalled();
+  });
 });

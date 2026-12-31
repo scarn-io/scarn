@@ -22,7 +22,7 @@ function revise(run: RunSimulator, feedback: string) {
 }
 
 describe("decide: decision waits", () => {
-  test.concurrent("entering a decision wait parks the run", () => {
+  test("entering a decision wait parks the run", () => {
     const run = toReview();
     expect(run.open("review-fix")).toMatchObject({
       status: "waiting",
@@ -31,25 +31,22 @@ describe("decide: decision waits", () => {
     expect(run.state.run.status).toBe("waiting");
   });
 
-  test.concurrent(
-    "approve routes to apply-fix with the reached-back plan",
-    () => {
-      const run = toReview();
-      const result = run.decide("review-fix", "approve", "Ship it");
-      expect(result.ignored).toBeUndefined();
-      expect(run.visits("review-fix")[0]).toMatchObject({
-        status: "succeeded",
-        result: { action: "approve", body: "Ship it" },
-        resolvedByUserId: "reviewer",
-      });
-      expect(run.visits("review-fix")[0]?.resolvedAt).not.toBeNull();
-      expect(run.visits("review-fix")[0]?.completedAt).not.toBeNull();
-      expect(run.open("apply-fix").input).toEqual({ plan });
-      expect(run.state.run.status).toBe("active");
-    },
-  );
+  test("approve routes to apply-fix with the reached-back plan", () => {
+    const run = toReview();
+    const result = run.decide("review-fix", "approve", "Ship it");
+    expect(result.ignored).toBeUndefined();
+    expect(run.visits("review-fix")[0]).toMatchObject({
+      status: "succeeded",
+      result: { action: "approve", body: "Ship it" },
+      resolvedByUserId: "reviewer",
+    });
+    expect(run.visits("review-fix")[0]?.resolvedAt).not.toBeNull();
+    expect(run.visits("review-fix")[0]?.completedAt).not.toBeNull();
+    expect(run.open("apply-fix").input).toEqual({ plan });
+    expect(run.state.run.status).toBe("active");
+  });
 
-  test.concurrent("reject takes the otherwise branch", () => {
+  test("reject takes the otherwise branch", () => {
     const run = toReview();
     run.decide("review-fix", "reject");
     expect(run.state.run).toMatchObject({
@@ -59,30 +56,27 @@ describe("decide: decision waits", () => {
     });
   });
 
-  test.concurrent(
-    "revise re-enters propose-fix with the feedback, then reviews again",
-    () => {
-      const run = toReview();
-      const first = run.open("review-fix").id;
-      run.decide("review-fix", "revise", "Handle the empty cart too");
-      expect(run.open("propose-fix").input).toEqual({
-        title: "Checkout crashes",
-        feedback: "Handle the empty cart too",
-      });
-      run.succeed("propose-fix", { summary: "v2" });
-      const second = run.open("review-fix");
-      expect(second.id).not.toBe(first);
-      expect(second.input).toEqual({ plan: { summary: "v2" } });
-      expect(run.trail()).toEqual([
-        "propose-fix:succeeded",
-        "review-fix:succeeded",
-        "propose-fix:succeeded",
-        "review-fix:waiting",
-      ]);
-    },
-  );
+  test("revise re-enters propose-fix with the feedback, then reviews again", () => {
+    const run = toReview();
+    const first = run.open("review-fix").id;
+    run.decide("review-fix", "revise", "Handle the empty cart too");
+    expect(run.open("propose-fix").input).toEqual({
+      title: "Checkout crashes",
+      feedback: "Handle the empty cart too",
+    });
+    run.succeed("propose-fix", { summary: "v2" });
+    const second = run.open("review-fix");
+    expect(second.id).not.toBe(first);
+    expect(second.input).toEqual({ plan: { summary: "v2" } });
+    expect(run.trail()).toEqual([
+      "propose-fix:succeeded",
+      "review-fix:succeeded",
+      "propose-fix:succeeded",
+      "review-fix:waiting",
+    ]);
+  });
 
-  test.concurrent("revise loops have no default limit", () => {
+  test("revise loops have no default limit", () => {
     const run = toReview();
     revise(run, "one");
     revise(run, "two");
@@ -97,7 +91,7 @@ describe("decide: decision waits", () => {
     });
   });
 
-  test.concurrent("maxRuns caps the loop and a catch routes it", () => {
+  test("maxRuns caps the loop and a catch routes it", () => {
     const document = clone(decisionPipeline());
     Object.assign(document.nodes["review-fix"] as object, {
       maxRuns: 2,
@@ -121,7 +115,7 @@ describe("decide: decision waits", () => {
     });
   });
 
-  test.concurrent("an unknown action is ignored as invalid", () => {
+  test("an unknown action is ignored as invalid", () => {
     const run = toReview();
     const result = run.decide("review-fix", "merge");
     expect(result.commands).toEqual([]);
@@ -132,7 +126,7 @@ describe("decide: decision waits", () => {
     expect(run.open("review-fix").status).toBe("waiting");
   });
 
-  test.concurrent("revise without a body is ignored as invalid", () => {
+  test("revise without a body is ignored as invalid", () => {
     const run = toReview();
     const result = run.decide("review-fix", "revise", null);
     expect(result.commands).toEqual([]);
@@ -143,7 +137,7 @@ describe("decide: decision waits", () => {
     expect(run.open("review-fix").status).toBe("waiting");
   });
 
-  test.concurrent("an optional action without a body succeeds", () => {
+  test("an optional action without a body succeeds", () => {
     const run = toReview();
     const result = run.decide("review-fix", "approve", null);
     expect(result.ignored).toBeUndefined();
@@ -153,7 +147,7 @@ describe("decide: decision waits", () => {
     });
   });
 
-  test.concurrent("a decision on a visit that isn't waiting is ignored", () => {
+  test("a decision on a visit that isn't waiting is ignored", () => {
     const run = toReview();
     const visitId = run.open("review-fix").id;
     run.decide("review-fix", "approve");
@@ -169,7 +163,7 @@ describe("decide: decision waits", () => {
     expect(run.open("apply-fix").status).toBe("active");
   });
 
-  test.concurrent("decision_made on a reply wait is ignored", () => {
+  test("decision_made on a reply wait is ignored", () => {
     const run = new RunSimulator(bugPipeline(), bugSteps).start();
     run.succeed("evaluate", {
       quality: 0.01,

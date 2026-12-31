@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { ConversationEntity } from "@/conversations/conversation/domain/conversation-entity";
 import { getDb } from "@/lib/db";
@@ -11,7 +11,7 @@ import {
   type StartedTask,
 } from "@/tasks/task/application/start-task-from-step-definition";
 import type { ConcurrencyGroupFullError } from "@/tasks/task/application/task-group";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import {
   createConcurrencyGroupHarness,
   membershipsOf,
@@ -132,7 +132,7 @@ describe("Project-wide step concurrency groups", () => {
       { key: `deploy-preview-${crypto.randomUUID()}` },
     );
 
-  concurrentTest("Tasks on different work items share one group", async () => {
+  test("Tasks on different work items share one group", async () => {
     const step = await deployPreview();
     const first = await seedItem();
     const second = await seedItem();
@@ -154,25 +154,22 @@ describe("Project-wide step concurrency groups", () => {
     });
   });
 
-  concurrentTest(
-    "a Task with no work item, started on a conversation, joins it",
-    async () => {
-      const step = await deployPreview();
-      const conversationId = await openConversation();
+  test("a Task with no work item, started on a conversation, joins it", async () => {
+    const step = await deployPreview();
+    const conversationId = await openConversation();
 
-      const task = startedTask(
-        await startOn(step, { workItemId: null, conversationId }),
-      );
-      const dropped = await postTask(await seedItem(), step);
+    const task = startedTask(
+      await startOn(step, { workItemId: null, conversationId }),
+    );
+    const dropped = await postTask(await seedItem(), step);
 
-      expect(await membershipsOf(task.id)).toEqual([
-        { kind: "step", name: step.key, per: "project", scope: "" },
-      ]);
-      expect(dropped.error?.status).toBe(409);
-    },
-  );
+    expect(await membershipsOf(task.id)).toEqual([
+      { kind: "step", name: step.key, per: "project", scope: "" },
+    ]);
+    expect(dropped.error?.status).toBe(409);
+  });
 
-  concurrentTest("a repo chat joins no group", async () => {
+  test("a repo chat joins no group", async () => {
     const { projectId, headers } = requireSetup();
 
     const chat = await unwrapAsync(
@@ -187,71 +184,62 @@ describe("Project-wide step concurrency groups", () => {
     expect(await membershipsOf(chat.taskId)).toEqual([]);
   });
 
-  concurrentTest(
-    "a scheduled Task joins its schedule's group and the step's",
-    async () => {
-      const step = await createStep({ max: 5, waiting: 0, per: "project" });
-      const schedule = await seedSchedule({ max: 5, waiting: 0 });
+  test("a scheduled Task joins its schedule's group and the step's", async () => {
+    const step = await createStep({ max: 5, waiting: 0, per: "project" });
+    const schedule = await seedSchedule({ max: 5, waiting: 0 });
 
-      const task = startedTask(await startOn(step, scheduled(schedule)));
+    const task = startedTask(await startOn(step, scheduled(schedule)));
 
-      const memberships = await membershipsOf(task.id);
-      expect(memberships.map(({ kind }) => kind).sort()).toEqual([
-        "schedule",
-        "step",
-      ]);
-      expect(memberships).toContainEqual({
-        kind: "schedule",
-        name: schedule.scheduleId,
-        per: "project",
-        scope: "",
-      });
-      expect(memberships).toContainEqual({
-        kind: "step",
-        name: step.key,
-        per: "project",
-        scope: "",
-      });
-    },
-  );
+    const memberships = await membershipsOf(task.id);
+    expect(memberships.map(({ kind }) => kind).sort()).toEqual([
+      "schedule",
+      "step",
+    ]);
+    expect(memberships).toContainEqual({
+      kind: "schedule",
+      name: schedule.scheduleId,
+      per: "project",
+      scope: "",
+    });
+    expect(memberships).toContainEqual({
+      kind: "step",
+      name: step.key,
+      per: "project",
+      scope: "",
+    });
+  });
 
-  concurrentTest(
-    "a scheduled Task is dropped when its schedule's group is full",
-    async () => {
-      const step = await createStep({ max: 5, waiting: 0, per: "project" });
-      const schedule = await seedSchedule({ max: 1, waiting: 0 });
-      const holder = startedTask(await startOn(step, scheduled(schedule)));
+  test("a scheduled Task is dropped when its schedule's group is full", async () => {
+    const step = await createStep({ max: 5, waiting: 0, per: "project" });
+    const schedule = await seedSchedule({ max: 1, waiting: 0 });
+    const holder = startedTask(await startOn(step, scheduled(schedule)));
 
-      const dropped = await startOn(step, scheduled(schedule));
+    const dropped = await startOn(step, scheduled(schedule));
 
-      expect(dropped.ok).toBe(false);
-      expect(dropped.ok ? null : dropped.error.group).toEqual({
-        kind: "schedule",
-        name: schedule.scheduleId,
-        scope: "",
-      });
-      expect(dropped.ok ? null : dropped.error.heldBy).toEqual([holder.id]);
-    },
-  );
+    expect(dropped.ok).toBe(false);
+    expect(dropped.ok ? null : dropped.error.group).toEqual({
+      kind: "schedule",
+      name: schedule.scheduleId,
+      scope: "",
+    });
+    expect(dropped.ok ? null : dropped.error.heldBy).toEqual([holder.id]);
+  });
 
-  concurrentTest(
-    "a scheduled Task is dropped when its step's group is full",
-    async () => {
-      const step = await deployPreview();
-      const schedule = await seedSchedule({ max: 5, waiting: 5 });
-      const { task: holder } = await unwrapAsync(
-        postTask(await seedItem(), step),
-      );
+  test("a scheduled Task is dropped when its step's group is full", async () => {
+    const step = await deployPreview();
+    const schedule = await seedSchedule({ max: 5, waiting: 5 });
+    const { task: holder } = await unwrapAsync(
+      postTask(await seedItem(), step),
+    );
 
-      const dropped = await startOn(step, scheduled(schedule));
+    const dropped = await startOn(step, scheduled(schedule));
 
-      expect(dropped.ok).toBe(false);
-      expect(dropped.ok ? null : dropped.error.group).toEqual({
-        kind: "step",
-        name: step.key,
-        scope: "",
-      });
-      expect(dropped.ok ? null : dropped.error.heldBy).toEqual([holder.id]);
-    },
-  );
+    expect(dropped.ok).toBe(false);
+    expect(dropped.ok ? null : dropped.error.group).toEqual({
+      kind: "step",
+      name: step.key,
+      scope: "",
+    });
+    expect(dropped.ok ? null : dropped.error.heldBy).toEqual([holder.id]);
+  });
 });

@@ -1,8 +1,8 @@
 import { createAppContext } from "@/lib/di";
 import { createApp } from "@scarn/api/app";
 import { createScarnTreaty } from "tests/treaty";
-import { beforeAll, describe, expect } from "bun:test";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { beforeAll, describe, expect, test } from "bun:test";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import {
   createListingProject,
   seedWorkItems,
@@ -85,37 +85,37 @@ describe("project work items text search", () => {
       return project;
     };
 
-    concurrentTest("matches on title", async () => {
+    test("matches on title", async () => {
       expect(await searchTitles(fixture(), "titletoken")).toEqual([
         "Carries titletoken",
       ]);
     });
 
-    concurrentTest("matches on description", async () => {
+    test("matches on description", async () => {
       expect(await searchTitles(fixture(), "desctoken")).toEqual([
         "Neutral heading two",
       ]);
     });
 
-    concurrentTest("matches on platformKey", async () => {
+    test("matches on platformKey", async () => {
       expect(await searchTitles(fixture(), "keytoken")).toEqual([
         "Neutral heading three",
       ]);
     });
 
-    concurrentTest("matches on platformId", async () => {
+    test("matches on platformId", async () => {
       expect(await searchTitles(fixture(), "idtoken")).toEqual([
         "Neutral heading four",
       ]);
     });
 
-    concurrentTest("matches on the platform enum", async () => {
+    test("matches on the platform enum", async () => {
       expect(await searchTitles(fixture(), "jira")).toEqual([
         "Neutral heading five",
       ]);
     });
 
-    concurrentTest("matches on url", async () => {
+    test("matches on url", async () => {
       // Lets the CLI picker's free-text fallback resolve a pasted ticket URL
       // to an already-ingested item instead of always creating a new one.
       expect(await searchTitles(fixture(), "urltoken")).toEqual([
@@ -123,7 +123,7 @@ describe("project work items text search", () => {
       ]);
     });
 
-    concurrentTest("is case-insensitive", async () => {
+    test("is case-insensitive", async () => {
       expect(await searchTitles(fixture(), "TITLETOKEN")).toEqual([
         "Carries titletoken",
       ]);
@@ -132,11 +132,11 @@ describe("project work items text search", () => {
       ]);
     });
 
-    concurrentTest("returns nothing when no field matches", async () => {
+    test("returns nothing when no field matches", async () => {
       expect(await searchTitles(fixture(), "absenttoken")).toEqual([]);
     });
 
-    concurrentTest("an empty q is not a filter", async () => {
+    test("an empty q is not a filter", async () => {
       const page = await unwrapAsync(
         apiClient.api
           .projects({ projectId: fixture().projectId })
@@ -148,7 +148,7 @@ describe("project work items text search", () => {
       expect(page.pagination.total).toBe(6);
     });
 
-    concurrentTest("a whitespace-only q is not a filter", async () => {
+    test("a whitespace-only q is not a filter", async () => {
       const page = await unwrapAsync(
         apiClient.api
           .projects({ projectId: fixture().projectId })
@@ -180,21 +180,21 @@ describe("project work items text search", () => {
       return project;
     };
 
-    concurrentTest("treats % as a literal", async () => {
+    test("treats % as a literal", async () => {
       // Unescaped, `%50%%` would also match "Discount 5011 off".
       expect(await searchTitles(fixture(), "50%")).toEqual([
         "Discount 50% off",
       ]);
     });
 
-    concurrentTest("treats _ as a literal", async () => {
+    test("treats _ as a literal", async () => {
       // Unescaped, `%snake_case%` would also match "snakeXcase token".
       expect(await searchTitles(fixture(), "snake_case")).toEqual([
         "snake_case token",
       ]);
     });
 
-    concurrentTest("treats a backslash as a literal", async () => {
+    test("treats a backslash as a literal", async () => {
       // Unescaped, `%path\to%` would mean "patht o" — Postgres' default LIKE
       // escape character swallows the `t` — and match nothing.
       expect(await searchTitles(fixture(), "path\\to")).toEqual([

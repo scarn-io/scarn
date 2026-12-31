@@ -81,21 +81,18 @@ describe("buildSubmitArtifactDescription", () => {
     expect(buildSubmitArtifactDescription(RESULT_SCHEMA)).toMatchSnapshot();
   });
 
-  test.concurrent(
-    "falls back to a generic description without a schema",
-    () => {
-      expect(buildSubmitArtifactDescription(undefined)).toContain(
-        "If the step declares artifact fields",
-      );
-      expect(buildSubmitArtifactDescription(null)).toContain(
-        "declares no artifact fields",
-      );
-    },
-  );
+  test("falls back to a generic description without a schema", () => {
+    expect(buildSubmitArtifactDescription(undefined)).toContain(
+      "If the step declares artifact fields",
+    );
+    expect(buildSubmitArtifactDescription(null)).toContain(
+      "declares no artifact fields",
+    );
+  });
 });
 
 describe("createScarnSubmitArtifactTool", () => {
-  test.concurrent("builds its description from execution.json", async () => {
+  test("builds its description from execution.json", async () => {
     const workspacePath = await createWorkspace();
     const tool = await createScarnSubmitArtifactTool(workspacePath);
     expect(tool.description).toContain(
@@ -103,174 +100,152 @@ describe("createScarnSubmitArtifactTool", () => {
     );
   });
 
-  test.concurrent(
-    "uses the generic description when execution.json is missing",
-    async () => {
-      const workspacePath = await mkdtemp(
-        path.join(os.tmpdir(), "scarn-submit-artifact-"),
-      );
-      const tool = await createScarnSubmitArtifactTool(workspacePath);
-      expect(tool.description).toBe(buildSubmitArtifactDescription(undefined));
-    },
-  );
+  test("uses the generic description when execution.json is missing", async () => {
+    const workspacePath = await mkdtemp(
+      path.join(os.tmpdir(), "scarn-submit-artifact-"),
+    );
+    const tool = await createScarnSubmitArtifactTool(workspacePath);
+    expect(tool.description).toBe(buildSubmitArtifactDescription(undefined));
+  });
 });
 
 describe("submitArtifact", () => {
-  test.concurrent(
-    "copies a declared field to <field>.<ext> and records it",
-    async () => {
-      const workspacePath = await createWorkspace();
-      const source = await writeSource(workspacePath, "tmp/video-3f2a.webm");
+  test("copies a declared field to <field>.<ext> and records it", async () => {
+    const workspacePath = await createWorkspace();
+    const source = await writeSource(workspacePath, "tmp/video-3f2a.webm");
 
-      const result = await submitArtifact(
-        { path: source, field: "reproVideo" },
-        workspacePath,
-      );
+    const result = await submitArtifact(
+      { path: source, field: "reproVideo" },
+      workspacePath,
+    );
 
-      expect(result).toEqual({
-        ok: true,
-        field: "reproVideo",
-        stored: "reproVideo.webm",
-        warnings: [],
-      });
-      expect(
-        await readFile(
-          path.join(workspacePath, ".scarn/step-artifacts/reproVideo.webm"),
-          "utf8",
-        ),
-      ).toBe("bytes");
-      expect(await readFile(source, "utf8")).toBe("bytes");
-      expect(await readSubmissions(workspacePath)).toEqual({
-        fields: {
-          reproVideo: {
-            kind: "file",
-            stored: "reproVideo.webm",
-            sourcePath: source,
-            sizeBytes: 5,
-          },
+    expect(result).toEqual({
+      ok: true,
+      field: "reproVideo",
+      stored: "reproVideo.webm",
+      warnings: [],
+    });
+    expect(
+      await readFile(
+        path.join(workspacePath, ".scarn/step-artifacts/reproVideo.webm"),
+        "utf8",
+      ),
+    ).toBe("bytes");
+    expect(await readFile(source, "utf8")).toBe("bytes");
+    expect(await readSubmissions(workspacePath)).toEqual({
+      fields: {
+        reproVideo: {
+          kind: "file",
+          stored: "reproVideo.webm",
+          sourcePath: source,
+          sizeBytes: 5,
         },
-        extra: [],
-      });
-    },
-  );
+      },
+      extra: [],
+    });
+  });
 
-  test.concurrent(
-    "replaces an earlier submission of the same field",
-    async () => {
-      const workspacePath = await createWorkspace();
-      await writeSource(workspacePath, "first.mp4");
-      await writeSource(workspacePath, "second.webm", "retry");
+  test("replaces an earlier submission of the same field", async () => {
+    const workspacePath = await createWorkspace();
+    await writeSource(workspacePath, "first.mp4");
+    await writeSource(workspacePath, "second.webm", "retry");
 
-      await submitArtifact(
-        { path: "first.mp4", field: "reproVideo" },
-        workspacePath,
-      );
-      const result = await submitArtifact(
-        { path: "second.webm", field: "reproVideo" },
-        workspacePath,
-      );
+    await submitArtifact(
+      { path: "first.mp4", field: "reproVideo" },
+      workspacePath,
+    );
+    const result = await submitArtifact(
+      { path: "second.webm", field: "reproVideo" },
+      workspacePath,
+    );
 
-      expect(result.warnings).toEqual([
-        "Replaced the earlier submission for `reproVideo` (reproVideo.mp4).",
-      ]);
-      expect(
-        await Bun.file(
-          path.join(workspacePath, ".scarn/step-artifacts/reproVideo.mp4"),
-        ).exists(),
-      ).toBe(false);
-      expect(await readSubmissions(workspacePath)).toMatchObject({
-        fields: {
-          reproVideo: { stored: "reproVideo.webm", sourcePath: "second.webm" },
+    expect(result.warnings).toEqual([
+      "Replaced the earlier submission for `reproVideo` (reproVideo.mp4).",
+    ]);
+    expect(
+      await Bun.file(
+        path.join(workspacePath, ".scarn/step-artifacts/reproVideo.mp4"),
+      ).exists(),
+    ).toBe(false);
+    expect(await readSubmissions(workspacePath)).toMatchObject({
+      fields: {
+        reproVideo: { stored: "reproVideo.webm", sourcePath: "second.webm" },
+      },
+    });
+  });
+
+  test("stores undeclared files under their basename or name", async () => {
+    const workspacePath = await createWorkspace();
+    await writeSource(workspacePath, "out/trace.zip");
+    await writeSource(workspacePath, "banner.png");
+
+    const byBasename = await submitArtifact(
+      { path: "out/trace.zip" },
+      workspacePath,
+    );
+    const byName = await submitArtifact(
+      { path: "banner.png", name: "screens/banner.png" },
+      workspacePath,
+    );
+
+    expect(byBasename).toEqual({
+      ok: true,
+      field: null,
+      stored: "trace.zip",
+      warnings: [
+        "No platform embeds .zip files, so trace.zip will be linked rather than embedded in comments.",
+      ],
+    });
+    expect(byName).toEqual({
+      ok: true,
+      field: null,
+      stored: "screens/banner.png",
+      warnings: [],
+    });
+    expect(await readSubmissions(workspacePath)).toEqual({
+      fields: {},
+      extra: [
+        {
+          kind: "file",
+          stored: "trace.zip",
+          sourcePath: "out/trace.zip",
+          sizeBytes: 5,
         },
-      });
-    },
-  );
+        {
+          kind: "file",
+          stored: "screens/banner.png",
+          sourcePath: "banner.png",
+          sizeBytes: 5,
+        },
+      ],
+    });
+  });
 
-  test.concurrent(
-    "stores undeclared files under their basename or name",
-    async () => {
-      const workspacePath = await createWorkspace();
-      await writeSource(workspacePath, "out/trace.zip");
-      await writeSource(workspacePath, "banner.png");
+  test("rejects a name that escapes the artifacts folder", async () => {
+    const workspacePath = await createWorkspace();
+    await writeSource(workspacePath, "banner.png");
 
-      const byBasename = await submitArtifact(
-        { path: "out/trace.zip" },
-        workspacePath,
-      );
-      const byName = await submitArtifact(
-        { path: "banner.png", name: "screens/banner.png" },
-        workspacePath,
-      );
-
-      expect(byBasename).toEqual({
-        ok: true,
-        field: null,
-        stored: "trace.zip",
-        warnings: [
-          "No platform embeds .zip files, so trace.zip will be linked rather than embedded in comments.",
-        ],
-      });
-      expect(byName).toEqual({
-        ok: true,
-        field: null,
-        stored: "screens/banner.png",
-        warnings: [],
-      });
-      expect(await readSubmissions(workspacePath)).toEqual({
-        fields: {},
-        extra: [
-          {
-            kind: "file",
-            stored: "trace.zip",
-            sourcePath: "out/trace.zip",
-            sizeBytes: 5,
-          },
-          {
-            kind: "file",
-            stored: "screens/banner.png",
-            sourcePath: "banner.png",
-            sizeBytes: 5,
-          },
-        ],
-      });
-    },
-  );
-
-  test.concurrent(
-    "rejects a name that escapes the artifacts folder",
-    async () => {
-      const workspacePath = await createWorkspace();
-      await writeSource(workspacePath, "banner.png");
-
-      for (const name of [
-        "../banner.png",
-        "/etc/banner.png",
-        "a/../../b.png",
-      ]) {
-        await expectRejection(
-          submitArtifact({ path: "banner.png", name }, workspacePath),
-          "`name` must be a file path inside .scarn/step-artifacts",
-        );
-      }
-    },
-  );
-
-  test.concurrent(
-    "lists the declared fields for an unknown field",
-    async () => {
-      const workspacePath = await createWorkspace();
-      await writeSource(workspacePath, "clip.mp4");
-
+    for (const name of ["../banner.png", "/etc/banner.png", "a/../../b.png"]) {
       await expectRejection(
-        submitArtifact({ path: "clip.mp4", field: "video" }, workspacePath),
-        "`video` is not a declared artifact field.",
-        "reproVideo (.mp4, .webm, .mov, .gif; optional): Screen recording of the failure",
-        "screenshot (.png; required)",
+        submitArtifact({ path: "banner.png", name }, workspacePath),
+        "`name` must be a file path inside .scarn/step-artifacts",
       );
-    },
-  );
+    }
+  });
 
-  test.concurrent("rejects a missing or empty file", async () => {
+  test("lists the declared fields for an unknown field", async () => {
+    const workspacePath = await createWorkspace();
+    await writeSource(workspacePath, "clip.mp4");
+
+    await expectRejection(
+      submitArtifact({ path: "clip.mp4", field: "video" }, workspacePath),
+      "`video` is not a declared artifact field.",
+      "reproVideo (.mp4, .webm, .mov, .gif; optional): Screen recording of the failure",
+      "screenshot (.png; required)",
+    );
+  });
+
+  test("rejects a missing or empty file", async () => {
     const workspacePath = await createWorkspace();
     await writeSource(workspacePath, "empty.png", "");
 
@@ -284,7 +259,7 @@ describe("submitArtifact", () => {
     );
   });
 
-  test.concurrent("rejects an extension the field doesn't accept", async () => {
+  test("rejects an extension the field doesn't accept", async () => {
     const workspacePath = await createWorkspace();
     await writeSource(workspacePath, "clip.mkv");
 
@@ -295,67 +270,55 @@ describe("submitArtifact", () => {
     );
   });
 
-  test.concurrent(
-    "warns that an accepted but non-embeddable file will be linked",
-    async () => {
-      const workspacePath = await createWorkspace();
-      await writeSource(workspacePath, "clip.mov");
+  test("warns that an accepted but non-embeddable file will be linked", async () => {
+    const workspacePath = await createWorkspace();
+    await writeSource(workspacePath, "clip.mov");
 
-      const result = await submitArtifact(
-        { path: "clip.mov", field: "reproVideo" },
-        workspacePath,
-      );
+    const result = await submitArtifact(
+      { path: "clip.mov", field: "reproVideo" },
+      workspacePath,
+    );
 
-      expect(result.warnings).toEqual([
-        "No platform embeds .mov files, so reproVideo.mov will be linked rather than embedded in comments.",
-      ]);
-    },
-  );
+    expect(result.warnings).toEqual([
+      "No platform embeds .mov files, so reproVideo.mov will be linked rather than embedded in comments.",
+    ]);
+  });
 
-  test.concurrent(
-    "explains a field can't be checked without execution.json",
-    async () => {
-      const workspacePath = await mkdtemp(
-        path.join(os.tmpdir(), "scarn-submit-artifact-"),
-      );
-      await writeSource(workspacePath, "clip.mp4");
+  test("explains a field can't be checked without execution.json", async () => {
+    const workspacePath = await mkdtemp(
+      path.join(os.tmpdir(), "scarn-submit-artifact-"),
+    );
+    await writeSource(workspacePath, "clip.mp4");
 
-      await expectRejection(
-        submitArtifact(
-          { path: "clip.mp4", field: "reproVideo" },
-          workspacePath,
-        ),
-        "could not be read",
-      );
-    },
-  );
+    await expectRejection(
+      submitArtifact({ path: "clip.mp4", field: "reproVideo" }, workspacePath),
+      "could not be read",
+    );
+  });
 
-  test.concurrent(
-    "refuses a step whose artifact keyword has unknown keys",
-    async () => {
-      const schema = {
-        type: "object",
-        properties: {
-          clip: {
-            type: "string",
-            "x-scarn-artifact": { accept: [".mp4"], maxBytes: 10 },
-          },
+  test("refuses a step whose artifact keyword has unknown keys", async () => {
+    const schema = {
+      type: "object",
+      properties: {
+        clip: {
+          type: "string",
+          "x-scarn-artifact": { accept: [".mp4"], maxBytes: 10 },
         },
-      };
-      const workspacePath = await createWorkspace(schema);
-      await writeSource(workspacePath, "clip.mp4");
+      },
+    };
+    const workspacePath = await createWorkspace(schema);
+    await writeSource(workspacePath, "clip.mp4");
 
-      await expectRejection(
-        submitArtifact({ path: "clip.mp4", field: "clip" }, workspacePath),
-        "this step needs a newer Scarn worker",
-      );
-      await expectRejection(
-        submitArtifact({ path: "clip.mp4" }, workspacePath),
-        "this step needs a newer Scarn worker",
-      );
-      expect(buildSubmitArtifactDescription(schema)).toContain(
-        "this step needs a newer Scarn worker",
-      );
-    },
-  );
+    await expectRejection(
+      submitArtifact({ path: "clip.mp4", field: "clip" }, workspacePath),
+      "this step needs a newer Scarn worker",
+    );
+    await expectRejection(
+      submitArtifact({ path: "clip.mp4" }, workspacePath),
+      "this step needs a newer Scarn worker",
+    );
+    expect(buildSubmitArtifactDescription(schema)).toContain(
+      "this step needs a newer Scarn worker",
+    );
+  });
 });

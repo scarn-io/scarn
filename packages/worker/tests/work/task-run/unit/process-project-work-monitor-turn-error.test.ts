@@ -27,81 +27,69 @@ async function startTask(input: {
 }
 
 describe("monitorStartedClaimedTaskRun — the agent's turn failed", () => {
-  test.concurrent(
-    "fails a conversation step with the turn's error instead of completing it",
-    async () => {
-      const { startedTask } = await startTask({
-        conversation: true,
-        turnsRemaining: null,
-      });
-      const harness = createHarness(startedTask, {
-        finalText: "",
-        turnError: MODEL_NOT_FOUND,
-      });
+  test("fails a conversation step with the turn's error instead of completing it", async () => {
+    const { startedTask } = await startTask({
+      conversation: true,
+      turnsRemaining: null,
+    });
+    const harness = createHarness(startedTask, {
+      finalText: "",
+      turnError: MODEL_NOT_FOUND,
+    });
 
-      const failure = await captureRejection(runMonitor(startedTask, harness));
+    const failure = await captureRejection(runMonitor(startedTask, harness));
 
-      expect(failure.message).toContain(MODEL_NOT_FOUND);
-      expect(harness.completeTaskRun).not.toHaveBeenCalled();
-    },
-  );
+    expect(failure.message).toContain(MODEL_NOT_FOUND);
+    expect(harness.completeTaskRun).not.toHaveBeenCalled();
+  });
 
-  test.concurrent(
-    "fails a step with a schema with the turn's error, not as missing findings",
-    async () => {
-      const { startedTask } = await startTask({
-        conversation: false,
-        turnsRemaining: null,
-      });
-      const harness = createHarness(startedTask, {
-        finalText: "",
-        turnError: MODEL_NOT_FOUND,
-      });
+  test("fails a step with a schema with the turn's error, not as missing findings", async () => {
+    const { startedTask } = await startTask({
+      conversation: false,
+      turnsRemaining: null,
+    });
+    const harness = createHarness(startedTask, {
+      finalText: "",
+      turnError: MODEL_NOT_FOUND,
+    });
 
-      const failure = await captureRejection(runMonitor(startedTask, harness));
+    const failure = await captureRejection(runMonitor(startedTask, harness));
 
-      expect(failure.message).toContain(MODEL_NOT_FOUND);
-      expect(failure.message).not.toMatch(/without findings submission/);
-    },
-  );
+    expect(failure.message).toContain(MODEL_NOT_FOUND);
+    expect(failure.message).not.toMatch(/without findings submission/);
+  });
 
-  test.concurrent(
-    "fails rather than hands over a partial message when turns are left",
-    async () => {
-      const { startedTask } = await startTask({
-        conversation: true,
-        turnsRemaining: 2,
-      });
-      const harness = createHarness(startedTask, {
-        finalText: "Let me look at the",
-        turnError: MODEL_NOT_FOUND,
-      });
+  test("fails rather than hands over a partial message when turns are left", async () => {
+    const { startedTask } = await startTask({
+      conversation: true,
+      turnsRemaining: 2,
+    });
+    const harness = createHarness(startedTask, {
+      finalText: "Let me look at the",
+      turnError: MODEL_NOT_FOUND,
+    });
 
-      const failure = await captureRejection(runMonitor(startedTask, harness));
+    const failure = await captureRejection(runMonitor(startedTask, harness));
 
-      expect(failure.message).toContain(MODEL_NOT_FOUND);
-      expect(harness.yieldTaskRun).not.toHaveBeenCalled();
-    },
-  );
+    expect(failure.message).toContain(MODEL_NOT_FOUND);
+    expect(harness.yieldTaskRun).not.toHaveBeenCalled();
+  });
 
-  test.concurrent(
-    "still ends a Task the agent finished before the turn failed",
-    async () => {
-      const { workspacePath, startedTask } = await startTask({
-        conversation: true,
-        turnsRemaining: 2,
-      });
-      await writeFinishTaskMarker(workspacePath);
-      const harness = createHarness(startedTask, {
-        finalText: "All done.",
-        turnError: MODEL_NOT_FOUND,
-      });
+  test("still ends a Task the agent finished before the turn failed", async () => {
+    const { workspacePath, startedTask } = await startTask({
+      conversation: true,
+      turnsRemaining: 2,
+    });
+    await writeFinishTaskMarker(workspacePath);
+    const harness = createHarness(startedTask, {
+      finalText: "All done.",
+      turnError: MODEL_NOT_FOUND,
+    });
 
-      await runMonitor(startedTask, harness);
+    await runMonitor(startedTask, harness);
 
-      expect(harness.completeTaskRun).toHaveBeenCalledWith(
-        expect.objectContaining({ resultJson: { summary: "All done." } }),
-      );
-    },
-  );
+    expect(harness.completeTaskRun).toHaveBeenCalledWith(
+      expect.objectContaining({ resultJson: { summary: "All done." } }),
+    );
+  });
 });

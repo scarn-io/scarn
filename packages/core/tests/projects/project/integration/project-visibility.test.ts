@@ -9,8 +9,8 @@ import {
 } from "@scarn/core/common/contracts/uuid-v7";
 import { createApp } from "@scarn/api/app";
 import { createScarnTreaty } from "tests/treaty";
-import { describe, expect } from "bun:test";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { describe, expect, test } from "bun:test";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { v7 as uuidv7 } from "uuid";
 import { createTestUserAndSession } from "./auth-test-utils";
 import {
@@ -123,7 +123,7 @@ describe("project visibility", () => {
       ),
     );
 
-  concurrentTest(
+  test(
     "defaults every newly created project to private visibility",
     async () => {
       const { project } = await createProject(
@@ -135,7 +135,7 @@ describe("project visibility", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "an anonymous caller can read a public project's metadata",
     async () => {
       const { project } = await createPublicProject(
@@ -153,7 +153,7 @@ describe("project visibility", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "a logged-in non-member can read a public project's metadata",
     async () => {
       const { project } = await createPublicProject(
@@ -173,7 +173,7 @@ describe("project visibility", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "an anonymous caller can read a public project's work items",
     async () => {
       const { owner, project } = await createPublicProject(
@@ -196,7 +196,7 @@ describe("project visibility", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "an anonymous caller can read a public project's single work item and its comments",
     async () => {
       const { owner, project } = await createPublicProject(
@@ -235,7 +235,7 @@ describe("project visibility", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "an anonymous caller can list a public project's pipeline definitions",
     async () => {
       const { owner, project } = await createPublicProject(
@@ -258,7 +258,7 @@ describe("project visibility", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "an anonymous caller can read a public project's single pipeline definition",
     async () => {
       const { owner, project } = await createPublicProject(
@@ -280,7 +280,7 @@ describe("project visibility", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "an anonymous caller cannot list a public project's secrets (401)",
     async () => {
       const { project } = await createPublicProject(
@@ -297,7 +297,7 @@ describe("project visibility", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "a logged-in non-member cannot list a public project's secrets (403)",
     async () => {
       const { project } = await createPublicProject(
@@ -317,7 +317,7 @@ describe("project visibility", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "an anonymous caller cannot write to a public project (denied with 401, not 403)",
     async () => {
       const { project } = await createPublicProject(
@@ -343,7 +343,7 @@ describe("project visibility", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "a logged-in non-member cannot write to a public project without a membership grant",
     async () => {
       const { project } = await createPublicProject(
@@ -379,7 +379,7 @@ describe("project visibility", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "an anonymous caller is still denied a private project exactly as before (401)",
     async () => {
       const { project } = await createProject(
@@ -396,7 +396,7 @@ describe("project visibility", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "a logged-in non-member is still denied a private project exactly as before (403)",
     async () => {
       const { project } = await createProject(

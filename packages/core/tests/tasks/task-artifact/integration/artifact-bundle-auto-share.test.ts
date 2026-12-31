@@ -1,6 +1,6 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import { createArtifactSharingConfig } from "@/tasks/artifact-share/domain/artifact-sharing-config";
 import { createArtifactShareHarness } from "tests/tasks/artifact-share/integration/artifact-share-test-harness";
 
@@ -48,37 +48,34 @@ describe("artifact bundle auto-share", () => {
       shareApi(bundleId).get({ headers: { ...harness.authHeaders } }),
     );
 
-  concurrentTest(
-    "shares a bundle filling a declared share: true field on finalize",
-    async () => {
-      const { taskRunId, bundleId } = await finalizeBundle("auto-share", {
-        name: "report",
-        fieldPath: "report",
-        entry: "report.html",
-      });
+  test("shares a bundle filling a declared share: true field on finalize", async () => {
+    const { taskRunId, bundleId } = await finalizeBundle("auto-share", {
+      name: "report",
+      fieldPath: "report",
+      entry: "report.html",
+    });
 
-      const status = await shareStatus(bundleId);
-      expect(status).toMatchObject({
-        status: "shared",
-        reason: null,
-        shareDeclared: true,
-      });
-      expect(status.share?.createdVia).toBe("step");
-      expect(status.url).toStartWith("https://content.example.test/s/");
+    const status = await shareStatus(bundleId);
+    expect(status).toMatchObject({
+      status: "shared",
+      reason: null,
+      shareDeclared: true,
+    });
+    expect(status.share?.createdVia).toBe("step");
+    expect(status.url).toStartWith("https://content.example.test/s/");
 
-      const run = await harness.appContext.taskRunRepo.load(taskRunId);
-      const stored = await harness.appContext.artifactShareRepo.findById(
-        status.share?.id as UuidV7,
-      );
-      expect(stored).toMatchObject({
-        createdVia: "step",
-        createdByTaskId: run?.taskId,
-        createdByUserId: null,
-      });
-    },
-  );
+    const run = await harness.appContext.taskRunRepo.load(taskRunId);
+    const stored = await harness.appContext.artifactShareRepo.findById(
+      status.share?.id as UuidV7,
+    );
+    expect(stored).toMatchObject({
+      createdVia: "step",
+      createdByTaskId: run?.taskId,
+      createdByUserId: null,
+    });
+  });
 
-  concurrentTest("a declared field without share stays private", async () => {
+  test("a declared field without share stays private", async () => {
     const { bundleId } = await finalizeBundle("auto-share-notes", {
       name: "notes",
       fieldPath: "notes",
@@ -92,39 +89,33 @@ describe("artifact bundle auto-share", () => {
     });
   });
 
-  concurrentTest(
-    "an undeclared bundle named like a shared field stays private",
-    async () => {
-      const { bundleId } = await finalizeBundle("auto-share-undeclared", {
-        name: "report",
-        entry: "report.html",
-      });
+  test("an undeclared bundle named like a shared field stays private", async () => {
+    const { bundleId } = await finalizeBundle("auto-share-undeclared", {
+      name: "report",
+      entry: "report.html",
+    });
 
-      expect(await shareStatus(bundleId)).toMatchObject({
-        status: "private",
-        share: null,
-        shareDeclared: false,
-      });
-    },
-  );
+    expect(await shareStatus(bundleId)).toMatchObject({
+      status: "private",
+      share: null,
+      shareDeclared: false,
+    });
+  });
 
-  concurrentTest(
-    "a revoked declared bundle still reports shareDeclared",
-    async () => {
-      const { bundleId } = await finalizeBundle("auto-share-revoked", {
-        name: "report",
-        fieldPath: "report",
-        entry: "report.html",
-      });
+  test("a revoked declared bundle still reports shareDeclared", async () => {
+    const { bundleId } = await finalizeBundle("auto-share-revoked", {
+      name: "report",
+      fieldPath: "report",
+      entry: "report.html",
+    });
 
-      const revoked = await unwrapAsync(
-        shareApi(bundleId).delete({}, { headers: { ...harness.authHeaders } }),
-      );
-      expect(revoked).toMatchObject({ status: "private", shareDeclared: true });
-    },
-  );
+    const revoked = await unwrapAsync(
+      shareApi(bundleId).delete({}, { headers: { ...harness.authHeaders } }),
+    );
+    expect(revoked).toMatchObject({ status: "private", shareDeclared: true });
+  });
 
-  concurrentTest("ignores sharing flags sent in the requests", async () => {
+  test("ignores sharing flags sent in the requests", async () => {
     const { taskRunId, claimToken } = await harness.claimTaskRun(
       "auto-share-request-flags",
     );
@@ -182,38 +173,35 @@ describe("artifact bundle auto-share with sharing disabled", () => {
     await harness.setup();
   });
 
-  concurrentTest(
-    "finalizes a share: true bundle without sharing it",
-    async () => {
-      const { taskRunId, claimToken } =
-        await harness.claimTaskRun("auto-share-off");
-      const created = await harness.createBundle(taskRunId, claimToken, {
-        name: "report",
-        rootPath: "out/report",
-        fieldPath: "report",
-      });
-      await harness.uploadMember({
-        taskRunId,
-        claimToken,
-        bundleId: created.id,
-        relativeStorePath: "out/report/report.html",
-      });
-      const finalized = await unwrapAsync(
-        harness.finalize(taskRunId, created.id, claimToken, [
-          { path: "report.html" },
-        ]),
-      );
-      expect(finalized.status).toBe("ready");
+  test("finalizes a share: true bundle without sharing it", async () => {
+    const { taskRunId, claimToken } =
+      await harness.claimTaskRun("auto-share-off");
+    const created = await harness.createBundle(taskRunId, claimToken, {
+      name: "report",
+      rootPath: "out/report",
+      fieldPath: "report",
+    });
+    await harness.uploadMember({
+      taskRunId,
+      claimToken,
+      bundleId: created.id,
+      relativeStorePath: "out/report/report.html",
+    });
+    const finalized = await unwrapAsync(
+      harness.finalize(taskRunId, created.id, claimToken, [
+        { path: "report.html" },
+      ]),
+    );
+    expect(finalized.status).toBe("ready");
 
-      const status = await unwrapAsync(
-        shareApi(created.id).get({ headers: { ...harness.authHeaders } }),
-      );
-      expect(status).toMatchObject({
-        status: "unavailable",
-        reason: "sharing_disabled",
-        share: null,
-        shareDeclared: true,
-      });
-    },
-  );
+    const status = await unwrapAsync(
+      shareApi(created.id).get({ headers: { ...harness.authHeaders } }),
+    );
+    expect(status).toMatchObject({
+      status: "unavailable",
+      reason: "sharing_disabled",
+      share: null,
+      shareDeclared: true,
+    });
+  });
 });

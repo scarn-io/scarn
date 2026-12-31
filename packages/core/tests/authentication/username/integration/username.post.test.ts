@@ -1,11 +1,10 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import { DrizzleAuthUserRepo } from "@scarn/identity";
 import { createTestUserAndSession } from "@scarn/identity/testing";
 import { createAppContext } from "@/lib/di";
 import { RecordingAnalytics } from "@/lib/analytics/recording-analytics";
 import { createScarnTreaty } from "tests/treaty";
-import { concurrentTest } from "tests/utils";
 
 /**
  * Integration coverage for `POST /api/username`.
@@ -104,7 +103,7 @@ describe("username post endpoint", () => {
   const analytics = new RecordingAnalytics();
   const app = createApp(createAppContext({ analytics }));
 
-  concurrentTest(
+  test(
     "reports username_chosen on the first pick but not on a later rename",
     async () => {
       const apiClient = createScarnTreaty(app);
@@ -135,7 +134,7 @@ describe("username post endpoint", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "sets the username, marks onboarding complete, and returns the user contract",
     async () => {
       const apiClient = createScarnTreaty(app);
@@ -165,7 +164,7 @@ describe("username post endpoint", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "refreshes the session cookie-cache snapshot via Set-Cookie",
     async () => {
       const apiClient = createScarnTreaty(app);
@@ -205,7 +204,7 @@ describe("username post endpoint", () => {
   // this test teeth: if the route ever goes back to writing the row directly, it
   // emits no `Set-Cookie`, the stale snapshot survives step 2, and step 3 reports
   // the old handle instead of quietly falling back to a database read.
-  concurrentTest(
+  test(
     "a cache-allowed get-session after a rename reports the new username",
     async () => {
       const apiClient = createScarnTreaty(app);
@@ -255,7 +254,7 @@ describe("username post endpoint", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "returns 409 when another user already holds the username",
     async () => {
       const apiClient = createScarnTreaty(app);
@@ -284,7 +283,7 @@ describe("username post endpoint", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "lets exactly one of two simultaneous claims win, and 409s the loser",
     async () => {
       const apiClient = createScarnTreaty(app);
@@ -324,7 +323,7 @@ describe("username post endpoint", () => {
     },
   );
 
-  concurrentTest("rejects a reserved username", async () => {
+  test("rejects a reserved username", async () => {
     const apiClient = createScarnTreaty(app);
     const user = await createTestUserAndSession({
       email: uniqueEmail("reserved"),
@@ -343,7 +342,7 @@ describe("username post endpoint", () => {
     expect(row?.username).toBeNull();
   });
 
-  concurrentTest("rejects a malformed username", async () => {
+  test("rejects a malformed username", async () => {
     const apiClient = createScarnTreaty(app);
     const user = await createTestUserAndSession({
       email: uniqueEmail("malformed"),

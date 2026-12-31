@@ -122,7 +122,7 @@ describe("ensureHostOpencodePayload", () => {
 });
 
 describe("resolveHostOpencodeBinary", () => {
-  test.concurrent("returns the launch.sh wrapper, not a raw binary", () => {
+  test("returns the launch.sh wrapper, not a raw binary", () => {
     expect(
       resolveHostOpencodeBinary({
         hostPayloadDir: `/cache/opencode/${OPENCODE_RUNTIME_VERSION}`,
@@ -132,16 +132,13 @@ describe("resolveHostOpencodeBinary", () => {
 });
 
 describe("buildOpencodeTuiArgs", () => {
-  test.concurrent(
-    "runs standalone and never passes --agent (v2 has none)",
-    () => {
-      const args = buildOpencodeTuiArgs({});
-      expect(args).toEqual(["--standalone"]);
-      expect(args).not.toContain("--agent");
-    },
-  );
+  test("runs standalone and never passes --agent (v2 has none)", () => {
+    const args = buildOpencodeTuiArgs({});
+    expect(args).toEqual(["--standalone"]);
+    expect(args).not.toContain("--agent");
+  });
 
-  test.concurrent("adds --prompt only when a seed prompt is supplied", () => {
+  test("adds --prompt only when a seed prompt is supplied", () => {
     expect(buildOpencodeTuiArgs({ seedPrompt: "hello there" })).toEqual([
       "--standalone",
       "--prompt",
@@ -150,7 +147,7 @@ describe("buildOpencodeTuiArgs", () => {
     expect(buildOpencodeTuiArgs({ seedPrompt: "" })).toEqual(["--standalone"]);
   });
 
-  test.concurrent("never emits a serve subcommand or a port", () => {
+  test("never emits a serve subcommand or a port", () => {
     const args = buildOpencodeTuiArgs({ seedPrompt: "s" });
     expect(args).not.toContain("serve");
     expect(args).not.toContain("--port");
@@ -158,7 +155,7 @@ describe("buildOpencodeTuiArgs", () => {
 });
 
 describe("buildOpencodeTuiEnv", () => {
-  test.concurrent("injects OPENCODE_CONFIG_CONTENT over the base env", () => {
+  test("injects OPENCODE_CONFIG_CONTENT over the base env", () => {
     const env = buildOpencodeTuiEnv({
       configContent: '{"default_agent":"x"}',
       baseEnv: { PATH: "/usr/bin", OPENCODE_CONFIG_CONTENT: "stale" },
@@ -168,7 +165,7 @@ describe("buildOpencodeTuiEnv", () => {
     expect(env["PATH"]).toBe("/usr/bin");
   });
 
-  test.concurrent("preserves TMUX so the TUI keeps working inside tmux", () => {
+  test("preserves TMUX so the TUI keeps working inside tmux", () => {
     const env = buildOpencodeTuiEnv({
       configContent: "{}",
       baseEnv: { TMUX: "/tmp/tmux-501/default,1,0", TMUX_PANE: "%3" },
@@ -371,23 +368,23 @@ describe("launchOpencodeAuthLogin", () => {
 });
 
 describe("hasFailedExitCode", () => {
-  test.concurrent("is false for a clean exit", () => {
+  test("is false for a clean exit", () => {
     expect(hasFailedExitCode({ exitCode: 0, signal: null })).toBe(false);
   });
 
-  test.concurrent("is false for a signal-terminated child", () => {
+  test("is false for a signal-terminated child", () => {
     expect(hasFailedExitCode({ exitCode: null, signal: "SIGTERM" })).toBe(
       false,
     );
   });
 
-  test.concurrent("is true for a non-zero exit code", () => {
+  test("is true for a non-zero exit code", () => {
     expect(hasFailedExitCode({ exitCode: 3, signal: null })).toBe(true);
   });
 });
 
 describe("assertInteractiveTerminal", () => {
-  test.concurrent("passes when both stdin and stdout are TTYs", () => {
+  test("passes when both stdin and stdout are TTYs", () => {
     expect(() => {
       assertInteractiveTerminal({
         stdin: { isTTY: true },
@@ -396,7 +393,7 @@ describe("assertInteractiveTerminal", () => {
     }).not.toThrow();
   });
 
-  test.concurrent("throws when the streams are redirected", () => {
+  test("throws when the streams are redirected", () => {
     expect(() => {
       assertInteractiveTerminal({
         stdin: { isTTY: true },

@@ -1,7 +1,7 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import { createAppContext } from "@/lib/di";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createScarnTreaty } from "tests/treaty";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 
@@ -13,7 +13,7 @@ describe("notifications for a fresh project", () => {
   );
   const apiClient = createScarnTreaty(app);
 
-  concurrentTest("lists no notifications without configuration", async () => {
+  test("lists no notifications without configuration", async () => {
     const owner = await createTestUserAndSession({
       email: `notifications-empty-${crypto.randomUUID()}@example.com`,
     });
@@ -37,7 +37,7 @@ describe("notifications for a fresh project", () => {
     expect(notifications).toEqual([]);
   });
 
-  concurrentTest("does not mount the removed notification rule endpoints", () => {
+  test("does not mount the removed notification rule endpoints", () => {
     expect(
       app.routes.filter(
         (route) => route.path === "/api/projects/:projectId/notification-rules",

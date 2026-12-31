@@ -1,11 +1,10 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7, parseUuidV7 } from "@/common/contracts/uuid-v7";
 import {
   githubCredentialRejectedError,
   resolveGitHubCredential,
 } from "@/secrets/secret/application/resolve-github-credential";
 import { userSecretOwner } from "@/secrets/secret/domain/secret-owner";
-import { concurrentTest } from "tests/utils";
 import {
   createResolverHarness,
   daysFrom,
@@ -20,7 +19,7 @@ const githubToken = (expiresAt: Date | null = null) => ({
 });
 
 describe("resolveGitHubCredential", () => {
-  concurrentTest("throws GITHUB_TOKEN_REQUIRED without a choice", async () => {
+  test("throws GITHUB_TOKEN_REQUIRED without a choice", async () => {
     const { deps } = createResolverHarness();
 
     await expectCoreErrorAsync(
@@ -29,7 +28,7 @@ describe("resolveGitHubCredential", () => {
     );
   });
 
-  concurrentTest("passes a pasted token through", async () => {
+  test("passes a pasted token through", async () => {
     const { deps } = createResolverHarness();
 
     expect(await resolveGitHubCredential({ token: "ghp_pasted" }, deps)).toEqual(
@@ -37,7 +36,7 @@ describe("resolveGitHubCredential", () => {
     );
   });
 
-  concurrentTest(
+  test(
     "decrypts a saved token, with or without an expiry",
     async () => {
       const { deps, saveSecret } = createResolverHarness();
@@ -60,7 +59,7 @@ describe("resolveGitHubCredential", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "throws CREDENTIAL_PLATFORM_MISMATCH for a pasted Jira or Bitbucket credential",
     async () => {
       const { deps } = createResolverHarness();
@@ -85,7 +84,7 @@ describe("resolveGitHubCredential", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "throws SECRET_KIND_MISMATCH for a saved key of another kind",
     async () => {
       const { deps, saveSecret } = createResolverHarness();
@@ -107,7 +106,7 @@ describe("resolveGitHubCredential", () => {
     },
   );
 
-  concurrentTest("throws SECRET_EXPIRED for an expired token", async () => {
+  test("throws SECRET_EXPIRED for an expired token", async () => {
     const { deps, saveSecret } = createResolverHarness(daysFrom(10));
     const secret = await saveSecret(githubToken(daysFrom(10)), "ghp_old");
 
@@ -117,7 +116,7 @@ describe("resolveGitHubCredential", () => {
     );
   });
 
-  concurrentTest(
+  test(
     "throws SECRET_NOT_FOUND for a missing or another user's secret",
     async () => {
       const { deps, saveSecret } = createResolverHarness();
@@ -142,7 +141,7 @@ describe("resolveGitHubCredential", () => {
 });
 
 describe("githubCredentialRejectedError", () => {
-  concurrentTest("names the saved key, or the pasted token generically", () => {
+  test("names the saved key, or the pasted token generically", () => {
     const saved = githubCredentialRejectedError({ secretName: "Personal GitHub" });
     const pasted = githubCredentialRejectedError({ secretName: null });
 

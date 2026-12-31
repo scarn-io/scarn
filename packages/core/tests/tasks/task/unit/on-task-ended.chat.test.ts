@@ -59,7 +59,7 @@ const setup = (onWorkItem: boolean, status: TaskStatus) => {
 };
 
 describe("onTaskEnded, a Task with a conversation", () => {
-  test.concurrent.each([
+  test.each([
     [false, "failed"],
     [false, "cancelled"],
     [true, "failed"],
@@ -73,14 +73,11 @@ describe("onTaskEnded, a Task with a conversation", () => {
     },
   );
 
-  test.concurrent(
-    "a next turn's undelivered messages keep it queued",
-    async () => {
-      const { task, deps, save, conversation } = setup(false, "failed");
-      deps.conversationRepo.lock = () =>
-        Promise.resolve(conversation.acceptPersonMessage(NOW));
-      await onTaskEnded(task, null, deps, tx);
-      expect(save.mock.calls[0]?.[0].status).toBe("queued");
-    },
-  );
+  test("a next turn's undelivered messages keep it queued", async () => {
+    const { task, deps, save, conversation } = setup(false, "failed");
+    deps.conversationRepo.lock = () =>
+      Promise.resolve(conversation.acceptPersonMessage(NOW));
+    await onTaskEnded(task, null, deps, tx);
+    expect(save.mock.calls[0]?.[0].status).toBe("queued");
+  });
 });

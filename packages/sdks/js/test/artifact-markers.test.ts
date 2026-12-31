@@ -10,7 +10,7 @@ import { stepSpec } from "./definition-spec-fixtures";
 const reproVideo = { step: { key: "record" }, path: "reproVideo" } as const;
 
 describe("Artifact.embed / Artifact.link", () => {
-  test.concurrent("builds step markers from a step and result path", () => {
+  test("builds step markers from a step and result path", () => {
     expect(Artifact.embed(reproVideo, { caption: "Repro" })).toBe(
       "![Repro](artifact:signal/record/reproVideo)",
     );
@@ -19,13 +19,13 @@ describe("Artifact.embed / Artifact.link", () => {
     );
   });
 
-  test.concurrent("builds path markers from a name or glob", () => {
+  test("builds path markers from a name or glob", () => {
     expect(Artifact.embed("shots/*.png", { caption: "Shots" })).toBe(
       "![Shots](artifact:shots/*.png)",
     );
   });
 
-  test.concurrent("escapes captions and refs so they round-trip", () => {
+  test("escapes captions and refs so they round-trip", () => {
     const cases = [
       { ref: "a (1).png", caption: "Look [here] \\ now" },
       { ref: "plain(1).png", caption: "x]y" },
@@ -42,7 +42,7 @@ describe("Artifact.embed / Artifact.link", () => {
     }
   });
 
-  test.concurrent("works with a defined step and a nested result path", () => {
+  test("works with a defined step and a nested result path", () => {
     const step = defineStep({
       key: "record",
       name: "Record",
@@ -58,7 +58,7 @@ describe("Artifact.embed / Artifact.link", () => {
 });
 
 describe("Features.notifications() prompt", () => {
-  test.concurrent("states the marker rules", () => {
+  test("states the marker rules", () => {
     const prompt = Features.notifications()._promptAddition;
     expect(prompt).toContain("artifact:signal/<stepKey>/<resultPath>");
     expect(prompt).toContain("artifact:<name-or-glob>");
@@ -89,31 +89,25 @@ const markerIssues = (
     .map(({ severity, message }) => ({ severity, message }));
 
 describe("validateDefinitionSpecs — artifact markers", () => {
-  test.concurrent("accepts a marker for an artifact field", () => {
+  test("accepts a marker for an artifact field", () => {
     const prompt = `Post ${Artifact.embed(reproVideo, { caption: "Repro" })}`;
     expect(markerIssues([artifactStep([".mp4"]), commentStep(prompt)])).toEqual(
       [],
     );
   });
 
-  test.concurrent(
-    "rejects a marker for a result path that is not an artifact",
-    () => {
-      const prompt = Artifact.link(
-        { step: { key: "record" }, path: "note" },
-        { label: "Note" },
-      );
-      const issues = markerIssues([
-        artifactStep([".mp4"]),
-        commentStep(prompt),
-      ]);
-      expect(issues).toHaveLength(1);
-      expect(issues[0]?.message).toContain('no artifact field at "note"');
-      expect(issues[0]?.message).toContain("reproVideo");
-    },
-  );
+  test("rejects a marker for a result path that is not an artifact", () => {
+    const prompt = Artifact.link(
+      { step: { key: "record" }, path: "note" },
+      { label: "Note" },
+    );
+    const issues = markerIssues([artifactStep([".mp4"]), commentStep(prompt)]);
+    expect(issues).toHaveLength(1);
+    expect(issues[0]?.message).toContain('no artifact field at "note"');
+    expect(issues[0]?.message).toContain("reproVideo");
+  });
 
-  test.concurrent("warns when an embedded field can never be embedded", () => {
+  test("warns when an embedded field can never be embedded", () => {
     const prompt = Artifact.embed(reproVideo, { caption: "Repro" });
     const issues = markerIssues([
       artifactStep([".mkv", ".zip"]),
@@ -124,7 +118,7 @@ describe("validateDefinitionSpecs — artifact markers", () => {
     expect(issues[0]?.message).toContain("will always be linked");
   });
 
-  test.concurrent("does not warn for links or embeddable fields", () => {
+  test("does not warn for links or embeddable fields", () => {
     const steps = [
       artifactStep([".mkv"]),
       commentStep(Artifact.link(reproVideo, { label: "Repro" })),
@@ -138,15 +132,12 @@ describe("validateDefinitionSpecs — artifact markers", () => {
     ).toEqual([]);
   });
 
-  test.concurrent(
-    "ignores the placeholder markers in the notifications prompt",
-    () => {
-      const prompt = Features.notifications()._promptAddition;
-      expect(markerIssues([commentStep(prompt)])).toEqual([]);
-    },
-  );
+  test("ignores the placeholder markers in the notifications prompt", () => {
+    const prompt = Features.notifications()._promptAddition;
+    expect(markerIssues([commentStep(prompt)])).toEqual([]);
+  });
 
-  test.concurrent("rejects Artifact.embed on a bundle field", () => {
+  test("rejects Artifact.embed on a bundle field", () => {
     const report = { step: { key: "record" }, path: "report" } as const;
     const issues = markerIssues([
       bundleStep(),
@@ -157,7 +148,7 @@ describe("validateDefinitionSpecs — artifact markers", () => {
     expect(issues[0]?.message).toContain("is a bundle");
   });
 
-  test.concurrent("accepts Artifact.link on a bundle field", () => {
+  test("accepts Artifact.link on a bundle field", () => {
     const report = { step: { key: "record" }, path: "report" } as const;
     expect(
       markerIssues([
@@ -167,7 +158,7 @@ describe("validateDefinitionSpecs — artifact markers", () => {
     ).toEqual([]);
   });
 
-  test.concurrent("ignores path markers", () => {
+  test("ignores path markers", () => {
     const prompt = Artifact.embed("shots/*.png", { caption: "Shots" });
     expect(markerIssues([commentStep(prompt)])).toEqual([]);
   });

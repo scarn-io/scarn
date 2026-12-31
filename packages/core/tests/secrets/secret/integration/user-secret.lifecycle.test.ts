@@ -4,7 +4,7 @@ import { getDb } from "@/lib/db";
 import { secrets } from "@/lib/db/schema";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { resolveUserSecretValue } from "@/secrets/secret/application/resolve-user-secret-value";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import {
   createSecretsTestApp,
   createSecretsTestUser,
@@ -54,33 +54,30 @@ describe("/me/secrets with user secrets", () => {
     `);
   });
 
-  concurrentTest(
-    "lists user secrets beside the fixed kinds and filters by kind",
-    async () => {
-      const user = await createSecretsTestUser();
-      const own = { headers: user.authHeaders };
-      const jira = await unwrapAsync(
-        apiClient.api.me.secrets.post(jiraApiKeyInput(), own),
-      );
-      const mine = await unwrapAsync(
-        apiClient.api.me.secrets.post(userSecretInput(), own),
-      );
+  test("lists user secrets beside the fixed kinds and filters by kind", async () => {
+    const user = await createSecretsTestUser();
+    const own = { headers: user.authHeaders };
+    const jira = await unwrapAsync(
+      apiClient.api.me.secrets.post(jiraApiKeyInput(), own),
+    );
+    const mine = await unwrapAsync(
+      apiClient.api.me.secrets.post(userSecretInput(), own),
+    );
 
-      const all = await unwrapAsync(apiClient.api.me.secrets.get(own));
-      const onlyUser = await unwrapAsync(
-        apiClient.api.me.secrets.get({
-          ...own,
-          query: { kind: "user_secret" },
-        }),
-      );
+    const all = await unwrapAsync(apiClient.api.me.secrets.get(own));
+    const onlyUser = await unwrapAsync(
+      apiClient.api.me.secrets.get({
+        ...own,
+        query: { kind: "user_secret" },
+      }),
+    );
 
-      expect(all.map((s) => s.id).sort()).toEqual([jira.id, mine.id].sort());
-      expect(onlyUser.map((s) => s.id)).toEqual([mine.id]);
-      expect(JSON.stringify(all)).not.toContain("user-secret-");
-    },
-  );
+    expect(all.map((s) => s.id).sort()).toEqual([jira.id, mine.id].sort());
+    expect(onlyUser.map((s) => s.id)).toEqual([mine.id]);
+    expect(JSON.stringify(all)).not.toContain("user-secret-");
+  });
 
-  concurrentTest("rejects a name that isn't UPPER_SNAKE_CASE", async () => {
+  test("rejects a name that isn't UPPER_SNAKE_CASE", async () => {
     const { error } = await apiClient.api.me.secrets.post(
       userSecretInput({ name: "datadog key" }),
       { headers },
@@ -90,7 +87,7 @@ describe("/me/secrets with user secrets", () => {
     expect(error?.value).toMatchObject({ code: "SECRET_NAME_INVALID" });
   });
 
-  concurrentTest("rejects an empty value with 422", async () => {
+  test("rejects an empty value with 422", async () => {
     const { error } = await apiClient.api.me.secrets.post(
       userSecretInput({ value: "   " }),
       { headers },
@@ -99,39 +96,36 @@ describe("/me/secrets with user secrets", () => {
     expect(error?.status).toBe(422);
   });
 
-  concurrentTest(
-    "keeps names unique per user among user secrets, not across users or kinds",
-    async () => {
-      const name = userSecretInput().name;
-      await unwrapAsync(
-        apiClient.api.me.secrets.post(userSecretInput({ name }), { headers }),
-      );
+  test("keeps names unique per user among user secrets, not across users or kinds", async () => {
+    const name = userSecretInput().name;
+    await unwrapAsync(
+      apiClient.api.me.secrets.post(userSecretInput({ name }), { headers }),
+    );
 
-      const duplicate = await apiClient.api.me.secrets.post(
-        userSecretInput({ name }),
-        { headers },
-      );
-      const other = await createSecretsTestUser();
-      const otherUsers = await apiClient.api.me.secrets.post(
-        userSecretInput({ name }),
-        { headers: other.authHeaders },
-      );
-      const otherKind = await apiClient.api.me.secrets.post(
-        jiraApiKeyInput({ name }),
-        { headers },
-      );
+    const duplicate = await apiClient.api.me.secrets.post(
+      userSecretInput({ name }),
+      { headers },
+    );
+    const other = await createSecretsTestUser();
+    const otherUsers = await apiClient.api.me.secrets.post(
+      userSecretInput({ name }),
+      { headers: other.authHeaders },
+    );
+    const otherKind = await apiClient.api.me.secrets.post(
+      jiraApiKeyInput({ name }),
+      { headers },
+    );
 
-      expect(duplicate.error?.status).toBe(409);
-      expect(duplicate.error?.value).toMatchObject({
-        code: "SECRET_NAME_TAKEN",
-        detail: "You already have a secret with that name.",
-      });
-      expect(otherUsers.status).toBe(201);
-      expect(otherKind.status).toBe(201);
-    },
-  );
+    expect(duplicate.error?.status).toBe(409);
+    expect(duplicate.error?.value).toMatchObject({
+      code: "SECRET_NAME_TAKEN",
+      detail: "You already have a secret with that name.",
+    });
+    expect(otherUsers.status).toBe(201);
+    expect(otherKind.status).toBe(201);
+  });
 
-  concurrentTest("renames a user secret under the same name rule", async () => {
+  test("renames a user secret under the same name rule", async () => {
     const secret = await unwrapAsync(
       apiClient.api.me.secrets.post(userSecretInput(), { headers }),
     );
@@ -152,39 +146,36 @@ describe("/me/secrets with user secrets", () => {
     });
   });
 
-  concurrentTest(
-    "another user can neither rename nor delete it, and it stays in place",
-    async () => {
-      const secret = await unwrapAsync(
-        apiClient.api.me.secrets.post(userSecretInput(), { headers }),
-      );
-      const other = await createSecretsTestUser();
-      const client = apiClient.api.me.secrets({
-        secretId: parseUuidV7(secret.id),
-      });
+  test("another user can neither rename nor delete it, and it stays in place", async () => {
+    const secret = await unwrapAsync(
+      apiClient.api.me.secrets.post(userSecretInput(), { headers }),
+    );
+    const other = await createSecretsTestUser();
+    const client = apiClient.api.me.secrets({
+      secretId: parseUuidV7(secret.id),
+    });
 
-      const rename = await client.patch(
-        { name: "STOLEN" },
-        { headers: other.authHeaders },
-      );
-      const remove = await client.delete(undefined, {
-        headers: other.authHeaders,
-      });
-      const otherList = await unwrapAsync(
-        apiClient.api.me.secrets.get({ headers: other.authHeaders }),
-      );
-      const ownerList = await unwrapAsync(
-        apiClient.api.me.secrets.get({ headers }),
-      );
+    const rename = await client.patch(
+      { name: "STOLEN" },
+      { headers: other.authHeaders },
+    );
+    const remove = await client.delete(undefined, {
+      headers: other.authHeaders,
+    });
+    const otherList = await unwrapAsync(
+      apiClient.api.me.secrets.get({ headers: other.authHeaders }),
+    );
+    const ownerList = await unwrapAsync(
+      apiClient.api.me.secrets.get({ headers }),
+    );
 
-      expect(rename.error?.status).toBe(404);
-      expect(remove.error?.status).toBe(404);
-      expect(otherList.map((s) => s.id)).not.toContain(secret.id);
-      expect(ownerList.find((s) => s.id === secret.id)?.name).toBe(secret.name);
-    },
-  );
+    expect(rename.error?.status).toBe(404);
+    expect(remove.error?.status).toBe(404);
+    expect(otherList.map((s) => s.id)).not.toContain(secret.id);
+    expect(ownerList.find((s) => s.id === secret.id)?.name).toBe(secret.name);
+  });
 
-  concurrentTest("deletes a user secret", async () => {
+  test("deletes a user secret", async () => {
     const secret = await unwrapAsync(
       apiClient.api.me.secrets.post(userSecretInput(), { headers }),
     );
@@ -204,7 +195,7 @@ describe("/me/secrets with user secrets", () => {
     ).toBeNull();
   });
 
-  concurrentTest("stores the value encrypted, not as plain text", async () => {
+  test("stores the value encrypted, not as plain text", async () => {
     const value = `plaintext-marker-${crypto.randomUUID()}`;
     const created = await unwrapAsync(
       apiClient.api.me.secrets.post(userSecretInput({ value }), { headers }),
@@ -224,86 +215,77 @@ describe("/me/secrets with user secrets", () => {
   });
 
   describe("resolveUserSecretValue", () => {
-    concurrentTest(
-      "decrypts the owner's user secret and marks it used",
-      async () => {
-        const value = `resolve-me-${crypto.randomUUID()}`;
-        const created = await unwrapAsync(
-          apiClient.api.me.secrets.post(userSecretInput({ value }), {
-            headers,
-          }),
-        );
-        const secretId = parseUuidV7(created.id);
+    test("decrypts the owner's user secret and marks it used", async () => {
+      const value = `resolve-me-${crypto.randomUUID()}`;
+      const created = await unwrapAsync(
+        apiClient.api.me.secrets.post(userSecretInput({ value }), {
+          headers,
+        }),
+      );
+      const secretId = parseUuidV7(created.id);
 
-        const resolved = await resolveUserSecretValue(
-          { userId, secretId },
+      const resolved = await resolveUserSecretValue(
+        { userId, secretId },
+        resolveDeps(),
+      );
+      const listed = await unwrapAsync(
+        apiClient.api.me.secrets.get({ headers }),
+      );
+
+      expect(resolved).toEqual({ secretId, name: created.name, value });
+      expect(listed.find((s) => s.id === created.id)?.lastUsedAt).toBe(
+        appContext.timeProvider.now().toISOString(),
+      );
+    });
+
+    test("returns null for another user's secret or a fixed-kind credential", async () => {
+      const created = await unwrapAsync(
+        apiClient.api.me.secrets.post(userSecretInput(), { headers }),
+      );
+      const jira = await unwrapAsync(
+        apiClient.api.me.secrets.post(jiraApiKeyInput(), { headers }),
+      );
+      const other = await createSecretsTestUser();
+
+      expect(
+        await resolveUserSecretValue(
+          {
+            userId: parseUuidV7(other.userId),
+            secretId: parseUuidV7(created.id),
+          },
+          resolveDeps(),
+        ),
+      ).toBeNull();
+      expect(
+        await resolveUserSecretValue(
+          { userId, secretId: parseUuidV7(jira.id) },
+          resolveDeps(),
+        ),
+      ).toBeNull();
+    });
+
+    test("fails to decrypt a ciphertext moved onto another user's row (AAD binds the owner)", async () => {
+      const created = await unwrapAsync(
+        apiClient.api.me.secrets.post(userSecretInput(), { headers }),
+      );
+      const other = await createSecretsTestUser();
+      const otherUserId = parseUuidV7(other.userId);
+
+      await getDb()
+        .update(secrets)
+        .set({ ownerUserId: otherUserId })
+        .where(eq(secrets.id, created.id));
+
+      let thrown: unknown = null;
+      try {
+        await resolveUserSecretValue(
+          { userId: otherUserId, secretId: parseUuidV7(created.id) },
           resolveDeps(),
         );
-        const listed = await unwrapAsync(
-          apiClient.api.me.secrets.get({ headers }),
-        );
-
-        expect(resolved).toEqual({ secretId, name: created.name, value });
-        expect(listed.find((s) => s.id === created.id)?.lastUsedAt).toBe(
-          appContext.timeProvider.now().toISOString(),
-        );
-      },
-    );
-
-    concurrentTest(
-      "returns null for another user's secret or a fixed-kind credential",
-      async () => {
-        const created = await unwrapAsync(
-          apiClient.api.me.secrets.post(userSecretInput(), { headers }),
-        );
-        const jira = await unwrapAsync(
-          apiClient.api.me.secrets.post(jiraApiKeyInput(), { headers }),
-        );
-        const other = await createSecretsTestUser();
-
-        expect(
-          await resolveUserSecretValue(
-            {
-              userId: parseUuidV7(other.userId),
-              secretId: parseUuidV7(created.id),
-            },
-            resolveDeps(),
-          ),
-        ).toBeNull();
-        expect(
-          await resolveUserSecretValue(
-            { userId, secretId: parseUuidV7(jira.id) },
-            resolveDeps(),
-          ),
-        ).toBeNull();
-      },
-    );
-
-    concurrentTest(
-      "fails to decrypt a ciphertext moved onto another user's row (AAD binds the owner)",
-      async () => {
-        const created = await unwrapAsync(
-          apiClient.api.me.secrets.post(userSecretInput(), { headers }),
-        );
-        const other = await createSecretsTestUser();
-        const otherUserId = parseUuidV7(other.userId);
-
-        await getDb()
-          .update(secrets)
-          .set({ ownerUserId: otherUserId })
-          .where(eq(secrets.id, created.id));
-
-        let thrown: unknown = null;
-        try {
-          await resolveUserSecretValue(
-            { userId: otherUserId, secretId: parseUuidV7(created.id) },
-            resolveDeps(),
-          );
-        } catch (error) {
-          thrown = error;
-        }
-        expect(thrown).not.toBeNull();
-      },
-    );
+      } catch (error) {
+        thrown = error;
+      }
+      expect(thrown).not.toBeNull();
+    });
   });
 });

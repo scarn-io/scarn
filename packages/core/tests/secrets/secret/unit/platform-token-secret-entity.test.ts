@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { parseUuidV7 } from "@/common/contracts/uuid-v7";
 import { CoreError } from "@/lib/errors";
 import {
@@ -8,7 +8,6 @@ import {
   type SecretRowProps,
 } from "@/secrets/secret/domain/secret-entity";
 import { userSecretOwner } from "@/secrets/secret/domain/secret-owner";
-import { concurrentTest } from "tests/utils";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const now = new Date("2026-10-20T12:00:00.000Z");
@@ -65,7 +64,7 @@ const expectCoreError = (fn: () => void, code: string) => {
 };
 
 describe("GitHubTokenSecretEntity", () => {
-  concurrentTest("never expires when created without an expiry", () => {
+  test("never expires when created without an expiry", () => {
     const secret = createGitHubToken();
 
     expect(secret.kind).toBe("github_token");
@@ -77,7 +76,7 @@ describe("GitHubTokenSecretEntity", () => {
     }).not.toThrow();
   });
 
-  concurrentTest("expires like any other key when given an expiry", () => {
+  test("expires like any other key when given an expiry", () => {
     const secret = createGitHubToken({ expiresAt: later(30) });
 
     expect(secret.status(later(16))).toBe("expiring_soon");
@@ -86,14 +85,14 @@ describe("GitHubTokenSecretEntity", () => {
     }, "SECRET_EXPIRED");
   });
 
-  concurrentTest("rejects an expiry that is not in the future", () => {
+  test("rejects an expiry that is not in the future", () => {
     expectCoreError(
       () => createGitHubToken({ expiresAt: now }),
       "SECRET_EXPIRY_IN_PAST",
     );
   });
 
-  concurrentTest("trims the login and stores a blank one as null", () => {
+  test("trims the login and stores a blank one as null", () => {
     expect(
       createGitHubToken({ metadata: { login: "  octocat " } }).metadata,
     ).toEqual({ login: "octocat" });
@@ -102,7 +101,7 @@ describe("GitHubTokenSecretEntity", () => {
     );
   });
 
-  concurrentTest("rename keeps the variant, metadata and expiry", () => {
+  test("rename keeps the variant, metadata and expiry", () => {
     const secret = createGitHubToken({ expiresAt: later(30) });
     const renamed = secret.rename("Work GitHub", later(1));
 
@@ -113,7 +112,7 @@ describe("GitHubTokenSecretEntity", () => {
 });
 
 describe("BitbucketApiTokenSecretEntity", () => {
-  concurrentTest("trims and lowercases the email", () => {
+  test("trims and lowercases the email", () => {
     const secret = createBitbucketToken({
       metadata: { email: "  Me@Example.COM " },
     });
@@ -122,14 +121,14 @@ describe("BitbucketApiTokenSecretEntity", () => {
     expect(secret.metadata.email).toBe("me@example.com");
   });
 
-  concurrentTest("rejects an invalid email", () => {
+  test("rejects an invalid email", () => {
     expectCoreError(
       () => createBitbucketToken({ metadata: { email: "nope" } }),
       "SECRET_EMAIL_INVALID",
     );
   });
 
-  concurrentTest("rejects an expiry that is not in the future", () => {
+  test("rejects an expiry that is not in the future", () => {
     expectCoreError(
       () => createBitbucketToken({ expiresAt: later(-1) }),
       "SECRET_EXPIRY_IN_PAST",
@@ -138,7 +137,7 @@ describe("BitbucketApiTokenSecretEntity", () => {
 });
 
 describe("SecretEntity companion with platform tokens", () => {
-  concurrentTest("create dispatches each kind to its variant", () => {
+  test("create dispatches each kind to its variant", () => {
     const shared = {
       owner,
       name: "Key",
@@ -165,7 +164,7 @@ describe("SecretEntity companion with platform tokens", () => {
     ).toBeInstanceOf(BitbucketApiTokenSecretEntity);
   });
 
-  concurrentTest("rehydrate round-trips toJSON for both kinds", () => {
+  test("rehydrate round-trips toJSON for both kinds", () => {
     for (const original of [
       createGitHubToken(),
       createGitHubToken({ expiresAt: later(30) }),
@@ -178,7 +177,7 @@ describe("SecretEntity companion with platform tokens", () => {
     }
   });
 
-  concurrentTest(
+  test(
     "rehydrate rejects a bitbucket_api_token row without an expiry",
     () => {
       const row: SecretRowProps = {
@@ -192,7 +191,7 @@ describe("SecretEntity companion with platform tokens", () => {
     },
   );
 
-  concurrentTest("rehydrate rejects invalid metadata", () => {
+  test("rehydrate rejects invalid metadata", () => {
     const github: SecretRowProps = {
       ...createGitHubToken().toJSON(),
       metadataJson: { email: "me@example.com" },

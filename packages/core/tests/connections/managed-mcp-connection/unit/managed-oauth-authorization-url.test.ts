@@ -1,10 +1,9 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import type { ManagedOAuthServerMetadata } from "@/connections/managed-mcp-connection/application/oauth-provider";
 import {
   RESERVED_AUTHORIZATION_PARAMS,
   managedOAuthAuthorizationUrl,
 } from "@/connections/managed-mcp-connection/infra/managed-oauth-authorization-url";
-import { concurrentTest } from "tests/utils";
 
 const metadata: ManagedOAuthServerMetadata = {
   issuer: "https://auth.example.com",
@@ -28,7 +27,7 @@ const request = {
 };
 
 describe("managedOAuthAuthorizationUrl", () => {
-  concurrentTest("adds a preset's authorization parameters", () => {
+  test("adds a preset's authorization parameters", () => {
     const url = new URL(
       managedOAuthAuthorizationUrl({
         ...request,
@@ -51,7 +50,7 @@ describe("managedOAuthAuthorizationUrl", () => {
     });
   });
 
-  concurrentTest("sends only the flow's parameters without any", () => {
+  test("sends only the flow's parameters without any", () => {
     const url = new URL(managedOAuthAuthorizationUrl(request));
     expect([...url.searchParams.keys()].sort()).toEqual(
       [...RESERVED_AUTHORIZATION_PARAMS].sort(),
@@ -59,7 +58,7 @@ describe("managedOAuthAuthorizationUrl", () => {
   });
 
   for (const name of RESERVED_AUTHORIZATION_PARAMS) {
-    concurrentTest(`refuses a parameter that overrides ${name}`, () => {
+    test(`refuses a parameter that overrides ${name}`, () => {
       expect(() =>
         managedOAuthAuthorizationUrl({
           ...request,

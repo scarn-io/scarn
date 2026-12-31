@@ -1,5 +1,4 @@
-import { describe, expect } from "bun:test";
-import { concurrentTest } from "tests/utils";
+import { describe, expect, test } from "bun:test";
 import { bugReproEntry } from "@scarn/sdk/library";
 import { defaultLibraryBundle } from "@/pipeline-definitions/library/domain/library-bundle";
 import type { DesignerEvalCase } from "../../../../evals/pipeline-designer/cases";
@@ -75,44 +74,38 @@ const fakeDriver = (options: {
 };
 
 describe("drive-designer", () => {
-  concurrentTest(
-    "seeds the catalog by saving each starter entry's session",
-    async () => {
-      const { driver, calls } = fakeDriver({ statuses: [], drafts: [] });
-      await seedCatalog(driver, "starters");
-      expect(calls.map((call) => `${call.method} ${call.path}`)).toEqual(
-        ["bug-repro", "error-root-cause", "ci-triage"].flatMap(() => [
-          `POST /projects/${projectId}/builder/conversations`,
-          `POST /projects/${projectId}/builder/sessions/${sessionId}/save`,
-        ]),
-      );
-      expect(calls[0]?.body).toEqual({ entryRef: "scarn/bug-repro" });
-    },
-  );
+  test("seeds the catalog by saving each starter entry's session", async () => {
+    const { driver, calls } = fakeDriver({ statuses: [], drafts: [] });
+    await seedCatalog(driver, "starters");
+    expect(calls.map((call) => `${call.method} ${call.path}`)).toEqual(
+      ["bug-repro", "error-root-cause", "ci-triage"].flatMap(() => [
+        `POST /projects/${projectId}/builder/conversations`,
+        `POST /projects/${projectId}/builder/sessions/${sessionId}/save`,
+      ]),
+    );
+    expect(calls[0]?.body).toEqual({ entryRef: "scarn/bug-repro" });
+  });
 
-  concurrentTest(
-    "opens a chat with the prompt, waits, and grades the draft",
-    async () => {
-      const { driver, calls } = fakeDriver({
-        statuses: ["queued", "running", "waiting_for_person"],
-        drafts: [bugReproBundle],
-      });
-      const run = await runCase(driver, reuseCase);
-      expect(calls[0]).toEqual({
-        method: "POST",
-        path: `/projects/${projectId}/builder/conversations`,
-        body: { body: "Reproduce bugs" },
-      });
-      expect(
-        calls.filter((call) => call.path === `/conversations/${sessionId}`),
-      ).toHaveLength(3);
-      expect(run.passed).toBe(true);
-      expect(run.sessionId).toBe(sessionId);
-      expect(formatRun(run)).toStartWith(`PASS reuse (session ${sessionId})`);
-    },
-  );
+  test("opens a chat with the prompt, waits, and grades the draft", async () => {
+    const { driver, calls } = fakeDriver({
+      statuses: ["queued", "running", "waiting_for_person"],
+      drafts: [bugReproBundle],
+    });
+    const run = await runCase(driver, reuseCase);
+    expect(calls[0]).toEqual({
+      method: "POST",
+      path: `/projects/${projectId}/builder/conversations`,
+      body: { body: "Reproduce bugs" },
+    });
+    expect(
+      calls.filter((call) => call.path === `/conversations/${sessionId}`),
+    ).toHaveLength(3);
+    expect(run.passed).toBe(true);
+    expect(run.sessionId).toBe(sessionId);
+    expect(formatRun(run)).toStartWith(`PASS reuse (session ${sessionId})`);
+  });
 
-  concurrentTest("nudges once when the first turn saved no draft", async () => {
+  test("nudges once when the first turn saved no draft", async () => {
     const { driver, calls } = fakeDriver({
       statuses: ["waiting_for_person"],
       drafts: [null, bugReproBundle],
@@ -126,14 +119,14 @@ describe("drive-designer", () => {
     expect(run.passed).toBe(true);
   });
 
-  concurrentTest("fails a case whose designer saved no draft", async () => {
+  test("fails a case whose designer saved no draft", async () => {
     const { driver } = fakeDriver({ statuses: ["failed"], drafts: [null] });
     const run = await runCase(driver, reuseCase);
     expect(run.passed).toBe(false);
     expect(run.checks.map((check) => check.name)).toEqual(["bundle shape"]);
   });
 
-  concurrentTest("gives up on a turn no machine picks up", async () => {
+  test("gives up on a turn no machine picks up", async () => {
     let clock = 0;
     const { driver } = fakeDriver({ statuses: ["queued"], drafts: [null] });
     const stuck: DesignerDriver = {

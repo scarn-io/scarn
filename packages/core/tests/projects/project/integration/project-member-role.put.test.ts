@@ -1,8 +1,8 @@
 import { createAppContext } from "@/lib/di";
 import { createApp } from "@scarn/api/app";
 import { createScarnTreaty } from "tests/treaty";
-import { describe, expect } from "bun:test";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { describe, expect, test } from "bun:test";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { permissionsForRole } from "@scarn/core/projects/project/contracts/project-role";
 import { createTestUserAndSession } from "./auth-test-utils";
 
@@ -34,7 +34,7 @@ describe("project member role endpoint", () => {
   const memberRole = (projectId: string, userId: string) =>
     apiClient.api.projects({ projectId }).members({ userId }).role;
 
-  concurrentTest("lets an admin change a member's role", async () => {
+  test("lets an admin change a member's role", async () => {
     const owner = await newUser("owner");
     const member = await newUser("member");
     const project = await createProject(owner.authHeaders);
@@ -65,7 +65,7 @@ describe("project member role endpoint", () => {
     expect(members.find((m) => m.userId === member.userId)?.role).toBe("write");
   });
 
-  concurrentTest("returns 403 when a write member changes a role", async () => {
+  test("returns 403 when a write member changes a role", async () => {
     const owner = await newUser("owner");
     const writer = await newUser("writer");
     const reader = await newUser("reader");
@@ -96,31 +96,28 @@ describe("project member role endpoint", () => {
     });
   });
 
-  concurrentTest(
-    "returns 403 when a read-only member assigns a role",
-    async () => {
-      const owner = await newUser("owner");
-      const readOnlyMember = await newUser("readonly");
-      const thirdUser = await newUser("third");
-      const project = await createProject(owner.authHeaders);
-      await unwrapAsync(
-        memberRole(project.id, readOnlyMember.userId).put(
-          { role: "read" },
-          { headers: owner.authHeaders },
-        ),
-      );
+  test("returns 403 when a read-only member assigns a role", async () => {
+    const owner = await newUser("owner");
+    const readOnlyMember = await newUser("readonly");
+    const thirdUser = await newUser("third");
+    const project = await createProject(owner.authHeaders);
+    await unwrapAsync(
+      memberRole(project.id, readOnlyMember.userId).put(
+        { role: "read" },
+        { headers: owner.authHeaders },
+      ),
+    );
 
-      const { data, error } = await memberRole(
-        project.id,
-        thirdUser.userId,
-      ).put({ role: "read" }, { headers: readOnlyMember.authHeaders });
+    const { data, error } = await memberRole(project.id, thirdUser.userId).put(
+      { role: "read" },
+      { headers: readOnlyMember.authHeaders },
+    );
 
-      expect(data).toBeNull();
-      expect(error?.status).toBe(403);
-    },
-  );
+    expect(data).toBeNull();
+    expect(error?.status).toBe(403);
+  });
 
-  concurrentTest("rejects an unknown role name with 422", async () => {
+  test("rejects an unknown role name with 422", async () => {
     const owner = await newUser("owner");
     const member = await newUser("member");
     const project = await createProject(owner.authHeaders);
@@ -136,44 +133,38 @@ describe("project member role endpoint", () => {
     expect(error?.value).toMatchObject({ code: "VALIDATION" });
   });
 
-  concurrentTest(
-    "returns 409 when the only admin demotes themselves",
-    async () => {
-      const owner = await newUser("owner");
-      const project = await createProject(owner.authHeaders);
+  test("returns 409 when the only admin demotes themselves", async () => {
+    const owner = await newUser("owner");
+    const project = await createProject(owner.authHeaders);
 
-      const { data, error } = await memberRole(project.id, owner.userId).put(
-        { role: "write" },
+    const { data, error } = await memberRole(project.id, owner.userId).put(
+      { role: "write" },
+      { headers: owner.authHeaders },
+    );
+
+    expect(data).toBeNull();
+    expect(error?.status).toBe(409);
+    expect(error?.value).toMatchObject({ code: "PROJECT_LAST_ADMIN" });
+  });
+
+  test("lets an admin step down once another admin exists", async () => {
+    const owner = await newUser("owner");
+    const coAdmin = await newUser("coadmin");
+    const project = await createProject(owner.authHeaders);
+    await unwrapAsync(
+      memberRole(project.id, coAdmin.userId).put(
+        { role: "admin" },
         { headers: owner.authHeaders },
-      );
+      ),
+    );
 
-      expect(data).toBeNull();
-      expect(error?.status).toBe(409);
-      expect(error?.value).toMatchObject({ code: "PROJECT_LAST_ADMIN" });
-    },
-  );
+    const updated = await unwrapAsync(
+      memberRole(project.id, owner.userId).put(
+        { role: "read" },
+        { headers: owner.authHeaders },
+      ),
+    );
 
-  concurrentTest(
-    "lets an admin step down once another admin exists",
-    async () => {
-      const owner = await newUser("owner");
-      const coAdmin = await newUser("coadmin");
-      const project = await createProject(owner.authHeaders);
-      await unwrapAsync(
-        memberRole(project.id, coAdmin.userId).put(
-          { role: "admin" },
-          { headers: owner.authHeaders },
-        ),
-      );
-
-      const updated = await unwrapAsync(
-        memberRole(project.id, owner.userId).put(
-          { role: "read" },
-          { headers: owner.authHeaders },
-        ),
-      );
-
-      expect(updated.role).toBe("read");
-    },
-  );
+    expect(updated.role).toBe("read");
+  });
 });

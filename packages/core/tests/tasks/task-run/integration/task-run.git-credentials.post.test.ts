@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { Elysia } from "elysia";
 import { createApp } from "@scarn/api/app";
 import { apiErrorHandler } from "@scarn/api/http/error-handler";
@@ -8,7 +8,7 @@ import { createScarnTreaty } from "tests/treaty";
 import { createAppContext } from "@/lib/di";
 import { REPO_WRITE_GRANT } from "@/tasks/task/domain/grants";
 import { type Grant } from "@/tasks/task/contracts/grants";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import {
   CODE_STEP_NOW as NOW,
@@ -139,7 +139,7 @@ describe("task run git credentials route", () => {
       kind: "agent",
     });
 
-  concurrentTest("returns the minted credential for the claim", async () => {
+  test("returns the minted credential for the claim", async () => {
     const github = fakeGitHub();
     const claim = await claimRun([REPO_WRITE_GRANT]);
     const response = await post(
@@ -165,7 +165,7 @@ describe("task run git credentials route", () => {
     });
   });
 
-  concurrentTest("requires the run's claim token", async () => {
+  test("requires the run's claim token", async () => {
     const github = fakeGitHub();
     const app = buildApp({ fetchImpl: github.fetchImpl });
     const claim = await claimRun([]);
@@ -183,7 +183,7 @@ describe("task run git credentials route", () => {
     expect(github.calls).toHaveLength(0);
   });
 
-  concurrentTest("maps refusals to their statuses and codes", async () => {
+  test("maps refusals to their statuses and codes", async () => {
     const github = fakeGitHub();
     const app = buildApp({ fetchImpl: github.fetchImpl });
     const claim = await claimRun([]);

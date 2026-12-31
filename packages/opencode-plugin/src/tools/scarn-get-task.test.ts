@@ -26,7 +26,7 @@ const chatWorkspace = (overrides: Record<string, unknown> = {}) =>
   });
 
 describe("getTask", () => {
-  test.concurrent(
+  test(
     "posts the claim token and Task id to the run's task-reads route",
     async () => {
       const workspacePath = await chatWorkspace();
@@ -48,7 +48,7 @@ describe("getTask", () => {
     },
   );
 
-  test.concurrent("refuses outside a Chat", async () => {
+  test("refuses outside a Chat", async () => {
     const workspacePath = await workItemTestWorkspace();
     const { fetch, calls } = fakeFetch(new Response("{}"));
 
@@ -58,7 +58,7 @@ describe("getTask", () => {
     expect(calls).toHaveLength(0);
   });
 
-  test.concurrent("refuses without API access", async () => {
+  test("refuses without API access", async () => {
     const workspacePath = await chatWorkspace({ api: null });
     const { fetch, calls } = fakeFetch(new Response("{}"));
 
@@ -68,7 +68,7 @@ describe("getTask", () => {
     expect(calls).toHaveLength(0);
   });
 
-  test.concurrent("refuses a missing or malformed Task id", async () => {
+  test("refuses a missing or malformed Task id", async () => {
     const workspacePath = await chatWorkspace();
     const { fetch, calls } = fakeFetch(new Response("{}"));
 
@@ -81,7 +81,7 @@ describe("getTask", () => {
     expect(calls).toHaveLength(0);
   });
 
-  test.concurrent.each([
+  test.each([
     [403, "refused (HTTP 403)"],
     [404, "No such Task or run in this project (HTTP 404)"],
     [409, "no longer holds its claim"],
@@ -99,7 +99,7 @@ describe("getTask", () => {
     expect(output).toContain(expected);
   });
 
-  test.concurrent("returns a network failure as a message", async () => {
+  test("returns a network failure as a message", async () => {
     const workspacePath = await chatWorkspace();
     const failingFetch = (() =>
       Promise.reject(new Error("connection refused"))) as unknown as typeof fetch;

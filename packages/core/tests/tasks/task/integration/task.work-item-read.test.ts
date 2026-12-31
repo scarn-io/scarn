@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "@scarn/api/app";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
@@ -7,7 +7,7 @@ import { createAppContext } from "@/lib/di";
 import { getDb } from "@/lib/db";
 import { workItems } from "@/lib/db/schema";
 import { parseWorkItemId } from "@/work-items/work-item/contracts/work-item-id";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import { seedWorkItem } from "tests/lib/db/seed-task-prerequisites";
 import { grant } from "tests/tasks/task/grants-test-support";
@@ -153,122 +153,114 @@ describe("task run live work item read", () => {
     return claim;
   };
 
-  concurrentTest(
-    "children and blockers carry their labels, closure, open blockers and newest Task's status",
-    async () => {
-      const { projectId } = requireSetup();
-      const [readStep, otherStep] = await Promise.all([
-        createStep(true),
-        createStep(false),
-      ]);
-      const [item, blocker, child, sibling, childBlocker] = await Promise.all([
-        seedWorkItem(projectId),
-        seedWorkItem(projectId),
-        seedWorkItem(projectId),
-        seedWorkItem(projectId),
-        seedWorkItem(projectId),
-      ]);
-      await Promise.all([
-        update(item, { labels: ["wayfinder", "frontend"] }),
-        update(child, { parentWorkItemId: item, labels: ["frontend"] }),
-        update(sibling, { parentWorkItemId: item }),
-        update(childBlocker, { parentWorkItemId: item }),
-      ]);
-      await block(item, blocker);
-      await block(child, childBlocker);
-      await block(child, sibling);
-      await close(sibling, "completed", "Done in #3");
-      await close(blocker, "out_of_scope", null);
-      await startTask(childBlocker, otherStep);
+  test("children and blockers carry their labels, closure, open blockers and newest Task's status", async () => {
+    const { projectId } = requireSetup();
+    const [readStep, otherStep] = await Promise.all([
+      createStep(true),
+      createStep(false),
+    ]);
+    const [item, blocker, child, sibling, childBlocker] = await Promise.all([
+      seedWorkItem(projectId),
+      seedWorkItem(projectId),
+      seedWorkItem(projectId),
+      seedWorkItem(projectId),
+      seedWorkItem(projectId),
+    ]);
+    await Promise.all([
+      update(item, { labels: ["wayfinder", "frontend"] }),
+      update(child, { parentWorkItemId: item, labels: ["frontend"] }),
+      update(sibling, { parentWorkItemId: item }),
+      update(childBlocker, { parentWorkItemId: item }),
+    ]);
+    await block(item, blocker);
+    await block(child, childBlocker);
+    await block(child, sibling);
+    await close(sibling, "completed", "Done in #3");
+    await close(blocker, "out_of_scope", null);
+    await startTask(childBlocker, otherStep);
 
-      const created = await startTask(item, readStep);
-      if (!created.run) {
-        throw new Error("Expected the Task's first run");
-      }
-      const claim = await claimRun(item, parseUuidV7(created.run.id));
-      const read = await unwrapAsync(
-        apiClient.api["task-runs"]({ taskRunId: claim.task.id })[
-          "work-item-reads"
-        ].post({
-          claimToken: claim.claimToken,
-          workItemId: parseWorkItemId(item),
-        }),
-      );
+    const created = await startTask(item, readStep);
+    if (!created.run) {
+      throw new Error("Expected the Task's first run");
+    }
+    const claim = await claimRun(item, parseUuidV7(created.run.id));
+    const read = await unwrapAsync(
+      apiClient.api["task-runs"]({ taskRunId: claim.task.id })[
+        "work-item-reads"
+      ].post({
+        claimToken: claim.claimToken,
+        workItemId: parseWorkItemId(item),
+      }),
+    );
 
-      expect(read.labels).toEqual(["wayfinder", "frontend"]);
-      expect(read.blockers).toHaveLength(1);
-      expect(read.blockers[0]).toMatchObject({
-        id: blocker,
-        state: "closed",
-        closeReason: "out_of_scope",
-        resolution: null,
-        labels: [],
-        blockedBy: [],
-        latestTaskStatus: null,
+    expect(read.labels).toEqual(["wayfinder", "frontend"]);
+    expect(read.blockers).toHaveLength(1);
+    expect(read.blockers[0]).toMatchObject({
+      id: blocker,
+      state: "closed",
+      closeReason: "out_of_scope",
+      resolution: null,
+      labels: [],
+      blockedBy: [],
+      latestTaskStatus: null,
+    });
+    const children = new Map(read.children.map((entry) => [entry.id, entry]));
+    expect([...children.keys()].map(String).sort()).toEqual(
+      [child, sibling, childBlocker].map(String).sort(),
+    );
+    expect(children.get(parseWorkItemId(child))).toMatchObject({
+      labels: ["frontend"],
+      state: "open",
+      closeReason: null,
+      resolution: null,
+      blockedBy: [childBlocker],
+      latestTaskStatus: null,
+    });
+    expect(children.get(parseWorkItemId(sibling))).toMatchObject({
+      state: "closed",
+      closeReason: "completed",
+      resolution: "Done in #3",
+      blockedBy: [],
+    });
+    expect(children.get(parseWorkItemId(childBlocker))).toMatchObject({
+      blockedBy: [],
+      latestTaskStatus: "queued",
+    });
+  }, 30_000);
+
+  test("a read carries an ETag; passing it back answers 304 until the item changes", async () => {
+    const { projectId } = requireSetup();
+    const step = await createStep(false, [grant("read", "self")]);
+    const item = await seedWorkItem(projectId);
+    const created = await startTask(item, step);
+    if (!created.run) {
+      throw new Error("Expected the Task's first run");
+    }
+    const claim = await claimRun(item, parseUuidV7(created.run.id));
+    const read = (etag?: string) =>
+      apiClient.api["task-runs"]({ taskRunId: claim.task.id })[
+        "work-item-reads"
+      ].post({
+        claimToken: claim.claimToken,
+        workItemId: parseWorkItemId(item),
+        ...(etag === undefined ? {} : { etag }),
       });
-      const children = new Map(read.children.map((entry) => [entry.id, entry]));
-      expect([...children.keys()].map(String).sort()).toEqual(
-        [child, sibling, childBlocker].map(String).sort(),
-      );
-      expect(children.get(parseWorkItemId(child))).toMatchObject({
-        labels: ["frontend"],
-        state: "open",
-        closeReason: null,
-        resolution: null,
-        blockedBy: [childBlocker],
-        latestTaskStatus: null,
-      });
-      expect(children.get(parseWorkItemId(sibling))).toMatchObject({
-        state: "closed",
-        closeReason: "completed",
-        resolution: "Done in #3",
-        blockedBy: [],
-      });
-      expect(children.get(parseWorkItemId(childBlocker))).toMatchObject({
-        blockedBy: [],
-        latestTaskStatus: "queued",
-      });
-    },
-    30_000,
-  );
 
-  concurrentTest(
-    "a read carries an ETag; passing it back answers 304 until the item changes",
-    async () => {
-      const { projectId } = requireSetup();
-      const step = await createStep(false, [grant("read", "self")]);
-      const item = await seedWorkItem(projectId);
-      const created = await startTask(item, step);
-      if (!created.run) {
-        throw new Error("Expected the Task's first run");
-      }
-      const claim = await claimRun(item, parseUuidV7(created.run.id));
-      const read = (etag?: string) =>
-        apiClient.api["task-runs"]({ taskRunId: claim.task.id })[
-          "work-item-reads"
-        ].post({
-          claimToken: claim.claimToken,
-          workItemId: parseWorkItemId(item),
-          ...(etag === undefined ? {} : { etag }),
-        });
+    const first = await read();
+    expect(first.status).toBe(200);
+    const etag = first.response.headers.get("etag");
+    expect(etag).toMatch(/^"[0-9a-f]{64}"$/);
 
-      const first = await read();
-      expect(first.status).toBe(200);
-      const etag = first.response.headers.get("etag");
-      expect(etag).toMatch(/^"[0-9a-f]{64}"$/);
+    const unchanged = await read(etag ?? undefined);
+    expect(unchanged.status).toBe(304);
+    expect(await unchanged.response.clone().text()).toBe("");
 
-      const unchanged = await read(etag ?? undefined);
-      expect(unchanged.status).toBe(304);
-      expect(await unchanged.response.clone().text()).toBe("");
-
-      await update(item, { labels: ["changed"] });
-      const changed = await read(etag ?? undefined);
-      expect(changed.status).toBe(200);
-      expect(changed.data).toMatchObject({ labels: ["changed"] });
-      expect(changed.response.headers.get("etag")).not.toBe(etag);
-    },
-    30_000,
-  );
+    await update(item, { labels: ["changed"] });
+    const changed = await read(etag ?? undefined);
+    expect(changed.status).toBe(200);
+    expect(changed.data).toMatchObject({ labels: ["changed"] });
+    expect(changed.response.headers.get("etag")).not.toBe(etag);
+  }, 30_000);
 
   const readAs = async (
     step: { id: UuidV7; version: number },
@@ -288,37 +280,33 @@ describe("task run live work item read", () => {
     });
   };
 
-  concurrentTest(
-    "a read grant on project reads the parent and a sibling; without it they are refused",
-    async () => {
-      const { projectId } = requireSetup();
-      const [projectStep, selfStep] = await Promise.all([
-        createStep(false, [grant("read", "project")]),
-        createStep(false),
-      ]);
-      const [parent, item, sibling, otherItem] = await Promise.all([
-        seedWorkItem(projectId),
-        seedWorkItem(projectId),
-        seedWorkItem(projectId),
-        seedWorkItem(projectId),
-      ]);
-      await Promise.all([
-        update(item, { parentWorkItemId: parent }),
-        update(sibling, { parentWorkItemId: parent }),
-        update(otherItem, { parentWorkItemId: parent }),
-      ]);
+  test("a read grant on project reads the parent and a sibling; without it they are refused", async () => {
+    const { projectId } = requireSetup();
+    const [projectStep, selfStep] = await Promise.all([
+      createStep(false, [grant("read", "project")]),
+      createStep(false),
+    ]);
+    const [parent, item, sibling, otherItem] = await Promise.all([
+      seedWorkItem(projectId),
+      seedWorkItem(projectId),
+      seedWorkItem(projectId),
+      seedWorkItem(projectId),
+    ]);
+    await Promise.all([
+      update(item, { parentWorkItemId: parent }),
+      update(sibling, { parentWorkItemId: parent }),
+      update(otherItem, { parentWorkItemId: parent }),
+    ]);
 
-      const parentRead = await readAs(projectStep, item, parent);
-      expect(parentRead.error).toBeNull();
-      expect(parentRead.data?.id).toBe(parseWorkItemId(parent));
+    const parentRead = await readAs(projectStep, item, parent);
+    expect(parentRead.error).toBeNull();
+    expect(parentRead.data?.id).toBe(parseWorkItemId(parent));
 
-      const siblingRead = await readAs(projectStep, sibling, otherItem);
-      expect(siblingRead.error).toBeNull();
-      expect(siblingRead.data?.id).toBe(parseWorkItemId(otherItem));
+    const siblingRead = await readAs(projectStep, sibling, otherItem);
+    expect(siblingRead.error).toBeNull();
+    expect(siblingRead.data?.id).toBe(parseWorkItemId(otherItem));
 
-      const refused = await readAs(selfStep, otherItem, sibling);
-      expect(refused.error?.status).toBe(422);
-    },
-    30_000,
-  );
+    const refused = await readAs(selfStep, otherItem, sibling);
+    expect(refused.error?.status).toBe(422);
+  }, 30_000);
 });

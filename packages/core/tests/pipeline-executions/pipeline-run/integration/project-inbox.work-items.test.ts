@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "@scarn/api/app";
 import { SYSTEM_ACTOR_ID } from "@scarn/core/access/authorization/system-actor";
@@ -17,7 +17,7 @@ import {
   workItems,
 } from "@/lib/db/schema";
 import type { TaskStatus } from "@/tasks/task/contracts/task-status";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import { seedWorkItem } from "tests/lib/db/seed-task-prerequisites";
 
@@ -151,143 +151,131 @@ describe("project inbox work items", () => {
     };
   };
 
-  concurrentTest(
-    "a ready item with no Task waits on its assignee, then its creator",
-    async () => {
-      const { userId } = requireOwner();
-      const { projectId, member } = await createProject();
-      const assigned = await seedItem(projectId, {
-        assigneeUserId: userId,
-        createdByUserId: member.userId,
-        labels: ["wayfinder:task"],
-      });
-      const created = await seedItem(projectId, { createdByUserId: userId });
-      const theirs = await seedItem(projectId, {
-        createdByUserId: member.userId,
-      });
+  test("a ready item with no Task waits on its assignee, then its creator", async () => {
+    const { userId } = requireOwner();
+    const { projectId, member } = await createProject();
+    const assigned = await seedItem(projectId, {
+      assigneeUserId: userId,
+      createdByUserId: member.userId,
+      labels: ["wayfinder:task"],
+    });
+    const created = await seedItem(projectId, { createdByUserId: userId });
+    const theirs = await seedItem(projectId, {
+      createdByUserId: member.userId,
+    });
 
-      const mine = await inbox(projectId).workItems();
-      const memberItems = await inbox(projectId, member).workItems();
+    const mine = await inbox(projectId).workItems();
+    const memberItems = await inbox(projectId, member).workItems();
 
-      expect(mine.map((item) => item.id).sort()).toEqual(
-        [assigned, created].sort(),
-      );
-      expect(mine.find((item) => item.id === assigned)).toMatchObject({
-        labels: ["wayfinder:task"],
-        parent: null,
-        waitingOn: [
-          { userId: parseUuidV7(userId) },
-          { userId: parseUuidV7(member.userId) },
-        ],
-      });
-      expect(memberItems.map((item) => item.id).sort()).toEqual(
-        [assigned, theirs].sort(),
-      );
-    },
-  );
+    expect(mine.map((item) => item.id).sort()).toEqual(
+      [assigned, created].sort(),
+    );
+    expect(mine.find((item) => item.id === assigned)).toMatchObject({
+      labels: ["wayfinder:task"],
+      parent: null,
+      waitingOn: [
+        { userId: parseUuidV7(userId) },
+        { userId: parseUuidV7(member.userId) },
+      ],
+    });
+    expect(memberItems.map((item) => item.id).sort()).toEqual(
+      [assigned, theirs].sort(),
+    );
+  });
 
-  concurrentTest(
-    "an item with neither waits on its nearest parent's people, over two levels",
-    async () => {
-      const { userId } = requireOwner();
-      const { projectId, member } = await createProject();
-      const map = await seedItem(projectId, { createdByUserId: userId });
-      await seedTask(projectId, map);
-      const middle = await seedItem(projectId, {
-        parentWorkItemId: map,
-        createdByUserId: SYSTEM_ACTOR_ID,
-      });
-      await seedTask(projectId, middle);
-      const child = await seedItem(projectId, { parentWorkItemId: middle });
-      const assignedParent = await seedItem(projectId, {
-        assigneeUserId: member.userId,
-        parentWorkItemId: map,
-      });
-      await seedTask(projectId, assignedParent);
-      const memberChild = await seedItem(projectId, {
-        parentWorkItemId: assignedParent,
-      });
+  test("an item with neither waits on its nearest parent's people, over two levels", async () => {
+    const { userId } = requireOwner();
+    const { projectId, member } = await createProject();
+    const map = await seedItem(projectId, { createdByUserId: userId });
+    await seedTask(projectId, map);
+    const middle = await seedItem(projectId, {
+      parentWorkItemId: map,
+      createdByUserId: SYSTEM_ACTOR_ID,
+    });
+    await seedTask(projectId, middle);
+    const child = await seedItem(projectId, { parentWorkItemId: middle });
+    const assignedParent = await seedItem(projectId, {
+      assigneeUserId: member.userId,
+      parentWorkItemId: map,
+    });
+    await seedTask(projectId, assignedParent);
+    const memberChild = await seedItem(projectId, {
+      parentWorkItemId: assignedParent,
+    });
 
-      const mine = await inbox(projectId).workItems();
+    const mine = await inbox(projectId).workItems();
 
-      expect(mine.map((item) => item.id)).toEqual([child]);
-      const [row] = mine;
-      expect(row?.parent).toEqual({
-        id: middle,
-        title: expect.any(String) as string,
-      });
-      expect(row?.waitingOn.map((person) => person.userId)).toEqual([
-        parseUuidV7(userId),
-      ]);
-      expect(
-        (await inbox(projectId, member).workItems()).map((item) => item.id),
-      ).toEqual([memberChild]);
-    },
-  );
+    expect(mine.map((item) => item.id)).toEqual([child]);
+    const [row] = mine;
+    expect(row?.parent).toEqual({
+      id: middle,
+      title: expect.any(String) as string,
+    });
+    expect(row?.waitingOn.map((person) => person.userId)).toEqual([
+      parseUuidV7(userId),
+    ]);
+    expect(
+      (await inbox(projectId, member).workItems()).map((item) => item.id),
+    ).toEqual([memberChild]);
+  });
 
-  concurrentTest(
-    "leaves out items with a Task, open blockers or that are closed",
-    async () => {
-      const { userId } = requireOwner();
-      const { projectId } = await createProject();
-      const ready = await seedItem(projectId, { createdByUserId: userId });
-      const hadTask = await seedItem(projectId, { createdByUserId: userId });
-      await seedTask(projectId, hadTask, "failed");
-      const blocked = await seedItem(projectId, { createdByUserId: userId });
-      const openBlocker = await seedItem(projectId, { closed: false });
-      await seedTask(projectId, openBlocker);
-      await block(projectId, blocked, openBlocker);
-      const unblocked = await seedItem(projectId, { createdByUserId: userId });
-      const closedBlocker = await seedItem(projectId, { closed: true });
-      await block(projectId, unblocked, closedBlocker);
-      await seedItem(projectId, { createdByUserId: userId, closed: true });
+  test("leaves out items with a Task, open blockers or that are closed", async () => {
+    const { userId } = requireOwner();
+    const { projectId } = await createProject();
+    const ready = await seedItem(projectId, { createdByUserId: userId });
+    const hadTask = await seedItem(projectId, { createdByUserId: userId });
+    await seedTask(projectId, hadTask, "failed");
+    const blocked = await seedItem(projectId, { createdByUserId: userId });
+    const openBlocker = await seedItem(projectId, { closed: false });
+    await seedTask(projectId, openBlocker);
+    await block(projectId, blocked, openBlocker);
+    const unblocked = await seedItem(projectId, { createdByUserId: userId });
+    const closedBlocker = await seedItem(projectId, { closed: true });
+    await block(projectId, unblocked, closedBlocker);
+    await seedItem(projectId, { createdByUserId: userId, closed: true });
 
-      const mine = await inbox(projectId).workItems();
+    const mine = await inbox(projectId).workItems();
 
-      expect(mine.map((item) => item.id).sort()).toEqual(
-        [ready, unblocked].sort(),
-      );
-    },
-  );
+    expect(mine.map((item) => item.id).sort()).toEqual(
+      [ready, unblocked].sort(),
+    );
+  });
 
-  concurrentTest(
-    "the badge counts the work items, and a waiting Task walks the parents too",
-    async () => {
-      const { userId } = requireOwner();
-      const { projectId, member } = await createProject();
-      const map = await seedItem(projectId, { createdByUserId: userId });
-      await seedTask(projectId, map);
-      const middle = await seedItem(projectId, { parentWorkItemId: map });
-      await seedTask(projectId, middle);
-      await seedItem(projectId, { parentWorkItemId: middle });
-      const waiting = await seedItem(projectId, { parentWorkItemId: middle });
-      await seedTask(projectId, waiting, "waiting_for_person");
+  test("the badge counts the work items, and a waiting Task walks the parents too", async () => {
+    const { userId } = requireOwner();
+    const { projectId, member } = await createProject();
+    const map = await seedItem(projectId, { createdByUserId: userId });
+    await seedTask(projectId, map);
+    const middle = await seedItem(projectId, { parentWorkItemId: map });
+    await seedTask(projectId, middle);
+    await seedItem(projectId, { parentWorkItemId: middle });
+    const waiting = await seedItem(projectId, { parentWorkItemId: middle });
+    await seedTask(projectId, waiting, "waiting_for_person");
 
-      expect(await inbox(projectId).summary()).toEqual({
-        waitingOnMe: 1,
-        failedStartedByMe: 0,
-        pipelineWaitsOnMe: 0,
-        workItemsWaitingOnMe: 1,
-        badgeCount: 2,
-        waitingOnOthers: 0,
-      });
-      expect(await inbox(projectId, member).summary()).toMatchObject({
-        waitingOnMe: 0,
-        workItemsWaitingOnMe: 0,
-        badgeCount: 0,
-        waitingOnOthers: 1,
-      });
-      const waitingTasks = await unwrapAsync(
-        apiClient.api.projects({ projectId }).tasks.get({
-          query: { waitingOnMe: true },
-          headers: { ...requireOwner().authHeaders },
-        }),
-      );
-      expect(
-        waitingTasks.tasks.map((task) =>
-          task.waitingOn.map((person) => person.userId),
-        ),
-      ).toEqual([[parseUuidV7(userId)]]);
-    },
-  );
+    expect(await inbox(projectId).summary()).toEqual({
+      waitingOnMe: 1,
+      failedStartedByMe: 0,
+      pipelineWaitsOnMe: 0,
+      workItemsWaitingOnMe: 1,
+      badgeCount: 2,
+      waitingOnOthers: 0,
+    });
+    expect(await inbox(projectId, member).summary()).toMatchObject({
+      waitingOnMe: 0,
+      workItemsWaitingOnMe: 0,
+      badgeCount: 0,
+      waitingOnOthers: 1,
+    });
+    const waitingTasks = await unwrapAsync(
+      apiClient.api.projects({ projectId }).tasks.get({
+        query: { waitingOnMe: true },
+        headers: { ...requireOwner().authHeaders },
+      }),
+    );
+    expect(
+      waitingTasks.tasks.map((task) =>
+        task.waitingOn.map((person) => person.userId),
+      ),
+    ).toEqual([[parseUuidV7(userId)]]);
+  });
 });

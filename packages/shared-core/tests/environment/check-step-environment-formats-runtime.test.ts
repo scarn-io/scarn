@@ -15,27 +15,24 @@ describe("studio checks — runtime", () => {
     ...checkStepEnvironmentFormats(steps),
   ];
 
-  test.concurrent(
-    "accepts a devcontainer step with a valid config path",
-    () => {
-      expect(
-        validate([
-          stepSpecWithOverrides("alt", {
-            environment: {
-              kind: "inline",
-              envJson: null,
-              runtime: {
-                kind: "devcontainer",
-                config: ".devcontainer/alt/devcontainer.json",
-              },
+  test("accepts a devcontainer step with a valid config path", () => {
+    expect(
+      validate([
+        stepSpecWithOverrides("alt", {
+          environment: {
+            kind: "inline",
+            envJson: null,
+            runtime: {
+              kind: "devcontainer",
+              config: ".devcontainer/alt/devcontainer.json",
             },
-          }),
-        ]),
-      ).toEqual([]);
-    },
-  );
+          },
+        }),
+      ]),
+    ).toEqual([]);
+  });
 
-  test.concurrent("accepts a path with a leading ./", () => {
+  test("accepts a path with a leading ./", () => {
     expect(
       validate([
         stepSpecWithOverrides("alt", {
@@ -52,7 +49,7 @@ describe("studio checks — runtime", () => {
     ).toEqual([]);
   });
 
-  test.concurrent("stays quiet for null, omitted and host-without-path", () => {
+  test("stays quiet for null, omitted and host-without-path", () => {
     expect(
       validate([
         stepSpecWithOverrides("null-environment", { environment: null }),
@@ -68,7 +65,7 @@ describe("studio checks — runtime", () => {
     ).toEqual([]);
   });
 
-  test.concurrent("does not infer a runtime from a config path", () => {
+  test("does not infer a runtime from a config path", () => {
     const issues = validate([
       stepSpecWithOverrides("alt", {
         environment: {
@@ -112,7 +109,7 @@ describe("studio checks — runtime", () => {
     expect(issues[0]?.message).toContain(fragment);
   });
 
-  test.concurrent("rejects a config path on a host step", () => {
+  test("rejects a config path on a host step", () => {
     const issues = validate([
       stepSpecWithOverrides("host-step", {
         environment: {
@@ -132,7 +129,7 @@ describe("studio checks — runtime", () => {
     expect(issues[0]?.message).toContain('Unrecognized key: "config"');
   });
 
-  test.concurrent("rejects a code step on a host runtime", () => {
+  test("rejects a code step on a host runtime", () => {
     const issues = validate([
       stepSpecWithOverrides("host-code", {
         kind: "code",
@@ -151,7 +148,7 @@ describe("studio checks — runtime", () => {
     expect(issues[0]?.message).toContain("defineCodeStep");
   });
 
-  test.concurrent("rejects a code step on an image runtime", () => {
+  test("rejects a code step on an image runtime", () => {
     const issues = validate([
       stepSpecWithOverrides("image-code", {
         kind: "code",
@@ -172,29 +169,26 @@ describe("studio checks — runtime", () => {
     expect(codeIssue?.message).toContain('Step "image-code"');
   });
 
-  test.concurrent(
-    "accepts code steps on repository-default and devcontainer runtimes",
-    () => {
-      expect(
-        validate([
-          stepSpecWithOverrides("code-default", { kind: "code" }),
-          stepSpecWithOverrides("code-alt", {
-            kind: "code",
-            environment: {
-              kind: "inline",
-              envJson: null,
-              runtime: {
-                kind: "devcontainer",
-                config: ".devcontainer/alt/devcontainer.json",
-              },
+  test("accepts code steps on repository-default and devcontainer runtimes", () => {
+    expect(
+      validate([
+        stepSpecWithOverrides("code-default", { kind: "code" }),
+        stepSpecWithOverrides("code-alt", {
+          kind: "code",
+          environment: {
+            kind: "inline",
+            envJson: null,
+            runtime: {
+              kind: "devcontainer",
+              config: ".devcontainer/alt/devcontainer.json",
             },
-          }),
-        ]),
-      ).toEqual([]);
-    },
-  );
+          },
+        }),
+      ]),
+    ).toEqual([]);
+  });
 
-  test.concurrent("still allows a host agent step", () => {
+  test("still allows a host agent step", () => {
     expect(
       validate([
         stepSpecWithOverrides("host-agent", {
@@ -209,7 +203,7 @@ describe("studio checks — runtime", () => {
     ).toEqual([]);
   });
 
-  test.concurrent("rejects a bad path on a host step as an unknown key", () => {
+  test("rejects a bad path on a host step as an unknown key", () => {
     const issues = validate([
       stepSpecWithOverrides("both", {
         environment: {
@@ -234,7 +228,7 @@ describe("studio checks — managed runtime", () => {
     ...checkStepEnvironmentFormats(steps),
   ];
 
-  test.concurrent.each(["bun1", "node24"] as const)(
+  test.each(["bun1", "node24"] as const)(
     "accepts a managed code step on %s",
     (managedRuntime) => {
       expect(
@@ -255,7 +249,7 @@ describe("studio checks — managed runtime", () => {
     },
   );
 
-  test.concurrent("accepts no environment on any step", () => {
+  test("accepts no environment on any step", () => {
     expect(
       validate([
         stepSpecWithOverrides("agent", { environment: null }),
@@ -264,7 +258,7 @@ describe("studio checks — managed runtime", () => {
     ).toEqual([]);
   });
 
-  test.concurrent("rejects an unknown identifier", () => {
+  test("rejects an unknown identifier", () => {
     const issues = validate([
       stepSpecWithOverrides("unknown", {
         kind: "code",
@@ -284,7 +278,7 @@ describe("studio checks — managed runtime", () => {
     expect(issues[0]?.message).toContain('"bun1"|"node24"');
   });
 
-  test.concurrent("accepts a managed runtime on an agent step", () => {
+  test("accepts a managed runtime on an agent step", () => {
     expect(
       validate([
         stepSpecWithOverrides("agent", {
@@ -302,30 +296,27 @@ describe("studio checks — managed runtime", () => {
     ).toEqual([]);
   });
 
-  test.concurrent(
-    "rejects a managed runtime with a devcontainer config path",
-    () => {
-      const issues = validate([
-        stepSpecWithOverrides("both", {
-          kind: "code",
-          environment: {
-            kind: "inline",
-            envJson: null,
-            runtime: {
-              kind: "managed",
-              id: "bun1",
-              config: ".devcontainer/devcontainer.json",
-            } as RuntimeSpec,
-          },
-        }),
-      ]);
-      expect(issues).toHaveLength(1);
-      expect(issues[0]?.check).toBe("runtime");
-      expect(issues[0]?.message).toContain('Unrecognized key: "config"');
-    },
-  );
+  test("rejects a managed runtime with a devcontainer config path", () => {
+    const issues = validate([
+      stepSpecWithOverrides("both", {
+        kind: "code",
+        environment: {
+          kind: "inline",
+          envJson: null,
+          runtime: {
+            kind: "managed",
+            id: "bun1",
+            config: ".devcontainer/devcontainer.json",
+          } as RuntimeSpec,
+        },
+      }),
+    ]);
+    expect(issues).toHaveLength(1);
+    expect(issues[0]?.check).toBe("runtime");
+    expect(issues[0]?.message).toContain('Unrecognized key: "config"');
+  });
 
-  test.concurrent("rejects managed runtime details on a host step", () => {
+  test("rejects managed runtime details on a host step", () => {
     const issues = validate([
       stepSpecWithOverrides("host-managed", {
         kind: "code",

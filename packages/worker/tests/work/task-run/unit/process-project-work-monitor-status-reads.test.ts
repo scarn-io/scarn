@@ -59,62 +59,53 @@ async function setUp(input: {
 }
 
 describe("monitorStartedClaimedTaskRun — task run status reads", () => {
-  test.concurrent(
-    "reads the status once, after findings are submitted",
-    async () => {
-      const { getTaskRun, harness, run } = await setUp({
-        busyTicks: 3,
-        statuses: ["succeeded"],
-      });
+  test("reads the status once, after findings are submitted", async () => {
+    const { getTaskRun, harness, run } = await setUp({
+      busyTicks: 3,
+      statuses: ["succeeded"],
+    });
 
-      await run();
+    await run();
 
-      expect(getTaskRun).toHaveBeenCalledTimes(1);
-      expect(harness.events.map((event) => event.type)).toContain(
-        "task:succeeded",
-      );
-    },
-  );
+    expect(getTaskRun).toHaveBeenCalledTimes(1);
+    expect(harness.events.map((event) => event.type)).toContain(
+      "task:succeeded",
+    );
+  });
 
-  test.concurrent(
-    "sleeps before re-reading a status that is still running",
-    async () => {
-      const { getTaskRun, order, run } = await setUp({
-        busyTicks: 1,
-        statuses: ["running", "running", "succeeded"],
-      });
+  test("sleeps before re-reading a status that is still running", async () => {
+    const { getTaskRun, order, run } = await setUp({
+      busyTicks: 1,
+      statuses: ["running", "running", "succeeded"],
+    });
 
-      await run();
+    await run();
 
-      expect(getTaskRun).toHaveBeenCalledTimes(3);
-      const reads = order.slice(order.indexOf("getTaskRun"));
-      expect(reads).toEqual([
-        "getTaskRun",
-        "sleep",
-        "getTaskRun",
-        "sleep",
-        "getTaskRun",
-      ]);
-    },
-  );
+    expect(getTaskRun).toHaveBeenCalledTimes(3);
+    const reads = order.slice(order.indexOf("getTaskRun"));
+    expect(reads).toEqual([
+      "getTaskRun",
+      "sleep",
+      "getTaskRun",
+      "sleep",
+      "getTaskRun",
+    ]);
+  });
 
-  test.concurrent(
-    "finishes as succeeded when the heartbeat reports cancelled after submission",
-    async () => {
-      const { getTaskRun, harness, run, tracker } = await setUp({
-        busyTicks: 1,
-        statuses: ["succeeded"],
-        cancelledAfterSubmission: true,
-      });
+  test("finishes as succeeded when the heartbeat reports cancelled after submission", async () => {
+    const { getTaskRun, harness, run, tracker } = await setUp({
+      busyTicks: 1,
+      statuses: ["succeeded"],
+      cancelledAfterSubmission: true,
+    });
 
-      await run();
+    await run();
 
-      expect(getTaskRun).toHaveBeenCalledTimes(1);
-      // eslint-disable-next-line @typescript-eslint/unbound-method
-      expect(tracker.markSucceeded).toHaveBeenCalled();
-      expect(harness.events.map((event) => event.type)).toContain(
-        "task:succeeded",
-      );
-    },
-  );
+    expect(getTaskRun).toHaveBeenCalledTimes(1);
+    // eslint-disable-next-line @typescript-eslint/unbound-method
+    expect(tracker.markSucceeded).toHaveBeenCalled();
+    expect(harness.events.map((event) => event.type)).toContain(
+      "task:succeeded",
+    );
+  });
 });

@@ -32,7 +32,7 @@ function clock(...times: string[]): () => Date {
 const key = { tool: "tool-a", request: { id: "x" } };
 
 describe("createRunCache", () => {
-  test.concurrent("returns an immutable entry without a request", async () => {
+  test("returns an immutable entry without a request", async () => {
     const cache = createRunCache({
       root: await tempRoot(),
       now: clock("2026-11-30T10:00:00.000Z"),
@@ -64,93 +64,84 @@ describe("createRunCache", () => {
     expect(etags).toEqual([null]);
   });
 
-  test.concurrent(
-    "revalidates a mutable entry with its etag and keeps the body on 304",
-    async () => {
-      const cache = createRunCache({
-        root: await tempRoot(),
-        now: clock("2026-11-30T10:00:00.000Z", "2026-11-30T11:00:00.000Z"),
-      });
-      const etags: (string | null)[] = [];
+  test("revalidates a mutable entry with its etag and keeps the body on 304", async () => {
+    const cache = createRunCache({
+      root: await tempRoot(),
+      now: clock("2026-11-30T10:00:00.000Z", "2026-11-30T11:00:00.000Z"),
+    });
+    const etags: (string | null)[] = [];
 
-      const first = await cache.read(key, (etag) => {
-        etags.push(etag);
-        return Promise.resolve({
-          status: "ok",
-          body: "v1",
-          etag: '"v1"',
-          immutable: false,
-        });
-      });
-      const second = await cache.read(key, (etag) => {
-        etags.push(etag);
-        return Promise.resolve({ status: "unchanged" });
-      });
-      const third = await cache.read(key, (etag) => {
-        etags.push(etag);
-        return Promise.resolve({
-          status: "ok",
-          body: "v2",
-          etag: '"v2"',
-          immutable: false,
-        });
-      });
-
-      expect(first.source).toBe("fetched");
-      expect(second).toEqual({
+    const first = await cache.read(key, (etag) => {
+      etags.push(etag);
+      return Promise.resolve({
+        status: "ok",
         body: "v1",
-        source: "revalidated",
-        fetchedAt: "2026-11-30T10:00:00.000Z",
+        etag: '"v1"',
+        immutable: false,
       });
-      expect(third).toEqual({
+    });
+    const second = await cache.read(key, (etag) => {
+      etags.push(etag);
+      return Promise.resolve({ status: "unchanged" });
+    });
+    const third = await cache.read(key, (etag) => {
+      etags.push(etag);
+      return Promise.resolve({
+        status: "ok",
         body: "v2",
-        source: "fetched",
-        fetchedAt: "2026-11-30T11:00:00.000Z",
+        etag: '"v2"',
+        immutable: false,
       });
-      expect(etags).toEqual([null, '"v1"', '"v1"']);
-    },
-  );
+    });
 
-  test.concurrent(
-    "falls back to the cached copy as stale on a network error",
-    async () => {
-      const cache = createRunCache({
-        root: await tempRoot(),
-        now: clock("2026-11-30T10:00:00.000Z"),
-      });
-      await cache.read(key, () =>
-        Promise.resolve({
-          status: "ok",
-          body: "v1",
-          etag: null,
-          immutable: false,
-        }),
-      );
+    expect(first.source).toBe("fetched");
+    expect(second).toEqual({
+      body: "v1",
+      source: "revalidated",
+      fetchedAt: "2026-11-30T10:00:00.000Z",
+    });
+    expect(third).toEqual({
+      body: "v2",
+      source: "fetched",
+      fetchedAt: "2026-11-30T11:00:00.000Z",
+    });
+    expect(etags).toEqual([null, '"v1"', '"v1"']);
+  });
 
-      const read = await cache.read(key, () =>
-        Promise.reject(new Error("connection lost")),
-      );
-
-      expect(read).toEqual({
+  test("falls back to the cached copy as stale on a network error", async () => {
+    const cache = createRunCache({
+      root: await tempRoot(),
+      now: clock("2026-11-30T10:00:00.000Z"),
+    });
+    await cache.read(key, () =>
+      Promise.resolve({
+        status: "ok",
         body: "v1",
-        source: "stale",
-        fetchedAt: "2026-11-30T10:00:00.000Z",
-      });
-    },
-  );
+        etag: null,
+        immutable: false,
+      }),
+    );
 
-  test.concurrent(
-    "rethrows a network error without a cached copy",
-    async () => {
-      const cache = createRunCache({ root: await tempRoot() });
+    const read = await cache.read(key, () =>
+      Promise.reject(new Error("connection lost")),
+    );
 
-      await expect(
-        cache.read(key, () => Promise.reject(new Error("connection lost"))),
-      ).rejects.toThrow("connection lost");
-    },
-  );
+    expect(read).toEqual({
+      body: "v1",
+      source: "stale",
+      fetchedAt: "2026-11-30T10:00:00.000Z",
+    });
+  });
 
-  test.concurrent("rethrows a refusal even with a cached copy", async () => {
+  test("rethrows a network error without a cached copy", async () => {
+    const cache = createRunCache({ root: await tempRoot() });
+
+    await expect(
+      cache.read(key, () => Promise.reject(new Error("connection lost"))),
+    ).rejects.toThrow("connection lost");
+  });
+
+  test("rethrows a refusal even with a cached copy", async () => {
     const cache = createRunCache({ root: await tempRoot() });
     await cache.read(key, () =>
       Promise.resolve({
@@ -168,71 +159,65 @@ describe("createRunCache", () => {
     ).rejects.toThrow("lease expired");
   });
 
-  test.concurrent(
-    "keys by canonical request regardless of key order or undefined values",
-    async () => {
-      const root = await tempRoot();
-      const cache = createRunCache({ root });
-      await cache.read(
-        { tool: "tool-a", request: { b: 2, a: 1, c: undefined } },
-        () =>
+  test("keys by canonical request regardless of key order or undefined values", async () => {
+    const root = await tempRoot();
+    const cache = createRunCache({ root });
+    await cache.read(
+      { tool: "tool-a", request: { b: 2, a: 1, c: undefined } },
+      () =>
+        Promise.resolve({
+          status: "ok",
+          body: "x",
+          etag: null,
+          immutable: true,
+        }),
+    );
+
+    const read = await cache.read(
+      { tool: "tool-a", request: { a: 1, b: 2 } },
+      () => Promise.reject(new Error("should not fetch")),
+    );
+
+    expect(read.source).toBe("cache");
+    expect(canonicalJson({ b: 2, a: { d: 1, c: undefined } })).toBe(
+      '{"a":{"d":1},"b":2}',
+    );
+    const files = await cacheFiles(root);
+    expect(files).toHaveLength(1);
+    expect(
+      path.relative(path.join(root, RUN_CACHE_RELATIVE_DIR), files[0] ?? ""),
+    ).toMatch(/^tool-a\/[0-9a-f]{64}\.json$/);
+  });
+
+  test("concurrent writes leave one whole entry and no temp files", async () => {
+    const root = await tempRoot();
+    const cache = createRunCache({ root });
+    const bodies = Array.from({ length: 20 }, (_, index) =>
+      String(index).repeat(10_000),
+    );
+
+    await Promise.all(
+      bodies.map((body) =>
+        cache.read(key, () =>
           Promise.resolve({
             status: "ok",
-            body: "x",
+            body,
             etag: null,
-            immutable: true,
+            immutable: false,
           }),
-      );
-
-      const read = await cache.read(
-        { tool: "tool-a", request: { a: 1, b: 2 } },
-        () => Promise.reject(new Error("should not fetch")),
-      );
-
-      expect(read.source).toBe("cache");
-      expect(canonicalJson({ b: 2, a: { d: 1, c: undefined } })).toBe(
-        '{"a":{"d":1},"b":2}',
-      );
-      const files = await cacheFiles(root);
-      expect(files).toHaveLength(1);
-      expect(
-        path.relative(path.join(root, RUN_CACHE_RELATIVE_DIR), files[0] ?? ""),
-      ).toMatch(/^tool-a\/[0-9a-f]{64}\.json$/);
-    },
-  );
-
-  test.concurrent(
-    "concurrent writes leave one whole entry and no temp files",
-    async () => {
-      const root = await tempRoot();
-      const cache = createRunCache({ root });
-      const bodies = Array.from({ length: 20 }, (_, index) =>
-        String(index).repeat(10_000),
-      );
-
-      await Promise.all(
-        bodies.map((body) =>
-          cache.read(key, () =>
-            Promise.resolve({
-              status: "ok",
-              body,
-              etag: null,
-              immutable: false,
-            }),
-          ),
         ),
-      );
+      ),
+    );
 
-      const files = await cacheFiles(root);
-      expect(files).toHaveLength(1);
-      const stored = JSON.parse(await readFile(files[0] ?? "", "utf8")) as {
-        body: string;
-      };
-      expect(bodies).toContain(stored.body);
-    },
-  );
+    const files = await cacheFiles(root);
+    expect(files).toHaveLength(1);
+    const stored = JSON.parse(await readFile(files[0] ?? "", "utf8")) as {
+      body: string;
+    };
+    expect(bodies).toContain(stored.body);
+  });
 
-  test.concurrent("evicts the oldest entries past the cap", async () => {
+  test("evicts the oldest entries past the cap", async () => {
     const root = await tempRoot();
     const cache = createRunCache({ root, maxBytes: 2_500 });
     const write = (id: string): Promise<unknown> =>

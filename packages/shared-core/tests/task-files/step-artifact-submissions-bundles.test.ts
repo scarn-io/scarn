@@ -25,7 +25,7 @@ const submittedBundle = (stored: string, entry = "index.html") => ({
 });
 
 describe("bundle fields", () => {
-  test.concurrent("fill writes the bundle root into the field", () => {
+  test("fill writes the bundle root into the field", () => {
     const result = applyArtifactSubmissions({
       findings: {},
       fields: bundleFields,
@@ -41,7 +41,7 @@ describe("bundle fields", () => {
     });
   });
 
-  test.concurrent("fill reports a missing required bundle", () => {
+  test("fill reports a missing required bundle", () => {
     const result = applyArtifactSubmissions({
       findings: {},
       fields: bundleFields,
@@ -53,7 +53,7 @@ describe("bundle fields", () => {
     ]);
   });
 
-  test.concurrent("verify accepts a matching bundle root", () => {
+  test("verify accepts a matching bundle root", () => {
     const findings = { report: "report", site: null, clip: null };
     expect(
       applyArtifactSubmissions({

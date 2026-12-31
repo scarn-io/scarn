@@ -9,12 +9,7 @@ import { retryTaskInputSchema } from "@/tasks/task/contracts/task-contracts";
 import { buildTask, LATER, NOW } from "./on-run-ended-fixtures";
 
 describe("a person's Task retry", () => {
-  test.concurrent.each<TaskRunStatus>([
-    "failed",
-    "timeout",
-    "abandoned",
-    "cancelled",
-  ])(
+  test.each<TaskRunStatus>(["failed", "timeout", "abandoned", "cancelled"])(
     "retries a %s run with the original instructions, base branch and a fresh session",
     (status) => {
       const task = buildTask(
@@ -67,44 +62,41 @@ describe("a person's Task retry", () => {
     },
   );
 
-  test.concurrent(
-    "a retry pins turn m's commit, not a later turn's or an earlier one's",
-    () => {
-      const task = buildTask("failed");
-      const turn1 = task.startRun({
-        status: "yielded",
-        baseBranch: "main",
-        baseCommit: "aaa",
-        now: NOW,
-      });
-      const turn2 = task.nextTurn(turn1, {
-        status: "failed",
-        baseBranch: "work",
-        baseCommit: "bbb",
-        now: NOW,
-      });
-      const unpinned = task.retry(turn2, {
-        status: "failed",
-        baseBranch: "work",
-        now: NOW,
-      });
-      const retried = retryTaskAttempt(
-        task,
-        [turn1, turn2, unpinned],
-        unpinned.id,
-        false,
-        LATER,
-      );
-      expect(retried.run).toMatchObject({
-        turn: 2,
-        attempt: 3,
-        baseBranch: "work",
-        baseCommit: "bbb",
-      });
-    },
-  );
+  test("a retry pins turn m's commit, not a later turn's or an earlier one's", () => {
+    const task = buildTask("failed");
+    const turn1 = task.startRun({
+      status: "yielded",
+      baseBranch: "main",
+      baseCommit: "aaa",
+      now: NOW,
+    });
+    const turn2 = task.nextTurn(turn1, {
+      status: "failed",
+      baseBranch: "work",
+      baseCommit: "bbb",
+      now: NOW,
+    });
+    const unpinned = task.retry(turn2, {
+      status: "failed",
+      baseBranch: "work",
+      now: NOW,
+    });
+    const retried = retryTaskAttempt(
+      task,
+      [turn1, turn2, unpinned],
+      unpinned.id,
+      false,
+      LATER,
+    );
+    expect(retried.run).toMatchObject({
+      turn: 2,
+      attempt: 3,
+      baseBranch: "work",
+      baseCommit: "bbb",
+    });
+  });
 
-  test.concurrent.each<TaskStatus>([
+  test.each<TaskStatus>([
     "waiting_for_work",
     "waiting_for_concurrency_slot",
     "waiting_for_person",
@@ -122,7 +114,7 @@ describe("a person's Task retry", () => {
     );
   });
 
-  test.concurrent.each<TaskRunStatus>([
+  test.each<TaskRunStatus>([
     "failed",
     "timeout",
     "abandoned",
@@ -161,7 +153,7 @@ describe("a person's Task retry", () => {
     },
   );
 
-  test.concurrent.each<TaskRunStatus>(["queued", "running", "succeeded"])(
+  test.each<TaskRunStatus>(["queued", "running", "succeeded"])(
     "rejects a cancelled Task with a %s latest run",
     (status) => {
       const task = buildTask("cancelled");
@@ -175,67 +167,58 @@ describe("a person's Task retry", () => {
     },
   );
 
-  test.concurrent(
-    "retry accepts cancellation while waiting for a person",
-    () => {
-      const task = buildTask("waiting_for_person");
-      const yielded = task.startRun({
-        status: "yielded",
-        baseBranch: "main",
-        now: NOW,
-      });
-      const cancelled = task.cancelWaiting(LATER);
-      expect(yielded.status).toBe("yielded");
-      const retried = retryTaskAttempt(
-        cancelled,
-        [yielded],
-        yielded.id,
-        false,
-        LATER,
-      );
-      expect(retried.task.status).toBe("queued");
-      expect(retried.run).toMatchObject({
-        turn: 1,
-        attempt: 2,
-        baseBranch: "main",
-      });
-    },
-  );
+  test("retry accepts cancellation while waiting for a person", () => {
+    const task = buildTask("waiting_for_person");
+    const yielded = task.startRun({
+      status: "yielded",
+      baseBranch: "main",
+      now: NOW,
+    });
+    const cancelled = task.cancelWaiting(LATER);
+    expect(yielded.status).toBe("yielded");
+    const retried = retryTaskAttempt(
+      cancelled,
+      [yielded],
+      yielded.id,
+      false,
+      LATER,
+    );
+    expect(retried.task.status).toBe("queued");
+    expect(retried.run).toMatchObject({
+      turn: 1,
+      attempt: 2,
+      baseBranch: "main",
+    });
+  });
 
-  test.concurrent(
-    "rejects a failed Task with a yielded latest run (max-turns failure)",
-    () => {
-      const task = buildTask("failed", 0);
-      const run = task.startRun({
-        status: "yielded",
-        now: NOW,
-      });
-      expect(() => retryTaskAttempt(task, [run], run.id, false, LATER)).toThrow(
-        CoreValidationError,
-      );
-    },
-  );
+  test("rejects a failed Task with a yielded latest run (max-turns failure)", () => {
+    const task = buildTask("failed", 0);
+    const run = task.startRun({
+      status: "yielded",
+      now: NOW,
+    });
+    expect(() => retryTaskAttempt(task, [run], run.id, false, LATER)).toThrow(
+      CoreValidationError,
+    );
+  });
 
-  test.concurrent(
-    "rejects a stale latest run, including a stale no-runs expectation",
-    () => {
-      const task = buildTask("failed");
-      const run = task.startRun({
-        status: "failed",
-        now: NOW,
-      });
-      for (const expected of [null, createUuidV7()]) {
-        expect(() =>
-          retryTaskAttempt(task, [run], expected, false, LATER),
-        ).toThrow("latest run changed");
-      }
+  test("rejects a stale latest run, including a stale no-runs expectation", () => {
+    const task = buildTask("failed");
+    const run = task.startRun({
+      status: "failed",
+      now: NOW,
+    });
+    for (const expected of [null, createUuidV7()]) {
       expect(() =>
-        retryTaskAttempt(buildTask("cancelled"), [], run.id, false, LATER),
+        retryTaskAttempt(task, [run], expected, false, LATER),
       ).toThrow("latest run changed");
-    },
-  );
+    }
+    expect(() =>
+      retryTaskAttempt(buildTask("cancelled"), [], run.id, false, LATER),
+    ).toThrow("latest run changed");
+  });
 
-  test.concurrent.each([true, false])(
+  test.each([true, false])(
     "cancelled before any run honors blockers (%s)",
     (blocked) => {
       const task = buildTask("cancelled");
@@ -253,21 +236,18 @@ describe("a person's Task retry", () => {
     },
   );
 
-  test.concurrent(
-    "a lapsed running Task can be retried before the next worker poll",
-    () => {
-      const task = buildTask("running");
-      const run = task.startRun({
-        status: "timeout",
-        now: NOW,
-      });
-      expect(
-        retryTaskAttempt(task, [run], run.id, false, LATER).task.status,
-      ).toBe("queued");
-    },
-  );
+  test("a lapsed running Task can be retried before the next worker poll", () => {
+    const task = buildTask("running");
+    const run = task.startRun({
+      status: "timeout",
+      now: NOW,
+    });
+    expect(
+      retryTaskAttempt(task, [run], run.id, false, LATER).task.status,
+    ).toBe("queued");
+  });
 
-  test.concurrent("code Tasks also keep their immutable instructions", () => {
+  test("code Tasks also keep their immutable instructions", () => {
     const task = TaskEntity.create({
       projectId: createUuidV7(),
       workItemId: createUuidV7(),
@@ -288,7 +268,7 @@ describe("a person's Task retry", () => {
     });
   });
 
-  test.concurrent("the contract requires the explicit latest-run guard", () => {
+  test("the contract requires the explicit latest-run guard", () => {
     const taskId = createUuidV7();
     expect(retryTaskInputSchema.safeParse({ taskId }).success).toBe(false);
     expect(

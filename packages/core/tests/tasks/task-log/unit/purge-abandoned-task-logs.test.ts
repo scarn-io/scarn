@@ -1,5 +1,5 @@
-import { describe, expect, vi } from "bun:test";
-import { concurrentTest, fixedTimeProvider } from "tests/utils";
+import { describe, expect, vi, test } from "bun:test";
+import { fixedTimeProvider } from "tests/utils";
 import {
   ABANDONED_LOG_GRACE_MINUTES,
   purgeAbandonedTaskLogs,
@@ -35,7 +35,7 @@ const batchedMock = (
 };
 
 describe("purgeAbandonedTaskLogs", () => {
-  concurrentTest(
+  test(
     "applies the grace-window cutoff and aggregates a single batch",
     async () => {
       const now = new Date("2026-05-01T12:00:00.000Z");
@@ -61,7 +61,7 @@ describe("purgeAbandonedTaskLogs", () => {
     },
   );
 
-  concurrentTest("loops batches until a batch reports no progress", async () => {
+  test("loops batches until a batch reports no progress", async () => {
     const now = new Date("2026-05-01T12:00:00.000Z");
     const purgeAbandonedFeeds = batchedMock([
       { stepsPurged: 2, linesPurged: 20 },
@@ -80,7 +80,7 @@ describe("purgeAbandonedTaskLogs", () => {
     expect(result).toEqual({ stepsPurged: 4, linesPurged: 35 });
   });
 
-  concurrentTest("stops at the batch cap even if steps remain", async () => {
+  test("stops at the batch cap even if steps remain", async () => {
     const now = new Date("2026-05-01T12:00:00.000Z");
     const purgeAbandonedFeeds = vi.fn<PurgeAbandonedFeedsFn>(() =>
       Promise.resolve({ stepsPurged: 1, linesPurged: 1 }),
@@ -98,7 +98,7 @@ describe("purgeAbandonedTaskLogs", () => {
     expect(result).toEqual({ stepsPurged: 3, linesPurged: 3 });
   });
 
-  concurrentTest("passes the configured batch size through", async () => {
+  test("passes the configured batch size through", async () => {
     const now = new Date("2026-05-01T12:00:00.000Z");
     const purgeAbandonedFeeds = vi.fn<PurgeAbandonedFeedsFn>(() =>
       Promise.resolve({ stepsPurged: 0, linesPurged: 0 }),

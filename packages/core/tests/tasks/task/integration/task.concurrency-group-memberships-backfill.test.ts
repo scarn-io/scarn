@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
@@ -14,7 +14,6 @@ import { AutomationScheduleEntity } from "@/pipeline-definitions/automation/doma
 import type { TaskStatus } from "@/tasks/task/contracts/task-status";
 import { findMigrationStatement } from "tests/lib/db/core-migrations";
 import { agentTaskInstructionColumns } from "tests/lib/db/seed-task-prerequisites";
-import { concurrentTest } from "tests/utils";
 import { createConcurrencyGroupHarness } from "./concurrency-group-test-support";
 
 const NOW = new Date("2026-11-02T12:00:00.000Z");
@@ -151,129 +150,126 @@ describe("Task concurrency membership backfill", () => {
     return { memberships, groups };
   };
 
-  concurrentTest(
-    "live step and scheduled Tasks get one membership; ended Tasks and chats get none",
-    async () => {
-      const { projectId } = requireSetup();
-      const step = await createStep({ max: 1, waiting: 4 });
-      const workItemId = await seedItem();
-      const scheduleId = await seedSchedule(false);
-      const removedScheduleId = await seedSchedule(true);
-      const conversationId = createUuidV7();
-      await getDb().insert(conversations).values({
-        id: conversationId,
-        projectId,
-        workItemId: null,
-        status: "idle",
-      });
+  test("live step and scheduled Tasks get one membership; ended Tasks and chats get none", async () => {
+    const { projectId } = requireSetup();
+    const step = await createStep({ max: 1, waiting: 4 });
+    const workItemId = await seedItem();
+    const scheduleId = await seedSchedule(false);
+    const removedScheduleId = await seedSchedule(true);
+    const conversationId = createUuidV7();
+    await getDb().insert(conversations).values({
+      id: conversationId,
+      projectId,
+      workItemId: null,
+      status: "idle",
+    });
 
-      const liveStep = await insertTask({
-        status: "running",
-        workItemId,
-        stepDefinitionId: step.id,
-      });
-      const waitingStep = await insertTask({
-        status: "waiting_for_concurrency_slot",
-        workItemId,
-        stepDefinitionId: step.id,
-      });
-      const endedStep = await insertTask({
-        status: "succeeded",
-        workItemId,
-        stepDefinitionId: step.id,
-      });
-      const promptOnItem = await insertTask({ status: "queued", workItemId });
-      const liveScheduled = await insertTask({
-        status: "queued",
-        stepDefinitionId: step.id,
-        startedByScheduleId: scheduleId,
-      });
-      const removedScheduled = await insertTask({
-        status: "waiting_for_concurrency_slot",
-        stepDefinitionId: step.id,
-        startedByScheduleId: removedScheduleId,
-      });
-      const endedScheduled = await insertTask({
-        status: "failed",
-        stepDefinitionId: step.id,
-        startedByScheduleId: scheduleId,
-      });
-      const chat = await insertTask({
-        status: "waiting_for_person",
-        conversationId,
-      });
+    const liveStep = await insertTask({
+      status: "running",
+      workItemId,
+      stepDefinitionId: step.id,
+    });
+    const waitingStep = await insertTask({
+      status: "waiting_for_concurrency_slot",
+      workItemId,
+      stepDefinitionId: step.id,
+    });
+    const endedStep = await insertTask({
+      status: "succeeded",
+      workItemId,
+      stepDefinitionId: step.id,
+    });
+    const promptOnItem = await insertTask({ status: "queued", workItemId });
+    const liveScheduled = await insertTask({
+      status: "queued",
+      stepDefinitionId: step.id,
+      startedByScheduleId: scheduleId,
+    });
+    const removedScheduled = await insertTask({
+      status: "waiting_for_concurrency_slot",
+      stepDefinitionId: step.id,
+      startedByScheduleId: removedScheduleId,
+    });
+    const endedScheduled = await insertTask({
+      status: "failed",
+      stepDefinitionId: step.id,
+      startedByScheduleId: scheduleId,
+    });
+    const chat = await insertTask({
+      status: "waiting_for_person",
+      conversationId,
+    });
 
-      const { memberships, groups } = await runBackfill([
-        liveStep,
-        waitingStep,
-        endedStep,
-        promptOnItem,
-        liveScheduled,
-        removedScheduled,
-        endedScheduled,
-        chat,
-      ]);
+    const { memberships, groups } = await runBackfill([
+      liveStep,
+      waitingStep,
+      endedStep,
+      promptOnItem,
+      liveScheduled,
+      removedScheduled,
+      endedScheduled,
+      chat,
+    ]);
 
-      const byTask = (taskId: string) =>
-        memberships
-          .filter((each) => each.taskId === taskId)
-          .map(({ kind, name, scope }) => ({ kind, name, scope }));
-      const stepGroup = { kind: "step", name: step.key, scope: workItemId };
-      expect(byTask(liveStep)).toEqual([stepGroup]);
-      expect(byTask(waitingStep)).toEqual([stepGroup]);
-      expect(byTask(liveScheduled)).toEqual([
-        { kind: "schedule", name: scheduleId, scope: "" },
-      ]);
-      expect(byTask(removedScheduled)).toEqual([
-        { kind: "schedule", name: removedScheduleId, scope: "" },
-      ]);
-      for (const none of [endedStep, promptOnItem, endedScheduled, chat]) {
-        expect(byTask(none)).toEqual([]);
-      }
+    const byTask = (taskId: string) =>
+      memberships
+        .filter((each) => each.taskId === taskId)
+        .map(({ kind, name, scope }) => ({ kind, name, scope }));
+    const stepGroup = { kind: "step", name: step.key, scope: workItemId };
+    expect(byTask(liveStep)).toEqual([stepGroup]);
+    expect(byTask(waitingStep)).toEqual([stepGroup]);
+    expect(byTask(liveScheduled)).toEqual([
+      { kind: "schedule", name: scheduleId, scope: "" },
+    ]);
+    expect(byTask(removedScheduled)).toEqual([
+      { kind: "schedule", name: removedScheduleId, scope: "" },
+    ]);
+    for (const none of [endedStep, promptOnItem, endedScheduled, chat]) {
+      expect(byTask(none)).toEqual([]);
+    }
 
-      expect(
-        groups
-          .map(({ kind, name, per, max, waiting, deletedAt, id }) => ({
-            kind,
-            name,
-            per,
-            max,
-            waiting,
-            deleted: deletedAt !== null,
-            v7: /^[0-9a-f]{8}-[0-9a-f]{4}-7/.test(id),
-          }))
-          .sort((left, right) => (left.name < right.name ? -1 : 1)),
-      ).toEqual(
-        [
-          {
-            kind: "step" as const,
-            name: step.key,
-            per: "workItem" as const,
-            max: 1,
-            waiting: 4,
-            deleted: false,
-            v7: true,
-          },
-          {
-            kind: "schedule" as const,
-            name: scheduleId,
-            per: "project" as const,
-            max: 2,
-            waiting: 3,
-            deleted: false,
-            v7: true,
-          },
-          {
-            kind: "schedule" as const,
-            name: removedScheduleId,
-            per: "project" as const,
-            max: 2,
-            waiting: 3,
-            deleted: true,
-            v7: true,
-          },
-        ].sort((left, right) => (left.name < right.name ? -1 : 1)),
-      );
-    },
-  );
+    expect(
+      groups
+        .map(({ kind, name, per, max, waiting, deletedAt, id }) => ({
+          kind,
+          name,
+          per,
+          max,
+          waiting,
+          deleted: deletedAt !== null,
+          v7: /^[0-9a-f]{8}-[0-9a-f]{4}-7/.test(id),
+        }))
+        .sort((left, right) => (left.name < right.name ? -1 : 1)),
+    ).toEqual(
+      [
+        {
+          kind: "step" as const,
+          name: step.key,
+          per: "workItem" as const,
+          max: 1,
+          waiting: 4,
+          deleted: false,
+          v7: true,
+        },
+        {
+          kind: "schedule" as const,
+          name: scheduleId,
+          per: "project" as const,
+          max: 2,
+          waiting: 3,
+          deleted: false,
+          v7: true,
+        },
+        {
+          kind: "schedule" as const,
+          name: removedScheduleId,
+          per: "project" as const,
+          max: 2,
+          waiting: 3,
+          deleted: true,
+          v7: true,
+        },
+      ].sort((left, right) => (left.name < right.name ? -1 : 1)),
+    );
+  });
 });

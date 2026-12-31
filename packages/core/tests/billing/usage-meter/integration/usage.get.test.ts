@@ -1,8 +1,8 @@
 import { createAppContext } from "@/lib/di";
 import { createApp } from "@scarn/api/app";
 import { createScarnTreaty } from "tests/treaty";
-import { describe, expect } from "bun:test";
-import { concurrentTest, fixedTimeProvider } from "tests/utils";
+import { describe, expect, test } from "bun:test";
+import { fixedTimeProvider } from "tests/utils";
 import { createTestUserAndSession } from "./auth-test-utils";
 
 /**
@@ -35,22 +35,19 @@ describe("usage get endpoint", () => {
     }),
   );
 
-  concurrentTest(
-    "rejects a malformed org id with a validation error",
-    async () => {
-      const apiClient = createScarnTreaty(app);
-      const user = await createTestUserAndSession({
-        email: `usage-badid-${crypto.randomUUID()}@example.com`,
+  test("rejects a malformed org id with a validation error", async () => {
+    const apiClient = createScarnTreaty(app);
+    const user = await createTestUserAndSession({
+      email: `usage-badid-${crypto.randomUUID()}@example.com`,
+    });
+
+    const { data, error } = await apiClient.api
+      .orgs({ orgId: "not-a-uuid" })
+      .usage.get({
+        headers: user.authHeaders,
       });
 
-      const { data, error } = await apiClient.api
-        .orgs({ orgId: "not-a-uuid" })
-        .usage.get({
-          headers: user.authHeaders,
-        });
-
-      expect(data).toBeNull();
-      expect(error?.status).toBe(422);
-    },
-  );
+    expect(data).toBeNull();
+    expect(error?.status).toBe(422);
+  });
 });

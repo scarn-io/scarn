@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import type { TaskRunHistoryEntry } from "@/tasks/task-run/application/task-run-history-reader";
 import type { LoadRunArtifacts } from "@/tasks/task-run/application/task-run-worker-context-run-artifacts";
@@ -8,7 +8,7 @@ import {
 } from "@/tasks/task-run/application/task-run-worker-context-steering";
 import { AgentTaskRunEntity } from "@/tasks/task-run/domain/task-run-entity";
 import { type TaskRunStatus } from "@/tasks/task-run/contracts/task-run-terms";
-import { concurrentTest, serialTest } from "tests/utils";
+import { serialTest } from "tests/utils";
 
 const projectId = createUuidV7();
 const workItemId = createUuidV7();
@@ -104,141 +104,117 @@ describe("task worker context steering: continuing a yielded run", () => {
     },
   );
 
-  concurrentTest(
-    "a yielded run with no work branch falls back to the nearest succeeded run",
-    async () => {
-      const { steering } = await promptFor(
-        [
-          { status: "succeeded", workBranch: "scarn/propose-fix-1" },
-          { status: "yielded", workBranch: null },
-          { status: "running" },
-        ],
-        NEXT_TURN,
-      );
-      expect(steering.continuedBranch).toEqual({
-        from: "earlier_run",
-        workBranch: "scarn/propose-fix-1",
-      });
-    },
-  );
+  test("a yielded run with no work branch falls back to the nearest succeeded run", async () => {
+    const { steering } = await promptFor(
+      [
+        { status: "succeeded", workBranch: "scarn/propose-fix-1" },
+        { status: "yielded", workBranch: null },
+        { status: "running" },
+      ],
+      NEXT_TURN,
+    );
+    expect(steering.continuedBranch).toEqual({
+      from: "earlier_run",
+      workBranch: "scarn/propose-fix-1",
+    });
+  });
 
-  concurrentTest(
-    "a retry of turn 1 that isn't a steer has no previous run",
-    async () => {
-      const { steering } = await promptFor(
-        [
-          { status: "yielded", workBranch: "scarn/propose-fix-1" },
-          { status: "running" },
-        ],
-        { turn: 1, attempt: 2 },
-      );
-      expect(steering.previousRun).toBeNull();
-      expect(steering.continuedBranch).toBeNull();
-    },
-  );
+  test("a retry of turn 1 that isn't a steer has no previous run", async () => {
+    const { steering } = await promptFor(
+      [
+        { status: "yielded", workBranch: "scarn/propose-fix-1" },
+        { status: "running" },
+      ],
+      { turn: 1, attempt: 2 },
+    );
+    expect(steering.previousRun).toBeNull();
+    expect(steering.continuedBranch).toBeNull();
+  });
 
-  concurrentTest(
-    "a retry of turn 2 continues the turn before, not the failed attempt",
-    async () => {
-      const { steering, history } = await promptFor(
-        [
-          { status: "yielded", workBranch: "scarn/propose-fix-1" },
-          { status: "failed", workBranch: "scarn/propose-fix-2" },
-          { status: "running" },
-        ],
-        { turn: 2, attempt: 2 },
-      );
-      expect(steering.previousRun?.taskRunId).toBe(history[0]?.taskRunId);
-      expect(steering.continuedBranch).toEqual({
-        from: "previous_run",
-        workBranch: "scarn/propose-fix-1",
-      });
-      expect(steering.currentTurnRunIds).toEqual(
-        history.slice(1).map((entry) => entry.taskRunId),
-      );
-    },
-  );
+  test("a retry of turn 2 continues the turn before, not the failed attempt", async () => {
+    const { steering, history } = await promptFor(
+      [
+        { status: "yielded", workBranch: "scarn/propose-fix-1" },
+        { status: "failed", workBranch: "scarn/propose-fix-2" },
+        { status: "running" },
+      ],
+      { turn: 2, attempt: 2 },
+    );
+    expect(steering.previousRun?.taskRunId).toBe(history[0]?.taskRunId);
+    expect(steering.continuedBranch).toEqual({
+      from: "previous_run",
+      workBranch: "scarn/propose-fix-1",
+    });
+    expect(steering.currentTurnRunIds).toEqual(
+      history.slice(1).map((entry) => entry.taskRunId),
+    );
+  });
 
-  concurrentTest(
-    "a later turn whose turn before failed has no previous run",
-    async () => {
-      const { steering } = await promptFor(
-        [{ status: "failed" }, { status: "running" }],
-        NEXT_TURN,
-      );
-      expect(steering.previousRun).toBeNull();
-    },
-  );
+  test("a later turn whose turn before failed has no previous run", async () => {
+    const { steering } = await promptFor(
+      [{ status: "failed" }, { status: "running" }],
+      NEXT_TURN,
+    );
+    expect(steering.previousRun).toBeNull();
+  });
 
-  concurrentTest(
-    "a rerun after a succeeded run that isn't a steer starts fresh with no prompt lines",
-    async () => {
-      const { steering, text } = await promptFor([
+  test("a rerun after a succeeded run that isn't a steer starts fresh with no prompt lines", async () => {
+    const { steering, text } = await promptFor([
+      { status: "succeeded", workBranch: "scarn/propose-fix-1" },
+      { status: "running" },
+    ]);
+    expect(steering.previousRun).toBeNull();
+    expect(text).toBe("");
+  });
+
+  test("a steer after a succeeded run continues it and keeps the findings line", async () => {
+    const { steering, text } = await promptFor(
+      [
         { status: "succeeded", workBranch: "scarn/propose-fix-1" },
         { status: "running" },
-      ]);
-      expect(steering.previousRun).toBeNull();
-      expect(text).toBe("");
-    },
-  );
+      ],
+      FIRST,
+      "main",
+      null,
+      true,
+    );
+    expect(steering.continuedBranch).toEqual({
+      from: "previous_run",
+      workBranch: "scarn/propose-fix-1",
+    });
+    expect(text).not.toContain("Messages from the user");
+    expect(text).toContain("Its findings: .scarn/previous-run/findings.json");
+    expect(text).not.toContain("so it has no findings");
+  });
 
-  concurrentTest(
-    "a steer after a succeeded run continues it and keeps the findings line",
-    async () => {
-      const { steering, text } = await promptFor(
-        [
-          { status: "succeeded", workBranch: "scarn/propose-fix-1" },
-          { status: "running" },
-        ],
+  test("a step that sets a base branch says so, not the upstream branch", async () => {
+    const { text } = await promptFor(
+      [{ status: "failed" }, { status: "running" }],
+      FIRST,
+      null,
+      "ephemeral-{{env.TICKET_NUMBER}}",
+      true,
+    );
+    expect(text).toContain(
+      "so your work branch starts from the step's base branch.",
+    );
+    expect(text).not.toContain("upstream branch");
+  });
+
+  test("a commit step is told it is on that commit, whatever branch an earlier run left", async () => {
+    for (const workBranch of [null, "scarn/propose-fix-1"]) {
+      const { text } = await promptFor(
+        [{ status: "succeeded", workBranch }, { status: "running" }],
         FIRST,
-        "main",
+        null,
         null,
         true,
-      );
-      expect(steering.continuedBranch).toEqual({
-        from: "previous_run",
-        workBranch: "scarn/propose-fix-1",
-      });
-      expect(text).not.toContain("Messages from the user");
-      expect(text).toContain("Its findings: .scarn/previous-run/findings.json");
-      expect(text).not.toContain("so it has no findings");
-    },
-  );
-
-  concurrentTest(
-    "a step that sets a base branch says so, not the upstream branch",
-    async () => {
-      const { text } = await promptFor(
-        [{ status: "failed" }, { status: "running" }],
-        FIRST,
-        null,
-        "ephemeral-{{env.TICKET_NUMBER}}",
         true,
       );
       expect(text).toContain(
-        "so your work branch starts from the step's base branch.",
+        "The repository is checked out at the exact commit this step names, detached, with no work branch.",
       );
-      expect(text).not.toContain("upstream branch");
-    },
-  );
-
-  concurrentTest(
-    "a commit step is told it is on that commit, whatever branch an earlier run left",
-    async () => {
-      for (const workBranch of [null, "scarn/propose-fix-1"]) {
-        const { text } = await promptFor(
-          [{ status: "succeeded", workBranch }, { status: "running" }],
-          FIRST,
-          null,
-          null,
-          true,
-          true,
-        );
-        expect(text).toContain(
-          "The repository is checked out at the exact commit this step names, detached, with no work branch.",
-        );
-        expect(text).not.toContain("work branch starts from");
-      }
-    },
-  );
+      expect(text).not.toContain("work branch starts from");
+    }
+  });
 });

@@ -1,9 +1,9 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { PLAN_LIMITS_CONFIG } from "@/billing/plan/domain/plan-limits";
 import { RecordUsageOnLogArchiveRetrieved } from "@/billing/usage-meter/application/record-usage-on-log-archive-retrieved";
 import { LogArchiveRetrievedDomainEvent } from "@/tasks/task-log/domain/log-archive-retrieved.domain-event";
-import { concurrentTest, fixedTimeProvider } from "tests/utils";
+import { fixedTimeProvider } from "tests/utils";
 import {
   NOW,
   handleInSavepoint,
@@ -39,54 +39,45 @@ describe("RecordUsageOnLogArchiveRetrieved", () => {
     return { ...result, reached };
   };
 
-  concurrentTest(
-    "starts the period's meter on the default plan with one read",
-    async () => {
-      const orgId = createUuidV7();
+  test("starts the period's meter on the default plan with one read", async () => {
+    const orgId = createUuidV7();
 
-      const { meter } = await retrieve(orgId);
+    const { meter } = await retrieve(orgId);
 
-      expect(meter?.toJSON()).toMatchObject({
-        planId: "free",
-        writes: 0,
-        reads: 1,
-        storageBytes: 0,
-        signalTokens: 0,
-      });
-    },
-  );
+    expect(meter?.toJSON()).toMatchObject({
+      planId: "free",
+      writes: 0,
+      reads: 1,
+      storageBytes: 0,
+      signalTokens: 0,
+    });
+  });
 
-  concurrentTest(
-    "adds one read to an existing meter, leaving other counters",
-    async () => {
-      const orgId = createUuidV7();
-      await seedMeter(orgId, { writes: 4, reads: 7, storageBytes: 1_000 });
+  test("adds one read to an existing meter, leaving other counters", async () => {
+    const orgId = createUuidV7();
+    await seedMeter(orgId, { writes: 4, reads: 7, storageBytes: 1_000 });
 
-      const { meter, reached } = await retrieve(orgId);
+    const { meter, reached } = await retrieve(orgId);
 
-      expect(meter?.toJSON()).toMatchObject({
-        writes: 4,
-        reads: 8,
-        storageBytes: 1_000,
-      });
-      expect(reached).toEqual([]);
-    },
-  );
+    expect(meter?.toJSON()).toMatchObject({
+      writes: 4,
+      reads: 8,
+      storageBytes: 1_000,
+    });
+    expect(reached).toEqual([]);
+  });
 
-  concurrentTest(
-    "reaching the read cap publishes UsageLimitReached",
-    async () => {
-      const orgId = createUuidV7();
-      await seedMeter(orgId, { reads: READ_CAP - 1 });
+  test("reaching the read cap publishes UsageLimitReached", async () => {
+    const orgId = createUuidV7();
+    await seedMeter(orgId, { reads: READ_CAP - 1 });
 
-      const { meter, reached } = await retrieve(orgId);
+    const { meter, reached } = await retrieve(orgId);
 
-      expect(meter?.reads).toBe(READ_CAP);
-      expect(reached).toEqual(["read"]);
-    },
-  );
+    expect(meter?.reads).toBe(READ_CAP);
+    expect(reached).toEqual(["read"]);
+  });
 
-  concurrentTest("a read over the cap throws and is not recorded", async () => {
+  test("a read over the cap throws and is not recorded", async () => {
     const orgId = createUuidV7();
     await seedMeter(orgId, { reads: READ_CAP });
 

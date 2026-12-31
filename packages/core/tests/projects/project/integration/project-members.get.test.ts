@@ -1,8 +1,8 @@
 import { createAppContext } from "@/lib/di";
 import { createApp } from "@scarn/api/app";
 import { createScarnTreaty } from "tests/treaty";
-import { describe, expect } from "bun:test";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { describe, expect, test } from "bun:test";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "./auth-test-utils";
 import { v7 as uuidv7 } from "uuid";
 import { permissionsForRole } from "@scarn/core/projects/project/contracts/project-role";
@@ -27,7 +27,7 @@ describe("project members endpoint", () => {
       ),
     );
 
-  concurrentTest("lists every member with display fields", async () => {
+  test("lists every member with display fields", async () => {
     const owner = await createTestUserAndSession({
       email: `members-owner-${crypto.randomUUID()}@example.com`,
     });
@@ -65,7 +65,7 @@ describe("project members endpoint", () => {
     });
   });
 
-  concurrentTest("returns 404 for an unknown project", async () => {
+  test("returns 404 for an unknown project", async () => {
     const user = await createTestUserAndSession({
       email: `members-user-${crypto.randomUUID()}@example.com`,
     });

@@ -29,14 +29,14 @@ const submitted = (stored: string) => ({
 });
 
 describe("findSubmittableArtifactFields", () => {
-  test.concurrent("skips fields inside arrays", () => {
+  test("skips fields inside arrays", () => {
     expect(fields.map((field) => field.path)).toEqual([
       "reproVideo",
       "details.screenshot",
     ]);
   });
 
-  test.concurrent("reports keyword problems alongside the fields", () => {
+  test("reports keyword problems alongside the fields", () => {
     const result = findSubmittableArtifactFieldsWithProblems({
       type: "object",
       properties: {
@@ -58,7 +58,7 @@ describe("findSubmittableArtifactFields", () => {
 });
 
 describe("applyArtifactSubmissions — fill", () => {
-  test.concurrent("fills stored names, nulls and nested parents", () => {
+  test("fills stored names, nulls and nested parents", () => {
     const result = applyArtifactSubmissions({
       findings: { report: "r", shots: [] },
       fields,
@@ -79,23 +79,20 @@ describe("applyArtifactSubmissions — fill", () => {
     });
   });
 
-  test.concurrent(
-    "reports agent-written values and missing required fields",
-    () => {
-      const input = { report: "r", reproVideo: "/tmp/x.webm" };
-      const result = applyArtifactSubmissions({
-        findings: input,
-        fields,
-        submissions: { fields: {}, extra: [] },
-        mode: "fill",
-      });
-      expect(result.problems).toEqual([
-        '`reproVideo` is filled in from submitted artifacts. Remove it and call `scarn-submit-artifact` with `field: "reproVideo"`.',
-        '`details.screenshot` is required. Save the file and call `scarn-submit-artifact` with `field: "details.screenshot"` first.',
-      ]);
-      expect(input.reproVideo).toBe("/tmp/x.webm");
-    },
-  );
+  test("reports agent-written values and missing required fields", () => {
+    const input = { report: "r", reproVideo: "/tmp/x.webm" };
+    const result = applyArtifactSubmissions({
+      findings: input,
+      fields,
+      submissions: { fields: {}, extra: [] },
+      mode: "fill",
+    });
+    expect(result.problems).toEqual([
+      '`reproVideo` is filled in from submitted artifacts. Remove it and call `scarn-submit-artifact` with `field: "reproVideo"`.',
+      '`details.screenshot` is required. Save the file and call `scarn-submit-artifact` with `field: "details.screenshot"` first.',
+    ]);
+    expect(input.reproVideo).toBe("/tmp/x.webm");
+  });
 });
 
 describe("applyArtifactSubmissions — verify", () => {
@@ -107,7 +104,7 @@ describe("applyArtifactSubmissions — verify", () => {
     extra: [],
   };
 
-  test.concurrent("accepts findings that match the submissions", () => {
+  test("accepts findings that match the submissions", () => {
     const findings = {
       report: "r",
       reproVideo: "reproVideo.webm",
@@ -123,7 +120,7 @@ describe("applyArtifactSubmissions — verify", () => {
     ).toEqual({ findings, problems: [] });
   });
 
-  test.concurrent("reports values that differ from the submissions", () => {
+  test("reports values that differ from the submissions", () => {
     const result = applyArtifactSubmissions({
       findings: { report: "r", reproVideo: "other.webm" },
       fields,
@@ -138,7 +135,7 @@ describe("applyArtifactSubmissions — verify", () => {
 });
 
 describe("artifacts.json format", () => {
-  test.concurrent("reads an older file without kind as files", () => {
+  test("reads an older file without kind as files", () => {
     expect(
       stepArtifactSubmissionsSchema.parse({
         fields: {

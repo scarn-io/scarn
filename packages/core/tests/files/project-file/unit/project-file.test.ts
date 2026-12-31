@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { CoreError } from "@/lib/errors";
 import {
   assertMayWrite,
@@ -12,7 +12,6 @@ import {
   filesGrantsCover,
   type FilesGrant,
 } from "@/files/project-file/domain/files-actor";
-import { concurrentTest } from "tests/utils";
 
 const errorOf = (run: () => unknown): CoreError | null => {
   try {
@@ -25,7 +24,7 @@ const errorOf = (run: () => unknown): CoreError | null => {
 };
 
 describe("project file limits", () => {
-  concurrentTest("match ADR 0037 decision 9", () => {
+  test("match ADR 0037 decision 9", () => {
     expect(PROJECT_FILE_LIMITS).toEqual({
       maxFileSizeBytes: 100 * 1024 * 1024,
       maxPathLength: 512,
@@ -35,19 +34,19 @@ describe("project file limits", () => {
     });
   });
 
-  concurrentTest("object keys are files/<project>/<file>/<upload>", () => {
+  test("object keys are files/<project>/<file>/<upload>", () => {
     expect(projectFileObjectKey("p", "f", "u")).toBe("files/p/f/u");
   });
 });
 
 describe("inferKind", () => {
-  concurrentTest("uses a specific content type first", () => {
+  test("uses a specific content type first", () => {
     expect(inferKind("/a.bin", "image/png")).toBe("image");
     expect(inferKind("/a.bin", "video/mp4; codecs=avc1")).toBe("video");
     expect(inferKind("/a.png", "text/plain")).toBe("generic");
   });
 
-  concurrentTest("falls back to the extension", () => {
+  test("falls back to the extension", () => {
     expect(inferKind("/shots/a.PNG", null)).toBe("image");
     expect(inferKind("/clip.webm", "application/octet-stream")).toBe("video");
     expect(inferKind("/report.html", undefined)).toBe("generic");
@@ -60,7 +59,7 @@ describe("inferKind", () => {
 describe("assertMayWrite", () => {
   const existing = { revision: 3 };
 
-  concurrentTest("creates when nothing exists", () => {
+  test("creates when nothing exists", () => {
     expect(
       errorOf(() => {
         assertMayWrite(null, { path: "/a", overwrite: false });
@@ -73,7 +72,7 @@ describe("assertMayWrite", () => {
     ).toBeNull();
   });
 
-  concurrentTest("refuses to replace without overwrite (409)", () => {
+  test("refuses to replace without overwrite (409)", () => {
     const error = errorOf(() => {
       assertMayWrite(existing, { path: "/a", overwrite: false });
     });
@@ -82,7 +81,7 @@ describe("assertMayWrite", () => {
     expect(error?.status).toBe(409);
   });
 
-  concurrentTest("replaces with overwrite", () => {
+  test("replaces with overwrite", () => {
     expect(
       errorOf(() => {
         assertMayWrite(existing, { path: "/a", overwrite: true });
@@ -99,7 +98,7 @@ describe("assertMayWrite", () => {
     ).toBeNull();
   });
 
-  concurrentTest("refuses a revision mismatch (409)", () => {
+  test("refuses a revision mismatch (409)", () => {
     for (const [current, ifRevision] of [
       [existing, 0],
       [existing, 2],
@@ -125,7 +124,7 @@ describe("filesGrantsCover", () => {
   };
   const remove: FilesGrant = { action: "delete", path: "/reports" };
 
-  concurrentTest("covers the folder and everything below, not siblings", () => {
+  test("covers the folder and everything below, not siblings", () => {
     expect(filesGrantsCover([read], "read", "/reports/a.html")).toBe(true);
     expect(filesGrantsCover([read], "read", "/reports/x/b.html")).toBe(true);
     expect(filesGrantsCover([read], "read", "/reports-old/c.html")).toBe(false);
@@ -133,19 +132,19 @@ describe("filesGrantsCover", () => {
     expect(filesGrantsCover([], "read", "/reports/a.html")).toBe(false);
   });
 
-  concurrentTest("a grant on / covers every path", () => {
+  test("a grant on / covers every path", () => {
     expect(
       filesGrantsCover([{ action: "read", path: "/" }], "read", "/a/b.txt"),
     ).toBe(true);
   });
 
-  concurrentTest("read covers only read", () => {
+  test("read covers only read", () => {
     expect(filesGrantsCover([read], "write", "/reports/a")).toBe(false);
     expect(filesGrantsCover([read], "overwrite", "/reports/a")).toBe(false);
     expect(filesGrantsCover([read], "delete", "/reports/a")).toBe(false);
   });
 
-  concurrentTest("write implies read, and overwrite only when granted", () => {
+  test("write implies read, and overwrite only when granted", () => {
     expect(filesGrantsCover([write], "read", "/reports/a")).toBe(true);
     expect(filesGrantsCover([write], "write", "/reports/a")).toBe(true);
     expect(filesGrantsCover([write], "overwrite", "/reports/a")).toBe(false);
@@ -154,14 +153,14 @@ describe("filesGrantsCover", () => {
     expect(filesGrantsCover([overwrite], "delete", "/reports/a")).toBe(false);
   });
 
-  concurrentTest("delete implies write with overwrite", () => {
+  test("delete implies write with overwrite", () => {
     for (const action of ["read", "write", "overwrite", "delete"] as const) {
       expect(filesGrantsCover([remove], action, "/reports/a")).toBe(true);
     }
     expect(filesGrantsCover([remove], "delete", "/reports-old/a")).toBe(false);
   });
 
-  concurrentTest("combines grants on different folders", () => {
+  test("combines grants on different folders", () => {
     const grants = [read, { action: "write", path: "/out" } as FilesGrant];
     expect(filesGrantsCover(grants, "write", "/out/a")).toBe(true);
     expect(filesGrantsCover(grants, "write", "/reports/a")).toBe(false);

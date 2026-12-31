@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type {
@@ -12,7 +12,6 @@ import {
 } from "@scarn/core/pipeline-executions/project-runs/contracts/project-runs-contracts";
 import { getDb } from "@/lib/db";
 import { pipelineRuns, tasks } from "@/lib/db/schema";
-import { concurrentTest } from "tests/utils";
 import {
   appContext,
   at,
@@ -124,7 +123,7 @@ describe("project runs: sorts, cursors and wider filters", () => {
   };
 
   for (const sort of projectRunsSortValues) {
-    concurrentTest(`${sort} pages through every row in order`, async () => {
+    test(`${sort} pages through every row in order`, async () => {
       const seen: UuidV7[] = [];
       let before: string | undefined;
       for (let page = 0; page < 3; page += 1) {
@@ -141,7 +140,7 @@ describe("project runs: sorts, cursors and wider filters", () => {
     });
   }
 
-  concurrentTest("a cursor from another sort is refused", async () => {
+  test("a cursor from another sort is refused", async () => {
     const first = await listRuns(project.owner, project.projectId, {
       limit: 2,
     });
@@ -180,13 +179,13 @@ describe("project runs: sorts, cursors and wider filters", () => {
   const idsOf = (...keys: ("a" | "b" | "c" | "d" | "e")[]) =>
     keys.map((key) => ids[key]);
 
-  concurrentTest("notStatuses drops those statuses", async () => {
+  test("notStatuses drops those statuses", async () => {
     expect(await keysOf({ notStatuses: ["failed"] })).toEqual(
       idsOf("a", "d", "e"),
     );
   });
 
-  concurrentTest("whatRan takes several values and excludes", async () => {
+  test("whatRan takes several values and excludes", async () => {
     expect(await keysOf({ whatRan: { in: [review.id, deploy.id] } })).toEqual(
       idsOf("a", "b", "e"),
     );
@@ -196,7 +195,7 @@ describe("project runs: sorts, cursors and wider filters", () => {
     expect(await keysOf({ whatRan: { in: [] } })).toEqual([]);
   });
 
-  concurrentTest("startedBy and startedByUserIds exclude", async () => {
+  test("startedBy and startedByUserIds exclude", async () => {
     expect(await keysOf({ startedBy: { notIn: ["me"] } })).toEqual(
       idsOf("c", "b", "d", "e"),
     );
@@ -207,20 +206,17 @@ describe("project runs: sorts, cursors and wider filters", () => {
     ).toEqual(idsOf("a"));
   });
 
-  concurrentTest("noWorkItem keeps rows without a work item", async () => {
+  test("noWorkItem keeps rows without a work item", async () => {
     expect(await keysOf({ noWorkItem: true })).toEqual(idsOf("b", "e"));
   });
 
-  concurrentTest(
-    "workItemId excludes an item, keeping rows with none",
-    async () => {
-      expect(await keysOf({}, { workItemId: { notIn: [workItemId] } })).toEqual(
-        idsOf("b", "d", "e"),
-      );
-    },
-  );
+  test("workItemId excludes an item, keeping rows with none", async () => {
+    expect(await keysOf({}, { workItemId: { notIn: [workItemId] } })).toEqual(
+      idsOf("b", "d", "e"),
+    );
+  });
 
-  concurrentTest("updated and created ranges", async () => {
+  test("updated and created ranges", async () => {
     expect(await keysOf({ updated: { from: at(7), until: at(9) } })).toEqual(
       idsOf("b", "d"),
     );
@@ -228,7 +224,7 @@ describe("project runs: sorts, cursors and wider filters", () => {
     expect(await keysOf({ created: { until: at(2) } })).toEqual(idsOf("a"));
   });
 
-  concurrentTest("kinds narrow to pipelines, steps or tasks", async () => {
+  test("kinds narrow to pipelines, steps or tasks", async () => {
     expect(await keysOf({ kinds: { in: ["step", "task"] } })).toEqual(
       idsOf("c", "d"),
     );
@@ -237,7 +233,7 @@ describe("project runs: sorts, cursors and wider filters", () => {
     );
   });
 
-  concurrentTest("outcomes match error codes and exclude", async () => {
+  test("outcomes match error codes and exclude", async () => {
     expect(await keysOf({ outcomes: { in: ["Boom", "Oops"] } })).toEqual(
       idsOf("c", "b"),
     );

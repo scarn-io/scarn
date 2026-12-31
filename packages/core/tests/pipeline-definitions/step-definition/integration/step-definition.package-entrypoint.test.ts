@@ -1,10 +1,10 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { createScarnApiClient } from "tests/treaty";
 import { createAppContext } from "@/lib/di";
 import type { ProjectContract } from "@/projects/project/contracts/project-contracts";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import v2CodePackageFixture from "../fixtures/v2-code-package.json";
 
@@ -58,7 +58,7 @@ describe("step definition with a package entrypoint", () => {
     );
   });
 
-  concurrentTest("an upsert round-trips the package entrypoint", async () => {
+  test("an upsert round-trips the package entrypoint", async () => {
     if (!project || !authHeaders) throw new Error("setup did not complete");
     const payload = packagePayload(parseUuidV7(project.id));
 
@@ -82,7 +82,7 @@ describe("step definition with a package entrypoint", () => {
     "git+https://github.com/a/b.git",
     "^0.14.2",
   ]) {
-    concurrentTest(`refuses the version spec ${spec}`, async () => {
+    test(`refuses the version spec ${spec}`, async () => {
       if (!project || !authHeaders) throw new Error("setup did not complete");
       const { data, error } = await apiClient.api["step-definitions"].put(
         packagePayload(parseUuidV7(project.id), spec),

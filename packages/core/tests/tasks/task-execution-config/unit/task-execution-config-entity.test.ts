@@ -1,9 +1,8 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import type { CoreValidationError } from "@/lib/errors";
 import type { TaskExecutionConfigContentInput } from "@/tasks/task-execution-config/contracts/task-execution-config-contracts";
 import { TaskExecutionConfigEntity } from "@/tasks/task-execution-config/domain/task-execution-config-entity";
-import { concurrentTest } from "tests/utils";
 
 const readOnly = (gitCredentials: "auto" | "none") =>
   ({
@@ -38,20 +37,17 @@ const codeOf = (build: () => unknown) => {
 };
 
 describe("task execution config entity", () => {
-  concurrentTest("an all-null config is empty", () => {
+  test("an all-null config is empty", () => {
     expect(create({}).isEmpty()).toBe(true);
   });
 
-  concurrentTest(
-    "preserves explicit empty inline while normalizing empty vars",
-    () => {
-      const config = create({ environment: { kind: "inline", vars: [] } });
-      expect(config.environment).toEqual({ kind: "inline" });
-      expect(config.isEmpty()).toBe(false);
-    },
-  );
+  test("preserves explicit empty inline while normalizing empty vars", () => {
+    const config = create({ environment: { kind: "inline", vars: [] } });
+    expect(config.environment).toEqual({ kind: "inline" });
+    expect(config.isEmpty()).toBe(false);
+  });
 
-  concurrentTest("preserves schema-valid named refs on write paths", () => {
+  test("preserves schema-valid named refs on write paths", () => {
     const config = create({
       environment: { kind: "named", name: "integration" },
     });
@@ -67,21 +63,18 @@ describe("task execution config entity", () => {
     );
   });
 
-  concurrentTest(
-    "normalizes empty lists, maps and repo defaults to null",
-    () => {
-      const config = create({
-        git: { mode: "readWrite" },
-        mcp: {},
-        healthChecks: [],
-      });
+  test("normalizes empty lists, maps and repo defaults to null", () => {
+    const config = create({
+      git: { mode: "readWrite" },
+      mcp: {},
+      healthChecks: [],
+    });
 
-      expect(config.isEmpty()).toBe(true);
-      expect<object>(config.content()).toEqual(emptyContent);
-    },
-  );
+    expect(config.isEmpty()).toBe(true);
+    expect<object>(config.content()).toEqual(emptyContent);
+  });
 
-  concurrentTest("any override makes the config non-empty", () => {
+  test("any override makes the config non-empty", () => {
     expect(
       create({
         environment: { kind: "inline", runtime: { kind: "host" } },
@@ -95,7 +88,7 @@ describe("task execution config entity", () => {
     ).toBe(false);
   });
 
-  concurrentTest("defaults env var applies to agent", () => {
+  test("defaults env var applies to agent", () => {
     const config = create({
       environment: {
         kind: "inline",
@@ -118,7 +111,7 @@ describe("task execution config entity", () => {
     ]);
   });
 
-  concurrentTest("is frozen", () => {
+  test("is frozen", () => {
     const config = create({
       environment: { kind: "inline", runtime: { kind: "host" } },
     });
@@ -127,7 +120,7 @@ describe("task execution config entity", () => {
   });
 
   describe("{env:VAR} rule (D10)", () => {
-    concurrentTest("rejects a literal local server environment value", () => {
+    test("rejects a literal local server environment value", () => {
       expect(
         codeOf(() =>
           create({
@@ -143,7 +136,7 @@ describe("task execution config entity", () => {
       ).toBe("TASK_EXECUTION_CONFIG_INVALID");
     });
 
-    concurrentTest("rejects a literal remote server header", () => {
+    test("rejects a literal remote server header", () => {
       expect(
         codeOf(() =>
           create({
@@ -159,7 +152,7 @@ describe("task execution config entity", () => {
       ).toBe("TASK_EXECUTION_CONFIG_INVALID");
     });
 
-    concurrentTest("rejects a placeholder mixed with a literal", () => {
+    test("rejects a placeholder mixed with a literal", () => {
       expect(
         codeOf(() =>
           create({
@@ -175,7 +168,7 @@ describe("task execution config entity", () => {
       ).toBe("TASK_EXECUTION_CONFIG_INVALID");
     });
 
-    concurrentTest("accepts {env:VAR} values and an auth scheme prefix", () => {
+    test("accepts {env:VAR} values and an auth scheme prefix", () => {
       const config = create({
         mcp: {
           db: {
@@ -196,13 +189,13 @@ describe("task execution config entity", () => {
   });
 
   describe("git vs runtime (D9)", () => {
-    concurrentTest("rejects git none in the default devcontainer", () => {
+    test("rejects git none in the default devcontainer", () => {
       expect(codeOf(() => create({ git: { mode: "none" } as never }))).toBe(
         "TASK_EXECUTION_CONFIG_INVALID",
       );
     });
 
-    concurrentTest("accepts readOnly on a host runtime", () => {
+    test("accepts readOnly on a host runtime", () => {
       expect(
         create({
           environment: { kind: "inline", runtime: { kind: "host" } },
@@ -211,7 +204,7 @@ describe("task execution config entity", () => {
       ).toEqual(readOnly("auto"));
     });
 
-    concurrentTest("accepts readOnly on a managed runtime", () => {
+    test("accepts readOnly on a managed runtime", () => {
       const config = create({
         environment: {
           kind: "inline",
@@ -223,19 +216,16 @@ describe("task execution config entity", () => {
       expect(config.git).toEqual(readOnly("auto"));
     });
 
-    concurrentTest(
-      "keeps explicit host readOnly without credentials as a nondefault",
-      () => {
-        expect(
-          create({
-            environment: { kind: "inline", runtime: { kind: "host" } },
-            git: { mode: "readOnly", gitCredentials: "none" },
-          }).git,
-        ).toEqual(readOnly("none"));
-      },
-    );
+    test("keeps explicit host readOnly without credentials as a nondefault", () => {
+      expect(
+        create({
+          environment: { kind: "inline", runtime: { kind: "host" } },
+          git: { mode: "readOnly", gitCredentials: "none" },
+        }).git,
+      ).toEqual(readOnly("none"));
+    });
 
-    concurrentTest("stores the runtime's default git as null", () => {
+    test("stores the runtime's default git as null", () => {
       expect(
         create({
           environment: { kind: "inline", runtime: { kind: "host" } },
@@ -249,7 +239,7 @@ describe("task execution config entity", () => {
       ).toBeNull();
     });
 
-    concurrentTest("keeps a non-default readWrite git", () => {
+    test("keeps a non-default readWrite git", () => {
       expect(
         create({ git: { mode: "readWrite", onPushFailure: "warn" } }).git,
       ).toEqual({
@@ -266,7 +256,7 @@ describe("task execution config entity", () => {
   describe("cross-field rules (D14)", () => {
     const refServer = { github: { type: "ref" as const } };
 
-    concurrentTest("rejects an env var naming an unknown MCP server", () => {
+    test("rejects an env var naming an unknown MCP server", () => {
       expect(
         codeOf(() =>
           create({
@@ -288,7 +278,7 @@ describe("task execution config entity", () => {
       ).toBe("TASK_EXECUTION_CONFIG_ENV_MCP_UNKNOWN");
     });
 
-    concurrentTest("accepts an env var naming an inline MCP server", () => {
+    test("accepts an env var naming an inline MCP server", () => {
       const config = create({
         mcp: { github: { type: "local", command: ["gh-mcp"] } },
         environment: {
@@ -311,7 +301,7 @@ describe("task execution config entity", () => {
       ).toMatchObject({ mcp: "github" });
     });
 
-    concurrentTest("rejects an MCP env var that applies to setup", () => {
+    test("rejects an MCP env var that applies to setup", () => {
       expect(
         codeOf(() =>
           create({
@@ -335,7 +325,7 @@ describe("task execution config entity", () => {
       ).toBe("TASK_EXECUTION_CONFIG_ENV_MCP_APPLIES_NOT_ALLOWED");
     });
 
-    concurrentTest("rejects a setup env var on a host runtime", () => {
+    test("rejects a setup env var on a host runtime", () => {
       expect(
         codeOf(() =>
           create({
@@ -357,7 +347,7 @@ describe("task execution config entity", () => {
       ).toBe("TASK_EXECUTION_CONFIG_ENV_SETUP_WITHOUT_WORKSPACE");
     });
 
-    concurrentTest("keeps a setup env var on a workspace runtime", () => {
+    test("keeps a setup env var on a workspace runtime", () => {
       const config = create({
         environment: {
           kind: "inline",
@@ -380,7 +370,7 @@ describe("task execution config entity", () => {
       ).toBe("setup");
     });
 
-    concurrentTest("accepts an MCP env var for a ref server", () => {
+    test("accepts an MCP env var for a ref server", () => {
       const config = create({
         mcp: refServer,
         environment: {
@@ -406,23 +396,18 @@ describe("task execution config entity", () => {
       });
     });
 
-    concurrentTest(
-      "rejects a health check naming an unknown MCP server",
-      () => {
-        expect(
-          codeOf(() =>
-            create({
-              mcp: refServer,
-              healthChecks: [
-                { kind: "tool", tool: "list_issues", mcp: "jira" },
-              ],
-            }),
-          ),
-        ).toBe("TASK_EXECUTION_CONFIG_HEALTH_CHECK_MCP_UNKNOWN");
-      },
-    );
+    test("rejects a health check naming an unknown MCP server", () => {
+      expect(
+        codeOf(() =>
+          create({
+            mcp: refServer,
+            healthChecks: [{ kind: "tool", tool: "list_issues", mcp: "jira" }],
+          }),
+        ),
+      ).toBe("TASK_EXECUTION_CONFIG_HEALTH_CHECK_MCP_UNKNOWN");
+    });
 
-    concurrentTest("accepts a health check naming any declared server", () => {
+    test("accepts a health check naming any declared server", () => {
       const config = create({
         mcp: { browser: { type: "local", command: ["pw"] } },
         healthChecks: [{ kind: "tool", tool: "navigate", mcp: "browser" }],

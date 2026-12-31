@@ -28,7 +28,7 @@ function createTracker(): TaskRunTracker {
 }
 
 describe("scheduleClaimedTaskRunJob", () => {
-  test.concurrent(
+  test(
     "reports a failure before stopping the heartbeat",
     async () => {
       const order: string[] = [];

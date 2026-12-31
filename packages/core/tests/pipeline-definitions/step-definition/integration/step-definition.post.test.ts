@@ -1,10 +1,10 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { createScarnApiClient } from "tests/treaty";
 import { createAppContext } from "@/lib/di";
 import type { ProjectContract } from "@/projects/project/contracts/project-contracts";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 
 const buildCreateStepDefinitionPayload = (projectId: UuidV7) => ({
@@ -65,41 +65,38 @@ describe("step definition post endpoint", () => {
     );
   });
 
-  concurrentTest(
-    "creates a step definition with extractors and computed signals but no policy ownership",
-    async () => {
-      if (!project || !authHeaders) {
-        throw new Error("Expected project auth setup to complete");
-      }
+  test("creates a step definition with extractors and computed signals but no policy ownership", async () => {
+    if (!project || !authHeaders) {
+      throw new Error("Expected project auth setup to complete");
+    }
 
-      const stepDefinition = await unwrapAsync(
-        apiClient.api["step-definitions"].post(
-          buildCreateStepDefinitionPayload(parseUuidV7(project.id)),
-          { headers: { ...authHeaders } },
-        ),
-      );
+    const stepDefinition = await unwrapAsync(
+      apiClient.api["step-definitions"].post(
+        buildCreateStepDefinitionPayload(parseUuidV7(project.id)),
+        { headers: { ...authHeaders } },
+      ),
+    );
 
-      expect(stepDefinition.errors).toEqual(["Unclear", "MissingReproSteps"]);
-      expect(stepDefinition.prompt).toBe(
-        "Score the description and return a typed result.",
-      );
-      expect(stepDefinition.opencodeMcpJson).toEqual({
-        playwright: {
-          type: "local",
-          command: ["npx", "-y", "@playwright/mcp@0.0.68"],
-          environment: {
-            PLAYWRIGHT_HEADLESS: "{env:PLAYWRIGHT_HEADLESS}",
-          },
-          disabled: false,
+    expect(stepDefinition.errors).toEqual(["Unclear", "MissingReproSteps"]);
+    expect(stepDefinition.prompt).toBe(
+      "Score the description and return a typed result.",
+    );
+    expect(stepDefinition.opencodeMcpJson).toEqual({
+      playwright: {
+        type: "local",
+        command: ["npx", "-y", "@playwright/mcp@0.0.68"],
+        environment: {
+          PLAYWRIGHT_HEADLESS: "{env:PLAYWRIGHT_HEADLESS}",
         },
-      });
-      expect(stepDefinition.healthChecksJson).toBeNull();
-      expect(stepDefinition.environment).toBeNull();
-      expect("jsonRulesEnginePolicyDefinition" in stepDefinition).toBe(false);
-    },
-  );
+        disabled: false,
+      },
+    });
+    expect(stepDefinition.healthChecksJson).toBeNull();
+    expect(stepDefinition.environment).toBeNull();
+    expect("jsonRulesEnginePolicyDefinition" in stepDefinition).toBe(false);
+  });
 
-  concurrentTest("creates a step definition with envJson", async () => {
+  test("creates a step definition with envJson", async () => {
     if (!project || !authHeaders) {
       throw new Error("Expected project auth setup to complete");
     }
@@ -135,7 +132,7 @@ describe("step definition post endpoint", () => {
     expect(stepDefinition.environment).toEqual({ kind: "inline", envJson });
   });
 
-  concurrentTest("returns 422 for invalid envJson entry", async () => {
+  test("returns 422 for invalid envJson entry", async () => {
     if (!project || !authHeaders) {
       throw new Error("Expected project auth setup to complete");
     }
@@ -168,50 +165,47 @@ describe("step definition post endpoint", () => {
     });
   });
 
-  concurrentTest(
-    "creates a step definition with healthChecksJson, applying severity/timeoutSeconds defaults",
-    async () => {
-      if (!project || !authHeaders) {
-        throw new Error("Expected project auth setup to complete");
-      }
+  test("creates a step definition with healthChecksJson, applying severity/timeoutSeconds defaults", async () => {
+    if (!project || !authHeaders) {
+      throw new Error("Expected project auth setup to complete");
+    }
 
-      const stepDefinition = await unwrapAsync(
-        apiClient.api["step-definitions"].post(
-          {
-            ...buildCreateStepDefinitionPayload(parseUuidV7(project.id)),
-            healthChecksJson: [
-              {
-                mcp: "playwright",
-                tool: "browser_navigate",
-                args: { url: "about:blank" },
-              },
-              { tool: "flaky_tool", severity: "warn", timeoutSeconds: 5 },
-            ],
-          },
-          { headers: { ...authHeaders } },
-        ),
-      );
-
-      expect(stepDefinition.healthChecksJson).toEqual([
+    const stepDefinition = await unwrapAsync(
+      apiClient.api["step-definitions"].post(
         {
-          kind: "tool",
-          mcp: "playwright",
-          tool: "browser_navigate",
-          args: { url: "about:blank" },
-          severity: "required",
-          timeoutSeconds: 15,
+          ...buildCreateStepDefinitionPayload(parseUuidV7(project.id)),
+          healthChecksJson: [
+            {
+              mcp: "playwright",
+              tool: "browser_navigate",
+              args: { url: "about:blank" },
+            },
+            { tool: "flaky_tool", severity: "warn", timeoutSeconds: 5 },
+          ],
         },
-        {
-          kind: "tool",
-          tool: "flaky_tool",
-          severity: "warn",
-          timeoutSeconds: 5,
-        },
-      ]);
-    },
-  );
+        { headers: { ...authHeaders } },
+      ),
+    );
 
-  concurrentTest("returns 422 for invalid healthChecksJson entry", async () => {
+    expect(stepDefinition.healthChecksJson).toEqual([
+      {
+        kind: "tool",
+        mcp: "playwright",
+        tool: "browser_navigate",
+        args: { url: "about:blank" },
+        severity: "required",
+        timeoutSeconds: 15,
+      },
+      {
+        kind: "tool",
+        tool: "flaky_tool",
+        severity: "warn",
+        timeoutSeconds: 5,
+      },
+    ]);
+  });
+
+  test("returns 422 for invalid healthChecksJson entry", async () => {
     if (!project || !authHeaders) {
       throw new Error("Expected project auth setup to complete");
     }
@@ -233,37 +227,34 @@ describe("step definition post endpoint", () => {
     });
   });
 
-  concurrentTest(
-    "returns 422 for invalid local MCP server config",
-    async () => {
-      if (!project || !authHeaders) {
-        throw new Error("Expected project auth setup to complete");
-      }
+  test("returns 422 for invalid local MCP server config", async () => {
+    if (!project || !authHeaders) {
+      throw new Error("Expected project auth setup to complete");
+    }
 
-      const { data, error } = await apiClient.api["step-definitions"].post(
-        {
-          ...buildCreateStepDefinitionPayload(parseUuidV7(project.id)),
-          opencodeMcpJson: {
-            broken: {
-              type: "local",
-              command: [],
-            },
+    const { data, error } = await apiClient.api["step-definitions"].post(
+      {
+        ...buildCreateStepDefinitionPayload(parseUuidV7(project.id)),
+        opencodeMcpJson: {
+          broken: {
+            type: "local",
+            command: [],
           },
         },
-        { headers: { ...authHeaders } },
-      );
+      },
+      { headers: { ...authHeaders } },
+    );
 
-      expect(data).toBeNull();
-      expect(error?.status).toBe(422);
-      expect(error?.value).toMatchObject({
-        status: 422,
-        code: "VALIDATION",
-        title: "Unprocessable Content",
-      });
-    },
-  );
+    expect(data).toBeNull();
+    expect(error?.status).toBe(422);
+    expect(error?.value).toMatchObject({
+      status: 422,
+      code: "VALIDATION",
+      title: "Unprocessable Content",
+    });
+  });
 
-  concurrentTest("returns 422 when prompt is null", async () => {
+  test("returns 422 when prompt is null", async () => {
     if (!project || !authHeaders) {
       throw new Error("Expected project auth setup to complete");
     }
@@ -285,41 +276,38 @@ describe("step definition post endpoint", () => {
     });
   });
 
-  concurrentTest(
-    "returns 422 for invalid remote MCP server config",
-    async () => {
-      if (!project || !authHeaders) {
-        throw new Error("Expected project auth setup to complete");
-      }
+  test("returns 422 for invalid remote MCP server config", async () => {
+    if (!project || !authHeaders) {
+      throw new Error("Expected project auth setup to complete");
+    }
 
-      const { data, error } = await apiClient.api["step-definitions"].post(
-        {
-          ...buildCreateStepDefinitionPayload(parseUuidV7(project.id)),
-          opencodeMcpJson: {
-            hosted: {
-              type: "remote",
-              url: "https://example.com/mcp",
-              oauth: {
-                clientId: "abc",
-                extra: "invalid",
-              },
+    const { data, error } = await apiClient.api["step-definitions"].post(
+      {
+        ...buildCreateStepDefinitionPayload(parseUuidV7(project.id)),
+        opencodeMcpJson: {
+          hosted: {
+            type: "remote",
+            url: "https://example.com/mcp",
+            oauth: {
+              clientId: "abc",
+              extra: "invalid",
             },
           },
-        } as never,
-        { headers: { ...authHeaders } },
-      );
+        },
+      } as never,
+      { headers: { ...authHeaders } },
+    );
 
-      expect(data).toBeNull();
-      expect(error?.status).toBe(422);
-      expect(error?.value).toMatchObject({
-        status: 422,
-        code: "VALIDATION",
-        title: "Unprocessable Content",
-      });
-    },
-  );
+    expect(data).toBeNull();
+    expect(error?.status).toBe(422);
+    expect(error?.value).toMatchObject({
+      status: 422,
+      code: "VALIDATION",
+      title: "Unprocessable Content",
+    });
+  });
 
-  concurrentTest("returns 422 for a v1-shaped MCP server entry", async () => {
+  test("returns 422 for a v1-shaped MCP server entry", async () => {
     if (!project || !authHeaders) {
       throw new Error("Expected project auth setup to complete");
     }

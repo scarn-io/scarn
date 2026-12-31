@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { conversations, taskGrantRequests, taskRuns } from "@/lib/db/schema";
@@ -7,7 +7,7 @@ import { decideGrantRequest } from "@/tasks/task/application/decide-grant-reques
 import { noopTaskOutcomePort } from "@/tasks/task/application/task-outcome-port";
 import type { Grant } from "@/tasks/task/contracts/grants";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import { grant } from "tests/tasks/task/grants-test-support";
 import { createHandOverHarness } from "./hand-over-test-support";
 
@@ -101,95 +101,86 @@ describe("deciding a grant request", () => {
     expect(await conversationStatus(conversationId)).toBe("queued");
   };
 
-  concurrentTest(
-    "approving all adds the grants, posts a linked message and resumes the Task",
-    async () => {
-      const { taskId, requestId, conversationId } = await requested([
-        grant("close", "self"),
-        grant("comment", "self"),
-      ]);
+  test("approving all adds the grants, posts a linked message and resumes the Task", async () => {
+    const { taskId, requestId, conversationId } = await requested([
+      grant("close", "self"),
+      grant("comment", "self"),
+    ]);
 
-      const conversation = await unwrapAsync(
-        decide(requestId, {
-          approved: [grant("close", "self"), grant("comment", "self")],
-          note: "Go ahead.",
-        }),
-      );
-
-      expect(conversation.id).toBe(conversationId);
-      const [request] = await requestsOf(taskId);
-      expect(request).toMatchObject({
-        status: "decided",
-        approvedJson: [grant("close", "self"), grant("comment", "self")],
+    const conversation = await unwrapAsync(
+      decide(requestId, {
+        approved: [grant("close", "self"), grant("comment", "self")],
         note: "Go ahead.",
-        decidedByUserId: requireSetup().ownerId,
-      });
-      expect(request?.decidedAt).not.toBeNull();
-      expect((await loadTask(taskId))?.grants).toEqual([
-        ...held,
-        grant("close", "self"),
-        grant("comment", "self"),
-      ]);
-      const last = (await messagesOf(conversationId)).at(-1);
-      expect(last).toMatchObject({
-        authorKind: "system",
-        grantRequestId: requestId,
-      });
-      expect(last?.body).toEndWith("approved all 2 requested grants");
-      await expectResumed(taskId, conversationId);
-    },
-  );
+      }),
+    );
 
-  concurrentTest(
-    "approving some labels counts the grant and merges the labels",
-    async () => {
-      const { taskId, requestId, conversationId } = await requested([
-        grant("label", "self", ["b", "c"]),
-        grant("close", "self"),
-      ]);
+    expect(conversation.id).toBe(conversationId);
+    const [request] = await requestsOf(taskId);
+    expect(request).toMatchObject({
+      status: "decided",
+      approvedJson: [grant("close", "self"), grant("comment", "self")],
+      note: "Go ahead.",
+      decidedByUserId: requireSetup().ownerId,
+    });
+    expect(request?.decidedAt).not.toBeNull();
+    expect((await loadTask(taskId))?.grants).toEqual([
+      ...held,
+      grant("close", "self"),
+      grant("comment", "self"),
+    ]);
+    const last = (await messagesOf(conversationId)).at(-1);
+    expect(last).toMatchObject({
+      authorKind: "system",
+      grantRequestId: requestId,
+    });
+    expect(last?.body).toEndWith("approved all 2 requested grants");
+    await expectResumed(taskId, conversationId);
+  });
 
-      await unwrapAsync(
-        decide(requestId, { approved: [grant("label", "self", ["b"])] }),
-      );
+  test("approving some labels counts the grant and merges the labels", async () => {
+    const { taskId, requestId, conversationId } = await requested([
+      grant("label", "self", ["b", "c"]),
+      grant("close", "self"),
+    ]);
 
-      expect((await loadTask(taskId))?.grants).toEqual([
-        grant("read", "self"),
-        grant("label", "self", ["a", "b"]),
-      ]);
-      expect((await messagesOf(conversationId)).at(-1)?.body).toEndWith(
-        "approved 1 of 2 requested grants",
-      );
-      await expectResumed(taskId, conversationId);
-    },
-  );
+    await unwrapAsync(
+      decide(requestId, { approved: [grant("label", "self", ["b"])] }),
+    );
 
-  concurrentTest(
-    "denying keeps the Task's grants and still resumes it",
-    async () => {
-      const { taskId, requestId, conversationId } = await requested([
-        grant("close", "self"),
-      ]);
+    expect((await loadTask(taskId))?.grants).toEqual([
+      grant("read", "self"),
+      grant("label", "self", ["a", "b"]),
+    ]);
+    expect((await messagesOf(conversationId)).at(-1)?.body).toEndWith(
+      "approved 1 of 2 requested grants",
+    );
+    await expectResumed(taskId, conversationId);
+  });
 
-      await unwrapAsync(decide(requestId, { approved: [] }));
+  test("denying keeps the Task's grants and still resumes it", async () => {
+    const { taskId, requestId, conversationId } = await requested([
+      grant("close", "self"),
+    ]);
 
-      const [request] = await requestsOf(taskId);
-      expect(request).toMatchObject({
-        status: "decided",
-        approvedJson: [],
-        note: null,
-      });
-      expect((await loadTask(taskId))?.grants).toEqual(held);
-      const last = (await messagesOf(conversationId)).at(-1);
-      expect(last).toMatchObject({
-        authorKind: "system",
-        grantRequestId: requestId,
-      });
-      expect(last?.body).toEndWith("denied the request");
-      await expectResumed(taskId, conversationId);
-    },
-  );
+    await unwrapAsync(decide(requestId, { approved: [] }));
 
-  concurrentTest("a second decision is refused with 409", async () => {
+    const [request] = await requestsOf(taskId);
+    expect(request).toMatchObject({
+      status: "decided",
+      approvedJson: [],
+      note: null,
+    });
+    expect((await loadTask(taskId))?.grants).toEqual(held);
+    const last = (await messagesOf(conversationId)).at(-1);
+    expect(last).toMatchObject({
+      authorKind: "system",
+      grantRequestId: requestId,
+    });
+    expect(last?.body).toEndWith("denied the request");
+    await expectResumed(taskId, conversationId);
+  });
+
+  test("a second decision is refused with 409", async () => {
     const { taskId, requestId } = await requested([grant("close", "self")]);
     await unwrapAsync(decide(requestId, { approved: [] }));
 
@@ -205,28 +196,25 @@ describe("deciding a grant request", () => {
     expect(await runsOf(taskId)).toHaveLength(2);
   });
 
-  concurrentTest(
-    "an approval the request doesn't cover is refused with 422",
-    async () => {
-      const { taskId, requestId } = await requested([
-        grant("label", "self", ["b"]),
-      ]);
+  test("an approval the request doesn't cover is refused with 422", async () => {
+    const { taskId, requestId } = await requested([
+      grant("label", "self", ["b"]),
+    ]);
 
-      for (const approved of [
-        [grant("close", "self")],
-        [grant("label", "self", ["z"])],
-        [grant("label", "children", ["b"])],
-      ]) {
-        const refused = await decide(requestId, { approved });
-        expect(refused.error?.status).toBe(422);
-        expect(refused.error?.value).toMatchObject({
-          code: "GRANT_REQUEST_APPROVAL_INVALID",
-        });
-      }
-      expect((await requestsOf(taskId))[0]?.status).toBe("pending");
-      expect((await loadTask(taskId))?.status).toBe("waiting_for_person");
-    },
-  );
+    for (const approved of [
+      [grant("close", "self")],
+      [grant("label", "self", ["z"])],
+      [grant("label", "children", ["b"])],
+    ]) {
+      const refused = await decide(requestId, { approved });
+      expect(refused.error?.status).toBe(422);
+      expect(refused.error?.value).toMatchObject({
+        code: "GRANT_REQUEST_APPROVAL_INVALID",
+      });
+    }
+    expect((await requestsOf(taskId))[0]?.status).toBe("pending");
+    expect((await loadTask(taskId))?.status).toBe("waiting_for_person");
+  });
 
   /** Decides as the owner without `work-items:write`. */
   const decideWithoutWorkItemsWrite = async (
@@ -262,42 +250,34 @@ describe("deciding a grant request", () => {
     );
   };
 
-  concurrentTest(
-    "approving a grant that changes work items needs work-items:write",
-    async () => {
-      const { taskId, requestId } = await requested([grant("close", "self")]);
+  test("approving a grant that changes work items needs work-items:write", async () => {
+    const { taskId, requestId } = await requested([grant("close", "self")]);
 
-      let status: number | null = null;
-      try {
-        await decideWithoutWorkItemsWrite(requestId, [grant("close", "self")]);
-      } catch (error) {
-        status = error instanceof CoreError ? error.status : null;
-      }
+    let status: number | null = null;
+    try {
+      await decideWithoutWorkItemsWrite(requestId, [grant("close", "self")]);
+    } catch (error) {
+      status = error instanceof CoreError ? error.status : null;
+    }
 
-      expect(status).toBe(403);
-      expect((await requestsOf(taskId))[0]?.status).toBe("pending");
-    },
-  );
+    expect(status).toBe(403);
+    expect((await requestsOf(taskId))[0]?.status).toBe("pending");
+  });
 
-  concurrentTest(
-    "approving only read grants needs only executions:write",
-    async () => {
-      const { taskId, requestId } = await requested([
-        grant("read", "children"),
-      ]);
+  test("approving only read grants needs only executions:write", async () => {
+    const { taskId, requestId } = await requested([grant("read", "children")]);
 
-      const decided = await decideWithoutWorkItemsWrite(requestId, [
-        grant("read", "children"),
-      ]);
+    const decided = await decideWithoutWorkItemsWrite(requestId, [
+      grant("read", "children"),
+    ]);
 
-      expect(decided.ok).toBe(true);
-      expect((await loadTask(taskId))?.grants).toContainEqual(
-        grant("read", "children"),
-      );
-    },
-  );
+    expect(decided.ok).toBe(true);
+    expect((await loadTask(taskId))?.grants).toContainEqual(
+      grant("read", "children"),
+    );
+  });
 
-  concurrentTest("a reply closes the request unanswered", async () => {
+  test("a reply closes the request unanswered", async () => {
     const { taskId, conversationId } = await requested([
       grant("close", "self"),
     ]);
@@ -317,7 +297,7 @@ describe("deciding a grant request", () => {
     await expectResumed(taskId, conversationId);
   });
 
-  concurrentTest("cancelling the Task withdraws the request", async () => {
+  test("cancelling the Task withdraws the request", async () => {
     const { taskId, requestId } = await requested([grant("close", "self")]);
 
     await unwrapAsync(
@@ -331,7 +311,7 @@ describe("deciding a grant request", () => {
     expect(late.error?.status).toBe(409);
   });
 
-  concurrentTest("GET lists the Task's requests, oldest first", async () => {
+  test("GET lists the Task's requests, oldest first", async () => {
     const { taskId, requestId } = await requested([
       grant("label", "self", ["b"]),
     ]);

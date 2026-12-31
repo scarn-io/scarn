@@ -1,8 +1,8 @@
 import { createAppContext } from "@/lib/di";
 import { createApp } from "@scarn/api/app";
 import { createScarnTreaty } from "tests/treaty";
-import { beforeAll, describe, expect } from "bun:test";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { beforeAll, describe, expect, test } from "bun:test";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import {
   createListingProject,
   seedWorkItems,
@@ -52,25 +52,25 @@ describe("project work items labels", () => {
     return page.items.map((item) => item.title).sort();
   };
 
-  concurrentTest("an item must carry every requested label", async () => {
+  test("an item must carry every requested label", async () => {
     expect(await titlesWithLabels("bug,ui")).toEqual(["bug ui"]);
     expect(await titlesWithLabels("bug")).toEqual(["bug", "bug ui"]);
   });
 
-  concurrentTest("label matching is case-sensitive", async () => {
+  test("label matching is case-sensitive", async () => {
     expect(await titlesWithLabels("Bug")).toEqual(["Bug capital"]);
   });
 
-  concurrentTest("blank entries are ignored", async () => {
+  test("blank entries are ignored", async () => {
     expect(await titlesWithLabels(" ui , ,")).toEqual(["bug ui", "ui"]);
     expect(await titlesWithLabels(",")).toHaveLength(5);
   });
 
-  concurrentTest("a label nobody has matches nothing", async () => {
+  test("a label nobody has matches nothing", async () => {
     expect(await titlesWithLabels("bug,missing")).toEqual([]);
   });
 
-  concurrentTest("lists the project's distinct labels, sorted", async () => {
+  test("lists the project's distinct labels, sorted", async () => {
     const labels = await unwrapAsync(
       apiClient.api
         .projects({ projectId: fixture().projectId })
@@ -80,7 +80,7 @@ describe("project work items labels", () => {
     expect(labels).toEqual(["Bug", "bug", "ui"]);
   });
 
-  concurrentTest("a project with no labels lists none", async () => {
+  test("a project with no labels lists none", async () => {
     const empty = await createListingProject(apiClient, "labels-empty");
     await seedWorkItems(apiClient, empty, [{ title: "plain" }]);
 

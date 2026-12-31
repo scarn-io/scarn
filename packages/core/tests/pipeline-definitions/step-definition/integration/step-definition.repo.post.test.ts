@@ -1,10 +1,10 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { createScarnApiClient } from "tests/treaty";
 import { createAppContext } from "@/lib/di";
 import type { ProjectContract } from "@/projects/project/contracts/project-contracts";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 
 const buildPayload = (projectId: UuidV7) => ({
@@ -57,172 +57,154 @@ describe("step definition repo post endpoint", () => {
     );
   });
 
-  concurrentTest(
-    "creates a step definition with a readWrite repo and keeps message and onPushFailure",
-    async () => {
-      if (!project || !authHeaders) {
-        throw new Error("Expected project auth setup to complete");
-      }
+  test("creates a step definition with a readWrite repo and keeps message and onPushFailure", async () => {
+    if (!project || !authHeaders) {
+      throw new Error("Expected project auth setup to complete");
+    }
 
-      const stepDefinition = await unwrapAsync(
-        apiClient.api["step-definitions"].post(
-          {
-            ...buildPayload(parseUuidV7(project.id)),
-            environment: { kind: "inline", runtime: { kind: "devcontainer" } },
-            repo: {
-              mode: "readWrite" as const,
-              message: "fix: {{result.summary}} for {{input.title}}",
-              onPushFailure: "warn" as const,
-            },
+    const stepDefinition = await unwrapAsync(
+      apiClient.api["step-definitions"].post(
+        {
+          ...buildPayload(parseUuidV7(project.id)),
+          environment: { kind: "inline", runtime: { kind: "devcontainer" } },
+          repo: {
+            mode: "readWrite" as const,
+            message: "fix: {{result.summary}} for {{input.title}}",
+            onPushFailure: "warn" as const,
           },
-          { headers: { ...authHeaders } },
-        ),
-      );
+        },
+        { headers: { ...authHeaders } },
+      ),
+    );
 
-      expect(stepDefinition.repo).toEqual({
-        mode: "readWrite",
-        message: "fix: {{result.summary}} for {{input.title}}",
-        onPushFailure: "warn",
-        gitCredentials: "auto",
-        baseBranch: null,
-        workBranch: { kind: "create" },
-      });
-    },
-  );
+    expect(stepDefinition.repo).toEqual({
+      mode: "readWrite",
+      message: "fix: {{result.summary}} for {{input.title}}",
+      onPushFailure: "warn",
+      gitCredentials: "auto",
+      baseBranch: null,
+      workBranch: { kind: "create" },
+    });
+  });
 
-  concurrentTest(
-    "creates a step definition with a readOnly repo on a workspace step",
-    async () => {
-      if (!project || !authHeaders) {
-        throw new Error("Expected project auth setup to complete");
-      }
+  test("creates a step definition with a readOnly repo on a workspace step", async () => {
+    if (!project || !authHeaders) {
+      throw new Error("Expected project auth setup to complete");
+    }
 
-      const stepDefinition = await unwrapAsync(
-        apiClient.api["step-definitions"].post(
-          {
-            ...buildPayload(parseUuidV7(project.id)),
-            environment: { kind: "inline", runtime: { kind: "devcontainer" } },
-            repo: { mode: "readOnly" as const },
+    const stepDefinition = await unwrapAsync(
+      apiClient.api["step-definitions"].post(
+        {
+          ...buildPayload(parseUuidV7(project.id)),
+          environment: { kind: "inline", runtime: { kind: "devcontainer" } },
+          repo: { mode: "readOnly" as const },
+        },
+        { headers: { ...authHeaders } },
+      ),
+    );
+
+    expect(stepDefinition.repo).toEqual({
+      mode: "readOnly",
+      gitCredentials: "auto",
+      baseBranch: null,
+    });
+  });
+
+  test("creates a host step with non-committing repo access and no credentials", async () => {
+    if (!project || !authHeaders) {
+      throw new Error("Expected project auth setup to complete");
+    }
+
+    const stepDefinition = await unwrapAsync(
+      apiClient.api["step-definitions"].post(
+        {
+          ...buildPayload(parseUuidV7(project.id)),
+          environment: { kind: "inline", runtime: { kind: "host" } },
+          repo: {
+            mode: "readOnly" as const,
+            gitCredentials: "none" as const,
           },
-          { headers: { ...authHeaders } },
-        ),
-      );
+        },
+        { headers: { ...authHeaders } },
+      ),
+    );
 
-      expect(stepDefinition.repo).toEqual({
-        mode: "readOnly",
-        gitCredentials: "auto",
-        baseBranch: null,
-      });
-    },
-  );
+    expect(stepDefinition.repo).toEqual({
+      mode: "readOnly",
+      gitCredentials: "none",
+      baseBranch: null,
+    });
+  });
 
-  concurrentTest(
-    "creates a host step with non-committing repo access and no credentials",
-    async () => {
-      if (!project || !authHeaders) {
-        throw new Error("Expected project auth setup to complete");
-      }
+  test("an omitted repo resolves to readWrite with a null message and fail for a workspace step", async () => {
+    if (!project || !authHeaders) {
+      throw new Error("Expected project auth setup to complete");
+    }
 
-      const stepDefinition = await unwrapAsync(
-        apiClient.api["step-definitions"].post(
-          {
-            ...buildPayload(parseUuidV7(project.id)),
-            environment: { kind: "inline", runtime: { kind: "host" } },
-            repo: {
-              mode: "readOnly" as const,
-              gitCredentials: "none" as const,
-            },
-          },
-          { headers: { ...authHeaders } },
-        ),
-      );
+    const explicit = await unwrapAsync(
+      apiClient.api["step-definitions"].post(
+        {
+          ...buildPayload(parseUuidV7(project.id)),
+          environment: { kind: "inline", runtime: { kind: "devcontainer" } },
+        },
+        { headers: { ...authHeaders } },
+      ),
+    );
+    const implicit = await unwrapAsync(
+      apiClient.api["step-definitions"].post(
+        buildPayload(parseUuidV7(project.id)),
+        { headers: { ...authHeaders } },
+      ),
+    );
 
-      expect(stepDefinition.repo).toEqual({
-        mode: "readOnly",
-        gitCredentials: "none",
-        baseBranch: null,
-      });
-    },
-  );
+    expect(explicit.repo).toEqual(DEFAULT_WRITE);
+    expect(implicit.repo).toEqual(DEFAULT_WRITE);
+  });
 
-  concurrentTest(
-    "an omitted repo resolves to readWrite with a null message and fail for a workspace step",
-    async () => {
-      if (!project || !authHeaders) {
-        throw new Error("Expected project auth setup to complete");
-      }
+  test("an omitted repo resolves to readWrite for a host step", async () => {
+    if (!project || !authHeaders) {
+      throw new Error("Expected project auth setup to complete");
+    }
 
-      const explicit = await unwrapAsync(
-        apiClient.api["step-definitions"].post(
-          {
-            ...buildPayload(parseUuidV7(project.id)),
-            environment: { kind: "inline", runtime: { kind: "devcontainer" } },
-          },
-          { headers: { ...authHeaders } },
-        ),
-      );
-      const implicit = await unwrapAsync(
-        apiClient.api["step-definitions"].post(
-          buildPayload(parseUuidV7(project.id)),
-          { headers: { ...authHeaders } },
-        ),
-      );
+    const stepDefinition = await unwrapAsync(
+      apiClient.api["step-definitions"].post(
+        {
+          ...buildPayload(parseUuidV7(project.id)),
+          environment: { kind: "inline", runtime: { kind: "host" } },
+        },
+        { headers: { ...authHeaders } },
+      ),
+    );
 
-      expect(explicit.repo).toEqual(DEFAULT_WRITE);
-      expect(implicit.repo).toEqual(DEFAULT_WRITE);
-    },
-  );
+    expect(stepDefinition.repo).toEqual(DEFAULT_WRITE);
+  });
 
-  concurrentTest(
-    "an omitted repo resolves to readWrite for a host step",
-    async () => {
-      if (!project || !authHeaders) {
-        throw new Error("Expected project auth setup to complete");
-      }
+  test("a readWrite repo with only a mode resolves its message to null and onPushFailure to fail", async () => {
+    if (!project || !authHeaders) {
+      throw new Error("Expected project auth setup to complete");
+    }
 
-      const stepDefinition = await unwrapAsync(
-        apiClient.api["step-definitions"].post(
-          {
-            ...buildPayload(parseUuidV7(project.id)),
-            environment: { kind: "inline", runtime: { kind: "host" } },
-          },
-          { headers: { ...authHeaders } },
-        ),
-      );
+    const stepDefinition = await unwrapAsync(
+      apiClient.api["step-definitions"].post(
+        {
+          ...buildPayload(parseUuidV7(project.id)),
+          repo: { mode: "readWrite" as const },
+        },
+        { headers: { ...authHeaders } },
+      ),
+    );
 
-      expect(stepDefinition.repo).toEqual(DEFAULT_WRITE);
-    },
-  );
+    expect(stepDefinition.repo).toEqual({
+      mode: "readWrite",
+      message: null,
+      onPushFailure: "fail",
+      gitCredentials: "auto",
+      baseBranch: null,
+      workBranch: { kind: "create" },
+    });
+  });
 
-  concurrentTest(
-    "a readWrite repo with only a mode resolves its message to null and onPushFailure to fail",
-    async () => {
-      if (!project || !authHeaders) {
-        throw new Error("Expected project auth setup to complete");
-      }
-
-      const stepDefinition = await unwrapAsync(
-        apiClient.api["step-definitions"].post(
-          {
-            ...buildPayload(parseUuidV7(project.id)),
-            repo: { mode: "readWrite" as const },
-          },
-          { headers: { ...authHeaders } },
-        ),
-      );
-
-      expect(stepDefinition.repo).toEqual({
-        mode: "readWrite",
-        message: null,
-        onPushFailure: "fail",
-        gitCredentials: "auto",
-        baseBranch: null,
-        workBranch: { kind: "create" },
-      });
-    },
-  );
-
-  concurrentTest("accepts the resolved repo it returned as input", async () => {
+  test("accepts the resolved repo it returned as input", async () => {
     if (!project || !authHeaders) {
       throw new Error("Expected project auth setup to complete");
     }
@@ -302,7 +284,7 @@ describe("step definition repo post endpoint", () => {
   ];
 
   for (const { name, runtimeKind, repo } of invalidRepoCases) {
-    concurrentTest(`returns 422 for ${name}`, async () => {
+    test(`returns 422 for ${name}`, async () => {
       if (!project || !authHeaders) {
         throw new Error("Expected project auth setup to complete");
       }

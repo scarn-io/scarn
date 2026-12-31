@@ -5,23 +5,20 @@ import {
 } from "../../../../src/runtime/runtime-service/infra/docker-env-flags";
 
 describe("buildDockerEnvByName", () => {
-  test.concurrent(
-    "names each variable in a -e flag and keeps values in env",
-    () => {
-      expect(
-        buildDockerEnvByName({ ACCOUNT_ID: "acct-1", LOG_LEVEL: "info" }),
-      ).toEqual({
-        flags: ["-e", "ACCOUNT_ID", "-e", "LOG_LEVEL"],
-        env: { ACCOUNT_ID: "acct-1", LOG_LEVEL: "info" },
-      });
-    },
-  );
+  test("names each variable in a -e flag and keeps values in env", () => {
+    expect(
+      buildDockerEnvByName({ ACCOUNT_ID: "acct-1", LOG_LEVEL: "info" }),
+    ).toEqual({
+      flags: ["-e", "ACCOUNT_ID", "-e", "LOG_LEVEL"],
+      env: { ACCOUNT_ID: "acct-1", LOG_LEVEL: "info" },
+    });
+  });
 
-  test.concurrent("returns nothing for empty or missing layers", () => {
+  test("returns nothing for empty or missing layers", () => {
     expect(buildDockerEnvByName({}, undefined)).toEqual({ flags: [], env: {} });
   });
 
-  test.concurrent("no value appears in the built argv", () => {
+  test("no value appears in the built argv", () => {
     const values = {
       URL: "https://x.example.com/?a=b&c=d",
       SPACED: "two words",
@@ -39,7 +36,7 @@ describe("buildDockerEnvByName", () => {
     expect(env).toEqual(values);
   });
 
-  test.concurrent("later layers win and each name is flagged once", () => {
+  test("later layers win and each name is flagged once", () => {
     expect(
       buildDockerEnvByName(
         { TOKEN: "provider", BASE_URL: "u" },
@@ -53,7 +50,7 @@ describe("buildDockerEnvByName", () => {
 });
 
 describe("dockerProcessEnv", () => {
-  test.concurrent("layers the values over the worker's own environment", () => {
+  test("layers the values over the worker's own environment", () => {
     const env = dockerProcessEnv(
       buildDockerEnvByName({ SCARN_TEST_STEP_VAR: "v" }),
     );

@@ -21,7 +21,7 @@ function existsIn(paths: readonly string[]) {
 }
 
 describe("detectInstalledAiTools", () => {
-  test.concurrent("returns nothing when no tool is installed", async () => {
+  test("returns nothing when no tool is installed", async () => {
     expect(
       await detectInstalledAiTools({
         homeDir: HOME,
@@ -32,7 +32,7 @@ describe("detectInstalledAiTools", () => {
     ).toEqual([]);
   });
 
-  test.concurrent("detects claude from a PATH binary alone", async () => {
+  test("detects claude from a PATH binary alone", async () => {
     expect(
       await detectInstalledAiTools({
         homeDir: HOME,
@@ -43,7 +43,7 @@ describe("detectInstalledAiTools", () => {
     ).toEqual(["claude"]);
   });
 
-  test.concurrent("detects codex from its config directory alone", async () => {
+  test("detects codex from its config directory alone", async () => {
     expect(
       await detectInstalledAiTools({
         homeDir: HOME,
@@ -54,42 +54,36 @@ describe("detectInstalledAiTools", () => {
     ).toEqual(["codex"]);
   });
 
-  test.concurrent(
-    "reports copilot once when both config locations exist",
-    async () => {
-      expect(
-        await detectInstalledAiTools({
-          homeDir: HOME,
-          env: envWithPath(POSIX_PATH),
-          platform: "linux",
-          exists: existsIn([
-            `${HOME}/.config/github-copilot`,
-            `${HOME}/.local/share/gh/extensions/gh-copilot`,
-          ]),
-        }),
-      ).toEqual(["copilot"]);
-    },
-  );
+  test("reports copilot once when both config locations exist", async () => {
+    expect(
+      await detectInstalledAiTools({
+        homeDir: HOME,
+        env: envWithPath(POSIX_PATH),
+        platform: "linux",
+        exists: existsIn([
+          `${HOME}/.config/github-copilot`,
+          `${HOME}/.local/share/gh/extensions/gh-copilot`,
+        ]),
+      }),
+    ).toEqual(["copilot"]);
+  });
 
-  test.concurrent(
-    "returns all tools sorted regardless of discovery order",
-    async () => {
-      expect(
-        await detectInstalledAiTools({
-          homeDir: HOME,
-          env: envWithPath(POSIX_PATH),
-          platform: "darwin",
-          exists: existsIn([
-            "/usr/local/bin/copilot",
-            `${HOME}/.codex`,
-            "/opt/homebrew/bin/claude",
-          ]),
-        }),
-      ).toEqual(["claude", "codex", "copilot"]);
-    },
-  );
+  test("returns all tools sorted regardless of discovery order", async () => {
+    expect(
+      await detectInstalledAiTools({
+        homeDir: HOME,
+        env: envWithPath(POSIX_PATH),
+        platform: "darwin",
+        exists: existsIn([
+          "/usr/local/bin/copilot",
+          `${HOME}/.codex`,
+          "/opt/homebrew/bin/claude",
+        ]),
+      }),
+    ).toEqual(["claude", "codex", "copilot"]);
+  });
 
-  test.concurrent("finds codex.exe on a win32 PATH", async () => {
+  test("finds codex.exe on a win32 PATH", async () => {
     expect(
       await detectInstalledAiTools({
         homeDir: "C:\\Users\\dev",

@@ -1,7 +1,7 @@
-import { describe, expect, vi } from "bun:test";
+import { describe, expect, vi, test } from "bun:test";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { ConfigurationError, UsageLimitExceededError } from "@/lib/errors";
-import { concurrentTest, fixedTimeProvider } from "tests/utils";
+import { fixedTimeProvider } from "tests/utils";
 import { InMemoryObjectStore } from "@/artifacts/infra/in-memory-object-store";
 import { createArtifactUploadUrl } from "@/tasks/task-artifact/application/create-artifact-upload-url";
 import { deriveArtifactObjectKey } from "@/tasks/task-artifact/domain/artifact-object-key";
@@ -186,207 +186,177 @@ const invoke = (
   );
 
 describe("createArtifactUploadUrl", () => {
-  concurrentTest(
-    "happy path returns the minted URL, storeRef, key, and TTL",
-    async () => {
-      const step = runningStep(CLAIM_TOKEN);
-      const { store, calls } = presigningStore();
+  test("happy path returns the minted URL, storeRef, key, and TTL", async () => {
+    const step = runningStep(CLAIM_TOKEN);
+    const { store, calls } = presigningStore();
 
-      const result = await invoke(step, {
+    const result = await invoke(step, {
+      objectStore: store,
+      objectStorageBucket: "my-bucket",
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    const expectedKey = deriveArtifactObjectKey({
+      projectId: step.projectId,
+      taskRunId: step.id,
+      relativeStorePath: "reports/out.json",
+    });
+    expect(result.value.objectKey).toBe(expectedKey);
+    expect(result.value.uploadUrl).toBe(`https://store.test/${expectedKey}`);
+    expect(result.value.storeRef).toBe(`s3://my-bucket/${expectedKey}`);
+    expect(result.value.expiresInSeconds).toBe(900);
+    // content-type is threaded through to the presigner.
+    expect(calls[0]?.contentType).toBe("application/json");
+    expect(calls[0]?.key).toBe(expectedKey);
+  });
+
+  test("falls back to the bare object key when no bucket is configured", async () => {
+    const step = runningStep(CLAIM_TOKEN);
+    const { store } = presigningStore();
+
+    const result = await invoke(step, { objectStore: store });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.storeRef).toBe(result.value.objectKey);
+  });
+
+  test("returns the not-configured error when objectStore is null", async () => {
+    const step = runningStep(CLAIM_TOKEN);
+
+    const result = await invoke(step, { objectStore: null });
+
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error).toBeInstanceOf(ConfigurationError);
+    expect(result.error.code).toBe("OBJECT_STORAGE_NOT_CONFIGURED");
+  });
+
+  test("returns the presign-unsupported error when the store cannot presign", async () => {
+    const step = runningStep(CLAIM_TOKEN);
+
+    // InMemoryObjectStore.getPresignedPutUrl returns null.
+    const result = await invoke(step, {
+      objectStore: new InMemoryObjectStore(),
+    });
+
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error).toBeInstanceOf(ConfigurationError);
+    expect(result.error.code).toBe("OBJECT_STORAGE_PRESIGN_UNSUPPORTED");
+  });
+
+  test("throws a validation error for an unsafe relativeStorePath", async () => {
+    const step = runningStep(CLAIM_TOKEN);
+    const { store } = presigningStore();
+
+    let caught: unknown;
+    try {
+      await invoke(step, {
         objectStore: store,
-        objectStorageBucket: "my-bucket",
+        relativeStorePath: "../escape",
       });
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeInstanceOf(Error);
+  });
 
-      expect(result.ok).toBe(true);
-      if (!result.ok) return;
+  test("returns a UsageLimitExceededError (402) when the org is over its write-count cap", async () => {
+    const step = runningStep(CLAIM_TOKEN);
+    const orgId = createUuidV7();
+    const { store, calls } = presigningStore();
 
-      const expectedKey = deriveArtifactObjectKey({
-        projectId: step.projectId,
-        taskRunId: step.id,
-        relativeStorePath: "reports/out.json",
-      });
-      expect(result.value.objectKey).toBe(expectedKey);
-      expect(result.value.uploadUrl).toBe(`https://store.test/${expectedKey}`);
-      expect(result.value.storeRef).toBe(`s3://my-bucket/${expectedKey}`);
-      expect(result.value.expiresInSeconds).toBe(900);
-      // content-type is threaded through to the presigner.
-      expect(calls[0]?.contentType).toBe("application/json");
-      expect(calls[0]?.key).toBe(expectedKey);
-    },
-  );
+    const result = await invoke(step, {
+      objectStore: store,
+      orgId,
+      usageMeterRepo: overWriteCapUsageMeterRepo(orgId),
+    });
 
-  concurrentTest(
-    "falls back to the bare object key when no bucket is configured",
-    async () => {
-      const step = runningStep(CLAIM_TOKEN);
-      const { store } = presigningStore();
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error).toBeInstanceOf(UsageLimitExceededError);
+    expect((result.error as UsageLimitExceededError).kind).toBe("write");
+    // blocked before minting a URL
+    expect(calls).toEqual([]);
+  });
 
-      const result = await invoke(step, { objectStore: store });
+  test("returns a UsageLimitExceededError (402) when a supplied sizeBytes would exceed the storage cap", async () => {
+    const step = runningStep(CLAIM_TOKEN);
+    const orgId = createUuidV7();
+    const { store, calls } = presigningStore();
 
-      expect(result.ok).toBe(true);
-      if (!result.ok) return;
-      expect(result.value.storeRef).toBe(result.value.objectKey);
-    },
-  );
+    const result = await invoke(step, {
+      objectStore: store,
+      orgId,
+      usageMeterRepo: overStorageCapUsageMeterRepo(orgId),
+      sizeBytes: 1024,
+    });
 
-  concurrentTest(
-    "returns the not-configured error when objectStore is null",
-    async () => {
-      const step = runningStep(CLAIM_TOKEN);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error).toBeInstanceOf(UsageLimitExceededError);
+    expect((result.error as UsageLimitExceededError).kind).toBe("storage");
+    expect(calls).toEqual([]);
+  });
 
-      const result = await invoke(step, { objectStore: null });
+  test("does not check storage when sizeBytes is omitted, even if storage is over cap", async () => {
+    const step = runningStep(CLAIM_TOKEN);
+    const orgId = createUuidV7();
+    const { store } = presigningStore();
 
-      expect(result.ok).toBe(false);
-      if (result.ok) return;
-      expect(result.error).toBeInstanceOf(ConfigurationError);
-      expect(result.error.code).toBe("OBJECT_STORAGE_NOT_CONFIGURED");
-    },
-  );
+    // sizeBytes omitted: only the write-count cap is checked, so an org over
+    // its storage cap (but with write headroom) still succeeds — this is the
+    // documented "already over cap" hard-stop fallback for when the caller
+    // (an older worker) doesn't know the size yet.
+    const result = await invoke(step, {
+      objectStore: store,
+      orgId,
+      usageMeterRepo: overStorageCapUsageMeterRepo(orgId),
+    });
 
-  concurrentTest(
-    "returns the presign-unsupported error when the store cannot presign",
-    async () => {
-      const step = runningStep(CLAIM_TOKEN);
+    expect(result.ok).toBe(true);
+  });
 
-      // InMemoryObjectStore.getPresignedPutUrl returns null.
-      const result = await invoke(step, {
-        objectStore: new InMemoryObjectStore(),
-      });
+  test("succeeds with the existing response shape for an org under cap", async () => {
+    const step = runningStep(CLAIM_TOKEN);
+    const orgId = createUuidV7();
+    const { store } = presigningStore();
 
-      expect(result.ok).toBe(false);
-      if (result.ok) return;
-      expect(result.error).toBeInstanceOf(ConfigurationError);
-      expect(result.error.code).toBe("OBJECT_STORAGE_PRESIGN_UNSUPPORTED");
-    },
-  );
+    const result = await invoke(step, {
+      objectStore: store,
+      objectStorageBucket: "my-bucket",
+      orgId,
+      usageMeterRepo: withHeadroomUsageMeterRepo(orgId),
+      sizeBytes: 2048,
+    });
 
-  concurrentTest(
-    "throws a validation error for an unsafe relativeStorePath",
-    async () => {
-      const step = runningStep(CLAIM_TOKEN);
-      const { store } = presigningStore();
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const expectedKey = deriveArtifactObjectKey({
+      projectId: step.projectId,
+      taskRunId: step.id,
+      relativeStorePath: "reports/out.json",
+    });
+    expect(result.value).toEqual({
+      uploadUrl: `https://store.test/${expectedKey}`,
+      storeRef: `s3://my-bucket/${expectedKey}`,
+      objectKey: expectedKey,
+      expiresInSeconds: 900,
+    });
+  });
 
-      let caught: unknown;
-      try {
-        await invoke(step, {
-          objectStore: store,
-          relativeStorePath: "../escape",
-        });
-      } catch (error) {
-        caught = error;
-      }
-      expect(caught).toBeInstanceOf(Error);
-    },
-  );
+  test("skips the usage guard entirely when usageMeterRepo is not wired", async () => {
+    const step = runningStep(CLAIM_TOKEN);
+    const { store } = presigningStore();
 
-  concurrentTest(
-    "returns a UsageLimitExceededError (402) when the org is over its write-count cap",
-    async () => {
-      const step = runningStep(CLAIM_TOKEN);
-      const orgId = createUuidV7();
-      const { store, calls } = presigningStore();
+    // No usageMeterRepo supplied — matches every other test above
+    // this section, which never wires them. Asserting it explicitly here
+    // documents the optional-dep contract.
+    const result = await invoke(step, { objectStore: store });
 
-      const result = await invoke(step, {
-        objectStore: store,
-        orgId,
-        usageMeterRepo: overWriteCapUsageMeterRepo(orgId),
-      });
-
-      expect(result.ok).toBe(false);
-      if (result.ok) return;
-      expect(result.error).toBeInstanceOf(UsageLimitExceededError);
-      expect((result.error as UsageLimitExceededError).kind).toBe("write");
-      // blocked before minting a URL
-      expect(calls).toEqual([]);
-    },
-  );
-
-  concurrentTest(
-    "returns a UsageLimitExceededError (402) when a supplied sizeBytes would exceed the storage cap",
-    async () => {
-      const step = runningStep(CLAIM_TOKEN);
-      const orgId = createUuidV7();
-      const { store, calls } = presigningStore();
-
-      const result = await invoke(step, {
-        objectStore: store,
-        orgId,
-        usageMeterRepo: overStorageCapUsageMeterRepo(orgId),
-        sizeBytes: 1024,
-      });
-
-      expect(result.ok).toBe(false);
-      if (result.ok) return;
-      expect(result.error).toBeInstanceOf(UsageLimitExceededError);
-      expect((result.error as UsageLimitExceededError).kind).toBe("storage");
-      expect(calls).toEqual([]);
-    },
-  );
-
-  concurrentTest(
-    "does not check storage when sizeBytes is omitted, even if storage is over cap",
-    async () => {
-      const step = runningStep(CLAIM_TOKEN);
-      const orgId = createUuidV7();
-      const { store } = presigningStore();
-
-      // sizeBytes omitted: only the write-count cap is checked, so an org over
-      // its storage cap (but with write headroom) still succeeds — this is the
-      // documented "already over cap" hard-stop fallback for when the caller
-      // (an older worker) doesn't know the size yet.
-      const result = await invoke(step, {
-        objectStore: store,
-        orgId,
-        usageMeterRepo: overStorageCapUsageMeterRepo(orgId),
-      });
-
-      expect(result.ok).toBe(true);
-    },
-  );
-
-  concurrentTest(
-    "succeeds with the existing response shape for an org under cap",
-    async () => {
-      const step = runningStep(CLAIM_TOKEN);
-      const orgId = createUuidV7();
-      const { store } = presigningStore();
-
-      const result = await invoke(step, {
-        objectStore: store,
-        objectStorageBucket: "my-bucket",
-        orgId,
-        usageMeterRepo: withHeadroomUsageMeterRepo(orgId),
-        sizeBytes: 2048,
-      });
-
-      expect(result.ok).toBe(true);
-      if (!result.ok) return;
-      const expectedKey = deriveArtifactObjectKey({
-        projectId: step.projectId,
-        taskRunId: step.id,
-        relativeStorePath: "reports/out.json",
-      });
-      expect(result.value).toEqual({
-        uploadUrl: `https://store.test/${expectedKey}`,
-        storeRef: `s3://my-bucket/${expectedKey}`,
-        objectKey: expectedKey,
-        expiresInSeconds: 900,
-      });
-    },
-  );
-
-  concurrentTest(
-    "skips the usage guard entirely when usageMeterRepo is not wired",
-    async () => {
-      const step = runningStep(CLAIM_TOKEN);
-      const { store } = presigningStore();
-
-      // No usageMeterRepo supplied — matches every other test above
-      // this section, which never wires them. Asserting it explicitly here
-      // documents the optional-dep contract.
-      const result = await invoke(step, { objectStore: store });
-
-      expect(result.ok).toBe(true);
-    },
-  );
+    expect(result.ok).toBe(true);
+  });
 });

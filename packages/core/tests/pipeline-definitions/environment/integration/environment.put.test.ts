@@ -1,7 +1,7 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import type { UuidV7 } from "@/common/contracts/uuid-v7";
 import type { EnvironmentContentInput } from "@/pipeline-definitions/environment/contracts/environment-format";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import {
   createEnvironmentsTestClient,
   createEnvironmentsTestProject,
@@ -27,7 +27,7 @@ describe("environment publication validation", () => {
     projectId = await createEnvironmentsTestProject(apiClient, owner);
   });
 
-  concurrentTest("an invalid name is rejected", async () => {
+  test("an invalid name is rejected", async () => {
     const { data, error } = await put("Not_Valid", environmentContent());
 
     expect(data).toBeNull();
@@ -91,7 +91,7 @@ describe("environment publication validation", () => {
     ],
   ];
 
-  concurrentTest("an image runtime publishes and reads back", async () => {
+  test("an image runtime publishes and reads back", async () => {
     const name = uniqueEnvironmentName();
     const runtime = { kind: "image", ref: "ghcr.io/acme/agent:1" } as const;
 
@@ -110,7 +110,7 @@ describe("environment publication validation", () => {
   });
 
   for (const [label, content, mentions] of invalidContents) {
-    concurrentTest(`content with ${label} is rejected`, async () => {
+    test(`content with ${label} is rejected`, async () => {
       const name = uniqueEnvironmentName();
 
       const { data, error } = await put(name, content);
@@ -127,15 +127,12 @@ describe("environment publication validation", () => {
     });
   }
 
-  concurrentTest(
-    "a version query that isn't a positive integer is rejected",
-    async () => {
-      const { error } = await apiClient.api
-        .projects({ projectId })
-        .environments({ name: uniqueEnvironmentName() })
-        .get({ headers: owner.authHeaders, query: { version: 0 } });
+  test("a version query that isn't a positive integer is rejected", async () => {
+    const { error } = await apiClient.api
+      .projects({ projectId })
+      .environments({ name: uniqueEnvironmentName() })
+      .get({ headers: owner.authHeaders, query: { version: 0 } });
 
-      expect(error?.status).toBe(422);
-    },
-  );
+    expect(error?.status).toBe(422);
+  });
 });

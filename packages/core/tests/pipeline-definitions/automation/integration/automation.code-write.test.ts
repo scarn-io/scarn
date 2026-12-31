@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
 import { createAppContext } from "@/lib/di";
@@ -10,7 +10,7 @@ import { createPipelineRun } from "@/pipeline-executions/pipeline-run/applicatio
 import { ProjectMembership } from "@/projects/project/domain/project-membership";
 import { createTask } from "@/tasks/task/application/create-task";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import {
   createRunnerHarness,
   projectAutomation,
@@ -100,7 +100,7 @@ const fromStep = (step: Step) => ({
 });
 
 describe("starting a Task needs code:write when it writes to the repo", () => {
-  concurrentTest("a readWrite step is refused without code:write", async () => {
+  test("a readWrite step is refused without code:write", async () => {
     const h = await createRunnerHarness("cw-task-rw");
     const step = await h.createStep("writer", { repoMode: "readWrite" });
     expectCodeWriteRequired(
@@ -108,14 +108,14 @@ describe("starting a Task needs code:write when it writes to the repo", () => {
     );
   });
 
-  concurrentTest("a readOnly step is allowed without code:write", async () => {
+  test("a readOnly step is allowed without code:write", async () => {
     const h = await createRunnerHarness("cw-task-ro");
     const step = await h.createStep("reader");
     const created = await startTask(h, withoutCodeWrite(h), fromStep(step));
     expect(created.task.id).toBeDefined();
   });
 
-  concurrentTest(
+  test(
     "a prompt Task with repoWrite is refused without code:write; without it, allowed",
     async () => {
       const h = await createRunnerHarness("cw-task-prompt");
@@ -150,7 +150,7 @@ describe("starting a pipeline run needs code:write when a step writes to the rep
     );
   };
 
-  concurrentTest("refused when a node is readWrite", async () => {
+  test("refused when a node is readWrite", async () => {
     const h = await createRunnerHarness("cw-run-rw");
     const started = await start(
       h,
@@ -160,7 +160,7 @@ describe("starting a pipeline run needs code:write when a step writes to the rep
     expectCodeWriteRequired(started.error);
   });
 
-  concurrentTest("allowed when every node is readOnly", async () => {
+  test("allowed when every node is readOnly", async () => {
     const h = await createRunnerHarness("cw-run-ro");
     const started = await start(h, await h.createStep("reader"));
     expect(started.ok).toBe(true);
@@ -225,7 +225,7 @@ const fire = async (h: RunnerHarness, key: string) => {
 };
 
 describe("automations need their enabler to hold code:write", () => {
-  concurrentTest(
+  test(
     "enabling one with a readWrite step is refused without code:write",
     async () => {
       const h = await createRunnerHarness("cw-enable-rw");
@@ -241,7 +241,7 @@ describe("automations need their enabler to hold code:write", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "enabling one with only readOnly steps is allowed without code:write",
     async () => {
       const h = await createRunnerHarness("cw-enable-ro");
@@ -255,7 +255,7 @@ describe("automations need their enabler to hold code:write", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "enabling one whose pipeline has a readWrite node is refused without code:write",
     async () => {
       const h = await createRunnerHarness("cw-enable-pipe");
@@ -273,7 +273,7 @@ describe("automations need their enabler to hold code:write", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "one whose enabler lost code:write fails to fire a readWrite step, naming who must re-enable it",
     async () => {
       const h = await createRunnerHarness("cw-fire-step");
@@ -298,7 +298,7 @@ describe("automations need their enabler to hold code:write", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "one whose enabler lost code:write fails to fire a readWrite pipeline",
     async () => {
       const h = await createRunnerHarness("cw-fire-pipe");
@@ -321,7 +321,7 @@ describe("automations need their enabler to hold code:write", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "one whose enabler lost code:write still fires a readOnly step",
     async () => {
       const h = await createRunnerHarness("cw-fire-ro");

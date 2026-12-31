@@ -1,11 +1,10 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import {
   ManagedOAuthAttemptEntity,
   MANAGED_OAUTH_ATTEMPT_TTL_MS,
 } from "@/connections/managed-mcp-connection/domain/managed-oauth-attempt-entity";
 import type { CoreError } from "@/lib/errors";
-import { concurrentTest } from "tests/utils";
 
 const T0 = new Date("2026-11-17T10:00:00.000Z");
 const T1 = new Date("2026-11-17T10:01:00.000Z");
@@ -43,7 +42,7 @@ const expectConflict = (fn: () => unknown) => {
 };
 
 describe("ManagedOAuthAttemptEntity", () => {
-  concurrentTest("expires 10 minutes after it is created", () => {
+  test("expires 10 minutes after it is created", () => {
     const attempt = newAttempt();
     expect(attempt.expiresAt.getTime() - T0.getTime()).toBe(
       MANAGED_OAUTH_ATTEMPT_TTL_MS,
@@ -51,18 +50,18 @@ describe("ManagedOAuthAttemptEntity", () => {
     expect(attempt.isExpiredAt(attempt.expiresAt)).toBe(true);
   });
 
-  concurrentTest("can begin an exchange only once", () => {
+  test("can begin an exchange only once", () => {
     const exchanging = newAttempt().beginExchange(T1);
     expect(exchanging.status).toBe("exchanging");
     expectConflict(() => exchanging.beginExchange(T1));
   });
 
-  concurrentTest("refuses to begin an expired exchange", () => {
+  test("refuses to begin an expired exchange", () => {
     const attempt = newAttempt();
     expectConflict(() => attempt.beginExchange(attempt.expiresAt));
   });
 
-  concurrentTest("drops the verifier once the exchange is over", () => {
+  test("drops the verifier once the exchange is over", () => {
     const candidateId = createUuidV7();
     const succeeded = newAttempt().beginExchange(T1).succeed(candidateId, T1);
     expect(succeeded.progress).toEqual({

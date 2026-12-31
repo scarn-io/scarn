@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import type { HttpOperation } from "@scarn/sdk/connectors";
 import type { AnyJsonObject, AnyJsonValue } from "@/common/contracts/json";
 import type { HttpConnectionDefinition } from "@/connections/managed-mcp-connection/contracts/http-connection-definition";
@@ -9,7 +9,6 @@ import {
   UNTRUSTED_DATA_LINE,
   type HttpMcpAdapterRequest,
 } from "@/connections/managed-mcp-connection/infra/http-mcp-adapter";
-import { concurrentTest } from "tests/utils";
 
 const BASE = "https://api.acme.com/v1";
 const KEY = "sk_live_s3cr3t+/=";
@@ -118,26 +117,23 @@ const textOf = (body: string | null) =>
   bodyOf(body).result?.content?.[0]?.text ?? "";
 
 describe("serveHttpMcp transport", () => {
-  concurrentTest(
-    "initialize returns a session ID and only the tools capability",
-    async () => {
-      const { result } = serve({
-        jsonrpc: "2.0",
-        id: 1,
-        method: "initialize",
-        params: { protocolVersion: "2025-06-18", capabilities: {} },
-      });
-      const answer = await result;
-      expect(answer.status).toBe(200);
-      expect(answer.headers.get("mcp-session-id")).toMatch(/^[0-9a-f-]{36}$/u);
-      expect(bodyOf(answer.body).result).toMatchObject({
-        protocolVersion: "2025-06-18",
-        capabilities: { tools: {} },
-      });
-    },
-  );
+  test("initialize returns a session ID and only the tools capability", async () => {
+    const { result } = serve({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: { protocolVersion: "2025-06-18", capabilities: {} },
+    });
+    const answer = await result;
+    expect(answer.status).toBe(200);
+    expect(answer.headers.get("mcp-session-id")).toMatch(/^[0-9a-f-]{36}$/u);
+    expect(bodyOf(answer.body).result).toMatchObject({
+      protocolVersion: "2025-06-18",
+      capabilities: { tools: {} },
+    });
+  });
 
-  concurrentTest("notifications get 202 with no body", async () => {
+  test("notifications get 202 with no body", async () => {
     const answer = await serve({
       jsonrpc: "2.0",
       method: "notifications/initialized",
@@ -145,7 +141,7 @@ describe("serveHttpMcp transport", () => {
     expect(answer).toMatchObject({ status: 202, body: null });
   });
 
-  concurrentTest("answers ping", async () => {
+  test("answers ping", async () => {
     const answer = await serve({ jsonrpc: "2.0", id: 7, method: "ping" })
       .result;
     expect(JSON.parse(answer.body ?? "")).toEqual({
@@ -155,7 +151,7 @@ describe("serveHttpMcp transport", () => {
     });
   });
 
-  concurrentTest("answers a batch, skipping notifications", async () => {
+  test("answers a batch, skipping notifications", async () => {
     const answer = await serve([
       { jsonrpc: "2.0", id: 1, method: "ping" },
       { jsonrpc: "2.0", method: "notifications/initialized" },
@@ -165,12 +161,12 @@ describe("serveHttpMcp transport", () => {
     expect(responses.map((response) => response.id)).toEqual([1, 2]);
   });
 
-  concurrentTest("DELETE ends the session with 204", async () => {
+  test("DELETE ends the session with 204", async () => {
     const answer = await serve(null, { method: "DELETE", body: null }).result;
     expect(answer).toMatchObject({ status: 204, body: null });
   });
 
-  concurrentTest("unknown methods get method not found", async () => {
+  test("unknown methods get method not found", async () => {
     const answer = await serve({
       jsonrpc: "2.0",
       id: 1,
@@ -182,7 +178,7 @@ describe("serveHttpMcp transport", () => {
 });
 
 describe("serveHttpMcp tools", () => {
-  concurrentTest("lists operations and the request tool when on", async () => {
+  test("lists operations and the request tool when on", async () => {
     const answer = await serve(
       { jsonrpc: "2.0", id: 1, method: "tools/list" },
       { definition: definition({ requestTool: true }) },
@@ -192,36 +188,33 @@ describe("serveHttpMcp tools", () => {
     );
   });
 
-  concurrentTest(
-    "a read-only connection neither lists nor calls write operations",
-    async () => {
-      const readOnly = definition({ readOnly: true, requestTool: true });
-      const listed = await serve(
-        { jsonrpc: "2.0", id: 1, method: "tools/list" },
-        { definition: readOnly },
-      ).result;
-      expect(
-        bodyOf(listed.body).result?.tools?.map((tool) => tool.name),
-      ).toEqual(["list_invoices", "http_request"]);
+  test("a read-only connection neither lists nor calls write operations", async () => {
+    const readOnly = definition({ readOnly: true, requestTool: true });
+    const listed = await serve(
+      { jsonrpc: "2.0", id: 1, method: "tools/list" },
+      { definition: readOnly },
+    ).result;
+    expect(bodyOf(listed.body).result?.tools?.map((tool) => tool.name)).toEqual(
+      ["list_invoices", "http_request"],
+    );
 
-      const { sent, result } = serve(
-        call("create_refund", { invoiceId: "in_1", body: {} }),
-        { definition: readOnly },
-      );
-      const called = await result;
-      expect(called.status).toBe(200);
-      expect(bodyOf(called.body).error?.message).toContain("read-only");
+    const { sent, result } = serve(
+      call("create_refund", { invoiceId: "in_1", body: {} }),
+      { definition: readOnly },
+    );
+    const called = await result;
+    expect(called.status).toBe(200);
+    expect(bodyOf(called.body).error?.message).toContain("read-only");
 
-      const generic = serve(
-        call("http_request", { method: "POST", path: "/x" }),
-        { definition: readOnly },
-      );
-      expect(bodyOf((await generic.result).body).error).toBeDefined();
-      expect([...sent, ...generic.sent]).toEqual([]);
-    },
-  );
+    const generic = serve(
+      call("http_request", { method: "POST", path: "/x" }),
+      { definition: readOnly },
+    );
+    expect(bodyOf((await generic.result).body).error).toBeDefined();
+    expect([...sent, ...generic.sent]).toEqual([]);
+  });
 
-  concurrentTest("calls an operation and labels the result", async () => {
+  test("calls an operation and labels the result", async () => {
     const { sent, result } = serve(call("list_invoices", { limit: 2 }), {
       respond: () => json({ data: [1, 2] }),
     });
@@ -236,7 +229,7 @@ describe("serveHttpMcp tools", () => {
     expect(answer.keyRejected).toBe(false);
   });
 
-  concurrentTest("keeps the Link header", async () => {
+  test("keeps the Link header", async () => {
     const answer = await serve(call("list_invoices"), {
       respond: () =>
         json([], {
@@ -248,7 +241,7 @@ describe("serveHttpMcp tools", () => {
     );
   });
 
-  concurrentTest("sends a generic request under baseUrl", async () => {
+  test("sends a generic request under baseUrl", async () => {
     const { sent, result } = serve(
       call("http_request", { method: "GET", path: "/things", query: { a: 1 } }),
       { definition: definition({ requestTool: true }) },
@@ -259,7 +252,7 @@ describe("serveHttpMcp tools", () => {
 });
 
 describe("serveHttpMcp errors", () => {
-  concurrentTest.each([
+  test.each([
     ["an unknown tool", call("nope")],
     ["a missing argument", call("create_refund", { body: {} })],
     ["a wrong type", call("list_invoices", { limit: "five" })],
@@ -276,7 +269,7 @@ describe("serveHttpMcp errors", () => {
     expect(sent).toEqual([]);
   });
 
-  concurrentTest("an API 422 is isError with status and body", async () => {
+  test("an API 422 is isError with status and body", async () => {
     const answer = await serve(
       call("create_refund", { invoiceId: "in_1", body: { amount: -1 } }),
       {
@@ -290,7 +283,7 @@ describe("serveHttpMcp errors", () => {
     expect(textOf(answer.body)).toContain("amount must be positive");
   });
 
-  concurrentTest("a 403 is an ordinary isError", async () => {
+  test("a 403 is an ordinary isError", async () => {
     const answer = await serve(call("list_invoices"), {
       respond: () => json({ error: "forbidden scope" }, { status: 403 }),
     }).result;
@@ -299,21 +292,18 @@ describe("serveHttpMcp errors", () => {
     expect(answer.keyRejected).toBe(false);
   });
 
-  concurrentTest(
-    "a 401 is a fixed message, never the API's body, and flags the key",
-    async () => {
-      const answer = await serve(call("list_invoices"), {
-        respond: () => json({ error: "bad key detail" }, { status: 401 }),
-      }).result;
-      expect(answer.status).toBe(200);
-      expect(bodyOf(answer.body).result?.isError).toBe(true);
-      expect(textOf(answer.body)).toContain(keyRejectedMessage("Acme"));
-      expect(textOf(answer.body)).not.toContain("bad key detail");
-      expect(answer.keyRejected).toBe(true);
-    },
-  );
+  test("a 401 is a fixed message, never the API's body, and flags the key", async () => {
+    const answer = await serve(call("list_invoices"), {
+      respond: () => json({ error: "bad key detail" }, { status: 401 }),
+    }).result;
+    expect(answer.status).toBe(200);
+    expect(bodyOf(answer.body).result?.isError).toBe(true);
+    expect(textOf(answer.body)).toContain(keyRejectedMessage("Acme"));
+    expect(textOf(answer.body)).not.toContain("bad key detail");
+    expect(answer.keyRejected).toBe(true);
+  });
 
-  concurrentTest("a timeout names the label and the limit", async () => {
+  test("a timeout names the label and the limit", async () => {
     const answer = await serve(call("list_invoices"), {
       timeoutMs: 20,
       respond: () => new Promise<Response>(() => undefined),
@@ -323,7 +313,7 @@ describe("serveHttpMcp errors", () => {
     expect(textOf(answer.body)).toContain("Acme didn't answer within 0s");
   });
 
-  concurrentTest("an unreachable API is isError", async () => {
+  test("an unreachable API is isError", async () => {
     const answer = await serve(call("list_invoices"), {
       respond: () =>
         Promise.reject(Object.assign(new Error("x"), { code: "ECONNREFUSED" })),
@@ -332,7 +322,7 @@ describe("serveHttpMcp errors", () => {
     expect(textOf(answer.body)).toContain("Acme couldn't be reached");
   });
 
-  concurrentTest("a redirect is not followed", async () => {
+  test("a redirect is not followed", async () => {
     const { sent, result } = serve(call("list_invoices"), {
       respond: () =>
         new Response(null, {
@@ -352,23 +342,20 @@ describe("serveHttpMcp redaction", () => {
     secretValues: [QUERY_KEY, KEY],
   };
 
-  concurrentTest(
-    "redacts query keys from echoed URLs and results",
-    async () => {
-      const { sent, result } = serve(call("list_invoices"), {
-        ...withQueryKey,
-        respond: (request) => json({ echo: request.url, key: KEY }),
-      });
-      const answer = await result;
-      expect(sent[0]?.url).toBe(`${BASE}/invoices?api_key=${QUERY_KEY}`);
-      expect(answer.body).not.toContain(QUERY_KEY);
-      expect(answer.body).not.toContain(KEY);
-      expect(answer.body).not.toContain(encodeURIComponent(KEY));
-      expect(answer.body).toContain("[redacted]");
-    },
-  );
+  test("redacts query keys from echoed URLs and results", async () => {
+    const { sent, result } = serve(call("list_invoices"), {
+      ...withQueryKey,
+      respond: (request) => json({ echo: request.url, key: KEY }),
+    });
+    const answer = await result;
+    expect(sent[0]?.url).toBe(`${BASE}/invoices?api_key=${QUERY_KEY}`);
+    expect(answer.body).not.toContain(QUERY_KEY);
+    expect(answer.body).not.toContain(KEY);
+    expect(answer.body).not.toContain(encodeURIComponent(KEY));
+    expect(answer.body).toContain("[redacted]");
+  });
 
-  concurrentTest("redacts keys from error text", async () => {
+  test("redacts keys from error text", async () => {
     const answer = await serve(call("list_invoices"), {
       ...withQueryKey,
       respond: () => new Promise<Response>(() => undefined),
@@ -378,7 +365,7 @@ describe("serveHttpMcp redaction", () => {
     expect(answer.body).not.toContain(QUERY_KEY);
   });
 
-  concurrentTest("redacts keys from a 5xx body", async () => {
+  test("redacts keys from a 5xx body", async () => {
     const answer = await serve(call("list_invoices"), {
       ...withQueryKey,
       respond: () =>

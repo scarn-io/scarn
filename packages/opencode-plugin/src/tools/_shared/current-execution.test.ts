@@ -13,7 +13,7 @@ async function loadGrants(grants: unknown) {
 }
 
 describe("loadCurrentExecutionInfo grants", () => {
-  test.concurrent("reads valid grants", async () => {
+  test("reads valid grants", async () => {
     const grants: Grant[] = [
       { resource: "workItem", action: "read", scope: "self" },
       { resource: "workItem", action: "close", scope: "children" },
@@ -34,12 +34,12 @@ describe("loadCurrentExecutionInfo grants", () => {
     expect(await loadGrants(grants)).toEqual(grants);
   });
 
-  test.concurrent("treats missing grants as none", async () => {
+  test("treats missing grants as none", async () => {
     expect(await loadGrants(undefined)).toEqual([]);
     expect(await loadGrants("read")).toEqual([]);
   });
 
-  test.concurrent("drops entries that aren't grants", async () => {
+  test("drops entries that aren't grants", async () => {
     const read: Grant = { resource: "workItem", action: "read", scope: "self" };
 
     expect(
@@ -62,7 +62,7 @@ describe("loadCurrentExecutionInfo grants", () => {
     ).toEqual([read]);
   });
 
-  test.concurrent("ignores the old workItemPermissions field", async () => {
+  test("ignores the old workItemPermissions field", async () => {
     const workspacePath = await workItemTestWorkspace({
       grants: undefined,
       workItemPermissions: ["self", "children"],
@@ -73,26 +73,23 @@ describe("loadCurrentExecutionInfo grants", () => {
 });
 
 describe("loadCurrentExecutionInfo repoWrite", () => {
-  test.concurrent(
-    "reads the repo grant apart from the work item grants",
-    async () => {
-      const read: Grant = {
-        resource: "workItem",
-        action: "read",
-        scope: "project",
-      };
-      const info = await loadCurrentExecutionInfo(
-        await workItemTestWorkspace({
-          grants: [read, { resource: "repo", action: "write", scope: "self" }],
-        }),
-      );
+  test("reads the repo grant apart from the work item grants", async () => {
+    const read: Grant = {
+      resource: "workItem",
+      action: "read",
+      scope: "project",
+    };
+    const info = await loadCurrentExecutionInfo(
+      await workItemTestWorkspace({
+        grants: [read, { resource: "repo", action: "write", scope: "self" }],
+      }),
+    );
 
-      expect(info.repoWrite).toBe(true);
-      expect(info.grants).toEqual([read]);
-    },
-  );
+    expect(info.repoWrite).toBe(true);
+    expect(info.grants).toEqual([read]);
+  });
 
-  test.concurrent("is false without the repo grant", async () => {
+  test("is false without the repo grant", async () => {
     const info = await loadCurrentExecutionInfo(await workItemTestWorkspace());
 
     expect(info.repoWrite).toBe(false);
@@ -100,35 +97,32 @@ describe("loadCurrentExecutionInfo repoWrite", () => {
 });
 
 describe("loadCurrentExecutionInfo filesGrants", () => {
-  test.concurrent(
-    "reads files grants apart from the work item grants",
-    async () => {
-      const read: Grant = {
-        resource: "workItem",
-        action: "read",
-        scope: "self",
-      };
-      const filesGrants: FilesGrant[] = [
-        { resource: "files", action: "read", path: "/inputs" },
-        {
-          resource: "files",
-          action: "write",
-          path: "/reports",
-          overwrite: true,
-        },
-        { resource: "files", action: "write", path: "/drafts" },
-        { resource: "files", action: "delete", path: "/" },
-      ];
-      const info = await loadCurrentExecutionInfo(
-        await workItemTestWorkspace({ grants: [read, ...filesGrants] }),
-      );
+  test("reads files grants apart from the work item grants", async () => {
+    const read: Grant = {
+      resource: "workItem",
+      action: "read",
+      scope: "self",
+    };
+    const filesGrants: FilesGrant[] = [
+      { resource: "files", action: "read", path: "/inputs" },
+      {
+        resource: "files",
+        action: "write",
+        path: "/reports",
+        overwrite: true,
+      },
+      { resource: "files", action: "write", path: "/drafts" },
+      { resource: "files", action: "delete", path: "/" },
+    ];
+    const info = await loadCurrentExecutionInfo(
+      await workItemTestWorkspace({ grants: [read, ...filesGrants] }),
+    );
 
-      expect(info.filesGrants).toEqual(filesGrants);
-      expect(info.grants).toEqual([read]);
-    },
-  );
+    expect(info.filesGrants).toEqual(filesGrants);
+    expect(info.grants).toEqual([read]);
+  });
 
-  test.concurrent("drops entries that aren't files grants", async () => {
+  test("drops entries that aren't files grants", async () => {
     const info = await loadCurrentExecutionInfo(
       await workItemTestWorkspace({
         grants: [
@@ -144,7 +138,7 @@ describe("loadCurrentExecutionInfo filesGrants", () => {
     expect(info.filesGrants).toEqual([]);
   });
 
-  test.concurrent("treats missing grants as none", async () => {
+  test("treats missing grants as none", async () => {
     const info = await loadCurrentExecutionInfo(await workItemTestWorkspace());
 
     expect(info.filesGrants).toEqual([]);
@@ -152,7 +146,7 @@ describe("loadCurrentExecutionInfo filesGrants", () => {
 });
 
 describe("loadCurrentExecutionInfo grantRequests", () => {
-  test.concurrent("reads grantRequests and turnsRemaining", async () => {
+  test("reads grantRequests and turnsRemaining", async () => {
     const info = await loadCurrentExecutionInfo(
       await workItemTestWorkspace({ grantRequests: true }),
     );
@@ -161,7 +155,7 @@ describe("loadCurrentExecutionInfo grantRequests", () => {
     expect(info.turnsRemaining).toBe(3);
   });
 
-  test.concurrent("treats a missing grantRequests as false", async () => {
+  test("treats a missing grantRequests as false", async () => {
     const info = await loadCurrentExecutionInfo(await workItemTestWorkspace());
 
     expect(info.grantRequests).toBe(false);
@@ -169,7 +163,7 @@ describe("loadCurrentExecutionInfo grantRequests", () => {
 });
 
 describe("loadCurrentExecutionInfo conversationId", () => {
-  test.concurrent("reads a Chat's conversationId", async () => {
+  test("reads a Chat's conversationId", async () => {
     const info = await loadCurrentExecutionInfo(
       await workItemTestWorkspace({ conversationId: "conversation-1" }),
     );
@@ -177,14 +171,9 @@ describe("loadCurrentExecutionInfo conversationId", () => {
     expect(info.conversationId).toBe("conversation-1");
   });
 
-  test.concurrent(
-    "treats a missing conversationId (an older worker) as null",
-    async () => {
-      const info = await loadCurrentExecutionInfo(
-        await workItemTestWorkspace(),
-      );
+  test("treats a missing conversationId (an older worker) as null", async () => {
+    const info = await loadCurrentExecutionInfo(await workItemTestWorkspace());
 
-      expect(info.conversationId).toBeNull();
-    },
-  );
+    expect(info.conversationId).toBeNull();
+  });
 });

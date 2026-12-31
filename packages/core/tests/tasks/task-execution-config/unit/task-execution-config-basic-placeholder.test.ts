@@ -1,9 +1,8 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import type { CoreValidationError } from "@/lib/errors";
 import type { TaskExecutionConfigContentInput } from "@/tasks/task-execution-config/contracts/task-execution-config-contracts";
 import { TaskExecutionConfigEntity } from "@/tasks/task-execution-config/domain/task-execution-config-entity";
-import { concurrentTest } from "tests/utils";
 
 const create = (mcp: TaskExecutionConfigContentInput["mcp"]) =>
   TaskExecutionConfigEntity.create({
@@ -12,7 +11,7 @@ const create = (mcp: TaskExecutionConfigContentInput["mcp"]) =>
   });
 
 describe("task execution config {basic:USER_VAR:PASS_VAR}", () => {
-  concurrentTest("accepts it in a remote server header", () => {
+  test("accepts it in a remote server header", () => {
     const config = create({
       jira: {
         type: "remote",
@@ -24,7 +23,7 @@ describe("task execution config {basic:USER_VAR:PASS_VAR}", () => {
     expect(Object.keys(config.mcp ?? {})).toEqual(["jira"]);
   });
 
-  concurrentTest("rejects it in a local server environment", () => {
+  test("rejects it in a local server environment", () => {
     let code: string | null = null;
     try {
       create({

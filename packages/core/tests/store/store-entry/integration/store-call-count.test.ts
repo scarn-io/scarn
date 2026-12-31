@@ -1,11 +1,11 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
 import { taskRuns } from "@/lib/db/schema";
 import { countStoreCall } from "@/store/store-entry/application/count-store-call";
 import { STORE_RUN_CALL_LIMIT } from "@/store/store-entry/domain/store-entry";
-import { concurrentTest, fixedTimeProvider } from "tests/utils";
+import { fixedTimeProvider } from "tests/utils";
 import {
   CODE_STEP_NOW,
   startClaimedScheduledRun,
@@ -48,32 +48,29 @@ describe("store call counter", () => {
       .where(eq(taskRuns.id, taskRunId));
   };
 
-  concurrentTest("counts each call under the claim", async () => {
+  test("counts each call under the claim", async () => {
     const run = await startRun();
     expect(await countStoreCall(run.taskRunId, run.claimToken, deps)).toBe(1);
     expect(await countStoreCall(run.taskRunId, run.claimToken, deps)).toBe(2);
   });
 
-  concurrentTest(
-    "the 1000th call succeeds and the 1001st gets STORE_RUN_CALL_LIMIT",
-    async () => {
-      const run = await startRun();
-      await setCount(run.taskRunId, STORE_RUN_CALL_LIMIT - 1);
+  test("the 1000th call succeeds and the 1001st gets STORE_RUN_CALL_LIMIT", async () => {
+    const run = await startRun();
+    await setCount(run.taskRunId, STORE_RUN_CALL_LIMIT - 1);
 
-      expect(await countStoreCall(run.taskRunId, run.claimToken, deps)).toBe(
-        STORE_RUN_CALL_LIMIT,
-      );
-      expect(
-        await rejectionOf(countStoreCall(run.taskRunId, run.claimToken, deps)),
-      ).toMatchObject({
-        code: "STORE_RUN_CALL_LIMIT",
-        status: 429,
-        meta: { limit: STORE_RUN_CALL_LIMIT },
-      });
-    },
-  );
+    expect(await countStoreCall(run.taskRunId, run.claimToken, deps)).toBe(
+      STORE_RUN_CALL_LIMIT,
+    );
+    expect(
+      await rejectionOf(countStoreCall(run.taskRunId, run.claimToken, deps)),
+    ).toMatchObject({
+      code: "STORE_RUN_CALL_LIMIT",
+      status: 429,
+      meta: { limit: STORE_RUN_CALL_LIMIT },
+    });
+  });
 
-  concurrentTest("a wrong claim token is refused", async () => {
+  test("a wrong claim token is refused", async () => {
     const run = await startRun();
     expect(
       await rejectionOf(countStoreCall(run.taskRunId, "not-the-claim", deps)),
@@ -85,7 +82,7 @@ describe("store call counter", () => {
     ).toMatchObject({ code: "TASK_OWNERSHIP_CONFLICT" });
   });
 
-  concurrentTest("a lapsed lease is refused", async () => {
+  test("a lapsed lease is refused", async () => {
     const run = await startRun();
     const later = fixedTimeProvider(
       new Date(CODE_STEP_NOW.getTime() + 120_000),
@@ -100,7 +97,7 @@ describe("store call counter", () => {
     ).toMatchObject({ code: "TASK_OWNERSHIP_CONFLICT" });
   });
 
-  concurrentTest("a reclaim resets the count to 0", async () => {
+  test("a reclaim resets the count to 0", async () => {
     const run = await startRun();
     await setCount(run.taskRunId, STORE_RUN_CALL_LIMIT);
     const reclaimedAt = new Date(CODE_STEP_NOW.getTime() + 120_000);
@@ -128,30 +125,27 @@ describe("store call counter", () => {
     expect(await countStoreCall(run.taskRunId, newToken, afterReclaim)).toBe(1);
   });
 
-  concurrentTest(
-    "saving the run under a new claim resets the count",
-    async () => {
-      const run = await startRun();
-      await setCount(run.taskRunId, 5);
-      const loaded = await appContext.taskRunRepo.load(run.taskRunId);
-      if (!loaded) {
-        throw new Error("Expected the run");
-      }
+  test("saving the run under a new claim resets the count", async () => {
+    const run = await startRun();
+    await setCount(run.taskRunId, 5);
+    const loaded = await appContext.taskRunRepo.load(run.taskRunId);
+    if (!loaded) {
+      throw new Error("Expected the run");
+    }
 
-      await appContext.taskRunRepo.save(loaded);
-      expect(await countStoreCall(run.taskRunId, run.claimToken, deps)).toBe(6);
+    await appContext.taskRunRepo.save(loaded);
+    expect(await countStoreCall(run.taskRunId, run.claimToken, deps)).toBe(6);
 
-      const newToken = `claim-${crypto.randomUUID()}`;
-      await getDb()
-        .update(taskRuns)
-        .set({ claimToken: newToken, storeCallCount: 7 })
-        .where(eq(taskRuns.id, run.taskRunId));
-      await appContext.taskRunRepo.save(loaded);
-      expect(await countStoreCall(run.taskRunId, run.claimToken, deps)).toBe(1);
-    },
-  );
+    const newToken = `claim-${crypto.randomUUID()}`;
+    await getDb()
+      .update(taskRuns)
+      .set({ claimToken: newToken, storeCallCount: 7 })
+      .where(eq(taskRuns.id, run.taskRunId));
+    await appContext.taskRunRepo.save(loaded);
+    expect(await countStoreCall(run.taskRunId, run.claimToken, deps)).toBe(1);
+  });
 
-  concurrentTest("completing the run keeps its count", async () => {
+  test("completing the run keeps its count", async () => {
     const run = await startRun();
     await countStoreCall(run.taskRunId, run.claimToken, deps);
     await countStoreCall(run.taskRunId, run.claimToken, deps);

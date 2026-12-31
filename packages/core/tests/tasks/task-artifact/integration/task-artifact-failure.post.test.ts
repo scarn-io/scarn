@@ -1,10 +1,9 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { createScarnTreaty } from "tests/treaty";
 import { createAppContext } from "@/lib/di";
 import {
-  concurrentTest,
   fixedTimeProvider,
   unwrapAsync,
   unwrapStartedTaskAsync,
@@ -102,7 +101,7 @@ describe("task artifact failure post endpoint", () => {
     return { taskRunId: task.id, claimToken };
   };
 
-  concurrentTest("returns 409 when the claim token is wrong", async () => {
+  test("returns 409 when the claim token is wrong", async () => {
     const { taskRunId } = await claimStep("worker-artifact-failure-bad-token");
 
     const response = await apiClient.api["task-runs"]({
@@ -125,7 +124,7 @@ describe("task artifact failure post endpoint", () => {
     });
   });
 
-  concurrentTest("returns 404 for an unknown task id", async () => {
+  test("returns 404 for an unknown task id", async () => {
     const { data, error } = await apiClient.api["task-runs"]({
       taskRunId: uuidv7(),
     })["artifact-failures"].post(
@@ -146,101 +145,92 @@ describe("task artifact failure post endpoint", () => {
     });
   });
 
-  concurrentTest(
-    "returns 422 when required body fields are missing",
-    async () => {
-      const { taskRunId, claimToken } = await claimStep(
-        "worker-artifact-failure-missing-fields",
-      );
+  test("returns 422 when required body fields are missing", async () => {
+    const { taskRunId, claimToken } = await claimStep(
+      "worker-artifact-failure-missing-fields",
+    );
 
-      const { data, error } = await apiClient.api["task-runs"]({
-        taskRunId: taskRunId,
-      })["artifact-failures"].post(
-        {
-          claimToken,
-          relativeStorePath: "reports/summary.json",
-        } as never,
-        { headers: { ...authHeaders } },
-      );
+    const { data, error } = await apiClient.api["task-runs"]({
+      taskRunId: taskRunId,
+    })["artifact-failures"].post(
+      {
+        claimToken,
+        relativeStorePath: "reports/summary.json",
+      } as never,
+      { headers: { ...authHeaders } },
+    );
 
-      expect(data).toBeNull();
-      expect(error?.status).toBe(422);
-      expect(error?.value).toMatchObject({
-        status: 422,
-        code: "VALIDATION",
-        title: "Unprocessable Content",
-      });
-    },
-  );
+    expect(data).toBeNull();
+    expect(error?.status).toBe(422);
+    expect(error?.value).toMatchObject({
+      status: 422,
+      code: "VALIDATION",
+      title: "Unprocessable Content",
+    });
+  });
 
-  concurrentTest(
-    "returns 422 when attemptedSizeBytes is negative",
-    async () => {
-      const { taskRunId, claimToken } = await claimStep(
-        "worker-artifact-failure-invalid-size",
-      );
+  test("returns 422 when attemptedSizeBytes is negative", async () => {
+    const { taskRunId, claimToken } = await claimStep(
+      "worker-artifact-failure-invalid-size",
+    );
 
-      const { data, error } = await apiClient.api["task-runs"]({
-        taskRunId: taskRunId,
-      })["artifact-failures"].post(
-        {
-          claimToken,
-          relativeStorePath: "reports/summary.json",
-          attemptedSizeBytes: -1,
-          errorCode: "UPLOAD_HTTP_ERROR",
-          errorMessage: "Upload request failed",
-        },
-        { headers: { ...authHeaders } },
-      );
+    const { data, error } = await apiClient.api["task-runs"]({
+      taskRunId: taskRunId,
+    })["artifact-failures"].post(
+      {
+        claimToken,
+        relativeStorePath: "reports/summary.json",
+        attemptedSizeBytes: -1,
+        errorCode: "UPLOAD_HTTP_ERROR",
+        errorMessage: "Upload request failed",
+      },
+      { headers: { ...authHeaders } },
+    );
 
-      expect(data).toBeNull();
-      expect(error?.status).toBe(422);
-      expect(error?.value).toMatchObject({
-        status: 422,
-        code: "VALIDATION",
-        title: "Unprocessable Content",
-      });
-    },
-  );
+    expect(data).toBeNull();
+    expect(error?.status).toBe(422);
+    expect(error?.value).toMatchObject({
+      status: 422,
+      code: "VALIDATION",
+      title: "Unprocessable Content",
+    });
+  });
 
-  concurrentTest(
-    "returns 403 when the caller lacks executions:write on the project",
-    async () => {
-      const { taskRunId, claimToken } = await claimStep(
-        "worker-artifact-failure-forbidden",
-      );
-      if (!project || !authHeaders) {
-        throw new Error("Expected project auth setup to complete");
-      }
-      const outsider = await createTestUserAndSession({
-        email: `task-artifact-failure-outsider-${crypto.randomUUID()}@example.com`,
-      });
-      await unwrapAsync(
-        apiClient.api
-          .projects({ projectId: project.id })
-          .members({ userId: outsider.userId })
-          .role.put({ role: "read" }, { headers: { ...authHeaders } }),
-      );
+  test("returns 403 when the caller lacks executions:write on the project", async () => {
+    const { taskRunId, claimToken } = await claimStep(
+      "worker-artifact-failure-forbidden",
+    );
+    if (!project || !authHeaders) {
+      throw new Error("Expected project auth setup to complete");
+    }
+    const outsider = await createTestUserAndSession({
+      email: `task-artifact-failure-outsider-${crypto.randomUUID()}@example.com`,
+    });
+    await unwrapAsync(
+      apiClient.api
+        .projects({ projectId: project.id })
+        .members({ userId: outsider.userId })
+        .role.put({ role: "read" }, { headers: { ...authHeaders } }),
+    );
 
-      const { data, error } = await apiClient.api["task-runs"]({
-        taskRunId: taskRunId,
-      })["artifact-failures"].post(
-        {
-          claimToken,
-          relativeStorePath: "reports/summary.json",
-          attemptedSizeBytes: 1024,
-          errorCode: "UPLOAD_HTTP_ERROR",
-          errorMessage: "Upload request failed",
-        },
-        { headers: { ...outsider.authHeaders } },
-      );
+    const { data, error } = await apiClient.api["task-runs"]({
+      taskRunId: taskRunId,
+    })["artifact-failures"].post(
+      {
+        claimToken,
+        relativeStorePath: "reports/summary.json",
+        attemptedSizeBytes: 1024,
+        errorCode: "UPLOAD_HTTP_ERROR",
+        errorMessage: "Upload request failed",
+      },
+      { headers: { ...outsider.authHeaders } },
+    );
 
-      expect(data).toBeNull();
-      expect(error?.status).toBe(403);
-      expect(error?.value).toMatchObject({
-        status: 403,
-        code: "PROJECT_FORBIDDEN",
-      });
-    },
-  );
+    expect(data).toBeNull();
+    expect(error?.status).toBe(403);
+    expect(error?.value).toMatchObject({
+      status: 403,
+      code: "PROJECT_FORBIDDEN",
+    });
+  });
 });

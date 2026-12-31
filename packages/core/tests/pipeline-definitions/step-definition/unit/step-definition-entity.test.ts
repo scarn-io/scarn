@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { stepDefinitionEntityToContract } from "@/pipeline-definitions/step-definition/application/step-definition-contract-mapper";
 import {
@@ -7,7 +7,6 @@ import {
 } from "@/pipeline-definitions/step-definition/domain/step-definition-entity";
 import type { TaskExecutionConfigContentInput } from "@/tasks/task-execution-config/contracts/task-execution-config-contracts";
 import { TaskExecutionConfigEntity } from "@/tasks/task-execution-config/domain/task-execution-config-entity";
-import { concurrentTest } from "tests/utils";
 
 function baseProps(
   projectId: UuidV7 = createUuidV7(),
@@ -49,22 +48,17 @@ const contractFor = (content?: Partial<TaskExecutionConfigContentInput>) => {
 };
 
 describe("step definition entity taskExecutionConfigId", () => {
-  concurrentTest(
-    "round-trips through toJSON → rehydrate and survives archive",
-    () => {
-      const entity = StepDefinitionEntity.create(baseProps());
+  test("round-trips through toJSON → rehydrate and survives archive", () => {
+    const entity = StepDefinitionEntity.create(baseProps());
 
-      const rehydrated = StepDefinitionEntity.rehydrate(entity.toJSON());
-      const archived = entity.archive(new Date("2026-04-26T12:00:00.000Z"));
+    const rehydrated = StepDefinitionEntity.rehydrate(entity.toJSON());
+    const archived = entity.archive(new Date("2026-04-26T12:00:00.000Z"));
 
-      expect(rehydrated.taskExecutionConfigId).toBe(
-        entity.taskExecutionConfigId,
-      );
-      expect(archived.taskExecutionConfigId).toBe(entity.taskExecutionConfigId);
-    },
-  );
+    expect(rehydrated.taskExecutionConfigId).toBe(entity.taskExecutionConfigId);
+    expect(archived.taskExecutionConfigId).toBe(entity.taskExecutionConfigId);
+  });
 
-  concurrentTest("accepts a null config reference", () => {
+  test("accepts a null config reference", () => {
     const entity = StepDefinitionEntity.create({
       ...baseProps(),
       taskExecutionConfigId: null,
@@ -77,7 +71,7 @@ describe("step definition entity taskExecutionConfigId", () => {
 });
 
 describe("step definition entity concurrency", () => {
-  concurrentTest("defaults to null and round-trips through toJSON", () => {
+  test("defaults to null and round-trips through toJSON", () => {
     expect(StepDefinitionEntity.create(baseProps()).concurrency).toBeNull();
 
     const entity = StepDefinitionEntity.create({
@@ -90,7 +84,7 @@ describe("step definition entity concurrency", () => {
     expect(contractFor().concurrency).toBeNull();
   });
 
-  concurrentTest.each([
+  test.each([
     [{ max: 0, waiting: 0 }, "STEP_DEFINITION_CONCURRENCY_MAX_INVALID"],
     [{ max: 1.5, waiting: 0 }, "STEP_DEFINITION_CONCURRENCY_MAX_INVALID"],
     [{ max: 1, waiting: -1 }, "STEP_DEFINITION_CONCURRENCY_WAITING_INVALID"],
@@ -110,7 +104,7 @@ describe("step definition entity logArchive", () => {
     entrypointJson: { sourceFile: ".scarn/steps.ts" },
   });
 
-  concurrentTest("defaults to always and round-trips through toJSON", () => {
+  test("defaults to always and round-trips through toJSON", () => {
     expect(StepDefinitionEntity.create(baseProps()).logArchive).toBe("always");
     expect(contractFor().logs).toEqual({ archive: "always" });
 
@@ -123,7 +117,7 @@ describe("step definition entity logArchive", () => {
     );
   });
 
-  concurrentTest("refuses on-failure on a step that isn't code", () => {
+  test("refuses on-failure on a step that isn't code", () => {
     expect(() =>
       StepDefinitionEntity.create({ ...baseProps(), logArchive: "on-failure" }),
     ).toThrow(
@@ -135,7 +129,7 @@ describe("step definition entity logArchive", () => {
 });
 
 describe("step definition entity write rules", () => {
-  concurrentTest("rehydrate trusts stored props the write rules refuse", () => {
+  test("rehydrate trusts stored props the write rules refuse", () => {
     const stored = {
       ...StepDefinitionEntity.create(baseProps()).toJSON(),
       errors: ["Dup", "Dup"],
@@ -150,35 +144,32 @@ describe("step definition entity write rules", () => {
     expect(entity.concurrency).toEqual({ max: 0, waiting: -1 });
   });
 
-  concurrentTest(
-    "update applies the write rules and keeps id and createdAt",
-    () => {
-      const createdAt = new Date("2026-04-26T12:00:00.000Z");
-      const entity = StepDefinitionEntity.create({ ...baseProps(), createdAt });
-      const props = {
-        ...entity.toJSON(),
-        id: createUuidV7(),
-        createdAt: new Date("2030-01-01T00:00:00.000Z"),
-      };
+  test("update applies the write rules and keeps id and createdAt", () => {
+    const createdAt = new Date("2026-04-26T12:00:00.000Z");
+    const entity = StepDefinitionEntity.create({ ...baseProps(), createdAt });
+    const props = {
+      ...entity.toJSON(),
+      id: createUuidV7(),
+      createdAt: new Date("2030-01-01T00:00:00.000Z"),
+    };
 
-      const updated = entity.update({ ...props, name: "  Renamed  " });
+    const updated = entity.update({ ...props, name: "  Renamed  " });
 
-      expect(updated.id).toBe(entity.id);
-      expect(updated.createdAt).toEqual(createdAt);
-      expect(updated.name).toBe("Renamed");
-      expect(() =>
-        entity.update({ ...props, concurrency: { max: 0, waiting: 0 } }),
-      ).toThrow(
-        expect.objectContaining({
-          code: "STEP_DEFINITION_CONCURRENCY_MAX_INVALID",
-        }),
-      );
-    },
-  );
+    expect(updated.id).toBe(entity.id);
+    expect(updated.createdAt).toEqual(createdAt);
+    expect(updated.name).toBe("Renamed");
+    expect(() =>
+      entity.update({ ...props, concurrency: { max: 0, waiting: 0 } }),
+    ).toThrow(
+      expect.objectContaining({
+        code: "STEP_DEFINITION_CONCURRENCY_MAX_INVALID",
+      }),
+    );
+  });
 });
 
 describe("step definition contract mapper", () => {
-  concurrentTest("a null config reads back as the defaults", () => {
+  test("a null config reads back as the defaults", () => {
     const contract = contractFor();
 
     expect(contract.environment).toBeNull();
@@ -194,73 +185,67 @@ describe("step definition contract mapper", () => {
     expect(contract.healthChecksJson).toBeNull();
   });
 
-  concurrentTest(
-    "reads the environment runtime without changing repo defaults",
-    () => {
-      const contract = contractFor({
-        environment: { kind: "inline", runtime: { kind: "host" } },
-      });
+  test("reads the environment runtime without changing repo defaults", () => {
+    const contract = contractFor({
+      environment: { kind: "inline", runtime: { kind: "host" } },
+    });
 
-      expect(contract.environment).toEqual({
+    expect(contract.environment).toEqual({
+      kind: "inline",
+      runtime: { kind: "host" },
+    });
+    expect(contract.repo).toEqual({
+      mode: "readWrite",
+      message: null,
+      onPushFailure: "fail",
+      gitCredentials: "auto",
+      baseBranch: null,
+      workBranch: { kind: "create" },
+    });
+  });
+
+  test("reads nested vars and runtime details from the config", () => {
+    const envJson = [
+      {
+        name: "ACCOUNT_ID",
+        source: "value" as const,
+        value: "{{input.accountId}}",
+        secret: false,
+      },
+    ];
+
+    const withDevcontainer = contractFor({
+      environment: {
         kind: "inline",
-        runtime: { kind: "host" },
-      });
-      expect(contract.repo).toEqual({
-        mode: "readWrite",
-        message: null,
-        onPushFailure: "fail",
-        gitCredentials: "auto",
-        baseBranch: null,
-        workBranch: { kind: "create" },
-      });
-    },
-  );
-
-  concurrentTest(
-    "reads nested vars and runtime details from the config",
-    () => {
-      const envJson = [
-        {
-          name: "ACCOUNT_ID",
-          source: "value" as const,
-          value: "{{input.accountId}}",
-          secret: false,
-        },
-      ];
-
-      const withDevcontainer = contractFor({
-        environment: {
-          kind: "inline",
-          runtime: {
-            kind: "devcontainer",
-            config: ".devcontainer/alt/devcontainer.json",
-          },
-          vars: envJson,
-        },
-      });
-      const withManagedRuntime = contractFor({
-        environment: {
-          kind: "inline",
-          runtime: { kind: "managed", id: "bun1" },
-        },
-      });
-
-      expect(withDevcontainer.environment).toMatchObject({
-        kind: "inline",
-        envJson,
         runtime: {
           kind: "devcontainer",
           config: ".devcontainer/alt/devcontainer.json",
         },
-      });
-      expect(withManagedRuntime.environment).toEqual({
+        vars: envJson,
+      },
+    });
+    const withManagedRuntime = contractFor({
+      environment: {
         kind: "inline",
         runtime: { kind: "managed", id: "bun1" },
-      });
-    },
-  );
+      },
+    });
 
-  concurrentTest("reads repo, MCP and health checks from the config", () => {
+    expect(withDevcontainer.environment).toMatchObject({
+      kind: "inline",
+      envJson,
+      runtime: {
+        kind: "devcontainer",
+        config: ".devcontainer/alt/devcontainer.json",
+      },
+    });
+    expect(withManagedRuntime.environment).toEqual({
+      kind: "inline",
+      runtime: { kind: "managed", id: "bun1" },
+    });
+  });
+
+  test("reads repo, MCP and health checks from the config", () => {
     const opencodeMcpJson = {
       github: { type: "remote" as const, url: "https://example.com/mcp" },
     };

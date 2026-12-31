@@ -122,7 +122,7 @@ function eachSplit(key: string) {
 const KEY = "/nodes/answer/conversation/key";
 
 describe("conversation keys", () => {
-  test.concurrent("a string ref or a string literal is valid", () => {
+  test("a string ref or a string literal is valid", () => {
     for (const key of ["run.input.threadKey", "input.request"]) {
       const result = validatePipeline(sequential({ key }), steps);
       expect(result.errors).toEqual([]);
@@ -133,7 +133,7 @@ describe("conversation keys", () => {
     );
   });
 
-  test.concurrent("a ref to a non-string is a type mismatch", () => {
+  test("a ref to a non-string is a type mismatch", () => {
     expectError(errorsOf(sequential({ key: "run.input.count" }), steps), {
       path: KEY,
       code: "type_mismatch",
@@ -142,7 +142,7 @@ describe("conversation keys", () => {
     });
   });
 
-  test.concurrent("a non-string literal is a type mismatch", () => {
+  test("a non-string literal is a type mismatch", () => {
     expectError(errorsOf(sequential({ key: { value: 7 } }), steps), {
       path: KEY,
       code: "type_mismatch",
@@ -150,7 +150,7 @@ describe("conversation keys", () => {
     });
   });
 
-  test.concurrent("a ref to an unknown field is reported", () => {
+  test("a ref to an unknown field is reported", () => {
     expectError(errorsOf(sequential({ key: "run.input.thread" }), steps), {
       path: KEY,
       code: "unknown_path",
@@ -158,7 +158,7 @@ describe("conversation keys", () => {
     });
   });
 
-  test.concurrent("a key can't read result or reach back", () => {
+  test("a key can't read result or reach back", () => {
     for (const key of ["result.summary", "nodes.screen.result.safe"]) {
       expectError(errorsOf(sequential({ key }), steps), {
         path: KEY,
@@ -168,19 +168,16 @@ describe("conversation keys", () => {
     }
   });
 
-  test.concurrent(
-    "the document schema rejects a key that isn't a string or literal",
-    () => {
-      expectError(errorsOf(sequential({ key: 7 }), steps), {
-        path: KEY,
-        code: "schema",
-      });
-    },
-  );
+  test("the document schema rejects a key that isn't a string or literal", () => {
+    expectError(errorsOf(sequential({ key: 7 }), steps), {
+      path: KEY,
+      code: "schema",
+    });
+  });
 });
 
 describe("PIPELINE_CONVERSATION_KEY_PARALLEL", () => {
-  test.concurrent("steps in sequence with one key don't warn", () => {
+  test("steps in sequence with one key don't warn", () => {
     const result = validatePipeline(
       sequential({ key: "run.input.threadKey" }),
       steps,
@@ -188,7 +185,7 @@ describe("PIPELINE_CONVERSATION_KEY_PARALLEL", () => {
     expect(result.warnings).toEqual([]);
   });
 
-  test.concurrent("two lanes of an all split with one key warn", () => {
+  test("two lanes of an all split with one key warn", () => {
     const result = validatePipeline(
       allSplit("run.input.threadKey", "run.input.threadKey"),
       steps,
@@ -205,7 +202,7 @@ describe("PIPELINE_CONVERSATION_KEY_PARALLEL", () => {
     ]);
   });
 
-  test.concurrent("two lanes with one literal key warn", () => {
+  test("two lanes with one literal key warn", () => {
     const document = allSplit("run.input.threadKey", "run.input.threadKey");
     const literal = { key: { value: "nightly" } };
     const nodes = {
@@ -220,7 +217,7 @@ describe("PIPELINE_CONVERSATION_KEY_PARALLEL", () => {
     ]);
   });
 
-  test.concurrent("two lanes with different keys don't warn", () => {
+  test("two lanes with different keys don't warn", () => {
     const result = validatePipeline(
       allSplit("run.input.threadKey", "run.input.request"),
       steps,
@@ -228,18 +225,15 @@ describe("PIPELINE_CONVERSATION_KEY_PARALLEL", () => {
     expect(result.warnings).toEqual([]);
   });
 
-  test.concurrent(
-    "a step in each item's lane with a run-wide key warns",
-    () => {
-      const result = validatePipeline(eachSplit("run.input.threadKey"), steps);
-      expect(result.ok).toBe(true);
-      expect(result.warnings.map((warning) => warning.message)).toEqual([
-        '"answer" can run in parallel lanes with itself, keyed by "run.input.threadKey" each time, so its visits will take turns in one conversation',
-      ]);
-    },
-  );
+  test("a step in each item's lane with a run-wide key warns", () => {
+    const result = validatePipeline(eachSplit("run.input.threadKey"), steps);
+    expect(result.ok).toBe(true);
+    expect(result.warnings.map((warning) => warning.message)).toEqual([
+      '"answer" can run in parallel lanes with itself, keyed by "run.input.threadKey" each time, so its visits will take turns in one conversation',
+    ]);
+  });
 
-  test.concurrent("a key from the lane's own input doesn't warn", () => {
+  test("a key from the lane's own input doesn't warn", () => {
     const result = validatePipeline(eachSplit("input.request"), steps);
     expect(result.warnings).toEqual([]);
   });

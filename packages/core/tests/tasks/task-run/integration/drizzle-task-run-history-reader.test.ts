@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "@scarn/api/app";
 import {
@@ -11,7 +11,7 @@ import { createAppContext } from "@/lib/di";
 import { getDb } from "@/lib/db";
 import { taskRuns, tasks } from "@/lib/db/schema";
 import { DrizzleTaskRunHistoryReader } from "@/tasks/task-run/infra/drizzle-task-run-history-reader";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import {
   seedTaskRunParent,
@@ -93,76 +93,73 @@ describe("DrizzleTaskRunHistoryReader", () => {
       .set({ previousTaskId })
       .where(eq(tasks.id, taskId));
 
-  concurrentTest(
-    "returns the chain oldest first, across the Tasks it follows",
-    async () => {
-      const workItemId = await seedWorkItem(requireSetup().projectId);
-      const firstTask = await seedTask(workItemId);
-      const secondTask = await seedTask(workItemId);
-      const siblingTask = await seedTask(workItemId);
-      await linkToPreviousTask(secondTask, firstTask);
-      const first = await insertRun({
-        taskId: firstTask,
-        workItemId,
-        number: 1,
+  test("returns the chain oldest first, across the Tasks it follows", async () => {
+    const workItemId = await seedWorkItem(requireSetup().projectId);
+    const firstTask = await seedTask(workItemId);
+    const secondTask = await seedTask(workItemId);
+    const siblingTask = await seedTask(workItemId);
+    await linkToPreviousTask(secondTask, firstTask);
+    const first = await insertRun({
+      taskId: firstTask,
+      workItemId,
+      number: 1,
+      status: "succeeded",
+      createdAt: new Date("2026-08-01T10:00:00.000Z"),
+    });
+    const retry = await insertRun({
+      taskId: firstTask,
+      workItemId,
+      number: 2,
+      status: "failed",
+      createdAt: new Date("2026-08-01T10:10:00.000Z"),
+    });
+    const latest = await insertRun({
+      taskId: secondTask,
+      workItemId,
+      number: 1,
+      status: "running",
+      createdAt: new Date("2026-08-01T10:20:00.000Z"),
+      leaseExpiresAt: new Date("2026-08-01T11:00:00.000Z"),
+    });
+    await insertRun({
+      taskId: siblingTask,
+      workItemId,
+      number: 1,
+      status: "succeeded",
+      createdAt: new Date("2026-08-01T10:30:00.000Z"),
+    });
+    const history = await reader.loadHistory(latest, NOW);
+
+    expect(
+      history.map(({ taskRunId, previousTaskRunId, status, createdAt }) => ({
+        taskRunId,
+        previousTaskRunId,
+        status,
+        createdAt: createdAt.toISOString(),
+      })),
+    ).toEqual([
+      {
+        taskRunId: first,
+        previousTaskRunId: null,
         status: "succeeded",
-        createdAt: new Date("2026-08-01T10:00:00.000Z"),
-      });
-      const retry = await insertRun({
-        taskId: firstTask,
-        workItemId,
-        number: 2,
+        createdAt: "2026-08-01T10:00:00.000Z",
+      },
+      {
+        taskRunId: retry,
+        previousTaskRunId: first,
         status: "failed",
-        createdAt: new Date("2026-08-01T10:10:00.000Z"),
-      });
-      const latest = await insertRun({
-        taskId: secondTask,
-        workItemId,
-        number: 1,
-        status: "running",
-        createdAt: new Date("2026-08-01T10:20:00.000Z"),
-        leaseExpiresAt: new Date("2026-08-01T11:00:00.000Z"),
-      });
-      await insertRun({
-        taskId: siblingTask,
-        workItemId,
-        number: 1,
-        status: "succeeded",
-        createdAt: new Date("2026-08-01T10:30:00.000Z"),
-      });
-      const history = await reader.loadHistory(latest, NOW);
+        createdAt: "2026-08-01T10:10:00.000Z",
+      },
+      {
+        taskRunId: latest,
+        previousTaskRunId: retry,
+        status: "abandoned",
+        createdAt: "2026-08-01T10:20:00.000Z",
+      },
+    ]);
+  });
 
-      expect(
-        history.map(({ taskRunId, previousTaskRunId, status, createdAt }) => ({
-          taskRunId,
-          previousTaskRunId,
-          status,
-          createdAt: createdAt.toISOString(),
-        })),
-      ).toEqual([
-        {
-          taskRunId: first,
-          previousTaskRunId: null,
-          status: "succeeded",
-          createdAt: "2026-08-01T10:00:00.000Z",
-        },
-        {
-          taskRunId: retry,
-          previousTaskRunId: first,
-          status: "failed",
-          createdAt: "2026-08-01T10:10:00.000Z",
-        },
-        {
-          taskRunId: latest,
-          previousTaskRunId: retry,
-          status: "abandoned",
-          createdAt: "2026-08-01T10:20:00.000Z",
-        },
-      ]);
-    },
-  );
-
-  concurrentTest("returns nothing for an unknown run", async () => {
+  test("returns nothing for an unknown run", async () => {
     expect(await reader.loadHistory(createUuidV7(), NOW)).toEqual([]);
   });
 });

@@ -1,11 +1,10 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { renderCustomSetup } from "@scarn/shared-core/render";
 import { resolveRepoConfig, type RepoConfig } from "@scarn/shared-core/steps";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import { stepDefinitionToUpsertBody } from "@/pipeline-definitions/setup/application/setup-render-input";
 import { stepDefinitionEntityToContract } from "@/pipeline-definitions/step-definition/application/step-definition-contract-mapper";
 import { StepDefinitionEntity } from "@/pipeline-definitions/step-definition/domain/step-definition-entity";
-import { concurrentTest } from "tests/utils";
 
 const SHA = "0123456789abcdef0123456789abcdef01234567";
 
@@ -45,14 +44,14 @@ const codeOf = (repo: RepoConfig) =>
 
 describe("a stored commit repo as setup code", () => {
   for (const sha of [SHA, "{{input.sha}}"]) {
-    concurrentTest(`${sha}: default gitCredentials are left out`, () => {
+    test(`${sha}: default gitCredentials are left out`, () => {
       const repo = resolveRepoConfig({ mode: "commit", sha });
       expect(repo).toMatchObject({ gitCredentials: "auto" });
       expect(upsertBodyOf(repo).repo).toEqual({ mode: "commit", sha });
       expect(codeOf(repo)).toContain(`Repo.commit("${sha}")`);
     });
 
-    concurrentTest(`${sha}: gitCredentials none is kept`, () => {
+    test(`${sha}: gitCredentials none is kept`, () => {
       const repo = resolveRepoConfig({
         mode: "commit",
         sha,

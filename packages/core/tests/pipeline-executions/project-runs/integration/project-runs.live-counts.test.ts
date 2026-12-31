@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import {
   createUuidV7,
@@ -7,7 +7,7 @@ import {
 import type { PipelineLiveCountsContract } from "@scarn/core/pipeline-executions/project-runs/contracts/project-runs-contracts";
 import { getDb } from "@/lib/db";
 import { laneGroups, lanes, nodeVisits, pipelineRuns } from "@/lib/db/schema";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import {
   apiClient,
   createOutsider,
@@ -247,74 +247,65 @@ describe("project runs: pipeline live counts", () => {
     await seedLiveCases(other);
   });
 
-  concurrentTest(
-    "counts in-progress runs and runs done in the last 7 days",
-    async () => {
-      const counts = await liveCounts(project.member, project.projectId);
-      expect(counts.pipelines).toHaveLength(2);
-      expect(pipelineOf(counts, seeded.review.id)).toMatchObject({
-        inProgress: 5,
-        doneThisWeek: 2,
-      });
-      expect(pipelineOf(counts, seeded.idle.id)).toEqual({
-        pipelineDefinitionId: seeded.idle.id,
-        inProgress: 0,
-        doneThisWeek: 0,
-        nodes: {},
-      });
-    },
-  );
+  test("counts in-progress runs and runs done in the last 7 days", async () => {
+    const counts = await liveCounts(project.member, project.projectId);
+    expect(counts.pipelines).toHaveLength(2);
+    expect(pipelineOf(counts, seeded.review.id)).toMatchObject({
+      inProgress: 5,
+      doneThisWeek: 2,
+    });
+    expect(pipelineOf(counts, seeded.idle.id)).toEqual({
+      pipelineDefinitionId: seeded.idle.id,
+      inProgress: 0,
+      doneThisWeek: 0,
+      nodes: {},
+    });
+  });
 
-  concurrentTest(
-    "counts open visits, fan-out lanes and uncaught failures per node",
-    async () => {
-      const { nodes } = pipelineOf(
-        await liveCounts(project.member, project.projectId),
-        seeded.review.id,
-      );
-      expect(nodes).toEqual({
-        build: { running: 2, waiting: 0, failed: 1, lanes: 0 },
-        ask: { running: 0, waiting: 2, failed: 0, lanes: 0 },
-        lint: { running: 2, waiting: 0, failed: 1, lanes: 2 },
-      });
-    },
-  );
+  test("counts open visits, fan-out lanes and uncaught failures per node", async () => {
+    const { nodes } = pipelineOf(
+      await liveCounts(project.member, project.projectId),
+      seeded.review.id,
+    );
+    expect(nodes).toEqual({
+      build: { running: 2, waiting: 0, failed: 1, lanes: 0 },
+      ask: { running: 0, waiting: 2, failed: 0, lanes: 0 },
+      lint: { running: 2, waiting: 0, failed: 1, lanes: 2 },
+    });
+  });
 
-  concurrentTest(
-    "a run that needs the viewer is not in progress for them",
-    async () => {
-      const own = await createRunsProject();
-      await markProjectPublic(own.projectId);
-      const pipeline = await seedPipeline(own.projectId, "Needs you");
-      const workItemId = (
-        await seedWorkItem({
-          projectId: own.projectId,
-          assigneeUserId: own.member.userId,
-        })
-      ).id;
-      const runId = await seedRun({
+  test("a run that needs the viewer is not in progress for them", async () => {
+    const own = await createRunsProject();
+    await markProjectPublic(own.projectId);
+    const pipeline = await seedPipeline(own.projectId, "Needs you");
+    const workItemId = (
+      await seedWorkItem({
         projectId: own.projectId,
-        pipeline,
-        workItemId,
-        status: "waiting",
-        minute: 0,
-      });
-      await seedVisit({
-        runId,
-        nodeId: "ask",
-        nodeKind: "wait",
-        status: "waiting",
-      });
-      const inProgressFor = async (viewer: Viewer) =>
-        pipelineOf(await liveCounts(viewer, own.projectId), pipeline.id)
-          .inProgress;
-      expect(await inProgressFor(own.member)).toBe(0);
-      expect(await inProgressFor(own.owner)).toBe(1);
-      expect(await inProgressFor(null)).toBe(1);
-    },
-  );
+        assigneeUserId: own.member.userId,
+      })
+    ).id;
+    const runId = await seedRun({
+      projectId: own.projectId,
+      pipeline,
+      workItemId,
+      status: "waiting",
+      minute: 0,
+    });
+    await seedVisit({
+      runId,
+      nodeId: "ask",
+      nodeKind: "wait",
+      status: "waiting",
+    });
+    const inProgressFor = async (viewer: Viewer) =>
+      pipelineOf(await liveCounts(viewer, own.projectId), pipeline.id)
+        .inProgress;
+    expect(await inProgressFor(own.member)).toBe(0);
+    expect(await inProgressFor(own.owner)).toBe(1);
+    expect(await inProgressFor(null)).toBe(1);
+  });
 
-  concurrentTest("excludes another project's pipelines", async () => {
+  test("excludes another project's pipelines", async () => {
     const counts = await liveCounts(project.member, project.projectId);
     const otherCounts = await liveCounts(other.owner, other.projectId);
     const ids = new Set(counts.pipelines.map((p) => p.pipelineDefinitionId));
@@ -323,14 +314,14 @@ describe("project runs: pipeline live counts", () => {
     }
   });
 
-  concurrentTest("a public project's guests read it", async () => {
+  test("a public project's guests read it", async () => {
     const outsider = await createOutsider();
     const asMember = await liveCounts(project.member, project.projectId);
     expect(await liveCounts(outsider, project.projectId)).toEqual(asMember);
     expect(await liveCounts(null, project.projectId)).toEqual(asMember);
   });
 
-  concurrentTest("an unknown project is not found", async () => {
+  test("an unknown project is not found", async () => {
     const { error } = await getLiveCounts(project.owner, createUuidV7());
     expect(error?.status).toBe(404);
   });

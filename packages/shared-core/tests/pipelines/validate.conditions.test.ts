@@ -16,7 +16,7 @@ function itemsWith(when: object) {
 }
 
 describe("condition operators fit the field type", () => {
-  test.concurrent("accepts operators that fit", () => {
+  test("accepts operators that fit", () => {
     const valid = [
       { path: "result.attempts", op: "greaterThan", value: 2 },
       {
@@ -60,7 +60,7 @@ describe("condition operators fit the field type", () => {
     }
   });
 
-  test.concurrent.each([
+  test.each([
     [
       { path: "result.testsPass", op: "greaterThan", value: 1 },
       "/nodes/fix/next/routes/0/when/op",
@@ -153,7 +153,7 @@ describe("condition operators fit the field type", () => {
     expect(bugWith(when)).toMatchObject([{ path, code }]);
   });
 
-  test.concurrent("an enum field can't equal a value outside the enum", () => {
+  test("an enum field can't equal a value outside the enum", () => {
     const document = clone(bugPipeline());
     nextOf(document, "reproduce-from-session", 0)["when"] = {
       path: "result.evidenceVerdict",
@@ -172,53 +172,50 @@ describe("condition operators fit the field type", () => {
 });
 
 describe("list conditions and computed values", () => {
-  test.concurrent(
-    "accepts list conditions and computed values over a merged list",
-    () => {
-      const valid = [
-        {
+  test("accepts list conditions and computed values over a merged list", () => {
+    const valid = [
+      {
+        path: "input.reviews",
+        op: "every",
+        where: { path: "confidence", op: "greaterThan", value: 0.5 },
+      },
+      {
+        path: "input.reviews",
+        op: "none",
+        where: {
+          all: [
+            { path: "approved", op: "equal", value: true },
+            { path: "notes", op: "isEmpty" },
+          ],
+        },
+      },
+      {
+        avg: { path: "input.reviews", field: "confidence" },
+        op: "lessThan",
+        value: 0.8,
+      },
+      {
+        min: { path: "input.reviews", field: "confidence" },
+        op: "lessThan",
+        value: 0.8,
+      },
+      {
+        count: {
           path: "input.reviews",
-          op: "every",
-          where: { path: "confidence", op: "greaterThan", value: 0.5 },
+          where: { path: "approved", op: "equal", value: false },
         },
-        {
-          path: "input.reviews",
-          op: "none",
-          where: {
-            all: [
-              { path: "approved", op: "equal", value: true },
-              { path: "notes", op: "isEmpty" },
-            ],
-          },
-        },
-        {
-          avg: { path: "input.reviews", field: "confidence" },
-          op: "lessThan",
-          value: 0.8,
-        },
-        {
-          min: { path: "input.reviews", field: "confidence" },
-          op: "lessThan",
-          value: 0.8,
-        },
-        {
-          count: {
-            path: "input.reviews",
-            where: { path: "approved", op: "equal", value: false },
-          },
-          op: "greaterThan",
-          value: 2,
-        },
-        { count: { path: "input.reviews" }, op: "greaterThan", value: 0 },
-        { path: "input.reviews.length", op: "greaterThan", value: 0 },
-      ];
-      for (const when of valid) {
-        expect(itemsWith(when)).toEqual([]);
-      }
-    },
-  );
+        op: "greaterThan",
+        value: 2,
+      },
+      { count: { path: "input.reviews" }, op: "greaterThan", value: 0 },
+      { path: "input.reviews.length", op: "greaterThan", value: 0 },
+    ];
+    for (const when of valid) {
+      expect(itemsWith(when)).toEqual([]);
+    }
+  });
 
-  test.concurrent.each([
+  test.each([
     [
       {
         path: "input.reviews",
@@ -313,7 +310,7 @@ describe("list conditions and computed values", () => {
     expectError(itemsWith(when), { path, code });
   });
 
-  test.concurrent.each([
+  test.each([
     [
       {
         avg: ["result.attempts", "result.testsPass"],

@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { is } from "drizzle-orm";
@@ -8,7 +8,6 @@ import {
   storedJsonRegistry,
   type StoredJsonEntry,
 } from "@/lib/db/stored-json-registry";
-import { concurrentTest } from "tests/utils";
 
 const coreRoot = join(import.meta.dir, "../../..");
 
@@ -38,11 +37,11 @@ const registered = (
   entry.status === "versioned" || entry.status === "tolerant";
 
 describe("stored JSON registry", () => {
-  concurrentTest("finds the jsonb columns in schema.ts", () => {
+  test("finds the jsonb columns in schema.ts", () => {
     expect(jsonTables.length).toBeGreaterThan(0);
   });
 
-  concurrentTest("registers every jsonb column", () => {
+  test("registers every jsonb column", () => {
     const unregistered = jsonTables.flatMap(({ table, jsonColumns }) => {
       const entry = registryByTable.get(table);
       return jsonColumns
@@ -52,7 +51,7 @@ describe("stored JSON registry", () => {
     expect(unregistered).toEqual([]);
   });
 
-  concurrentTest("registers no table or column that isn't jsonb", () => {
+  test("registers no table or column that isn't jsonb", () => {
     const jsonColumnsByTable = new Map(
       jsonTables.map((table) => [table.table, table.jsonColumns]),
     );
@@ -64,18 +63,18 @@ describe("stored JSON registry", () => {
     expect(stale).toEqual([]);
   });
 
-  concurrentTest("registers each table once", () => {
+  test("registers each table once", () => {
     expect(registryByTable.size).toBe(storedJsonRegistry.length);
   });
 
-  concurrentTest("leaves no entry pending", () => {
+  test("leaves no entry pending", () => {
     const pending = storedJsonRegistry
       .filter((entry) => entry.status === "pending")
       .map((entry) => entry.table);
     expect(pending).toEqual([]);
   });
 
-  concurrentTest("gives every versioned table a schema_version column", () => {
+  test("gives every versioned table a schema_version column", () => {
     const columnsByTable = new Map(
       jsonTables.map((table) => [table.table, table.columns]),
     );
@@ -88,24 +87,21 @@ describe("stored JSON registry", () => {
     expect(missing).toEqual([]);
   });
 
-  concurrentTest(
-    "gives every versioned and tolerant entry its fixtures and reader",
-    () => {
-      const missing = storedJsonRegistry
-        .filter(registered)
-        .flatMap((entry) => [
-          ...(existsSync(join(coreRoot, "tests", entry.fixtures))
-            ? []
-            : [`${entry.table}: fixtures ${entry.fixtures}`]),
-          ...(existsSync(join(coreRoot, "src", entry.reader))
-            ? []
-            : [`${entry.table}: reader ${entry.reader}`]),
-        ]);
-      expect(missing).toEqual([]);
-    },
-  );
+  test("gives every versioned and tolerant entry its fixtures and reader", () => {
+    const missing = storedJsonRegistry
+      .filter(registered)
+      .flatMap((entry) => [
+        ...(existsSync(join(coreRoot, "tests", entry.fixtures))
+          ? []
+          : [`${entry.table}: fixtures ${entry.fixtures}`]),
+        ...(existsSync(join(coreRoot, "src", entry.reader))
+          ? []
+          : [`${entry.table}: reader ${entry.reader}`]),
+      ]);
+    expect(missing).toEqual([]);
+  });
 
-  concurrentTest("gives every tolerant entry a reason", () => {
+  test("gives every tolerant entry a reason", () => {
     const missing = storedJsonRegistry
       .filter(
         (entry) => entry.status === "tolerant" && entry.reason.trim() === "",

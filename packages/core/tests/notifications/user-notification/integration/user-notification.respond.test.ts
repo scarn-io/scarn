@@ -1,7 +1,7 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import { createAppContext } from "@/lib/di";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createScarnTreaty } from "tests/treaty";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
@@ -69,7 +69,7 @@ describe("respond to feedback request", () => {
     );
   });
 
-  concurrentTest("records the answer on the notification payload", async () => {
+  test("records the answer on the notification payload", async () => {
     if (!project || !authHeaders) {
       throw new Error("Expected project setup to complete");
     }

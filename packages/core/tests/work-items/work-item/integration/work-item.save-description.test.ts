@@ -1,8 +1,8 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createAppContext } from "@/lib/di";
 import { createApp } from "@scarn/api/app";
 import { createScarnTreaty } from "tests/treaty";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { v7 as uuidv7 } from "uuid";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import type { ProjectContract } from "@/projects/project/contracts/project-contracts";
@@ -52,65 +52,56 @@ describe("DrizzleWorkItemRepo.saveDescription", () => {
     );
   };
 
-  concurrentTest(
-    "of two concurrent writes naming the same version, exactly one wins",
-    async () => {
-      const item = await createNativeItem();
+  test("of two concurrent writes naming the same version, exactly one wins", async () => {
+    const item = await createNativeItem();
 
-      const results = await Promise.allSettled([
-        workItemRepo.saveDescription(item.describeByTask("First"), 1),
-        workItemRepo.saveDescription(item.describeByTask("Second"), 1),
-      ]);
+    const results = await Promise.allSettled([
+      workItemRepo.saveDescription(item.describeByTask("First"), 1),
+      workItemRepo.saveDescription(item.describeByTask("Second"), 1),
+    ]);
 
-      const won = results.filter((result) => result.status === "fulfilled");
-      const lost = results.filter((result) => result.status === "rejected");
-      expect(won).toHaveLength(1);
-      expect(lost).toHaveLength(1);
-      expect(lost[0]?.reason).toBeInstanceOf(WorkItemDescriptionConflict);
-      const stored = await workItemRepo.load(item.id);
-      expect(stored?.descriptionVersion).toBe(2);
-      expect(stored?.description).toBe(won[0]?.value.description ?? "");
-    },
-  );
+    const won = results.filter((result) => result.status === "fulfilled");
+    const lost = results.filter((result) => result.status === "rejected");
+    expect(won).toHaveLength(1);
+    expect(lost).toHaveLength(1);
+    expect(lost[0]?.reason).toBeInstanceOf(WorkItemDescriptionConflict);
+    const stored = await workItemRepo.load(item.id);
+    expect(stored?.descriptionVersion).toBe(2);
+    expect(stored?.description).toBe(won[0]?.value.description ?? "");
+  });
 
-  concurrentTest(
-    "a write naming a stale version is refused and changes nothing",
-    async () => {
-      const item = await createNativeItem();
-      await workItemRepo.saveDescription(item.describeByTask("Newer"), 1);
+  test("a write naming a stale version is refused and changes nothing", async () => {
+    const item = await createNativeItem();
+    await workItemRepo.saveDescription(item.describeByTask("Newer"), 1);
 
-      const refusal = await workItemRepo
-        .saveDescription(item.describeByTask("Stale"), 1)
-        .then(
-          () => null,
-          // eslint-disable-next-line local/no-unknown-parameter-type
-          (error: unknown) => error,
-        );
+    const refusal = await workItemRepo
+      .saveDescription(item.describeByTask("Stale"), 1)
+      .then(
+        () => null,
+        // eslint-disable-next-line local/no-unknown-parameter-type
+        (error: unknown) => error,
+      );
 
-      expect(refusal).toBeInstanceOf(WorkItemDescriptionConflict);
-      expect(refusal).toMatchObject({
-        status: 409,
-        code: "WORK_ITEM_DESCRIPTION_CONFLICT",
-      });
-      expect(await workItemRepo.load(item.id)).toMatchObject({
-        description: "Newer",
-        descriptionVersion: 2,
-      });
-    },
-  );
+    expect(refusal).toBeInstanceOf(WorkItemDescriptionConflict);
+    expect(refusal).toMatchObject({
+      status: 409,
+      code: "WORK_ITEM_DESCRIPTION_CONFLICT",
+    });
+    expect(await workItemRepo.load(item.id)).toMatchObject({
+      description: "Newer",
+      descriptionVersion: 2,
+    });
+  });
 
-  concurrentTest(
-    "save leaves an existing row's description and version alone",
-    async () => {
-      const item = await createNativeItem();
+  test("save leaves an existing row's description and version alone", async () => {
+    const item = await createNativeItem();
 
-      await workItemRepo.save(item.edit("Retitled", "Ignored"));
+    await workItemRepo.save(item.edit("Retitled", "Ignored"));
 
-      expect(await workItemRepo.load(item.id)).toMatchObject({
-        title: "Retitled",
-        description: "Original",
-        descriptionVersion: 1,
-      });
-    },
-  );
+    expect(await workItemRepo.load(item.id)).toMatchObject({
+      title: "Retitled",
+      description: "Original",
+      descriptionVersion: 1,
+    });
+  });
 });

@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { pipelineDocumentSchema } from "@scarn/shared-core/pipelines";
 import {
   CURRENT_PIPELINE_GRAPH_VERSION_SCHEMA_VERSION,
@@ -9,7 +9,6 @@ import {
 } from "@/pipeline-definitions/pipeline-graph/contracts/pipeline-graph-version-stored";
 import { pipelineGraphVersionFromRow } from "@/pipeline-definitions/pipeline-graph/infra/drizzle-pipeline-graph-version-repo";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
-import { concurrentTest } from "tests/utils";
 import v1MultiNodeFixture from "../fixtures/v1-multi-node.json";
 import v1WayfinderFixture from "../fixtures/v1-wayfinder.json";
 import v2ConversationKeyFixture from "../fixtures/v2-conversation-key.json";
@@ -60,19 +59,19 @@ const versionRow = (
 
 describe("pipeline graph version stored read", () => {
   for (const [name, fixture, expected] of fixtures) {
-    concurrentTest(`reads the ${name} fixture`, () => {
+    test(`reads the ${name} fixture`, () => {
       const read = readStoredPipelineDocument(fixture.schemaVersion, fixture);
       if (!read.success) throw new Error(read.reason);
       expect<object>(read.value).toEqual(expected);
     });
 
-    concurrentTest(`the ${name} fixture still passes the SDK schema`, () => {
+    test(`the ${name} fixture still passes the SDK schema`, () => {
       expect(
         pipelineDocumentSchema.safeParse(fixture.definitionJson).success,
       ).toBe(true);
     });
 
-    concurrentTest(`reads the ${name} fixture through the row mapper`, () => {
+    test(`reads the ${name} fixture through the row mapper`, () => {
       const version = pipelineGraphVersionFromRow(
         versionRow(fixture.schemaVersion, fixture),
       );
@@ -80,47 +79,44 @@ describe("pipeline graph version stored read", () => {
     });
   }
 
-  concurrentTest(
-    "v1 → v2 adds 1 to every step node's retry maxAttempts",
-    () => {
-      const v1 = storedPipelineDocumentV1Schema.safeParse(
-        v1MultiNodeFixture.definitionJson,
-      );
-      if (!v1.success) throw new Error(v1.error.message);
-      expect<object>(v1.data).toEqual(v2MultiNodeFixture.definitionJson);
-      const upgraded = pipelineDocumentV1ToV2({
-        schemaVersion: 1,
-        key: "retries",
-        start: { to: "a" },
-        nodes: {
-          a: {
-            kind: "step",
-            step: "a",
-            retry: [
-              { on: ["Scarn.All"], maxAttempts: 0 },
-              { on: ["X"], maxAttempts: 2, intervalSeconds: 5 },
-            ],
-          },
-          b: { kind: "step", step: "b" },
-          done: { kind: "succeed" },
-        },
-      });
-      expect(upgraded.nodes).toEqual({
+  test("v1 → v2 adds 1 to every step node's retry maxAttempts", () => {
+    const v1 = storedPipelineDocumentV1Schema.safeParse(
+      v1MultiNodeFixture.definitionJson,
+    );
+    if (!v1.success) throw new Error(v1.error.message);
+    expect<object>(v1.data).toEqual(v2MultiNodeFixture.definitionJson);
+    const upgraded = pipelineDocumentV1ToV2({
+      schemaVersion: 1,
+      key: "retries",
+      start: { to: "a" },
+      nodes: {
         a: {
           kind: "step",
           step: "a",
           retry: [
-            { on: ["Scarn.All"], maxAttempts: 1 },
-            { on: ["X"], maxAttempts: 3, intervalSeconds: 5 },
+            { on: ["Scarn.All"], maxAttempts: 0 },
+            { on: ["X"], maxAttempts: 2, intervalSeconds: 5 },
           ],
         },
         b: { kind: "step", step: "b" },
         done: { kind: "succeed" },
-      });
-    },
-  );
+      },
+    });
+    expect(upgraded.nodes).toEqual({
+      a: {
+        kind: "step",
+        step: "a",
+        retry: [
+          { on: ["Scarn.All"], maxAttempts: 1 },
+          { on: ["X"], maxAttempts: 3, intervalSeconds: 5 },
+        ],
+      },
+      b: { kind: "step", step: "b" },
+      done: { kind: "succeed" },
+    });
+  });
 
-  concurrentTest("a v2 document's retry reads as stored", () => {
+  test("a v2 document's retry reads as stored", () => {
     const read = readStoredPipelineDocument(2, {
       definitionJson: {
         schemaVersion: 1,
@@ -141,43 +137,40 @@ describe("pipeline graph version stored read", () => {
     ]);
   });
 
-  concurrentTest(
-    "does not reapply publish rules (node id pattern, condition grammar, empty strings, enums)",
-    () => {
-      const read = readStoredPipelineDocument(1, {
-        definitionJson: {
-          schemaVersion: 1,
-          key: "",
-          start: { to: "has spaces", args: { "": "" } },
-          nodes: {
-            "has spaces": {
-              kind: "step",
-              step: "",
-              maxTurns: -1,
-              environment: { name: "Not A Name", inputs: { "bad-key": "" } },
-              next: {
-                match: "some-future-mode",
-                routes: [],
-                otherwise: { to: "wait", each: { over: "x" }, partial: true },
-              },
+  test("does not reapply publish rules (node id pattern, condition grammar, empty strings, enums)", () => {
+    const read = readStoredPipelineDocument(1, {
+      definitionJson: {
+        schemaVersion: 1,
+        key: "",
+        start: { to: "has spaces", args: { "": "" } },
+        nodes: {
+          "has spaces": {
+            kind: "step",
+            step: "",
+            maxTurns: -1,
+            environment: { name: "Not A Name", inputs: { "bad-key": "" } },
+            next: {
+              match: "some-future-mode",
+              routes: [],
+              otherwise: { to: "wait", each: { over: "x" }, partial: true },
             },
-            wait: {
-              kind: "wait",
-              for: "webhook",
-              actions: [{ key: "", label: "", body: "forbidden" }],
-              next: {
-                routes: [{ when: { path: "a", op: "bogus" }, to: "done" }],
-              },
-            },
-            done: { kind: "fail", error: "" },
           },
+          wait: {
+            kind: "wait",
+            for: "webhook",
+            actions: [{ key: "", label: "", body: "forbidden" }],
+            next: {
+              routes: [{ when: { path: "a", op: "bogus" }, to: "done" }],
+            },
+          },
+          done: { kind: "fail", error: "" },
         },
-      });
-      expect(read.success).toBe(true);
-    },
-  );
+      },
+    });
+    expect(read.success).toBe(true);
+  });
 
-  concurrentTest("keeps keys the frozen shape doesn't name", () => {
+  test("keeps keys the frozen shape doesn't name", () => {
     const read = readStoredPipelineDocument(1, {
       definitionJson: {
         ...v1WayfinderFixture.definitionJson,
@@ -193,7 +186,7 @@ describe("pipeline graph version stored read", () => {
     expect(read.value.nodes["done"]).toHaveProperty("futureNodeKey", 1);
   });
 
-  concurrentTest("rejects an unknown schema version", () => {
+  test("rejects an unknown schema version", () => {
     const read = readStoredPipelineDocument(
       CURRENT_PIPELINE_GRAPH_VERSION_SCHEMA_VERSION + 1,
       v1WayfinderFixture,
@@ -201,7 +194,7 @@ describe("pipeline graph version stored read", () => {
     expect(read.success).toBe(false);
   });
 
-  concurrentTest("rejects a structurally broken document", () => {
+  test("rejects a structurally broken document", () => {
     const read = readStoredPipelineDocument(1, {
       definitionJson: {
         schemaVersion: 1,
@@ -213,7 +206,7 @@ describe("pipeline graph version stored read", () => {
     expect(read.success).toBe(false);
   });
 
-  concurrentTest("the row mapper fails on an unreadable document", () => {
+  test("the row mapper fails on an unreadable document", () => {
     expect(() =>
       pipelineGraphVersionFromRow(
         versionRow(1, { definitionJson: { kind: "automation" } }),

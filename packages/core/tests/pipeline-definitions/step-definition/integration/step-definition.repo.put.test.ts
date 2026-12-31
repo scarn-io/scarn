@@ -1,10 +1,10 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { createScarnApiClient } from "tests/treaty";
 import { createAppContext } from "@/lib/di";
 import type { ProjectContract } from "@/projects/project/contracts/project-contracts";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 
 const buildPayload = (projectId: UuidV7) => ({
@@ -57,7 +57,7 @@ describe("step definition repo put endpoint", () => {
     );
   });
 
-  concurrentTest("upsert sets and changes repo", async () => {
+  test("upsert sets and changes repo", async () => {
     if (!project || !authHeaders) {
       throw new Error("Expected project auth setup to complete");
     }
@@ -134,168 +134,156 @@ describe("step definition repo put endpoint", () => {
     expect(backToWrite.repo).toEqual(DEFAULT_WRITE);
   });
 
-  concurrentTest(
-    "create and upsert persist maxTurns, null by default",
-    async () => {
-      if (!project || !authHeaders) {
-        throw new Error("Expected project auth setup to complete");
-      }
+  test("create and upsert persist maxTurns, null by default", async () => {
+    if (!project || !authHeaders) {
+      throw new Error("Expected project auth setup to complete");
+    }
 
-      const payload = buildPayload(parseUuidV7(project.id));
-      const created = await unwrapAsync(
-        apiClient.api["step-definitions"].post(
-          { ...payload, maxTurns: 3 },
-          { headers: { ...authHeaders } },
-        ),
-      );
-      expect(created.maxTurns).toBe(3);
+    const payload = buildPayload(parseUuidV7(project.id));
+    const created = await unwrapAsync(
+      apiClient.api["step-definitions"].post(
+        { ...payload, maxTurns: 3 },
+        { headers: { ...authHeaders } },
+      ),
+    );
+    expect(created.maxTurns).toBe(3);
 
-      const upserted = await unwrapAsync(
+    const upserted = await unwrapAsync(
+      apiClient.api["step-definitions"].put(
+        { ...payload, maxTurns: 5 },
+        { headers: { ...authHeaders } },
+      ),
+    );
+    expect(upserted.id).not.toBe(created.id);
+
+    const reloaded = await unwrapAsync(
+      apiClient.api["step-definitions"]({
+        stepDefinitionId: upserted.id,
+      }).get({ headers: { ...authHeaders } }),
+    );
+    expect(reloaded.maxTurns).toBe(5);
+
+    const cleared = await unwrapAsync(
+      apiClient.api["step-definitions"].put(payload, {
+        headers: { ...authHeaders },
+      }),
+    );
+    expect(cleared.maxTurns).toBeNull();
+  });
+
+  test("upsert resets an omitted repo to readWrite independently of runtime switches", async () => {
+    if (!project || !authHeaders) {
+      throw new Error("Expected project auth setup to complete");
+    }
+
+    const payload = buildPayload(parseUuidV7(project.id));
+    const customRepo = {
+      mode: "readWrite" as const,
+      message: "fix: {{result.summary}}",
+      onPushFailure: "warn" as const,
+      gitCredentials: "auto" as const,
+      baseBranch: null,
+      workBranch: { kind: "create" as const },
+    };
+    const put = (body: object) =>
+      unwrapAsync(
         apiClient.api["step-definitions"].put(
-          { ...payload, maxTurns: 5 },
-          { headers: { ...authHeaders } },
-        ),
-      );
-      expect(upserted.id).not.toBe(created.id);
-
-      const reloaded = await unwrapAsync(
-        apiClient.api["step-definitions"]({
-          stepDefinitionId: upserted.id,
-        }).get({ headers: { ...authHeaders } }),
-      );
-      expect(reloaded.maxTurns).toBe(5);
-
-      const cleared = await unwrapAsync(
-        apiClient.api["step-definitions"].put(payload, {
-          headers: { ...authHeaders },
-        }),
-      );
-      expect(cleared.maxTurns).toBeNull();
-    },
-  );
-
-  concurrentTest(
-    "upsert resets an omitted repo to readWrite independently of runtime switches",
-    async () => {
-      if (!project || !authHeaders) {
-        throw new Error("Expected project auth setup to complete");
-      }
-
-      const payload = buildPayload(parseUuidV7(project.id));
-      const customRepo = {
-        mode: "readWrite" as const,
-        message: "fix: {{result.summary}}",
-        onPushFailure: "warn" as const,
-        gitCredentials: "auto" as const,
-        baseBranch: null,
-        workBranch: { kind: "create" as const },
-      };
-      const put = (body: object) =>
-        unwrapAsync(
-          apiClient.api["step-definitions"].put(
-            { ...payload, ...body },
-            { headers: { ...authHeaders } },
-          ),
-        );
-
-      const custom = await put({
-        environment: { kind: "inline", runtime: { kind: "devcontainer" } },
-        repo: customRepo,
-      });
-      expect(custom.repo).toEqual(customRepo);
-
-      const toHost = await put({
-        environment: { kind: "inline", runtime: { kind: "host" } },
-      });
-      expect(toHost.repo).toEqual(DEFAULT_WRITE);
-      expect(toHost.environment).toEqual({
-        kind: "inline",
-        runtime: { kind: "host" },
-      });
-
-      const toDevcontainer = await put({
-        environment: { kind: "inline", runtime: { kind: "devcontainer" } },
-      });
-      expect(toDevcontainer.repo).toEqual(DEFAULT_WRITE);
-      expect(toDevcontainer.environment).toEqual({
-        kind: "inline",
-        runtime: { kind: "devcontainer" },
-      });
-
-      const reloaded = await unwrapAsync(
-        apiClient.api["step-definitions"]({
-          stepDefinitionId: toDevcontainer.id,
-        }).get({
-          headers: { ...authHeaders },
-        }),
-      );
-      expect(reloaded.repo).toEqual(DEFAULT_WRITE);
-    },
-  );
-
-  concurrentTest(
-    "upsert without repo resets a custom repo to the default, like envJson",
-    async () => {
-      if (!project || !authHeaders) {
-        throw new Error("Expected project auth setup to complete");
-      }
-
-      const payload = {
-        ...buildPayload(parseUuidV7(project.id)),
-        environment: {
-          kind: "inline" as const,
-          runtime: { kind: "devcontainer" as const },
-        },
-      };
-      await unwrapAsync(
-        apiClient.api["step-definitions"].put(
-          { ...payload, repo: { mode: "readOnly" as const } },
+          { ...payload, ...body },
           { headers: { ...authHeaders } },
         ),
       );
 
-      const reset = await unwrapAsync(
-        apiClient.api["step-definitions"].put(payload, {
-          headers: { ...authHeaders },
-        }),
-      );
-      expect(reset.repo).toEqual(DEFAULT_WRITE);
-    },
-  );
+    const custom = await put({
+      environment: { kind: "inline", runtime: { kind: "devcontainer" } },
+      repo: customRepo,
+    });
+    expect(custom.repo).toEqual(customRepo);
 
-  concurrentTest(
-    "upsert accepts a runtime change that keeps a readWrite repo",
-    async () => {
-      if (!project || !authHeaders) {
-        throw new Error("Expected project auth setup to complete");
-      }
+    const toHost = await put({
+      environment: { kind: "inline", runtime: { kind: "host" } },
+    });
+    expect(toHost.repo).toEqual(DEFAULT_WRITE);
+    expect(toHost.environment).toEqual({
+      kind: "inline",
+      runtime: { kind: "host" },
+    });
 
-      const payload = buildPayload(parseUuidV7(project.id));
-      await unwrapAsync(
-        apiClient.api["step-definitions"].put(
-          {
-            ...payload,
-            environment: { kind: "inline", runtime: { kind: "devcontainer" } },
-          },
-          { headers: { ...authHeaders } },
-        ),
-      );
+    const toDevcontainer = await put({
+      environment: { kind: "inline", runtime: { kind: "devcontainer" } },
+    });
+    expect(toDevcontainer.repo).toEqual(DEFAULT_WRITE);
+    expect(toDevcontainer.environment).toEqual({
+      kind: "inline",
+      runtime: { kind: "devcontainer" },
+    });
 
-      const { data, error } = await apiClient.api["step-definitions"].put(
+    const reloaded = await unwrapAsync(
+      apiClient.api["step-definitions"]({
+        stepDefinitionId: toDevcontainer.id,
+      }).get({
+        headers: { ...authHeaders },
+      }),
+    );
+    expect(reloaded.repo).toEqual(DEFAULT_WRITE);
+  });
+
+  test("upsert without repo resets a custom repo to the default, like envJson", async () => {
+    if (!project || !authHeaders) {
+      throw new Error("Expected project auth setup to complete");
+    }
+
+    const payload = {
+      ...buildPayload(parseUuidV7(project.id)),
+      environment: {
+        kind: "inline" as const,
+        runtime: { kind: "devcontainer" as const },
+      },
+    };
+    await unwrapAsync(
+      apiClient.api["step-definitions"].put(
+        { ...payload, repo: { mode: "readOnly" as const } },
+        { headers: { ...authHeaders } },
+      ),
+    );
+
+    const reset = await unwrapAsync(
+      apiClient.api["step-definitions"].put(payload, {
+        headers: { ...authHeaders },
+      }),
+    );
+    expect(reset.repo).toEqual(DEFAULT_WRITE);
+  });
+
+  test("upsert accepts a runtime change that keeps a readWrite repo", async () => {
+    if (!project || !authHeaders) {
+      throw new Error("Expected project auth setup to complete");
+    }
+
+    const payload = buildPayload(parseUuidV7(project.id));
+    await unwrapAsync(
+      apiClient.api["step-definitions"].put(
         {
           ...payload,
-          environment: { kind: "inline", runtime: { kind: "host" } },
-          repo: { mode: "readWrite" as const },
+          environment: { kind: "inline", runtime: { kind: "devcontainer" } },
         },
         { headers: { ...authHeaders } },
-      );
+      ),
+    );
 
-      expect(error).toBeNull();
-      expect(data?.environment).toEqual({
-        kind: "inline",
-        runtime: { kind: "host" },
-      });
-      expect(data?.repo).toEqual(DEFAULT_WRITE);
-    },
-  );
+    const { data, error } = await apiClient.api["step-definitions"].put(
+      {
+        ...payload,
+        environment: { kind: "inline", runtime: { kind: "host" } },
+        repo: { mode: "readWrite" as const },
+      },
+      { headers: { ...authHeaders } },
+    );
+
+    expect(error).toBeNull();
+    expect(data?.environment).toEqual({
+      kind: "inline",
+      runtime: { kind: "host" },
+    });
+    expect(data?.repo).toEqual(DEFAULT_WRITE);
+  });
 });

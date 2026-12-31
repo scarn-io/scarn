@@ -1,9 +1,8 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import {
   createStepDefinitionInputSchema,
   toolCallJsonSchema,
 } from "@scarn/core/pipeline-definitions/step-definition/contracts/step-definition-contracts";
-import { concurrentTest } from "tests/utils";
 
 const projectId = "019a0000-0000-7000-8000-000000000000";
 
@@ -42,7 +41,7 @@ const issuePaths = (input: ReturnType<typeof mcpToolInput>) => {
 };
 
 describe("toolCallJsonSchema", () => {
-  concurrentTest("accepts boolean tool schemas and any args template", () => {
+  test("accepts boolean tool schemas and any args template", () => {
     expect(
       toolCallJsonSchema.parse({
         ...toolCall,
@@ -52,13 +51,13 @@ describe("toolCallJsonSchema", () => {
     ).toBe(true);
   });
 
-  concurrentTest.each(["server", "tool"])("rejects an empty %s", (field) => {
+  test.each(["server", "tool"])("rejects an empty %s", (field) => {
     expect(
       toolCallJsonSchema.safeParse({ ...toolCall, [field]: " " }).success,
     ).toBe(false);
   });
 
-  concurrentTest("rejects unknown fields", () => {
+  test("rejects unknown fields", () => {
     expect(
       toolCallJsonSchema.safeParse({ ...toolCall, extra: 1 }).success,
     ).toBe(false);
@@ -66,19 +65,19 @@ describe("toolCallJsonSchema", () => {
 });
 
 describe("createStepDefinitionInputSchema: kind 'mcp_tool'", () => {
-  concurrentTest("accepts a tool step and keeps its tool call", () => {
+  test("accepts a tool step and keeps its tool call", () => {
     expect(
       createStepDefinitionInputSchema.parse(mcpToolInput()).toolCallJson,
     ).toEqual(toolCall);
   });
 
-  concurrentTest("requires a tool call", () => {
+  test("requires a tool call", () => {
     expect(issuePaths(mcpToolInput({ toolCallJson: null }))).toContain(
       "toolCallJson",
     );
   });
 
-  concurrentTest.each([
+  test.each([
     ["no servers", null],
     ["another server", { github: { type: "remote", url: "https://x.test" } }],
     [
@@ -94,7 +93,7 @@ describe("createStepDefinitionInputSchema: kind 'mcp_tool'", () => {
     );
   });
 
-  concurrentTest.each([
+  test.each([
     ["prompt", { prompt: "Do it" }],
     ["entrypointJson", { entrypointJson: { sourceFile: "step.ts" } }],
     ["resultSchemaJson", { resultSchemaJson: null }],
@@ -108,7 +107,7 @@ describe("createStepDefinitionInputSchema: kind 'mcp_tool'", () => {
     expect(issuePaths(mcpToolInput(overrides))).toContain(path);
   });
 
-  concurrentTest("rejects a tool call on another kind", () => {
+  test("rejects a tool call on another kind", () => {
     expect(
       issuePaths(
         mcpToolInput({

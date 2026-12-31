@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createUuidV7, parseUuidV7 } from "@/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
@@ -19,7 +19,6 @@ import {
   singleStepPipelineDocument,
   SINGLE_STEP_NODE_ID,
 } from "tests/pipeline-definitions/pipeline-test-support";
-import { concurrentTest } from "tests/utils";
 import input from "../fixtures/standalone-turns/input.json";
 
 const now = new Date("2026-12-11T10:00:00.000Z");
@@ -71,7 +70,7 @@ const setup = async () => {
 };
 
 describe("durable standalone conversation intent queue (not dispatch)", () => {
-  concurrentTest("stores more than two deliveries without Tasks or a work item", async () => {
+  test("stores more than two deliveries without Tasks or a work item", async () => {
     const { h, context, conversation, turn } = await setup();
     await getDb().transaction(async (tx) => {
       await context.conversationRepo.lock(conversation.id, tx);
@@ -96,7 +95,7 @@ describe("durable standalone conversation intent queue (not dispatch)", () => {
     });
   });
 
-  concurrentTest("resolves once, removes cancellation/skip from the queue, preserves history", async () => {
+  test("resolves once, removes cancellation/skip from the queue, preserves history", async () => {
     const { context, conversation, turn } = await setup();
     await getDb().transaction(async (tx) => {
       await context.conversationRepo.lock(conversation.id, tx);
@@ -115,7 +114,7 @@ describe("durable standalone conversation intent queue (not dispatch)", () => {
     });
   });
 
-  concurrentTest("records the eventual standalone Task link exactly once", async () => {
+  test("records the eventual standalone Task link exactly once", async () => {
     const { context, conversation, turn, start, step } = await setup();
     const started = await startEventRuleTask(start, step.id);
     if (!started.ok) throw started.error;
@@ -136,7 +135,7 @@ describe("durable standalone conversation intent queue (not dispatch)", () => {
     });
   });
 
-  concurrentTest("competing terminal updates cannot resolve one intent twice", async () => {
+  test("competing terminal updates cannot resolve one intent twice", async () => {
     const { context, conversation, turn } = await setup();
     const intent = await getDb().transaction(async (tx) => {
       await context.conversationRepo.lock(conversation.id, tx);
@@ -158,7 +157,7 @@ describe("durable standalone conversation intent queue (not dispatch)", () => {
     });
   });
 
-  concurrentTest("merges real held pipeline visits with standalone intents in FIFO order", async () => {
+  test("merges real held pipeline visits with standalone intents in FIFO order", async () => {
     const { h, step, context, conversation, conversationKey, turn, start } = await setup();
     const document = singleStepPipelineDocument(uniqueKey("mixed"), step.key);
     const node = document.nodes[SINGLE_STEP_NODE_ID];

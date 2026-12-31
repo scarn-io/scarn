@@ -99,13 +99,13 @@ const NOT_CORRUPTION: Array<[string, string]> = [
 
 describe("isRepoCorruption", () => {
   for (const [name, stderr] of CORRUPTION) {
-    test.concurrent(`classifies "${name}" as repo corruption`, () => {
+    test(`classifies "${name}" as repo corruption`, () => {
       expect(isRepoCorruption(stderr)).toBe(true);
     });
   }
 
   for (const [name, stderr] of NOT_CORRUPTION) {
-    test.concurrent(`does not classify "${name}" as repo corruption`, () => {
+    test(`does not classify "${name}" as repo corruption`, () => {
       expect(isRepoCorruption(stderr)).toBe(false);
     });
   }

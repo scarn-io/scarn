@@ -1,6 +1,6 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import type { UuidV7 } from "@/common/contracts/uuid-v7";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import {
   addProjectMember,
   createEnvironmentsTestClient,
@@ -46,7 +46,7 @@ describe("environment access", () => {
     await addProjectMember(apiClient, projectId, owner, reader, "read");
   });
 
-  concurrentTest("a reader can list and get environments", async () => {
+  test("a reader can list and get environments", async () => {
     const name = await publish();
 
     const listed = await unwrapAsync(
@@ -62,7 +62,7 @@ describe("environment access", () => {
     expect(fetched.environment.name).toBe(name);
   });
 
-  concurrentTest("a reader cannot publish or delete", async () => {
+  test("a reader cannot publish or delete", async () => {
     const name = await publish();
     const one = environmentsOf(projectId)({ name });
 
@@ -80,26 +80,23 @@ describe("environment access", () => {
     expect(fetched.version.version).toBe(1);
   });
 
-  concurrentTest(
-    "a writer without settings:write cannot publish or delete",
-    async () => {
-      const name = await publish();
-      const one = environmentsOf(projectId)({ name });
+  test("a writer without settings:write cannot publish or delete", async () => {
+    const name = await publish();
+    const one = environmentsOf(projectId)({ name });
 
-      const publishAttempt = await one.put(
-        { content: environmentContent({ description: "hijacked" }) },
-        { headers: writer.authHeaders },
-      );
-      const deleteAttempt = await one.delete(undefined, {
-        headers: writer.authHeaders,
-      });
+    const publishAttempt = await one.put(
+      { content: environmentContent({ description: "hijacked" }) },
+      { headers: writer.authHeaders },
+    );
+    const deleteAttempt = await one.delete(undefined, {
+      headers: writer.authHeaders,
+    });
 
-      expect(publishAttempt.error?.status).toBe(403);
-      expect(deleteAttempt.error?.status).toBe(403);
-    },
-  );
+    expect(publishAttempt.error?.status).toBe(403);
+    expect(deleteAttempt.error?.status).toBe(403);
+  });
 
-  concurrentTest("an admin can publish and delete", async () => {
+  test("an admin can publish and delete", async () => {
     const name = uniqueEnvironmentName();
     const one = environmentsOf(projectId)({ name });
 
@@ -117,7 +114,7 @@ describe("environment access", () => {
     expect(deleted).toEqual({ deleted: true });
   });
 
-  concurrentTest("one project cannot see another's environments", async () => {
+  test("one project cannot see another's environments", async () => {
     const name = await publish(otherProjectId);
 
     const listed = await unwrapAsync(

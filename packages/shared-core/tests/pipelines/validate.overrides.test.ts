@@ -8,7 +8,7 @@ function nextObject(document: Doc, id: string): Record<string, unknown> {
 }
 
 describe("route labels and overridable", () => {
-  test.concurrent("labels and overridable routes on a step are valid", () => {
+  test("labels and overridable routes on a step are valid", () => {
     const document = clone(bugPipeline());
     nextOf(document, "evaluate", 0)["label"] = "Ask for details";
     nextOf(document, "evaluate", 1)["label"] = "Reproduce from session";
@@ -18,7 +18,7 @@ describe("route labels and overridable", () => {
     expect(errorsOf(document, bugSteps)).toEqual([]);
   });
 
-  test.concurrent("a duplicate label within one next is an error", () => {
+  test("a duplicate label within one next is an error", () => {
     const document = clone(bugPipeline());
     nextOf(document, "evaluate", 0)["label"] = "Retry";
     nextOf(document, "evaluate", 2)["label"] = "Retry";
@@ -29,28 +29,22 @@ describe("route labels and overridable", () => {
     });
   });
 
-  test.concurrent(
-    'overridable on a route without when under match "all" is an error',
-    () => {
-      const document = clone(triagePipeline());
-      nextOf(document, "classify-issue", 0)["overridable"] = true;
-      expectError(errorsOf(document, triageSteps), {
-        code: "schema",
-        path: "/nodes/classify-issue/next/routes/0/overridable",
-      });
-    },
-  );
+  test('overridable on a route without when under match "all" is an error', () => {
+    const document = clone(triagePipeline());
+    nextOf(document, "classify-issue", 0)["overridable"] = true;
+    expectError(errorsOf(document, triageSteps), {
+      code: "schema",
+      path: "/nodes/classify-issue/next/routes/0/overridable",
+    });
+  });
 
-  test.concurrent(
-    'next.overridable under match "all" skips unconditional routes',
-    () => {
-      const document = clone(triagePipeline());
-      nextObject(document, "classify-issue")["overridable"] = true;
-      expect(errorsOf(document, triageSteps)).toEqual([]);
-    },
-  );
+  test('next.overridable under match "all" skips unconditional routes', () => {
+    const document = clone(triagePipeline());
+    nextObject(document, "classify-issue")["overridable"] = true;
+    expect(errorsOf(document, triageSteps)).toEqual([]);
+  });
 
-  test.concurrent("overridable on a wait's routes is an error", () => {
+  test("overridable on a wait's routes is an error", () => {
     const document = clone(bugPipeline());
     nextOf(document, "ask-for-details", 0)["overridable"] = true;
     nextObject(document, "ask-for-details")["overridable"] = true;

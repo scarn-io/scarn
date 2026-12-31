@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import {
   createUuidV7,
@@ -10,7 +10,7 @@ import { createAppContext } from "@/lib/di";
 import { getDb } from "@/lib/db";
 import { taskArtifacts, taskRuns } from "@/lib/db/schema";
 import type { ProjectContract } from "@/projects/project/contracts/project-contracts";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import {
   seedTaskRunParent,
@@ -80,39 +80,36 @@ describe("GET /projects/:projectId/artifacts/:artifactId", () => {
     return { project, authHeaders };
   };
 
-  concurrentTest(
-    "returns 404 when the artifact belongs to a different project",
-    async () => {
-      const { project, authHeaders } = requireSetup();
-      const otherOwner = await createTestUserAndSession({
-        email: `project-artifact-get-other-${crypto.randomUUID()}@example.com`,
-      });
-      const otherProject = await unwrapAsync(
-        apiClient.api.projects.post(
-          {
-            name: "Other Project",
-            description: "Owns the artifact",
-            gitUrl: "https://github.com/example/other-project.git",
-          },
-          { headers: { ...otherOwner.authHeaders } },
-        ),
-      );
-      const artifactId = await seedArtifact(
-        parseUuidV7(otherProject.id),
-        "available",
-      );
+  test("returns 404 when the artifact belongs to a different project", async () => {
+    const { project, authHeaders } = requireSetup();
+    const otherOwner = await createTestUserAndSession({
+      email: `project-artifact-get-other-${crypto.randomUUID()}@example.com`,
+    });
+    const otherProject = await unwrapAsync(
+      apiClient.api.projects.post(
+        {
+          name: "Other Project",
+          description: "Owns the artifact",
+          gitUrl: "https://github.com/example/other-project.git",
+        },
+        { headers: { ...otherOwner.authHeaders } },
+      ),
+    );
+    const artifactId = await seedArtifact(
+      parseUuidV7(otherProject.id),
+      "available",
+    );
 
-      const { data, error } = await apiClient.api
-        .projects({ projectId: project.id })
-        .artifacts({ artifactId })
-        .get({ headers: { ...authHeaders } });
+    const { data, error } = await apiClient.api
+      .projects({ projectId: project.id })
+      .artifacts({ artifactId })
+      .get({ headers: { ...authHeaders } });
 
-      expect(data).toBeNull();
-      expect(error?.status).toBe(404);
-    },
-  );
+    expect(data).toBeNull();
+    expect(error?.status).toBe(404);
+  });
 
-  concurrentTest("returns 404 for an unknown artifact id", async () => {
+  test("returns 404 for an unknown artifact id", async () => {
     const { project, authHeaders } = requireSetup();
 
     const { data, error } = await apiClient.api
@@ -125,7 +122,7 @@ describe("GET /projects/:projectId/artifacts/:artifactId", () => {
   });
 
   for (const state of ["available", "expired", "deleted"] as const) {
-    concurrentTest(`reports status "${state}"`, async () => {
+    test(`reports status "${state}"`, async () => {
       const { project, authHeaders } = requireSetup();
       const artifactId = await seedArtifact(parseUuidV7(project.id), state);
 
@@ -144,26 +141,20 @@ describe("GET /projects/:projectId/artifacts/:artifactId", () => {
     });
   }
 
-  concurrentTest(
-    "returns null run context for an artifact outside a pipeline run",
-    async () => {
-      const { project, authHeaders } = requireSetup();
-      const artifactId = await seedArtifact(
-        parseUuidV7(project.id),
-        "available",
-      );
+  test("returns null run context for an artifact outside a pipeline run", async () => {
+    const { project, authHeaders } = requireSetup();
+    const artifactId = await seedArtifact(parseUuidV7(project.id), "available");
 
-      const artifact = await unwrapAsync(
-        apiClient.api
-          .projects({ projectId: project.id })
-          .artifacts({ artifactId })
-          .get({ headers: { ...authHeaders } }),
-      );
+    const artifact = await unwrapAsync(
+      apiClient.api
+        .projects({ projectId: project.id })
+        .artifacts({ artifactId })
+        .get({ headers: { ...authHeaders } }),
+    );
 
-      expect(artifact.pipelineRunId).toBeNull();
-      expect(artifact.turn).toBeNull();
-      expect(artifact.attempt).toBeNull();
-      expect(artifact.nodeKey).toBeNull();
-    },
-  );
+    expect(artifact.pipelineRunId).toBeNull();
+    expect(artifact.turn).toBeNull();
+    expect(artifact.attempt).toBeNull();
+    expect(artifact.nodeKey).toBeNull();
+  });
 });

@@ -17,7 +17,6 @@ import {
   findGitRoot,
   resolveGitRepository,
 } from "../../../../src/project/project-setup/application/resolve-git-repository";
-import { concurrentTest } from "../../../utils";
 
 const execFileAsync = promisify(execFile);
 
@@ -29,93 +28,78 @@ async function git(cwd: string, args: string[]): Promise<string> {
 }
 
 describe("findGitRoot", () => {
-  concurrentTest(
-    "returns the directory itself when it has a .git directory",
-    async () => {
-      const root = await mkdtemp(path.join(os.tmpdir(), "find-git-root-"));
-      try {
-        await mkdir(path.join(root, ".git"));
-        expect(await findGitRoot(root)).toBe(root);
-      } finally {
-        await rm(root, { recursive: true, force: true });
-      }
-    },
-  );
+  test("returns the directory itself when it has a .git directory", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "find-git-root-"));
+    try {
+      await mkdir(path.join(root, ".git"));
+      expect(await findGitRoot(root)).toBe(root);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
 
-  concurrentTest(
-    "walks up from a nested subdirectory to the repo root",
-    async () => {
-      const root = await mkdtemp(path.join(os.tmpdir(), "find-git-root-"));
-      try {
-        await mkdir(path.join(root, ".git"));
-        const nested = path.join(root, "a", "b", "c");
-        await mkdir(nested, { recursive: true });
-        expect(await findGitRoot(nested)).toBe(root);
-      } finally {
-        await rm(root, { recursive: true, force: true });
-      }
-    },
-  );
+  test("walks up from a nested subdirectory to the repo root", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "find-git-root-"));
+    try {
+      await mkdir(path.join(root, ".git"));
+      const nested = path.join(root, "a", "b", "c");
+      await mkdir(nested, { recursive: true });
+      expect(await findGitRoot(nested)).toBe(root);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
 
-  concurrentTest(
-    "treats a .git file (submodule) the same as a .git directory",
-    async () => {
-      const root = await mkdtemp(path.join(os.tmpdir(), "find-git-root-"));
-      try {
-        await writeFile(
-          path.join(root, ".git"),
-          "gitdir: ../.git/modules/x\n",
-          "utf8",
-        );
-        expect(await findGitRoot(root)).toBe(root);
-      } finally {
-        await rm(root, { recursive: true, force: true });
-      }
-    },
-  );
+  test("treats a .git file (submodule) the same as a .git directory", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "find-git-root-"));
+    try {
+      await writeFile(
+        path.join(root, ".git"),
+        "gitdir: ../.git/modules/x\n",
+        "utf8",
+      );
+      expect(await findGitRoot(root)).toBe(root);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
 
-  concurrentTest(
-    "stops at the nearest .git, not a superproject's further up (submodule-safe)",
-    async () => {
-      const root = await mkdtemp(path.join(os.tmpdir(), "find-git-root-"));
-      try {
-        // Superproject root.
-        await mkdir(path.join(root, ".git"));
-        // Submodule with its own .git file, nested inside the superproject.
-        const submodule = path.join(root, "vendor", "sub");
-        await mkdir(submodule, { recursive: true });
-        await writeFile(
-          path.join(submodule, ".git"),
-          "gitdir: ../../.git/modules/vendor/sub\n",
-          "utf8",
-        );
-        const deep = path.join(submodule, "deep");
-        await mkdir(deep);
+  test("stops at the nearest .git, not a superproject's further up (submodule-safe)", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "find-git-root-"));
+    try {
+      // Superproject root.
+      await mkdir(path.join(root, ".git"));
+      // Submodule with its own .git file, nested inside the superproject.
+      const submodule = path.join(root, "vendor", "sub");
+      await mkdir(submodule, { recursive: true });
+      await writeFile(
+        path.join(submodule, ".git"),
+        "gitdir: ../../.git/modules/vendor/sub\n",
+        "utf8",
+      );
+      const deep = path.join(submodule, "deep");
+      await mkdir(deep);
 
-        expect(await findGitRoot(deep)).toBe(submodule);
-      } finally {
-        await rm(root, { recursive: true, force: true });
-      }
-    },
-  );
+      expect(await findGitRoot(deep)).toBe(submodule);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
 
-  concurrentTest(
-    "returns null when no .git exists up to the filesystem root",
-    async () => {
-      const root = await mkdtemp(path.join(os.tmpdir(), "find-git-root-"));
-      try {
-        // `os.tmpdir()` (and everything above it) is not expected to sit inside
-        // a git repository on any machine this test runs on.
-        expect(await findGitRoot(root)).toBeNull();
-      } finally {
-        await rm(root, { recursive: true, force: true });
-      }
-    },
-  );
+  test("returns null when no .git exists up to the filesystem root", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "find-git-root-"));
+    try {
+      // `os.tmpdir()` (and everything above it) is not expected to sit inside
+      // a git repository on any machine this test runs on.
+      expect(await findGitRoot(root)).toBeNull();
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
 });
 
 describe("resolveGitRepository", () => {
-  // Not `concurrentTest`: each test needs its own isolated tmp root, and
+  // Not `test.concurrent`: each test needs its own isolated tmp root, and
   // `beforeEach`/`afterEach` here share mutable `root`/`repo` bindings, so
   // tests run in sequence rather than racing each other's setup/teardown.
   let root: string;

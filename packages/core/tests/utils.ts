@@ -46,13 +46,6 @@ export const steppingTimeProvider = (start: Date, stepMs = 1): TimeProvider => {
   return { now, nowIso: () => now().toISOString() };
 };
 
-export const concurrentTest =
-  "concurrent" in test &&
-  typeof (test as typeof test & { concurrent?: typeof test }).concurrent ===
-    "function"
-    ? (test as typeof test & { concurrent: typeof test }).concurrent
-    : test;
-
 export const serialTest =
   "serial" in test &&
   typeof (test as typeof test & { serial?: typeof test }).serial === "function"

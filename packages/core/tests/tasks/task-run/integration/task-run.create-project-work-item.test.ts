@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import {
   createUuidV7,
@@ -14,7 +14,7 @@ import type { Grant } from "@/tasks/task/contracts/grants";
 import { TaskEntity } from "@/tasks/task/domain/task-entity";
 import { parseWorkItemId } from "@/work-items/work-item/contracts/work-item-id";
 import { DrizzleWorkItemRepo } from "@/work-items/work-item/infra/drizzle-work-item-repo";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import { seedWorkItem } from "tests/lib/db/seed-task-prerequisites";
 import { grant } from "tests/tasks/task/grants-test-support";
@@ -169,66 +169,60 @@ describe("task run project work item create", () => {
       .recorder.about([id])
       .filter((each) => each.event === "created");
 
-  concurrentTest(
-    "a scheduled Task creates a top-level item it spawned",
-    async () => {
-      const { projectId, ownerUserId } = requireSetup();
-      const claim = await startClaimedRun([
-        grant("create", "project", ["intake"]),
-      ]);
-      const input = projectInput(claim, { labels: ["intake"] });
+  test("a scheduled Task creates a top-level item it spawned", async () => {
+    const { projectId, ownerUserId } = requireSetup();
+    const claim = await startClaimedRun([
+      grant("create", "project", ["intake"]),
+    ]);
+    const input = projectInput(claim, { labels: ["intake"] });
 
-      const response = await create(claim, input);
+    const response = await create(claim, input);
 
-      expect(response.status).toBe(201);
-      expect(response.data).toEqual({
-        workItemId: input.workItemId,
-        created: true,
-      });
-      const item = await workItemRepo.load(input.workItemId);
-      const run = await appContext.taskRunRepo.load(parseUuidV7(claim.task.id));
-      expect(item).toMatchObject({
-        projectId,
-        parentWorkItemId: null,
-        spawnedByTaskId: run?.taskId,
-        createdByUserId: ownerUserId,
-        platform: "custom",
-        platformKey: input.platformKey,
-        url: input.url,
-        labels: ["intake"],
-        title: "A polled ticket",
-      });
-    },
-  );
+    expect(response.status).toBe(201);
+    expect(response.data).toEqual({
+      workItemId: input.workItemId,
+      created: true,
+    });
+    const item = await workItemRepo.load(input.workItemId);
+    const run = await appContext.taskRunRepo.load(parseUuidV7(claim.task.id));
+    expect(item).toMatchObject({
+      projectId,
+      parentWorkItemId: null,
+      spawnedByTaskId: run?.taskId,
+      createdByUserId: ownerUserId,
+      platform: "custom",
+      platformKey: input.platformKey,
+      url: input.url,
+      labels: ["intake"],
+      title: "A polled ticket",
+    });
+  });
 
-  concurrentTest(
-    "the same platformKey again returns the existing item, untouched, and fires created once",
-    async () => {
-      const claim = await startClaimedRun([
-        grant("create", "project", ["intake"]),
-      ]);
-      const first = projectInput(claim);
-      await unwrapAsync(create(claim, first));
+  test("the same platformKey again returns the existing item, untouched, and fires created once", async () => {
+    const claim = await startClaimedRun([
+      grant("create", "project", ["intake"]),
+    ]);
+    const first = projectInput(claim);
+    await unwrapAsync(create(claim, first));
 
-      const again = await create(claim, {
-        ...projectInput(claim, { platformKey: first.platformKey }),
-        title: "A changed title",
-      });
+    const again = await create(claim, {
+      ...projectInput(claim, { platformKey: first.platformKey }),
+      title: "A changed title",
+    });
 
-      expect(again.status).toBe(200);
-      expect(again.data).toEqual({
-        workItemId: first.workItemId,
-        created: false,
-      });
-      expect((await workItemRepo.load(first.workItemId))?.title).toBe(
-        "A polled ticket",
-      );
-      expect(createdEventsFor(first.workItemId)).toHaveLength(1);
-    },
-  );
+    expect(again.status).toBe(200);
+    expect(again.data).toEqual({
+      workItemId: first.workItemId,
+      created: false,
+    });
+    expect((await workItemRepo.load(first.workItemId))?.title).toBe(
+      "A polled ticket",
+    );
+    expect(createdEventsFor(first.workItemId)).toHaveLength(1);
+  });
 
   describe("refusals", () => {
-    concurrentTest("a label outside the grant is refused", async () => {
+    test("a label outside the grant is refused", async () => {
       const claim = await startClaimedRun([
         grant("create", "project", ["intake"]),
       ]);
@@ -238,31 +232,25 @@ describe("task run project work item create", () => {
       expect(await workItemRepo.load(input.workItemId)).toBeNull();
     });
 
-    concurrentTest(
-      "a scheduled Task with no create grant on project is refused",
-      async () => {
-        const claim = await startClaimedRun([]);
-        const input = projectInput(claim);
+    test("a scheduled Task with no create grant on project is refused", async () => {
+      const claim = await startClaimedRun([]);
+      const input = projectInput(claim);
 
-        expectRefused(await create(claim, input), "no create grant on project");
-        expect(await workItemRepo.load(input.workItemId)).toBeNull();
-      },
-    );
+      expectRefused(await create(claim, input), "no create grant on project");
+      expect(await workItemRepo.load(input.workItemId)).toBeNull();
+    });
 
-    concurrentTest(
-      "a work item's Task with only create on children can't create top-level",
-      async () => {
-        const workItemId = await seedWorkItem(requireSetup().projectId);
-        const claim = await startClaimedRun(
-          [grant("create", "children", ["intake"])],
-          { workItemId },
-        );
-        const input = projectInput(claim);
+    test("a work item's Task with only create on children can't create top-level", async () => {
+      const workItemId = await seedWorkItem(requireSetup().projectId);
+      const claim = await startClaimedRun(
+        [grant("create", "children", ["intake"])],
+        { workItemId },
+      );
+      const input = projectInput(claim);
 
-        expectRefused(await create(claim, input), "no create grant on project");
-        expect(await workItemRepo.load(input.workItemId)).toBeNull();
-      },
-    );
+      expectRefused(await create(claim, input), "no create grant on project");
+      expect(await workItemRepo.load(input.workItemId)).toBeNull();
+    });
   });
 
   describe("the claiming user's permissions", () => {
@@ -278,47 +266,41 @@ describe("task run project work item create", () => {
       return userId;
     };
 
-    concurrentTest(
-      "a run claimed by a read member is denied, even with a create grant",
-      async () => {
-        const claim = await startClaimedRun(
-          [grant("create", "project", ["intake"])],
-          { scheduled: true },
-          await readMember(),
-        );
-        const input = projectInput(claim, { labels: ["intake"] });
+    test("a run claimed by a read member is denied, even with a create grant", async () => {
+      const claim = await startClaimedRun(
+        [grant("create", "project", ["intake"])],
+        { scheduled: true },
+        await readMember(),
+      );
+      const input = projectInput(claim, { labels: ["intake"] });
 
-        const response = await create(claim, input);
+      const response = await create(claim, input);
 
-        expect(response.error?.status).toBe(403);
-        expect(response.error?.value).toMatchObject({
-          code: "PROJECT_FORBIDDEN",
-        });
-        expect(await workItemRepo.load(input.workItemId)).toBeNull();
-      },
-    );
+      expect(response.error?.status).toBe(403);
+      expect(response.error?.value).toMatchObject({
+        code: "PROJECT_FORBIDDEN",
+      });
+      expect(await workItemRepo.load(input.workItemId)).toBeNull();
+    });
 
-    concurrentTest(
-      "a read member's run can't see an existing key through a repeat create",
-      async () => {
-        const owners = await startClaimedRun([
-          grant("create", "project", ["intake"]),
-        ]);
-        const first = projectInput(owners);
-        await unwrapAsync(create(owners, first));
-        const claim = await startClaimedRun(
-          [grant("create", "project", ["intake"])],
-          { scheduled: true },
-          await readMember(),
-        );
+    test("a read member's run can't see an existing key through a repeat create", async () => {
+      const owners = await startClaimedRun([
+        grant("create", "project", ["intake"]),
+      ]);
+      const first = projectInput(owners);
+      await unwrapAsync(create(owners, first));
+      const claim = await startClaimedRun(
+        [grant("create", "project", ["intake"])],
+        { scheduled: true },
+        await readMember(),
+      );
 
-        const response = await create(
-          claim,
-          projectInput(claim, { platformKey: first.platformKey }),
-        );
+      const response = await create(
+        claim,
+        projectInput(claim, { platformKey: first.platformKey }),
+      );
 
-        expect(response.error?.status).toBe(403);
-      },
-    );
+      expect(response.error?.status).toBe(403);
+    });
   });
 });

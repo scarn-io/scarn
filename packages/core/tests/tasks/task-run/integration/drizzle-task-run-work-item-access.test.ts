@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "@scarn/api/app";
 import {
@@ -11,7 +11,7 @@ import { createAppContext } from "@/lib/di";
 import { getDb } from "@/lib/db";
 import { taskRuns } from "@/lib/db/schema";
 import { DrizzleTaskRunRepo } from "@/tasks/task-run/infra/drizzle-task-run-repo";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import {
   CODE_STEP_NOW as NOW,
@@ -71,62 +71,56 @@ describe("DrizzleTaskRunRepo loadWorkItemAccess", () => {
       .where(eq(taskRuns.id, runId));
   };
 
-  concurrentTest(
-    "returns only the run's claim and its Task's kind, grants and work item",
-    async () => {
-      const claim = await startClaimedRun();
+  test("returns only the run's claim and its Task's kind, grants and work item", async () => {
+    const claim = await startClaimedRun();
 
-      const access = await repo.loadWorkItemAccess(parseUuidV7(claim.task.id));
+    const access = await repo.loadWorkItemAccess(parseUuidV7(claim.task.id));
 
-      expect(access?.run).toEqual({
-        id: parseUuidV7(claim.task.id),
-        projectId: claim.projectId,
-        status: "running",
-        claimToken: claim.claimToken,
-        claimedByUserId: claim.ownerUserId,
-        leaseExpiresAt: new Date(NOW.getTime() + 60_000),
-      });
-      expect(Object.keys(access?.task ?? {}).sort()).toEqual(
-        [
-          "conversationId",
-          "grants",
-          "id",
-          "kind",
-          "pipelineRunId",
-          "projectId",
-          "workItemId",
-        ].sort(),
-      );
-      expect(access?.task).toMatchObject({
-        id: claim.taskId,
-        projectId: claim.projectId,
-        workItemId: null,
-        conversationId: null,
-        kind: "code",
-      });
-      for (const grant of claim.grants) {
-        expect(access?.task.grants).toContainEqual(grant);
-      }
-    },
-  );
+    expect(access?.run).toEqual({
+      id: parseUuidV7(claim.task.id),
+      projectId: claim.projectId,
+      status: "running",
+      claimToken: claim.claimToken,
+      claimedByUserId: claim.ownerUserId,
+      leaseExpiresAt: new Date(NOW.getTime() + 60_000),
+    });
+    expect(Object.keys(access?.task ?? {}).sort()).toEqual(
+      [
+        "conversationId",
+        "grants",
+        "id",
+        "kind",
+        "pipelineRunId",
+        "projectId",
+        "workItemId",
+      ].sort(),
+    );
+    expect(access?.task).toMatchObject({
+      id: claim.taskId,
+      projectId: claim.projectId,
+      workItemId: null,
+      conversationId: null,
+      kind: "code",
+    });
+    for (const grant of claim.grants) {
+      expect(access?.task.grants).toContainEqual(grant);
+    }
+  });
 
-  concurrentTest(
-    "applies the liveness clocks to a running run whose lease lapsed",
-    async () => {
-      const claim = await startClaimedRun();
-      await lapseLease(claim.task.id);
+  test("applies the liveness clocks to a running run whose lease lapsed", async () => {
+    const claim = await startClaimedRun();
+    await lapseLease(claim.task.id);
 
-      const access = await repo.loadWorkItemAccess(parseUuidV7(claim.task.id));
+    const access = await repo.loadWorkItemAccess(parseUuidV7(claim.task.id));
 
-      expect(access?.run.status).toBe("abandoned");
-    },
-  );
+    expect(access?.run.status).toBe("abandoned");
+  });
 
-  concurrentTest("returns null for an unknown run", async () => {
+  test("returns null for an unknown run", async () => {
     expect(await repo.loadWorkItemAccess(createUuidV7())).toBeNull();
   });
 
-  concurrentTest("a wrong claim token is refused", async () => {
+  test("a wrong claim token is refused", async () => {
     const claim = await startClaimedRun();
     const p = prefix();
 
@@ -140,7 +134,7 @@ describe("DrizzleTaskRunRepo loadWorkItemAccess", () => {
     expect(response.error?.status).toBe(409);
   });
 
-  concurrentTest("a lapsed claim is refused", async () => {
+  test("a lapsed claim is refused", async () => {
     const claim = await startClaimedRun();
     await lapseLease(claim.task.id);
     const p = prefix();

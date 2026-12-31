@@ -1,9 +1,8 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { managedKeyHeaders } from "@/connections/managed-mcp-connection/application/managed-key-headers";
 import type { ManagedKeySecrets } from "@/connections/managed-mcp-connection/application/managed-key-secrets";
 import { CoreError } from "@/lib/errors";
-import { concurrentTest } from "tests/utils";
 
 const projectId = createUuidV7();
 
@@ -54,7 +53,7 @@ const failureOf = async (promise: Promise<unknown>): Promise<unknown> => {
 };
 
 describe("managedKeyHeaders", () => {
-  concurrentTest("fills the method's headers from the secrets", async () => {
+  test("fills the method's headers from the secrets", async () => {
     const headers = await managedKeyHeaders(
       datadog("keys", {
         apiKey: { project: "DD_API_KEY" },
@@ -69,7 +68,7 @@ describe("managedKeyHeaders", () => {
     });
   });
 
-  concurrentTest("a missing secret fails without naming a value", async () => {
+  test("a missing secret fails without naming a value", async () => {
     const error = await failureOf(
       managedKeyHeaders(
         datadog("token", { token: { project: "DD_TOKEN" } }),
@@ -81,31 +80,28 @@ describe("managedKeyHeaders", () => {
     expect(error).toMatchObject({ code: "MANAGED_CONNECTION_KEY_UNAVAILABLE" });
   });
 
-  concurrentTest("a method the catalog doesn't have fails", async () => {
+  test("a method the catalog doesn't have fails", async () => {
     expect(
       await failureOf(managedKeyHeaders(datadog("oauth", {}), secretsOf({}))),
     ).toMatchObject({ code: "MANAGED_CONNECTION_KEY_UNAVAILABLE" });
   });
 
-  concurrentTest(
-    "fills a custom connection's own templates from its fields",
-    async () => {
-      const headers = await managedKeyHeaders(
-        custom(
-          { Authorization: "Bearer {token}", "X-Org": "{org}" },
-          { token: { project: "ACME_TOKEN" }, org: { project: "ACME_ORG" } },
-        ),
-        secretsOf({ ACME_TOKEN: "t-value", ACME_ORG: "o-value" }),
-      );
+  test("fills a custom connection's own templates from its fields", async () => {
+    const headers = await managedKeyHeaders(
+      custom(
+        { Authorization: "Bearer {token}", "X-Org": "{org}" },
+        { token: { project: "ACME_TOKEN" }, org: { project: "ACME_ORG" } },
+      ),
+      secretsOf({ ACME_TOKEN: "t-value", ACME_ORG: "o-value" }),
+    );
 
-      expect(headers).toEqual({
-        Authorization: "Bearer t-value",
-        "X-Org": "o-value",
-      });
-    },
-  );
+    expect(headers).toEqual({
+      Authorization: "Bearer t-value",
+      "X-Org": "o-value",
+    });
+  });
 
-  concurrentTest("a custom connection whose secret is gone fails", async () => {
+  test("a custom connection whose secret is gone fails", async () => {
     expect(
       await failureOf(
         managedKeyHeaders(
@@ -119,7 +115,7 @@ describe("managedKeyHeaders", () => {
     ).toMatchObject({ code: "MANAGED_CONNECTION_KEY_UNAVAILABLE" });
   });
 
-  concurrentTest("a custom connection with no templates fails", async () => {
+  test("a custom connection with no templates fails", async () => {
     expect(
       await failureOf(
         managedKeyHeaders(

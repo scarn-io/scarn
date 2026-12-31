@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { and, eq } from "drizzle-orm";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
@@ -6,7 +6,7 @@ import { outboxMessages } from "@/lib/db/schema";
 import { createAppContext } from "@/lib/di";
 import { InvariantViolationError } from "@/lib/errors";
 import { runWithOutboxKickCollector } from "@/lib/outbox/outbox-kick-collector";
-import { concurrentTest, fixedTimeProvider } from "tests/utils";
+import { fixedTimeProvider } from "tests/utils";
 import {
   createTestOutboxRegistry,
   TEST_ECHO_TOPIC,
@@ -47,40 +47,37 @@ const captureError = async (attempt: Promise<unknown>): Promise<unknown> => {
 };
 
 describe("outbox enqueue", () => {
-  concurrentTest(
-    "stores one pending row in a committed transaction",
-    async () => {
-      const outbox = createOutbox();
-      const dedupeKey = uniqueKey();
+  test("stores one pending row in a committed transaction", async () => {
+    const outbox = createOutbox();
+    const dedupeKey = uniqueKey();
 
-      const id = await getDb().transaction((tx) =>
-        outbox.enqueue(tx, {
-          topic: TEST_ECHO_TOPIC,
-          dedupeKey,
-          orderingKey: "thread-1",
-          payload: { text: "hi" },
-        }),
-      );
-
-      const rows = await rowsFor(dedupeKey);
-      expect(rows).toHaveLength(1);
-      expect(rows[0]).toMatchObject({
-        id,
-        status: "pending",
-        attempts: 0,
-        schemaVersion: 1,
-        payloadJson: { text: "hi" },
+    const id = await getDb().transaction((tx) =>
+      outbox.enqueue(tx, {
+        topic: TEST_ECHO_TOPIC,
+        dedupeKey,
         orderingKey: "thread-1",
-        nextAttemptAt: now,
-        expiresAt: new Date(now.getTime() + 60 * 60_000),
-        createdAt: now,
-      });
-      const message = await outbox.repo.findById(id);
-      expect(message?.payload).toEqual({ text: "hi" });
-    },
-  );
+        payload: { text: "hi" },
+      }),
+    );
 
-  concurrentTest("stores nothing when the transaction rolls back", async () => {
+    const rows = await rowsFor(dedupeKey);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      id,
+      status: "pending",
+      attempts: 0,
+      schemaVersion: 1,
+      payloadJson: { text: "hi" },
+      orderingKey: "thread-1",
+      nextAttemptAt: now,
+      expiresAt: new Date(now.getTime() + 60 * 60_000),
+      createdAt: now,
+    });
+    const message = await outbox.repo.findById(id);
+    expect(message?.payload).toEqual({ text: "hi" });
+  });
+
+  test("stores nothing when the transaction rolls back", async () => {
     const outbox = createOutbox();
     const dedupeKey = uniqueKey();
 
@@ -97,7 +94,7 @@ describe("outbox enqueue", () => {
     expect(await rowsFor(dedupeKey)).toHaveLength(0);
   });
 
-  concurrentTest("stores one row for the same dedupe key twice", async () => {
+  test("stores one row for the same dedupe key twice", async () => {
     const outbox = createOutbox();
     const dedupeKey = uniqueKey();
     const enqueue = (text: string) =>
@@ -118,7 +115,7 @@ describe("outbox enqueue", () => {
     expect(rows[0]?.payloadJson).toEqual({ text: "first" });
   });
 
-  concurrentTest("records only newly stored ids for the kick", async () => {
+  test("records only newly stored ids for the kick", async () => {
     const outbox = createOutbox();
     const dedupeKey = uniqueKey();
 
@@ -141,7 +138,7 @@ describe("outbox enqueue", () => {
     expect(kicked).toEqual([firstId]);
   });
 
-  concurrentTest("refuses an unknown topic", async () => {
+  test("refuses an unknown topic", async () => {
     const outbox = createOutbox();
     const dedupeKey = uniqueKey();
 
@@ -158,7 +155,7 @@ describe("outbox enqueue", () => {
     expect(error).toMatchObject({ code: "OUTBOX_TOPIC_UNKNOWN" });
   });
 
-  concurrentTest("refuses a payload the topic's reader rejects", async () => {
+  test("refuses a payload the topic's reader rejects", async () => {
     const outbox = createOutbox();
     const dedupeKey = uniqueKey();
 
@@ -176,7 +173,7 @@ describe("outbox enqueue", () => {
     expect(await rowsFor(dedupeKey)).toHaveLength(0);
   });
 
-  concurrentTest("registers the production topics", () => {
+  test("registers the production topics", () => {
     expect(createAppContext().outbox.registry.topics()).toEqual([
       "event-owner.wakeup",
       "conversation-turn.wakeup",

@@ -1,11 +1,11 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import type { UuidV7 } from "@/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
 import { createAppContext } from "@/lib/di";
 import { fireSchedule } from "@/pipeline-definitions/automation/application/fire-schedule";
 import { TaskEntity } from "@/tasks/task/domain/task-entity";
 import { createProjectSecretsTestUser } from "tests/secrets/secret/integration/project-secret-test-support";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import {
   createRunnerHarness,
   projectAutomation,
@@ -112,34 +112,31 @@ const reloadSchedule = async (id: UuidV7) => {
  * fires a schedule once for now, through the tick's path, recording who asked.
  */
 describe("Run now", () => {
-  concurrentTest(
-    "starts a Task for now, owned by the schedule and the person, while the automation is disabled",
-    async () => {
-      const h = await createRunnerHarness("run-now-start");
-      const poll = await h.createStep("poll");
-      const { key, automation, schedule } = await publishSchedule(h, poll);
-      expect(automation.enabled).toBe(false);
+  test("starts a Task for now, owned by the schedule and the person, while the automation is disabled", async () => {
+    const h = await createRunnerHarness("run-now-start");
+    const poll = await h.createStep("poll");
+    const { key, automation, schedule } = await publishSchedule(h, poll);
+    expect(automation.enabled).toBe(false);
 
-      const result = await runNow(h, key);
+    const result = await runNow(h, key);
 
-      expect(result.response.status).toBe(201);
-      expect(result.data?.scheduledFor).toBe(NOW.toISOString());
-      expect(await taskOf(startedTaskId(result))).toMatchObject({
-        projectId: h.projectId,
-        workItemId: null,
-        startedByAutomationId: automation.id,
-        startedByScheduleId: schedule.id,
-        startedByUserId: h.ownerId,
-        scheduledFor: NOW,
-        status: "queued",
-      });
-      expect(await reloadSchedule(schedule.id)).toMatchObject({
-        lastFiredAt: NOW,
-      });
-    },
-  );
+    expect(result.response.status).toBe(201);
+    expect(result.data?.scheduledFor).toBe(NOW.toISOString());
+    expect(await taskOf(startedTaskId(result))).toMatchObject({
+      projectId: h.projectId,
+      workItemId: null,
+      startedByAutomationId: automation.id,
+      startedByScheduleId: schedule.id,
+      startedByUserId: h.ownerId,
+      scheduledFor: NOW,
+      status: "queued",
+    });
+    expect(await reloadSchedule(schedule.id)).toMatchObject({
+      lastFiredAt: NOW,
+    });
+  });
 
-  concurrentTest("leaves the schedule's next run where it was", async () => {
+  test("leaves the schedule's next run where it was", async () => {
     const h = await createRunnerHarness("run-now-next-run");
     const poll = await h.createStep("poll");
     const { key, schedule } = await publishSchedule(h, poll);
@@ -151,63 +148,54 @@ describe("Run now", () => {
     expect((await reloadSchedule(schedule.id)).nextRunAt).toEqual(before);
   });
 
-  concurrentTest(
-    "a full concurrency group is a 409 naming the open Task, not a recorded skip",
-    async () => {
-      const h = await createRunnerHarness("run-now-full");
-      const poll = await h.createStep("poll");
-      const { key, schedule } = await publishSchedule(h, poll);
-      const holder = startedTaskId(await runNow(h, key));
+  test("a full concurrency group is a 409 naming the open Task, not a recorded skip", async () => {
+    const h = await createRunnerHarness("run-now-full");
+    const poll = await h.createStep("poll");
+    const { key, schedule } = await publishSchedule(h, poll);
+    const holder = startedTaskId(await runNow(h, key));
 
-      const second = await runNow(h, key);
+    const second = await runNow(h, key);
 
-      expect(second.error?.status).toBe(409);
-      expect(second.error?.value).toMatchObject({
-        code: "Scarn.ConcurrencyGroupFull",
-        meta: { scheduleId: schedule.id, heldBy: [holder] },
-      });
-      expect(await reloadSchedule(schedule.id)).toMatchObject({
-        lastSkippedAt: null,
-        skippedCountSinceFire: 0,
-      });
-    },
-  );
+    expect(second.error?.status).toBe(409);
+    expect(second.error?.value).toMatchObject({
+      code: "Scarn.ConcurrencyGroupFull",
+      meta: { scheduleId: schedule.id, heldBy: [holder] },
+    });
+    expect(await reloadSchedule(schedule.id)).toMatchObject({
+      lastSkippedAt: null,
+      skippedCountSinceFire: 0,
+    });
+  });
 
-  concurrentTest(
-    "a second Run now for the same instant is a 409 conflict",
-    async () => {
-      const h = await createRunnerHarness("run-now-same-instant");
-      const poll = await h.createStep("poll");
-      const { key } = await publishSchedule(h, poll, {
-        concurrency: { max: 5, waiting: 0 },
-      });
-      expect((await runNow(h, key)).response.status).toBe(201);
+  test("a second Run now for the same instant is a 409 conflict", async () => {
+    const h = await createRunnerHarness("run-now-same-instant");
+    const poll = await h.createStep("poll");
+    const { key } = await publishSchedule(h, poll, {
+      concurrency: { max: 5, waiting: 0 },
+    });
+    expect((await runNow(h, key)).response.status).toBe(201);
 
-      const second = await runNow(h, key);
+    const second = await runNow(h, key);
 
-      expect(second.error?.status).toBe(409);
-      expect(second.error?.value).toMatchObject({
-        code: "AUTOMATION_SCHEDULE_RUN_CONFLICT",
-      });
-    },
-  );
+    expect(second.error?.status).toBe(409);
+    expect(second.error?.value).toMatchObject({
+      code: "AUTOMATION_SCHEDULE_RUN_CONFLICT",
+    });
+  });
 
-  concurrentTest(
-    "404s an unknown automation, an unknown rule key and a removed schedule",
-    async () => {
-      const h = await createRunnerHarness("run-now-missing");
-      const poll = await h.createStep("poll");
-      const { key } = await publishSchedule(h, poll);
+  test("404s an unknown automation, an unknown rule key and a removed schedule", async () => {
+    const h = await createRunnerHarness("run-now-missing");
+    const poll = await h.createStep("poll");
+    const { key } = await publishSchedule(h, poll);
 
-      expect((await runNow(h, uniqueKey("nope"))).error?.status).toBe(404);
-      expect((await runNow(h, key, "nope")).error?.status).toBe(404);
+    expect((await runNow(h, uniqueKey("nope"))).error?.status).toBe(404);
+    expect((await runNow(h, key, "nope")).error?.status).toBe(404);
 
-      await h.publish(projectAutomation(key, []));
-      expect((await runNow(h, key)).error?.status).toBe(404);
-    },
-  );
+    await h.publish(projectAutomation(key, []));
+    expect((await runNow(h, key)).error?.status).toBe(404);
+  });
 
-  concurrentTest("400s a work-item automation", async () => {
+  test("400s a work-item automation", async () => {
     const h = await createRunnerHarness("run-now-work-item");
     const key = uniqueKey("wi");
     await h.publish(workItemAutomation(key, []));
@@ -220,7 +208,7 @@ describe("Run now", () => {
     });
   });
 
-  concurrentTest("requires executions:write", async () => {
+  test("requires executions:write", async () => {
     const h = await createRunnerHarness("run-now-permission");
     const poll = await h.createStep("poll");
     const { key, schedule } = await publishSchedule(h, poll);
@@ -247,55 +235,52 @@ describe("Run now", () => {
     });
   });
 
-  concurrentTest(
-    "a succeeded Run now moves previousScheduledFor forward",
-    async () => {
-      const h = await createRunnerHarness("run-now-previous");
-      const poll = await h.createStep("poll", { inputSchemaJson: windowInput });
-      const { key, automation, schedule } = await publishSchedule(h, poll, {
-        args: {
-          since: "event.schedule.previousScheduledFor",
-          until: "event.schedule.scheduledFor",
-        },
-      });
-      const ran = await taskOf(startedTaskId(await runNow(h, key)));
-      expect(ran.inputJson).toEqual({
-        since: null,
-        until: NOW.toISOString(),
-      });
-      await appContext.taskRepo.save(
-        TaskEntity.rehydrate({ ...ran.toJSON(), status: "succeeded" }),
-      );
-      await getDb().transaction(async (tx) => {
-        await appContext.taskGroup.ended(await taskOf(ran.id), tx);
-      });
+  test("a succeeded Run now moves previousScheduledFor forward", async () => {
+    const h = await createRunnerHarness("run-now-previous");
+    const poll = await h.createStep("poll", { inputSchemaJson: windowInput });
+    const { key, automation, schedule } = await publishSchedule(h, poll, {
+      args: {
+        since: "event.schedule.previousScheduledFor",
+        until: "event.schedule.scheduledFor",
+      },
+    });
+    const ran = await taskOf(startedTaskId(await runNow(h, key)));
+    expect(ran.inputJson).toEqual({
+      since: null,
+      until: NOW.toISOString(),
+    });
+    await appContext.taskRepo.save(
+      TaskEntity.rehydrate({ ...ran.toJSON(), status: "succeeded" }),
+    );
+    await getDb().transaction(async (tx) => {
+      await appContext.taskGroup.ended(await taskOf(ran.id), tx);
+    });
 
-      const later = new Date("2026-11-02T09:15:00.000Z");
-      const next = await getDb().transaction(
-        async (tx) =>
-          await fireSchedule(
-            {
-              schedule: await reloadSchedule(schedule.id),
-              automation: {
-                automation,
-                latestVersion:
-                  await appContext.automationRepo.loadLatestActiveVersion(
-                    automation.id,
-                  ),
-              },
-              scheduledFor: later,
+    const later = new Date("2026-11-02T09:15:00.000Z");
+    const next = await getDb().transaction(
+      async (tx) =>
+        await fireSchedule(
+          {
+            schedule: await reloadSchedule(schedule.id),
+            automation: {
+              automation,
+              latestVersion:
+                await appContext.automationRepo.loadLatestActiveVersion(
+                  automation.id,
+                ),
             },
-            appContext,
-            tx,
-          ),
-      );
-      if (next.outcome !== "fired" || next.taskId === null) {
-        throw new Error(`Expected a started Task, got ${JSON.stringify(next)}`);
-      }
-      expect((await taskOf(next.taskId)).inputJson).toEqual({
-        since: NOW.toISOString(),
-        until: later.toISOString(),
-      });
-    },
-  );
+            scheduledFor: later,
+          },
+          appContext,
+          tx,
+        ),
+    );
+    if (next.outcome !== "fired" || next.taskId === null) {
+      throw new Error(`Expected a started Task, got ${JSON.stringify(next)}`);
+    }
+    expect((await taskOf(next.taskId)).inputJson).toEqual({
+      since: NOW.toISOString(),
+      until: later.toISOString(),
+    });
+  });
 });

@@ -1,6 +1,5 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { CoreValidationError } from "@/lib/errors";
-import { concurrentTest } from "tests/utils";
 import {
   ARTIFACT_BUNDLE_LIMITS,
   artifactBundleExpiresAt,
@@ -26,12 +25,12 @@ const expectValidationError = (fn: () => unknown, code: string) => {
 };
 
 describe("normalizeArtifactBundleName", () => {
-  concurrentTest("accepts and trims a single path segment", () => {
+  test("accepts and trims a single path segment", () => {
     expect(normalizeArtifactBundleName("  bug-report  ")).toBe("bug-report");
     expect(normalizeArtifactBundleName("proto.v2")).toBe("proto.v2");
   });
 
-  concurrentTest("rejects empty, dot, multi-segment or backslash names", () => {
+  test("rejects empty, dot, multi-segment or backslash names", () => {
     for (const bad of ["", "   ", ".", "..", "a/b", "/a", "a/", "a\\b"]) {
       expectValidationError(
         () => normalizeArtifactBundleName(bad),
@@ -42,14 +41,14 @@ describe("normalizeArtifactBundleName", () => {
 });
 
 describe("normalizeArtifactBundleEntry", () => {
-  concurrentTest("normalizes an .html path", () => {
+  test("normalizes an .html path", () => {
     expect(normalizeArtifactBundleEntry("./pages//home.html")).toBe(
       "pages/home.html",
     );
     expect(normalizeArtifactBundleEntry("INDEX.HTML")).toBe("INDEX.HTML");
   });
 
-  concurrentTest("rejects non-.html entries", () => {
+  test("rejects non-.html entries", () => {
     for (const bad of ["index.htm", "app.js", "index.html.txt", "html"]) {
       expectValidationError(
         () => normalizeArtifactBundleEntry(bad),
@@ -58,7 +57,7 @@ describe("normalizeArtifactBundleEntry", () => {
     }
   });
 
-  concurrentTest("rejects entries escaping the root", () => {
+  test("rejects entries escaping the root", () => {
     for (const bad of ["../index.html", "/index.html", "a/../../x.html"]) {
       expectValidationError(
         () => normalizeArtifactBundleEntry(bad),
@@ -69,7 +68,7 @@ describe("normalizeArtifactBundleEntry", () => {
 });
 
 describe("parseArtifactBundleSpec", () => {
-  concurrentTest("normalizes name, root and entry", () => {
+  test("normalizes name, root and entry", () => {
     expect(
       parseArtifactBundleSpec({
         name: "report",
@@ -83,13 +82,13 @@ describe("parseArtifactBundleSpec", () => {
     });
   });
 
-  concurrentTest("defaults the entry to index.html", () => {
+  test("defaults the entry to index.html", () => {
     expect(
       parseArtifactBundleSpec({ name: "report", rootPath: "report" }).entryPath,
     ).toBe("index.html");
   });
 
-  concurrentTest("rejects an unsafe root", () => {
+  test("rejects an unsafe root", () => {
     for (const bad of ["", "/abs", "../up", "a\\b"]) {
       expectValidationError(
         () => parseArtifactBundleSpec({ name: "r", rootPath: bad }),
@@ -100,20 +99,20 @@ describe("parseArtifactBundleSpec", () => {
 });
 
 describe("bundle member paths", () => {
-  concurrentTest("joins root and member into a run-relative path", () => {
+  test("joins root and member into a run-relative path", () => {
     expect(bundleMemberStorePath("out/report", "./assets/app.js")).toBe(
       "out/report/assets/app.js",
     );
   });
 
-  concurrentTest("rejects member paths escaping the root", () => {
+  test("rejects member paths escaping the root", () => {
     expectValidationError(
       () => bundleMemberStorePath("out/report", "../secret.txt"),
       "INVALID_ARTIFACT_PATH",
     );
   });
 
-  concurrentTest("maps a run-relative path back to root-relative", () => {
+  test("maps a run-relative path back to root-relative", () => {
     expect(bundleRelativePath("out/report", "out/report/index.html")).toBe(
       "index.html",
     );
@@ -126,7 +125,7 @@ describe("bundle member paths", () => {
 });
 
 describe("resolveArtifactBundleLimits", () => {
-  concurrentTest("defaults to the decision-16 limits", () => {
+  test("defaults to the decision-16 limits", () => {
     expect(ARTIFACT_BUNDLE_LIMITS).toEqual({
       maxFiles: 1_000,
       maxFileBytes: 100 * 1024 * 1024,
@@ -138,7 +137,7 @@ describe("resolveArtifactBundleLimits", () => {
     ).toEqual(ARTIFACT_BUNDLE_LIMITS);
   });
 
-  concurrentTest("applies env overrides", () => {
+  test("applies env overrides", () => {
     expect(
       resolveArtifactBundleLimits({
         ARTIFACT_BUNDLE_MAX_FILES: "5000",
@@ -148,7 +147,7 @@ describe("resolveArtifactBundleLimits", () => {
     ).toEqual({ maxFiles: 5000, maxFileBytes: 1024, maxBundleBytes: 2048 });
   });
 
-  concurrentTest("rejects malformed overrides", () => {
+  test("rejects malformed overrides", () => {
     for (const bad of ["0", "-1", "1.5", "abc"]) {
       expectValidationError(
         () => resolveArtifactBundleLimits({ ARTIFACT_BUNDLE_MAX_BYTES: bad }),
@@ -166,7 +165,7 @@ describe("checkBundleManifest", () => {
   ) =>
     checkBundleManifest({ entryPath: "index.html", manifest, members, limits });
 
-  concurrentTest("returns the totals when members match the manifest", () => {
+  test("returns the totals when members match the manifest", () => {
     expect(
       check(
         [
@@ -181,7 +180,7 @@ describe("checkBundleManifest", () => {
     ).toEqual({ fileCount: 2, sizeBytes: 100 });
   });
 
-  concurrentTest("rejects missing, extra and mis-sized members", () => {
+  test("rejects missing, extra and mis-sized members", () => {
     expectValidationError(
       () =>
         check(
@@ -214,32 +213,29 @@ describe("checkBundleManifest", () => {
     );
   });
 
-  concurrentTest(
-    "rejects a manifest without the entry or with duplicates",
-    () => {
-      expectValidationError(
-        () =>
-          check(
-            [{ path: "a.html", sizeBytes: 1 }],
-            [{ path: "a.html", sizeBytes: 1 }],
-          ),
-        "ARTIFACT_BUNDLE_ENTRY_MISSING",
-      );
-      expectValidationError(
-        () =>
-          check(
-            [
-              { path: "index.html", sizeBytes: 1 },
-              { path: "./index.html", sizeBytes: 1 },
-            ],
-            [{ path: "index.html", sizeBytes: 1 }],
-          ),
-        "ARTIFACT_BUNDLE_MANIFEST_DUPLICATE",
-      );
-    },
-  );
+  test("rejects a manifest without the entry or with duplicates", () => {
+    expectValidationError(
+      () =>
+        check(
+          [{ path: "a.html", sizeBytes: 1 }],
+          [{ path: "a.html", sizeBytes: 1 }],
+        ),
+      "ARTIFACT_BUNDLE_ENTRY_MISSING",
+    );
+    expectValidationError(
+      () =>
+        check(
+          [
+            { path: "index.html", sizeBytes: 1 },
+            { path: "./index.html", sizeBytes: 1 },
+          ],
+          [{ path: "index.html", sizeBytes: 1 }],
+        ),
+      "ARTIFACT_BUNDLE_MANIFEST_DUPLICATE",
+    );
+  });
 
-  concurrentTest("enforces the file count and size limits", () => {
+  test("enforces the file count and size limits", () => {
     expectValidationError(
       () =>
         check(
@@ -277,7 +273,7 @@ describe("artifact bundle expiry", () => {
   const createdAt = "2026-05-01T12:00:00.000Z";
   const DAY_MS = 24 * 60 * 60 * 1_000;
 
-  concurrentTest("expires retentionDays after creation (30 by default)", () => {
+  test("expires retentionDays after creation (30 by default)", () => {
     expect(artifactBundleExpiresAt({ createdAt }).toISOString()).toBe(
       "2026-05-31T12:00:00.000Z",
     );
@@ -286,7 +282,7 @@ describe("artifact bundle expiry", () => {
     );
   });
 
-  concurrentTest("is expired from the expiry moment, or once marked", () => {
+  test("is expired from the expiry moment, or once marked", () => {
     const expiresAt = artifactBundleExpiresAt({ createdAt }).getTime();
     const bundle = { createdAt, expiredAt: null };
 

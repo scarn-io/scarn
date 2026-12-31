@@ -1,8 +1,8 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createAppContext } from "@/lib/di";
 import { createApp } from "@scarn/api/app";
 import { createScarnTreaty } from "tests/treaty";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { v7 as uuidv7 } from "uuid";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import type { ProjectContract } from "@/projects/project/contracts/project-contracts";
@@ -66,7 +66,7 @@ describe("work item patch labels endpoint", () => {
     );
   };
 
-  concurrentTest("adds then removes labels on a native item", async () => {
+  test("adds then removes labels on a native item", async () => {
     const { authHeaders } = setup();
     const workItem = await createItem("scarn", ["triage"]);
     expect(workItem.labels).toEqual(["triage"]);
@@ -86,7 +86,7 @@ describe("work item patch labels endpoint", () => {
     expect(persisted.labels).toEqual(["bug", "ui"]);
   });
 
-  concurrentTest("labels are case-sensitive", async () => {
+  test("labels are case-sensitive", async () => {
     const { authHeaders } = setup();
     const workItem = await createItem("scarn", ["Bug"]);
 
@@ -100,7 +100,7 @@ describe("work item patch labels endpoint", () => {
     expect(labelled.labels).toEqual(["Bug", "bug"]);
   });
 
-  concurrentTest("refuses a synced item with 409", async () => {
+  test("refuses a synced item with 409", async () => {
     const { authHeaders } = setup();
     const workItem = await createItem("github");
 
@@ -113,7 +113,7 @@ describe("work item patch labels endpoint", () => {
     expect(error?.value).toMatchObject({ code: "WORK_ITEM_NOT_NATIVE" });
   });
 
-  concurrentTest("rejects a body with no labels", async () => {
+  test("rejects a body with no labels", async () => {
     const { authHeaders } = setup();
     const workItem = await createItem("scarn");
 
@@ -125,7 +125,7 @@ describe("work item patch labels endpoint", () => {
     expect(error?.status).toBe(422);
   });
 
-  concurrentTest("a read-only member cannot label", async () => {
+  test("a read-only member cannot label", async () => {
     const { project, authHeaders } = setup();
     const reader = await createTestUserAndSession({
       email: `work-item-patch-labels-reader-${crypto.randomUUID()}@example.com`,
@@ -146,7 +146,7 @@ describe("work item patch labels endpoint", () => {
     expect(error?.status).toBe(403);
   });
 
-  concurrentTest("404s for an unknown item", async () => {
+  test("404s for an unknown item", async () => {
     const { authHeaders } = setup();
 
     const { data, error } = await apiClient.api["work-items"]({

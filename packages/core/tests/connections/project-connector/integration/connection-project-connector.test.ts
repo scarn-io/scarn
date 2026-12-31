@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { ManagedConnectionEntity } from "@/connections/managed-mcp-connection/domain/managed-connection-entity";
@@ -16,7 +16,6 @@ import {
   projects,
 } from "@/lib/db/schema";
 import { CoreValidationError } from "@/lib/errors";
-import { concurrentTest } from "tests/utils";
 import v1Fixture from "../fixtures/v1.json";
 
 /**
@@ -77,7 +76,7 @@ describe("managed connection project connector", () => {
       now: NOW,
     });
 
-  concurrentTest("round-trips and is found by project connector", async () => {
+  test("round-trips and is found by project connector", async () => {
     const projectId = await createProject();
     const connector = await pushConnector(projectId);
     const connection = newConnection(projectId, connector.id);
@@ -104,7 +103,7 @@ describe("managed connection project connector", () => {
     ).toEqual([]);
   });
 
-  concurrentTest("the entity rejects a preset and a project connector", () => {
+  test("the entity rejects a preset and a project connector", () => {
     expect(() =>
       ManagedConnectionEntity.create({
         projectId: createUuidV7(),
@@ -115,54 +114,48 @@ describe("managed connection project connector", () => {
     ).toThrow(CoreValidationError);
   });
 
-  concurrentTest(
-    "the database rejects a preset and a project connector",
-    async () => {
-      const projectId = await createProject();
-      const connector = await pushConnector(projectId);
-      const connection = newConnection(projectId, connector.id);
-      await connectionRepo.insert(connection);
+  test("the database rejects a preset and a project connector", async () => {
+    const projectId = await createProject();
+    const connector = await pushConnector(projectId);
+    const connection = newConnection(projectId, connector.id);
+    await connectionRepo.insert(connection);
 
-      const update = getDb()
-        .update(managedMcpConnections)
-        .set({ preset: "notion" })
-        .where(eq(managedMcpConnections.id, connection.id));
+    const update = getDb()
+      .update(managedMcpConnections)
+      .set({ preset: "notion" })
+      .where(eq(managedMcpConnections.id, connection.id));
 
-      let failure: Error | null = null;
-      try {
-        await update;
-      } catch (caught) {
-        if (!(caught instanceof Error)) throw caught;
-        failure = caught;
-      }
-      expect(String(failure?.cause)).toContain(
-        "managed_mcp_connections_source_check",
-      );
-    },
-  );
+    let failure: Error | null = null;
+    try {
+      await update;
+    } catch (caught) {
+      if (!(caught instanceof Error)) throw caught;
+      failure = caught;
+    }
+    expect(String(failure?.cause)).toContain(
+      "managed_mcp_connections_source_check",
+    );
+  });
 
-  concurrentTest(
-    "deleting the project connector leaves the connection without one",
-    async () => {
-      const projectId = await createProject();
-      const connector = await pushConnector(projectId);
-      const connection = newConnection(projectId, connector.id);
-      await connectionRepo.insert(connection);
+  test("deleting the project connector leaves the connection without one", async () => {
+    const projectId = await createProject();
+    const connector = await pushConnector(projectId);
+    const connection = newConnection(projectId, connector.id);
+    await connectionRepo.insert(connection);
 
-      await getDb()
-        .delete(projectConnectors)
-        .where(eq(projectConnectors.id, connector.id));
+    await getDb()
+      .delete(projectConnectors)
+      .where(eq(projectConnectors.id, connector.id));
 
-      const reloaded = await connectionRepo.findById(projectId, connection.id);
-      if (reloaded === null) throw new Error("connection was deleted");
-      expect(reloaded.projectConnectorId).toBeNull();
-      expect(reloaded.state).toBe("disconnected");
-      expect(
-        await connectionRepo.saveIfVersion(
-          reloaded.startConnect(NOW),
-          reloaded.version,
-        ),
-      ).toBe(true);
-    },
-  );
+    const reloaded = await connectionRepo.findById(projectId, connection.id);
+    if (reloaded === null) throw new Error("connection was deleted");
+    expect(reloaded.projectConnectorId).toBeNull();
+    expect(reloaded.state).toBe("disconnected");
+    expect(
+      await connectionRepo.saveIfVersion(
+        reloaded.startConnect(NOW),
+        reloaded.version,
+      ),
+    ).toBe(true);
+  });
 });

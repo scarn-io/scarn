@@ -1,10 +1,9 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import type { OutboxPolicy } from "@/lib/outbox/outbox-handler";
-import { concurrentTest } from "tests/utils";
 import { rowOf, setupOutboxDispatch as setup } from "./outbox-dispatch-harness";
 
 describe("outbox dispatch of an unknown outcome", () => {
-  concurrentTest("fails at once with retryOnUnknownOutcome never", async () => {
+  test("fails at once with retryOnUnknownOutcome never", async () => {
     const { handler, enqueue, dispatch } = setup({
       retryOnUnknownOutcome: "never",
     });
@@ -20,7 +19,7 @@ describe("outbox dispatch of an unknown outcome", () => {
     expect(handler.gaveUpCalls).toHaveLength(1);
   });
 
-  concurrentTest("retries one time with once", async () => {
+  test("retries one time with once", async () => {
     const { handler, clock, enqueue, dispatch } = setup({
       retryOnUnknownOutcome: "once",
     });
@@ -45,7 +44,7 @@ describe("outbox dispatch of an unknown outcome", () => {
     expect(handler.gaveUpCalls).toHaveLength(1);
   });
 
-  concurrentTest("keeps retrying with always", async () => {
+  test("keeps retrying with always", async () => {
     const { handler, clock, enqueue, dispatch } = setup({
       retryOnUnknownOutcome: "always",
     });
@@ -84,30 +83,27 @@ describe("outbox dispatch of an unknown outcome", () => {
     return { ...context, id, late, sweep };
   };
 
-  concurrentTest(
-    "is recorded when a lease expires mid-send, and the late send is not",
-    async () => {
-      const { handler, id, late, sweep, clock, dispatch } =
-        await expireLeaseMidSend("once");
+  test("is recorded when a lease expires mid-send, and the late send is not", async () => {
+    const { handler, id, late, sweep, clock, dispatch } =
+      await expireLeaseMidSend("once");
 
-      expect(sweep).toMatchObject({ recovered: 1, retrying: 1 });
-      expect(late).toMatchObject({ claimed: 1, lost: 1, sent: 0 });
-      expect(await rowOf(id)).toMatchObject({
-        status: "pending",
-        attempts: 1,
-        lastErrorCode: "unknown_outcome",
-        lastErrorMessage: "lease_expired",
-        resultJson: null,
-      });
-      expect(handler.sentCalls).toHaveLength(0);
+    expect(sweep).toMatchObject({ recovered: 1, retrying: 1 });
+    expect(late).toMatchObject({ claimed: 1, lost: 1, sent: 0 });
+    expect(await rowOf(id)).toMatchObject({
+      status: "pending",
+      attempts: 1,
+      lastErrorCode: "unknown_outcome",
+      lastErrorMessage: "lease_expired",
+      resultJson: null,
+    });
+    expect(handler.sentCalls).toHaveLength(0);
 
-      clock.advance(12_000);
-      expect(await dispatch()).toMatchObject({ sent: 1 });
-      expect(await rowOf(id)).toMatchObject({ status: "sent", attempts: 2 });
-    },
-  );
+    clock.advance(12_000);
+    expect(await dispatch()).toMatchObject({ sent: 1 });
+    expect(await rowOf(id)).toMatchObject({ status: "sent", attempts: 2 });
+  });
 
-  concurrentTest("fails an expired lease with never", async () => {
+  test("fails an expired lease with never", async () => {
     const { handler, id, late, sweep } = await expireLeaseMidSend("never");
 
     expect(sweep).toMatchObject({ recovered: 1, failed: 1 });
@@ -119,7 +115,7 @@ describe("outbox dispatch of an unknown outcome", () => {
     expect(handler.gaveUpCalls).toHaveLength(1);
   });
 
-  concurrentTest("retries an expired lease with always", async () => {
+  test("retries an expired lease with always", async () => {
     const { id, sweep } = await expireLeaseMidSend("always");
 
     expect(sweep).toMatchObject({ recovered: 1, retrying: 1 });

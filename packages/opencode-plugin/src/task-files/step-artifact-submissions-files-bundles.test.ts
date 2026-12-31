@@ -50,107 +50,99 @@ const writeStepArtifact = async (
 };
 
 describe("bundle fields on disk", () => {
-  test.concurrent(
-    "checkSubmittedArtifactFiles needs a folder holding the entry for a bundle field",
-    async () => {
-      const workspace = await mkdtemp(join(tmpdir(), "scarn-bundles-"));
-      await writeStepArtifact(workspace, "report/index.html");
-      await writeStepArtifact(workspace, "report/app.js");
-      await writeStepArtifact(workspace, "site/other.html");
-      await writeStepArtifact(workspace, "clip/frame.png");
+  test("checkSubmittedArtifactFiles needs a folder holding the entry for a bundle field", async () => {
+    const workspace = await mkdtemp(join(tmpdir(), "scarn-bundles-"));
+    await writeStepArtifact(workspace, "report/index.html");
+    await writeStepArtifact(workspace, "report/app.js");
+    await writeStepArtifact(workspace, "site/other.html");
+    await writeStepArtifact(workspace, "clip/frame.png");
 
-      expect(
-        await checkSubmittedArtifactFiles({
-          workspacePath: workspace,
-          fields: bundleFields,
-          submissions: {
-            fields: {
-              report: submittedBundle("report"),
-              site: submittedBundle("site", "docs/start.html"),
-              clip: { ...submittedBundle("clip"), kind: "bundle" },
+    expect(
+      await checkSubmittedArtifactFiles({
+        workspacePath: workspace,
+        fields: bundleFields,
+        submissions: {
+          fields: {
+            report: submittedBundle("report"),
+            site: submittedBundle("site", "docs/start.html"),
+            clip: { ...submittedBundle("clip"), kind: "bundle" },
+          },
+          extra: [],
+        },
+      }),
+    ).toEqual([
+      '`site` was submitted as site, but .scarn/step-artifacts/site has no entry page docs/start.html. Save the folder again and call `scarn-submit-artifact` with `field: "site"`.',
+      '`clip` is a file field, but clip was submitted as a bundle. Save the file again and call `scarn-submit-artifact` with `field: "clip"`.',
+    ]);
+
+    expect(
+      await checkSubmittedArtifactFiles({
+        workspacePath: workspace,
+        fields: bundleFields,
+        submissions: {
+          fields: {
+            report: {
+              ...submittedBundle("report/index.html"),
+              kind: "bundle",
             },
-            extra: [],
+            clip: { ...submitted("clip"), kind: "file" },
           },
-        }),
-      ).toEqual([
-        '`site` was submitted as site, but .scarn/step-artifacts/site has no entry page docs/start.html. Save the folder again and call `scarn-submit-artifact` with `field: "site"`.',
-        '`clip` is a file field, but clip was submitted as a bundle. Save the file again and call `scarn-submit-artifact` with `field: "clip"`.',
-      ]);
+          extra: [],
+        },
+      }),
+    ).toEqual([
+      '`report` was submitted as report/index.html, but .scarn/step-artifacts/report/index.html is a file, and a bundle field needs a folder. Save the folder again and call `scarn-submit-artifact` with `field: "report"`.',
+      '`clip` was submitted as clip, but .scarn/step-artifacts/clip is a folder, and a file field needs a file. Save the file again and call `scarn-submit-artifact` with `field: "clip"`.',
+    ]);
+  });
 
-      expect(
-        await checkSubmittedArtifactFiles({
-          workspacePath: workspace,
-          fields: bundleFields,
-          submissions: {
-            fields: {
-              report: {
-                ...submittedBundle("report/index.html"),
-                kind: "bundle",
-              },
-              clip: { ...submitted("clip"), kind: "file" },
-            },
-            extra: [],
-          },
-        }),
-      ).toEqual([
-        '`report` was submitted as report/index.html, but .scarn/step-artifacts/report/index.html is a file, and a bundle field needs a folder. Save the folder again and call `scarn-submit-artifact` with `field: "report"`.',
-        '`clip` was submitted as clip, but .scarn/step-artifacts/clip is a folder, and a file field needs a file. Save the file again and call `scarn-submit-artifact` with `field: "clip"`.',
-      ]);
-    },
-  );
+  test("checkReturnedArtifactPaths accepts a folder for a bundle field only", async () => {
+    const workspace = await mkdtemp(join(tmpdir(), "scarn-returned-bundles-"));
+    await writeStepArtifact(workspace, "report/index.html");
+    await writeStepArtifact(workspace, "site/docs/start.html");
+    await writeStepArtifact(workspace, "clip/frame.png");
+    await mkdir(join(workspace, ".scarn/step-artifacts/empty"), {
+      recursive: true,
+    });
 
-  test.concurrent(
-    "checkReturnedArtifactPaths accepts a folder for a bundle field only",
-    async () => {
-      const workspace = await mkdtemp(
-        join(tmpdir(), "scarn-returned-bundles-"),
-      );
-      await writeStepArtifact(workspace, "report/index.html");
-      await writeStepArtifact(workspace, "site/docs/start.html");
-      await writeStepArtifact(workspace, "clip/frame.png");
-      await mkdir(join(workspace, ".scarn/step-artifacts/empty"), {
-        recursive: true,
-      });
+    expect(
+      await checkReturnedArtifactPaths({
+        workspacePath: workspace,
+        fields: bundleFields,
+        findings: { report: "report", site: "site", clip: null },
+      }),
+    ).toEqual([]);
 
-      expect(
-        await checkReturnedArtifactPaths({
-          workspacePath: workspace,
-          fields: bundleFields,
-          findings: { report: "report", site: "site", clip: null },
-        }),
-      ).toEqual([]);
+    expect(
+      await checkReturnedArtifactPaths({
+        workspacePath: workspace,
+        fields: bundleFields,
+        findings: {
+          report: "report/index.html",
+          site: "empty",
+          clip: "clip",
+        },
+      }),
+    ).toEqual([
+      "`report` is report/index.html, but .scarn/step-artifacts/report/index.html is a file, and a bundle field needs a folder.",
+      "`site` is empty, but .scarn/step-artifacts/empty is missing or empty.",
+      "`clip` is clip, but .scarn/step-artifacts/clip is a folder, and a file field needs a file.",
+    ]);
 
-      expect(
-        await checkReturnedArtifactPaths({
-          workspacePath: workspace,
-          fields: bundleFields,
-          findings: {
-            report: "report/index.html",
-            site: "empty",
-            clip: "clip",
-          },
-        }),
-      ).toEqual([
-        "`report` is report/index.html, but .scarn/step-artifacts/report/index.html is a file, and a bundle field needs a folder.",
-        "`site` is empty, but .scarn/step-artifacts/empty is missing or empty.",
-        "`clip` is clip, but .scarn/step-artifacts/clip is a folder, and a file field needs a file.",
-      ]);
-
-      expect(
-        await checkReturnedArtifactPaths({
-          workspacePath: workspace,
-          fields: bundleFields,
-          findings: { report: "site", site: null, clip: null },
-        }),
-      ).toEqual([
-        "`report` is site, but .scarn/step-artifacts/site has no entry page index.html.",
-      ]);
-    },
-  );
+    expect(
+      await checkReturnedArtifactPaths({
+        workspacePath: workspace,
+        fields: bundleFields,
+        findings: { report: "site", site: null, clip: null },
+      }),
+    ).toEqual([
+      "`report` is site, but .scarn/step-artifacts/site has no entry page index.html.",
+    ]);
+  });
 });
 
 describe("artifacts.json compatibility", () => {
-  test.concurrent("reads an older file without kind as files", async () => {
+  test("reads an older file without kind as files", async () => {
     const workspace = await mkdtemp(join(tmpdir(), "scarn-old-artifacts-"));
     await mkdir(join(workspace, ".scarn/current-execution"), {
       recursive: true,
@@ -179,7 +171,7 @@ describe("artifacts.json compatibility", () => {
     });
   });
 
-  test.concurrent("round-trips bundles", async () => {
+  test("round-trips bundles", async () => {
     const workspace = await mkdtemp(join(tmpdir(), "scarn-bundle-artifacts-"));
     const submissions: StepArtifactSubmissions = {
       fields: { report: submittedBundle("report") },

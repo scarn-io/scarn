@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import type { AnyJsonValue } from "@/common/contracts/json";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import {
@@ -9,7 +9,6 @@ import {
   libraryPickFromRow,
   readLibraryPickRow,
 } from "@/pipeline-definitions/builder/infra/drizzle-builder-library-pick-repo";
-import { concurrentTest } from "tests/utils";
 import v1Fixture from "../fixtures/v1-library-pick.json";
 
 type Fixture = { schemaVersion: number; optionsJson: AnyJsonValue };
@@ -30,24 +29,24 @@ const pickRow = (overrides: Partial<Fixture> = {}) => ({
 });
 
 describe("library pick options stored read", () => {
-  concurrentTest("the current version is 1", () => {
+  test("the current version is 1", () => {
     expect(CURRENT_LIBRARY_PICK_SCHEMA_VERSION).toBe(1);
   });
 
-  concurrentTest("reads the v1 fixture", () => {
+  test("reads the v1 fixture", () => {
     const read = readStoredLibraryPickOptions(fixture.schemaVersion, fixture);
     if (!read.success) throw new Error(read.reason);
     expect(read.value).toEqual({ options: fixture.optionsJson });
   });
 
-  concurrentTest("a row goes through the row mapper", () => {
+  test("a row goes through the row mapper", () => {
     const pick = libraryPickFromRow(pickRow());
     expect(pick.options).toEqual(fixture.optionsJson);
     expect(pick.entryRef).toBe("scarn/bug-repro");
     expect(pick.baseKey).toBe("bug-repro");
   });
 
-  concurrentTest(
+  test(
     "options an entry's schema would now reject still read",
     () => {
       const read = readStoredLibraryPickOptions(1, {
@@ -57,7 +56,7 @@ describe("library pick options stored read", () => {
     },
   );
 
-  concurrentTest("an unknown schema version is unreadable, with a reason", () => {
+  test("an unknown schema version is unreadable, with a reason", () => {
     const read = readLibraryPickRow(pickRow({ schemaVersion: 99 }));
     if (read.success) throw new Error("expected unreadable");
     expect(read.reason).toContain("unknown schema_version 99");

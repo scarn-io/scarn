@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import { createAppContext } from "@/lib/di";
 import {
@@ -6,7 +6,7 @@ import {
   permissionsForRole,
 } from "@/projects/project/contracts/project-role";
 import { createScarnTreaty } from "tests/treaty";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import {
   createTestUserAndSession,
   type TestUserAndSession,
@@ -43,7 +43,7 @@ describe("project invite create endpoint", () => {
     projectId = project.id;
   });
 
-  concurrentTest.each(PROJECT_ROLE_NAMES)(
+  test.each(PROJECT_ROLE_NAMES)(
     "%s role resolves its permissions",
     async (role) => {
       const { data, error } = await invites().post(
@@ -57,51 +57,45 @@ describe("project invite create endpoint", () => {
     },
   );
 
-  concurrentTest(
-    "supersedes an existing pending invite for the same email",
-    async () => {
-      const targetEmail = uniqueEmail("supersede");
-      await unwrapAsync(
-        invites().post(
-          { email: targetEmail, role: "read", restriction: "specific_email" },
-          { headers: { ...owner.authHeaders } },
-        ),
-      );
-
-      const second = await unwrapAsync(
-        invites().post(
-          { email: targetEmail, role: "write", restriction: "specific_email" },
-          { headers: { ...owner.authHeaders } },
-        ),
-      );
-
-      expect(second.invite).toMatchObject({ status: "pending", role: "write" });
-      const inviteList = await unwrapAsync(
-        invites().get({ headers: { ...owner.authHeaders } }),
-      );
-      const pendingForEmail = inviteList.filter((i) => i.email === targetEmail);
-      expect(pendingForEmail.map((i) => i.id)).toEqual([second.invite.id]);
-    },
-  );
-
-  concurrentTest(
-    "rejects role 'owner' at schema validation (422)",
-    async () => {
-      const { data, error } = await invites().post(
-        {
-          email: uniqueEmail("owner-role"),
-          role: "owner" as never,
-          restriction: "specific_email",
-        },
+  test("supersedes an existing pending invite for the same email", async () => {
+    const targetEmail = uniqueEmail("supersede");
+    await unwrapAsync(
+      invites().post(
+        { email: targetEmail, role: "read", restriction: "specific_email" },
         { headers: { ...owner.authHeaders } },
-      );
+      ),
+    );
 
-      expect(data).toBeNull();
-      expect(error?.status).toBe(422);
-    },
-  );
+    const second = await unwrapAsync(
+      invites().post(
+        { email: targetEmail, role: "write", restriction: "specific_email" },
+        { headers: { ...owner.authHeaders } },
+      ),
+    );
 
-  concurrentTest("rejects inviting an existing member with 409", async () => {
+    expect(second.invite).toMatchObject({ status: "pending", role: "write" });
+    const inviteList = await unwrapAsync(
+      invites().get({ headers: { ...owner.authHeaders } }),
+    );
+    const pendingForEmail = inviteList.filter((i) => i.email === targetEmail);
+    expect(pendingForEmail.map((i) => i.id)).toEqual([second.invite.id]);
+  });
+
+  test("rejects role 'owner' at schema validation (422)", async () => {
+    const { data, error } = await invites().post(
+      {
+        email: uniqueEmail("owner-role"),
+        role: "owner" as never,
+        restriction: "specific_email",
+      },
+      { headers: { ...owner.authHeaders } },
+    );
+
+    expect(data).toBeNull();
+    expect(error?.status).toBe(422);
+  });
+
+  test("rejects inviting an existing member with 409", async () => {
     const { data, error } = await invites().post(
       { email: ownerEmail, role: "write", restriction: "specific_email" },
       { headers: { ...owner.authHeaders } },
@@ -112,50 +106,47 @@ describe("project invite create endpoint", () => {
     expect(error?.value).toMatchObject({ code: "INVITE_ALREADY_MEMBER" });
   });
 
-  concurrentTest(
-    "returns 403 when a write member tries to create, list or revoke invites",
-    async () => {
-      const writerEmail = uniqueEmail("writer");
-      const writer = await createTestUserAndSession({ email: writerEmail });
-      const { inviteUrl } = await unwrapAsync(
-        invites().post(
-          { email: writerEmail, role: "write", restriction: "specific_email" },
-          { headers: { ...owner.authHeaders } },
-        ),
-      );
-      await unwrapAsync(
-        apiClient.api["project-invites"]({
-          token: inviteUrl.split("/invite/")[1] ?? "",
-        }).accept.post(undefined, { headers: { ...writer.authHeaders } }),
-      );
-      const pending = await unwrapAsync(
-        invites().post(
-          {
-            email: uniqueEmail("target"),
-            role: "read",
-            restriction: "specific_email",
-          },
-          { headers: { ...owner.authHeaders } },
-        ),
-      );
-
-      const create = await invites().post(
+  test("returns 403 when a write member tries to create, list or revoke invites", async () => {
+    const writerEmail = uniqueEmail("writer");
+    const writer = await createTestUserAndSession({ email: writerEmail });
+    const { inviteUrl } = await unwrapAsync(
+      invites().post(
+        { email: writerEmail, role: "write", restriction: "specific_email" },
+        { headers: { ...owner.authHeaders } },
+      ),
+    );
+    await unwrapAsync(
+      apiClient.api["project-invites"]({
+        token: inviteUrl.split("/invite/")[1] ?? "",
+      }).accept.post(undefined, { headers: { ...writer.authHeaders } }),
+    );
+    const pending = await unwrapAsync(
+      invites().post(
         {
           email: uniqueEmail("target"),
           role: "read",
           restriction: "specific_email",
         },
-        { headers: { ...writer.authHeaders } },
-      );
-      const list = await invites().get({ headers: { ...writer.authHeaders } });
-      const revoke = await invites()({
-        inviteId: pending.invite.id,
-      }).revoke.post(undefined, { headers: { ...writer.authHeaders } });
+        { headers: { ...owner.authHeaders } },
+      ),
+    );
 
-      expect(create.error?.status).toBe(403);
-      expect(create.error?.value).toMatchObject({ code: "UNAUTHORIZED" });
-      expect(list.error?.status).toBe(403);
-      expect(revoke.error?.status).toBe(403);
-    },
-  );
+    const create = await invites().post(
+      {
+        email: uniqueEmail("target"),
+        role: "read",
+        restriction: "specific_email",
+      },
+      { headers: { ...writer.authHeaders } },
+    );
+    const list = await invites().get({ headers: { ...writer.authHeaders } });
+    const revoke = await invites()({
+      inviteId: pending.invite.id,
+    }).revoke.post(undefined, { headers: { ...writer.authHeaders } });
+
+    expect(create.error?.status).toBe(403);
+    expect(create.error?.value).toMatchObject({ code: "UNAUTHORIZED" });
+    expect(list.error?.status).toBe(403);
+    expect(revoke.error?.status).toBe(403);
+  });
 });

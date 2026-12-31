@@ -25,44 +25,37 @@ const promptTask = (overrides: Partial<CreateTaskEntityProps> = {}) =>
   });
 
 describe("whether a Task's agent may ask for grants", () => {
-  test.concurrent(
-    "a default-mode Task may not ask: a request pauses the Task",
-    () => {
-      expect(promptTask({ maxTurns: null }).grantRequests).toBe(false);
-    },
-  );
+  test("a default-mode Task may not ask: a request pauses the Task", () => {
+    expect(promptTask({ maxTurns: null }).grantRequests).toBe(false);
+  });
 
-  test.concurrent("a person's prompt Task on a work item may ask", () => {
+  test("a person's prompt Task on a work item may ask", () => {
     expect(promptTask().grantRequests).toBe(true);
   });
 
-  test.concurrent(
-    "a step Task may ask only when its step declares grantRequests",
-    () => {
-      const stepDefinitionId = createUuidV7();
+  test("a step Task may ask only when its step declares grantRequests", () => {
+    const stepDefinitionId = createUuidV7();
 
-      expect(
-        promptTask({ stepDefinitionId, stepGrantRequests: true }).grantRequests,
-      ).toBe(true);
-      expect(
-        promptTask({ stepDefinitionId, stepGrantRequests: false })
-          .grantRequests,
-      ).toBe(false);
-      expect(promptTask({ stepDefinitionId }).grantRequests).toBe(false);
-    },
-  );
+    expect(
+      promptTask({ stepDefinitionId, stepGrantRequests: true }).grantRequests,
+    ).toBe(true);
+    expect(
+      promptTask({ stepDefinitionId, stepGrantRequests: false }).grantRequests,
+    ).toBe(false);
+    expect(promptTask({ stepDefinitionId }).grantRequests).toBe(false);
+  });
 
-  test.concurrent("a Task no person started may not ask", () => {
+  test("a Task no person started may not ask", () => {
     expect(promptTask({ startedByUserId: null }).grantRequests).toBe(false);
   });
 
-  test.concurrent("a Task an automation started may not ask", () => {
+  test("a Task an automation started may not ask", () => {
     expect(
       promptTask({ startedByAutomationId: createUuidV7() }).grantRequests,
     ).toBe(false);
   });
 
-  test.concurrent("a scheduled Task may not ask", () => {
+  test("a scheduled Task may not ask", () => {
     expect(
       promptTask({
         workItemId: null,
@@ -72,7 +65,7 @@ describe("whether a Task's agent may ask for grants", () => {
     ).toBe(false);
   });
 
-  test.concurrent("a chat Task with no work item may not ask", () => {
+  test("a chat Task with no work item may not ask", () => {
     expect(
       promptTask({
         workItemId: null,
@@ -81,26 +74,23 @@ describe("whether a Task's agent may ask for grants", () => {
     ).toBe(false);
   });
 
-  test.concurrent(
-    "a chat may ask, in default mode with no work item, unless it's a designer chat",
-    () => {
-      const chat = (designer: boolean) =>
-        promptTask({
-          workItemId: null,
-          maxTurns: null,
-          conversationId: createUuidV7(),
-          chatConfig: {
-            ...BUILT_IN_CHAT_CONFIG,
-            features: { ...BUILT_IN_CHAT_CONFIG.features, designer },
-          },
-        });
+  test("a chat may ask, in default mode with no work item, unless it's a designer chat", () => {
+    const chat = (designer: boolean) =>
+      promptTask({
+        workItemId: null,
+        maxTurns: null,
+        conversationId: createUuidV7(),
+        chatConfig: {
+          ...BUILT_IN_CHAT_CONFIG,
+          features: { ...BUILT_IN_CHAT_CONFIG.features, designer },
+        },
+      });
 
-      expect(chat(false).grantRequests).toBe(true);
-      expect(chat(true).grantRequests).toBe(false);
-    },
-  );
+    expect(chat(false).grantRequests).toBe(true);
+    expect(chat(true).grantRequests).toBe(false);
+  });
 
-  test.concurrent("a chat's follow-up may ask too", () => {
+  test("a chat's follow-up may ask too", () => {
     const chat = promptTask({
       workItemId: null,
       maxTurns: null,
@@ -114,7 +104,7 @@ describe("whether a Task's agent may ask for grants", () => {
     ).toBe(true);
   });
 
-  test.concurrent("code and MCP tool Tasks may not ask", () => {
+  test("code and MCP tool Tasks may not ask", () => {
     const stepDefinitionId = createUuidV7();
     const code = promptTask({
       kind: "code",
@@ -142,7 +132,7 @@ describe("whether a Task's agent may ask for grants", () => {
 });
 
 describe("a Task's grants that grow", () => {
-  test.concurrent("added grants join the Task's grants", () => {
+  test("added grants join the Task's grants", () => {
     const task = promptTask();
 
     const grown = task.withGrants(
@@ -157,88 +147,57 @@ describe("a Task's grants that grow", () => {
     expect(grown.updatedAt).toEqual(LATER);
   });
 
-  test.concurrent(
-    "a grant already held for the same action and scope merges its labels",
-    () => {
-      const task = promptTask({
-        grants: [
-          {
-            resource: "workItem",
-            action: "label",
-            scope: "self",
-            labels: ["bug", "triaged"],
-          },
-        ],
-      });
-
-      const grown = task.withGrants(
-        [
-          {
-            resource: "workItem",
-            action: "label",
-            scope: "self",
-            labels: ["triaged", "urgent"],
-          },
-          { resource: "workItem", action: "read", scope: "self" },
-        ],
-        LATER,
-      );
-
-      expect(grown.grants).toEqual([
-        { resource: "workItem", action: "read", scope: "self" },
+  test("a grant already held for the same action and scope merges its labels", () => {
+    const task = promptTask({
+      grants: [
         {
           resource: "workItem",
           action: "label",
           scope: "self",
-          labels: ["bug", "triaged", "urgent"],
+          labels: ["bug", "triaged"],
         },
-      ]);
-    },
-  );
+      ],
+    });
 
-  test.concurrent(
-    "project grants with different key prefixes stay separate",
-    () => {
-      const task = promptTask({
-        grants: [
-          {
-            resource: "workItem",
-            action: "create",
-            scope: "project",
-            keyPrefix: "SEC-",
-            labels: ["security"],
-          },
-        ],
-      });
+    const grown = task.withGrants(
+      [
+        {
+          resource: "workItem",
+          action: "label",
+          scope: "self",
+          labels: ["triaged", "urgent"],
+        },
+        { resource: "workItem", action: "read", scope: "self" },
+      ],
+      LATER,
+    );
 
-      const grown = task.withGrants(
-        [
-          {
-            resource: "workItem",
-            action: "create",
-            scope: "project",
-            keyPrefix: "OPS-",
-            labels: ["ops"],
-          },
-          {
-            resource: "workItem",
-            action: "create",
-            scope: "project",
-            keyPrefix: "SEC-",
-            labels: ["cve"],
-          },
-        ],
-        LATER,
-      );
+    expect(grown.grants).toEqual([
+      { resource: "workItem", action: "read", scope: "self" },
+      {
+        resource: "workItem",
+        action: "label",
+        scope: "self",
+        labels: ["bug", "triaged", "urgent"],
+      },
+    ]);
+  });
 
-      expect(grown.grants.filter((g) => g.action === "create")).toEqual([
+  test("project grants with different key prefixes stay separate", () => {
+    const task = promptTask({
+      grants: [
         {
           resource: "workItem",
           action: "create",
           scope: "project",
           keyPrefix: "SEC-",
-          labels: ["security", "cve"],
+          labels: ["security"],
         },
+      ],
+    });
+
+    const grown = task.withGrants(
+      [
         {
           resource: "workItem",
           action: "create",
@@ -246,36 +205,58 @@ describe("a Task's grants that grow", () => {
           keyPrefix: "OPS-",
           labels: ["ops"],
         },
-      ]);
-    },
-  );
+        {
+          resource: "workItem",
+          action: "create",
+          scope: "project",
+          keyPrefix: "SEC-",
+          labels: ["cve"],
+        },
+      ],
+      LATER,
+    );
 
-  test.concurrent(
-    "an update grant on project naming no labels stays unlimited",
-    () => {
-      const task = promptTask({
-        grants: [{ resource: "workItem", action: "update", scope: "project" }],
-      });
-
-      const grown = task.withGrants(
-        [
-          {
-            resource: "workItem",
-            action: "update",
-            scope: "project",
-            labels: ["bug"],
-          },
-        ],
-        LATER,
-      );
-
-      expect(grown.grants.find((g) => g.action === "update")).toEqual({
+    expect(grown.grants.filter((g) => g.action === "create")).toEqual([
+      {
         resource: "workItem",
-        action: "update",
+        action: "create",
         scope: "project",
-      });
-    },
-  );
+        keyPrefix: "SEC-",
+        labels: ["security", "cve"],
+      },
+      {
+        resource: "workItem",
+        action: "create",
+        scope: "project",
+        keyPrefix: "OPS-",
+        labels: ["ops"],
+      },
+    ]);
+  });
+
+  test("an update grant on project naming no labels stays unlimited", () => {
+    const task = promptTask({
+      grants: [{ resource: "workItem", action: "update", scope: "project" }],
+    });
+
+    const grown = task.withGrants(
+      [
+        {
+          resource: "workItem",
+          action: "update",
+          scope: "project",
+          labels: ["bug"],
+        },
+      ],
+      LATER,
+    );
+
+    expect(grown.grants.find((g) => g.action === "update")).toEqual({
+      resource: "workItem",
+      action: "update",
+      scope: "project",
+    });
+  });
 });
 
 describe("a Task's held work item changes", () => {
@@ -291,11 +272,11 @@ describe("a Task's held work item changes", () => {
     add: ["triaged"],
   };
 
-  test.concurrent("a new Task holds none", () => {
+  test("a new Task holds none", () => {
     expect(promptTask().heldWorkItemChanges).toEqual([]);
   });
 
-  test.concurrent("held changes append in order", () => {
+  test("held changes append in order", () => {
     const task = promptTask()
       .holdWorkItemChanges([comment], NOW)
       .holdWorkItemChanges([label], LATER);
@@ -304,7 +285,7 @@ describe("a Task's held work item changes", () => {
     expect(task.updatedAt).toEqual(LATER);
   });
 
-  test.concurrent("clearing empties them", () => {
+  test("clearing empties them", () => {
     const task = promptTask().holdWorkItemChanges([comment, label], NOW);
 
     const cleared = task.clearHeldWorkItemChanges(LATER);

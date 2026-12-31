@@ -11,13 +11,13 @@ const artifactInArray = (key: string) =>
   stepSpec(key, z.object({ shots: z.array(artifact({ accept: [".png"] })) }));
 
 describe("validateDefinitionSpecs", () => {
-  test.concurrent("returns no issues for a clean batch", () => {
+  test("returns no issues for a clean batch", () => {
     expect(
       validateDefinitionSpecs([stepSpec("a", z.object({ x: z.string() }))]),
     ).toEqual([]);
   });
 
-  test.concurrent("rejects an artifact field inside an array", () => {
+  test("rejects an artifact field inside an array", () => {
     const issues = validateDefinitionSpecs([artifactInArray("a")]);
     expect(issues).toHaveLength(1);
     expect(issues[0]?.check).toBe("artifact-field");
@@ -25,13 +25,13 @@ describe("validateDefinitionSpecs", () => {
 });
 
 describe("assertValidDefinitionSpecs", () => {
-  test.concurrent("does nothing for a clean batch", () => {
+  test("does nothing for a clean batch", () => {
     expect(() => {
       assertValidDefinitionSpecs([]);
     }).not.toThrow();
   });
 
-  test.concurrent("aggregates every issue into one error", () => {
+  test("aggregates every issue into one error", () => {
     let caught: unknown;
     try {
       assertValidDefinitionSpecs([artifactInArray("a"), artifactInArray("b")]);

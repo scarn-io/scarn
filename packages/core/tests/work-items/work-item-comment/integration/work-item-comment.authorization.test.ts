@@ -1,11 +1,11 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import { createAppContext } from "@/lib/di";
 import {
   parseWorkItemId,
   type WorkItemId,
 } from "@/work-items/work-item/contracts/work-item-id";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createScarnTreaty } from "tests/treaty";
 import {
   createTestUserAndSession,
@@ -80,30 +80,24 @@ describe("work item comment authorization", () => {
     workItemId = parseWorkItemId(workItem.id);
   });
 
-  concurrentTest(
-    "a non-author without comments:write cannot delete another user's comment",
-    async () => {
-      const ownerComment = await createOwnerComment("owner-only comment");
+  test("a non-author without comments:write cannot delete another user's comment", async () => {
+    const ownerComment = await createOwnerComment("owner-only comment");
 
-      const { error } = await apiClient.api["work-item-comments"]({
-        commentId: ownerComment.id,
-      }).delete(undefined, { headers: { ...outsider.authHeaders } });
+    const { error } = await apiClient.api["work-item-comments"]({
+      commentId: ownerComment.id,
+    }).delete(undefined, { headers: { ...outsider.authHeaders } });
 
-      expect(error?.status).toBe(403);
-      expect(await ownerCommentIds()).toContain(ownerComment.id);
-    },
-  );
+    expect(error?.status).toBe(403);
+    expect(await ownerCommentIds()).toContain(ownerComment.id);
+  });
 
-  concurrentTest(
-    "a non-author cannot edit another user's comment",
-    async () => {
-      const ownerComment = await createOwnerComment("owner comment to edit");
+  test("a non-author cannot edit another user's comment", async () => {
+    const ownerComment = await createOwnerComment("owner comment to edit");
 
-      const { error } = await apiClient.api["work-item-comments"]({
-        commentId: ownerComment.id,
-      }).patch({ body: "hijacked" }, { headers: { ...outsider.authHeaders } });
+    const { error } = await apiClient.api["work-item-comments"]({
+      commentId: ownerComment.id,
+    }).patch({ body: "hijacked" }, { headers: { ...outsider.authHeaders } });
 
-      expect(error?.status).toBe(403);
-    },
-  );
+    expect(error?.status).toBe(403);
+  });
 });

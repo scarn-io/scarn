@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import {
   CURRENT_ENVIRONMENT_CONTENT_SCHEMA_VERSION,
   readStoredEnvironmentContent,
@@ -6,7 +6,6 @@ import {
 import { environmentVersionFromRow } from "@/pipeline-definitions/environment/infra/drizzle-environment-repo";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import type { Logger } from "@scarn/observability/logging";
-import { concurrentTest } from "tests/utils";
 import v1Fixture from "../fixtures/v1.json";
 import v2ImageFixture from "../fixtures/v2-image.json";
 import v2InputsFixture from "../fixtures/v2-inputs.json";
@@ -40,7 +39,7 @@ const versionRow = (fixture: {
 });
 
 describe("environment content stored read", () => {
-  concurrentTest("reads the v1 fixture without its connectors", () => {
+  test("reads the v1 fixture without its connectors", () => {
     const read = readStoredEnvironmentContent(
       v1Fixture.schemaVersion,
       v1Fixture,
@@ -49,28 +48,25 @@ describe("environment content stored read", () => {
     expect<object>(read.value).toEqual(v1ContentWithoutConnectors);
   });
 
-  concurrentTest(
-    "the row mapper drops v1 connectors with a warning naming the import",
-    () => {
-      const { logger, warnings } = recordingLogger();
-      const version = environmentVersionFromRow(versionRow(v1Fixture), logger);
-      expect<object>(version.content).toEqual(v1ContentWithoutConnectors);
-      expect(warnings).toHaveLength(1);
-      expect(warnings[0]?.[0]).toMatchObject({ connectorIds: ["datadog"] });
-      expect(String(warnings[0]?.[1])).toContain(
-        'import { datadog } from "@scarn/sdk/connectors"',
-      );
-    },
-  );
+  test("the row mapper drops v1 connectors with a warning naming the import", () => {
+    const { logger, warnings } = recordingLogger();
+    const version = environmentVersionFromRow(versionRow(v1Fixture), logger);
+    expect<object>(version.content).toEqual(v1ContentWithoutConnectors);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]?.[0]).toMatchObject({ connectorIds: ["datadog"] });
+    expect(String(warnings[0]?.[1])).toContain(
+      'import { datadog } from "@scarn/sdk/connectors"',
+    );
+  });
 
-  concurrentTest("reads the v2 fixture as stored, without a warning", () => {
+  test("reads the v2 fixture as stored, without a warning", () => {
     const { logger, warnings } = recordingLogger();
     const version = environmentVersionFromRow(versionRow(v2Fixture), logger);
     expect<object>(version.content).toEqual(v2Fixture.contentJson);
     expect(warnings).toEqual([]);
   });
 
-  concurrentTest("reads the v2 image runtime fixture as stored", () => {
+  test("reads the v2 image runtime fixture as stored", () => {
     const { logger, warnings } = recordingLogger();
     const version = environmentVersionFromRow(
       versionRow(v2ImageFixture),
@@ -80,13 +76,13 @@ describe("environment content stored read", () => {
     expect(warnings).toEqual([]);
   });
 
-  concurrentTest("reads the v2 fixture without inputsSchemaJson", () => {
+  test("reads the v2 fixture without inputsSchemaJson", () => {
     const read = readStoredEnvironmentContent(2, v2Fixture);
     if (!read.success) throw new Error(read.reason);
     expect(read.value.inputsSchemaJson).toBeUndefined();
   });
 
-  concurrentTest("reads the v2 inputs fixture as stored", () => {
+  test("reads the v2 inputs fixture as stored", () => {
     const { logger, warnings } = recordingLogger();
     const version = environmentVersionFromRow(
       versionRow(v2InputsFixture),
@@ -96,20 +92,17 @@ describe("environment content stored read", () => {
     expect(warnings).toEqual([]);
   });
 
-  concurrentTest(
-    "reads inputs the write schema rejects but the worker can use",
-    () => {
-      const read = readStoredEnvironmentContent(2, {
-        contentJson: {
-          inputsSchemaJson: {
-            type: "object",
-            properties: { apiToken: { type: "string", examples: ["x"] } },
-          },
+  test("reads inputs the write schema rejects but the worker can use", () => {
+    const read = readStoredEnvironmentContent(2, {
+      contentJson: {
+        inputsSchemaJson: {
+          type: "object",
+          properties: { apiToken: { type: "string", examples: ["x"] } },
         },
-      });
-      expect(read.success).toBe(true);
-    },
-  );
+      },
+    });
+    expect(read.success).toBe(true);
+  });
 
   for (const [label, inputsSchemaJson] of [
     ["not an object schema", { type: "string" }],
@@ -123,7 +116,7 @@ describe("environment content stored read", () => {
     ],
     ["required that is not a list", { type: "object", required: "a" }],
   ] as const) {
-    concurrentTest(`rejects inputsSchemaJson with ${label}`, () => {
+    test(`rejects inputsSchemaJson with ${label}`, () => {
       const read = readStoredEnvironmentContent(2, {
         contentJson: { inputsSchemaJson },
       });
@@ -132,7 +125,7 @@ describe("environment content stored read", () => {
     });
   }
 
-  concurrentTest("reads a v1 row with an unknown connector id", () => {
+  test("reads a v1 row with an unknown connector id", () => {
     const { logger, warnings } = recordingLogger();
     const version = environmentVersionFromRow(
       versionRow({
@@ -145,27 +138,24 @@ describe("environment content stored read", () => {
     expect(String(warnings[0]?.[1])).toContain("retired-connector");
   });
 
-  concurrentTest("strips connectors from a v2 row", () => {
+  test("strips connectors from a v2 row", () => {
     const read = readStoredEnvironmentContent(2, {
       contentJson: { description: "Frontend", connectors: ["datadog"] },
     });
     expect(read).toEqual({ success: true, value: { description: "Frontend" } });
   });
 
-  concurrentTest(
-    "strips a branch from content stored before it was removed",
-    () => {
-      const read = readStoredEnvironmentContent(1, {
-        contentJson: { description: "Frontend", branch: "main" },
-      });
-      expect(read).toEqual({
-        success: true,
-        value: { description: "Frontend" },
-      });
-    },
-  );
+  test("strips a branch from content stored before it was removed", () => {
+    const read = readStoredEnvironmentContent(1, {
+      contentJson: { description: "Frontend", branch: "main" },
+    });
+    expect(read).toEqual({
+      success: true,
+      value: { description: "Frontend" },
+    });
+  });
 
-  concurrentTest("reads a var without applies as agent", () => {
+  test("reads a var without applies as agent", () => {
     const read = readStoredEnvironmentContent(1, {
       contentJson: {
         vars: [{ name: "A", source: "value", value: "1", secret: false }],
@@ -175,7 +165,7 @@ describe("environment content stored read", () => {
     expect(read.value.vars?.[0]?.applies).toBe("agent");
   });
 
-  concurrentTest("rejects an unknown schema version", () => {
+  test("rejects an unknown schema version", () => {
     const read = readStoredEnvironmentContent(
       CURRENT_ENVIRONMENT_CONTENT_SCHEMA_VERSION + 1,
       { contentJson: {} },
@@ -183,7 +173,7 @@ describe("environment content stored read", () => {
     expect(read.success).toBe(false);
   });
 
-  concurrentTest("the row mapper fails on unreadable content", () => {
+  test("the row mapper fails on unreadable content", () => {
     expect(() =>
       environmentVersionFromRow({
         id: createUuidV7(),

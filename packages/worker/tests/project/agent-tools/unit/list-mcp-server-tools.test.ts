@@ -33,94 +33,85 @@ const QUERY_TOOL = {
 };
 
 describe("listMcpServerTools", () => {
-  test.concurrent(
-    "never starts a server missing a requiredEnv var",
-    async () => {
-      const started: string[] = [];
-      const lister: McpToolLister = {
-        listTools: ({ server: s }) => {
-          started.push(s.name);
-          return Promise.resolve([QUERY_TOOL]);
-        },
-      };
+  test("never starts a server missing a requiredEnv var", async () => {
+    const started: string[] = [];
+    const lister: McpToolLister = {
+      listTools: ({ server: s }) => {
+        started.push(s.name);
+        return Promise.resolve([QUERY_TOOL]);
+      },
+    };
 
-      const listings = await listMcpServerTools({
-        servers: [server("db", ["DB_URL", "DB_ROLE"]), server("fs")],
-        env: { DB_ROLE: "" },
-        lister,
-      });
+    const listings = await listMcpServerTools({
+      servers: [server("db", ["DB_URL", "DB_ROLE"]), server("fs")],
+      env: { DB_ROLE: "" },
+      lister,
+    });
 
-      expect(started).toEqual(["fs"]);
-      expect(listings.get("db")).toEqual({
-        availability: {
-          status: "unavailable",
-          reason: "missing DB_URL, DB_ROLE",
-        },
-        tools: [],
-      });
-      expect(listings.get("fs")).toEqual({
-        availability: { status: "available" },
-        tools: [QUERY_TOOL],
-      });
-    },
-  );
+    expect(started).toEqual(["fs"]);
+    expect(listings.get("db")).toEqual({
+      availability: {
+        status: "unavailable",
+        reason: "missing DB_URL, DB_ROLE",
+      },
+      tools: [],
+    });
+    expect(listings.get("fs")).toEqual({
+      availability: { status: "available" },
+      tools: [QUERY_TOOL],
+    });
+  });
 
-  test.concurrent(
-    "times out a hung server, aborts it, and still lists the rest concurrently",
-    async () => {
-      let aborted = false;
-      const lister: McpToolLister = {
-        listTools: ({ server: s, signal }) =>
-          s.name === "hung"
-            ? new Promise((_, reject) => {
-                signal.addEventListener("abort", () => {
-                  aborted = true;
-                  reject(new Error("aborted"));
-                });
-              })
-            : Promise.resolve([QUERY_TOOL]),
-      };
+  test("times out a hung server, aborts it, and still lists the rest concurrently", async () => {
+    let aborted = false;
+    const lister: McpToolLister = {
+      listTools: ({ server: s, signal }) =>
+        s.name === "hung"
+          ? new Promise((_, reject) => {
+              signal.addEventListener("abort", () => {
+                aborted = true;
+                reject(new Error("aborted"));
+              });
+            })
+          : Promise.resolve([QUERY_TOOL]),
+    };
 
-      const started = Date.now();
-      const listings = await listMcpServerTools({
-        servers: [server("hung"), server("ok")],
-        env: {},
-        lister,
-        timeoutMs: 50,
-      });
+    const started = Date.now();
+    const listings = await listMcpServerTools({
+      servers: [server("hung"), server("ok")],
+      env: {},
+      lister,
+      timeoutMs: 50,
+    });
 
-      expect(Date.now() - started).toBeLessThan(1_000);
-      expect(aborted).toBe(true);
-      expect(listings.get("hung")?.availability).toEqual({
-        status: "failed",
-        reason: "timed out after 0.05s",
-      });
-      expect(listings.get("ok")?.availability).toEqual({ status: "available" });
-    },
-  );
+    expect(Date.now() - started).toBeLessThan(1_000);
+    expect(aborted).toBe(true);
+    expect(listings.get("hung")?.availability).toEqual({
+      status: "failed",
+      reason: "timed out after 0.05s",
+    });
+    expect(listings.get("ok")?.availability).toEqual({ status: "available" });
+  });
 
-  test.concurrent(
-    "records a failure with every env value put back as a placeholder",
-    async () => {
-      const lister: McpToolLister = {
-        listTools: () =>
-          Promise.reject(
-            new Error("GET https://x.dev/?key=sk-123456 returned 401"),
-          ),
-      };
+  test("records a failure with every env value put back as a placeholder", async () => {
+    const lister: McpToolLister = {
+      listTools: () =>
+        Promise.reject(
+          new Error("GET https://x.dev/?key=sk-123456 returned 401"),
+        ),
+    };
 
-      const listings = await listMcpServerTools({
-        servers: [server("api", ["API_KEY"])],
-        env: { API_KEY: "sk-123456" },
-        lister,
-      });
+    const listings = await listMcpServerTools({
+      servers: [server("api", ["API_KEY"])],
+      env: { API_KEY: "sk-123456" },
+      lister,
+    });
 
-      expect(listings.get("api")?.availability).toEqual({
-        status: "failed",
-        reason: "GET https://x.dev/?key={env:API_KEY} returned 401",
-      });
-    },
-  );
+    expect(listings.get("api")?.availability).toEqual({
+      status: "failed",
+      reason: "GET https://x.dev/?key={env:API_KEY} returned 401",
+    });
+  });
 });
 
 describe("buildAgentToolsManifest", () => {
@@ -157,55 +148,49 @@ describe("buildAgentToolsManifest", () => {
     searched: [{ file: ".mcp.json", path: "/repo/.mcp.json", present: true }],
   };
 
-  test.concurrent(
-    "carries names only, with the caveat and skipped entries",
-    () => {
-      const manifest = buildAgentToolsManifest({
-        project: "acme/app",
-        generatedAt: new Date("2026-10-14T00:00:00Z"),
-        discovered,
-        listings: new Map([
-          [
-            "db",
-            { availability: { status: "available" }, tools: [QUERY_TOOL] },
-          ],
-        ]),
-      });
+  test("carries names only, with the caveat and skipped entries", () => {
+    const manifest = buildAgentToolsManifest({
+      project: "acme/app",
+      generatedAt: new Date("2026-10-14T00:00:00Z"),
+      discovered,
+      listings: new Map([
+        ["db", { availability: { status: "available" }, tools: [QUERY_TOOL] }],
+      ]),
+    });
 
-      expect(manifest).toEqual({
-        version: 2,
-        generatedAt: "2026-10-14T00:00:00.000Z",
-        project: "acme/app",
-        caveats: AGENT_TOOLS_MANIFEST_CAVEATS,
-        servers: [
-          {
-            name: "db",
-            source: ".mcp.json",
-            transport: "local",
-            requiredEnv: ["DB_URL"],
-            inlineSecrets: [{ field: "headers", key: "X-Key" }],
-            shadowed: [".cursor/mcp.json"],
-            disabledInSource: true,
-            availability: { status: "available" },
-            tools: [QUERY_TOOL],
-          },
-        ],
-        skills: [
-          {
-            name: "triage",
-            description: "Triage",
-            path: ".claude/skills/triage/SKILL.md",
-          },
-        ],
-        skipped: discovered.skipped,
-        searched: [{ file: ".mcp.json", present: true }],
-      });
-      expect(JSON.stringify(manifest)).not.toContain("environment");
-      expect(JSON.stringify(manifest)).not.toContain("/repo/");
-    },
-  );
+    expect(manifest).toEqual({
+      version: 2,
+      generatedAt: "2026-10-14T00:00:00.000Z",
+      project: "acme/app",
+      caveats: AGENT_TOOLS_MANIFEST_CAVEATS,
+      servers: [
+        {
+          name: "db",
+          source: ".mcp.json",
+          transport: "local",
+          requiredEnv: ["DB_URL"],
+          inlineSecrets: [{ field: "headers", key: "X-Key" }],
+          shadowed: [".cursor/mcp.json"],
+          disabledInSource: true,
+          availability: { status: "available" },
+          tools: [QUERY_TOOL],
+        },
+      ],
+      skills: [
+        {
+          name: "triage",
+          description: "Triage",
+          path: ".claude/skills/triage/SKILL.md",
+        },
+      ],
+      skipped: discovered.skipped,
+      searched: [{ file: ".mcp.json", present: true }],
+    });
+    expect(JSON.stringify(manifest)).not.toContain("environment");
+    expect(JSON.stringify(manifest)).not.toContain("/repo/");
+  });
 
-  test.concurrent("lives under ~/.scarn/projects/<owner>/<slug>", () => {
+  test("lives under ~/.scarn/projects/<owner>/<slug>", () => {
     expect(
       agentToolsManifestPath({
         homeDir: "/home/u",

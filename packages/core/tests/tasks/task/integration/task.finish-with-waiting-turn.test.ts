@@ -1,9 +1,9 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { asc, eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { taskRuns } from "@/lib/db/schema";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import { createHandOverHarness } from "./hand-over-test-support";
 
 /**
@@ -53,79 +53,73 @@ describe("finishing with a turn waiting", () => {
     return { taskId, taskRunId: turn2.id, claimToken, conversationId };
   };
 
-  concurrentTest(
-    "the finish marker takes the next turn instead, posting the summary",
-    async () => {
-      const { taskId, taskRunId, claimToken, conversationId } =
-        await runningWithMessage("conversation");
+  test("the finish marker takes the next turn instead, posting the summary", async () => {
+    const { taskId, taskRunId, claimToken, conversationId } =
+      await runningWithMessage("conversation");
 
-      await completeRun(taskRunId, claimToken, {
-        status: "succeeded",
-        resultJson: { summary: "Shipped v2." },
-      });
+    await completeRun(taskRunId, claimToken, {
+      status: "succeeded",
+      resultJson: { summary: "Shipped v2." },
+    });
 
-      expect(await loadTask(taskId)).toMatchObject({
-        status: "queued",
-        resultJson: null,
-      });
-      expect(
-        (await runsOf(taskId)).map(({ turn, attempt, status, resultJson }) => ({
-          turn,
-          attempt,
-          status,
-          resultJson,
-        })),
-      ).toEqual([
-        { turn: 1, attempt: 1, status: "yielded", resultJson: null },
-        { turn: 2, attempt: 1, status: "yielded", resultJson: null },
-        { turn: 3, attempt: 1, status: "queued", resultJson: null },
-      ]);
-      expect(
-        (await messagesOf(conversationId)).map((each) => [
-          each.authorKind,
-          each.body,
-        ]),
-      ).toEqual([
-        ["agent", "v1 or v2?"],
-        ["person", "v2, please."],
-        ["person", "Also check v1."],
-        ["agent", "Shipped v2."],
-      ]);
-    },
-  );
+    expect(await loadTask(taskId)).toMatchObject({
+      status: "queued",
+      resultJson: null,
+    });
+    expect(
+      (await runsOf(taskId)).map(({ turn, attempt, status, resultJson }) => ({
+        turn,
+        attempt,
+        status,
+        resultJson,
+      })),
+    ).toEqual([
+      { turn: 1, attempt: 1, status: "yielded", resultJson: null },
+      { turn: 2, attempt: 1, status: "yielded", resultJson: null },
+      { turn: 3, attempt: 1, status: "queued", resultJson: null },
+    ]);
+    expect(
+      (await messagesOf(conversationId)).map((each) => [
+        each.authorKind,
+        each.body,
+      ]),
+    ).toEqual([
+      ["agent", "v1 or v2?"],
+      ["person", "v2, please."],
+      ["person", "Also check v1."],
+      ["agent", "Shipped v2."],
+    ]);
+  });
 
-  concurrentTest(
-    "findings are discarded and the next turn is taken",
-    async () => {
-      const { taskId, taskRunId, claimToken, conversationId } =
-        await runningWithMessage("findings");
+  test("findings are discarded and the next turn is taken", async () => {
+    const { taskId, taskRunId, claimToken, conversationId } =
+      await runningWithMessage("findings");
 
-      await completeRun(taskRunId, claimToken, {
-        status: "succeeded",
-        resultJson: { fix: "v2" },
-      });
+    await completeRun(taskRunId, claimToken, {
+      status: "succeeded",
+      resultJson: { fix: "v2" },
+    });
 
-      expect(await loadTask(taskId)).toMatchObject({
-        status: "queued",
-        resultJson: null,
-      });
-      expect(
-        (await runsOf(taskId)).map(({ status, resultJson }) => [
-          status,
-          resultJson,
-        ]),
-      ).toEqual([
-        ["yielded", null],
-        ["yielded", null],
-        ["queued", null],
-      ]);
-      expect(
-        (await messagesOf(conversationId)).map((each) => each.authorKind),
-      ).toEqual(["agent", "person", "person"]);
-    },
-  );
+    expect(await loadTask(taskId)).toMatchObject({
+      status: "queued",
+      resultJson: null,
+    });
+    expect(
+      (await runsOf(taskId)).map(({ status, resultJson }) => [
+        status,
+        resultJson,
+      ]),
+    ).toEqual([
+      ["yielded", null],
+      ["yielded", null],
+      ["queued", null],
+    ]);
+    expect(
+      (await messagesOf(conversationId)).map((each) => each.authorKind),
+    ).toEqual(["agent", "person", "person"]);
+  });
 
-  concurrentTest("a finish with no message waiting ends the Task", async () => {
+  test("a finish with no message waiting ends the Task", async () => {
     const workItemId = await seedItem();
     const { taskId, taskRunId } = await startTask(workItemId, "findings");
 

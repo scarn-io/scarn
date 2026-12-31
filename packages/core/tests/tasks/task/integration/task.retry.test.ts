@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import {
   createUuidV7,
@@ -9,7 +9,6 @@ import { createScarnTreaty } from "tests/treaty";
 import { createAppContext } from "@/lib/di";
 import type { ProjectContract } from "@/projects/project/contracts/project-contracts";
 import {
-  concurrentTest,
   fixedTimeProvider,
   unwrapAsync,
   unwrapStartedTaskAsync,
@@ -139,280 +138,246 @@ describe("a standalone Task's retries", () => {
     return { task, runs };
   };
 
-  concurrentTest(
-    "manual retry wakes workers after the new run is committed",
-    async () => {
-      const created = await createTask([]);
-      const { projectId, headers } = requireSetup();
-      await claimAndFail(created.workItemId, created.run.id, {
-        name: "Scarn.StepFailed",
-        message: "try again",
-      });
-      const notified: string[] = [];
-      const context = createAppContext({
-        workSignal: {
-          notify: async (id) => {
-            const runs = await context.taskRunRepo.listByTaskId(
-              created.task.id,
-            );
-            expect(runs).toHaveLength(2);
-            expect(runs[1]?.status).toBe("queued");
-            notified.push(id);
-          },
+  test("manual retry wakes workers after the new run is committed", async () => {
+    const created = await createTask([]);
+    const { projectId, headers } = requireSetup();
+    await claimAndFail(created.workItemId, created.run.id, {
+      name: "Scarn.StepFailed",
+      message: "try again",
+    });
+    const notified: string[] = [];
+    const context = createAppContext({
+      workSignal: {
+        notify: async (id) => {
+          const runs = await context.taskRunRepo.listByTaskId(created.task.id);
+          expect(runs).toHaveLength(2);
+          expect(runs[1]?.status).toBe("queued");
+          notified.push(id);
         },
-      });
-      const client = createScarnTreaty(createApp(context));
-      await runWithWorkNotifyScope(context.workSignal, context.logger, () =>
+      },
+    });
+    const client = createScarnTreaty(createApp(context));
+    await runWithWorkNotifyScope(context.workSignal, context.logger, () =>
+      unwrapAsync(
+        client.api
+          .tasks({ taskId: created.task.id })
+          .retry.post({ expectedLatestRunId: created.run.id }, { headers }),
+      ),
+    );
+    expect(notified).toEqual([projectId]);
+    await runWithWorkNotifyScope(
+      context.workSignal,
+      context.logger,
+      async () => {
+        await client.api
+          .tasks({ taskId: created.task.id })
+          .retry.post({ expectedLatestRunId: created.run.id }, { headers });
+      },
+    );
+    expect(notified).toEqual([projectId]);
+  });
+
+  test("competing manual requests create exactly one retry run", async () => {
+    const created = await createTask([]);
+    const { headers } = requireSetup();
+    await claimAndFail(created.workItemId, created.run.id, {
+      name: "Scarn.StepFailed",
+      message: "try again",
+    });
+
+    const responses = await Promise.all(
+      Array.from({ length: 2 }, () =>
+        apiClient.api
+          .tasks({ taskId: created.task.id })
+          .retry.post({ expectedLatestRunId: created.run.id }, { headers }),
+      ),
+    );
+    expect(responses.filter((response) => response.data)).toHaveLength(1);
+    expect(responses.find((response) => response.error)?.error).toMatchObject({
+      status: 409,
+      value: { code: "TASK_RETRY_STALE_RUN" },
+    });
+    const retried = responses.find((response) => response.data)?.data;
+    if (!retried) throw new Error("Expected one successful retry");
+
+    expect(retried.taskId).toBe(created.task.id);
+    const { task, runs } = await readTask(created.task.id);
+    expect(task.status).toBe("queued");
+    expect(runs).toHaveLength(2);
+    expect(runs[1]).toMatchObject({
+      id: retried.taskRunId,
+      turn: 1,
+      attempt: 2,
+      status: "queued",
+    });
+    expect(retried.taskRunId).not.toBeNull();
+  });
+
+  test("retries a cancelled Task and rejects a stale repeat", async () => {
+    const created = await createTask([]);
+    const { headers } = requireSetup();
+    const endpoint = apiClient.api.tasks({ taskId: created.task.id });
+    await unwrapAsync(endpoint.cancel.post(undefined, { headers }));
+
+    const retried = await unwrapAsync(
+      endpoint.retry.post({ expectedLatestRunId: created.run.id }, { headers }),
+    );
+    expect(retried.taskId).toBe(created.task.id);
+    expect(retried.taskRunId).not.toBeNull();
+    const stale = await endpoint.retry.post(
+      { expectedLatestRunId: created.run.id },
+      { headers },
+    );
+    expect(stale.error?.status).toBe(409);
+    expect(stale.error?.value).toMatchObject({
+      code: "TASK_RETRY_STALE_RUN",
+    });
+    expect((await readTask(created.task.id)).runs).toHaveLength(2);
+  });
+
+  test("requires authentication and project access to retry", async () => {
+    const created = await createTask([]);
+    const endpoint = apiClient.api.tasks({ taskId: created.task.id }).retry;
+    const body = { expectedLatestRunId: created.run.id };
+    expect((await endpoint.post(body)).error?.status).toBe(401);
+
+    const outsider = await createTestUserAndSession({
+      email: `task-retry-outsider-${crypto.randomUUID()}@example.com`,
+    });
+    expect(
+      (await endpoint.post(body, { headers: outsider.authHeaders })).error
+        ?.status,
+    ).toBe(403);
+    expect((await readTask(created.task.id)).runs).toHaveLength(1);
+  });
+
+  test("returns 404 for an unknown Task and 422 for an active Task", async () => {
+    const { headers } = requireSetup();
+    const missing = await apiClient.api
+      .tasks({ taskId: createUuidV7() })
+      .retry.post({ expectedLatestRunId: null }, { headers });
+    expect(missing.error?.status).toBe(404);
+
+    const created = await createTask([]);
+    const active = await apiClient.api
+      .tasks({ taskId: created.task.id })
+      .retry.post({ expectedLatestRunId: created.run.id }, { headers });
+    expect(active.error?.status).toBe(422);
+    expect(active.error?.value).toMatchObject({ code: "TASK_NOT_RETRYABLE" });
+  });
+
+  test("requires the latest-run guard in the request body", async () => {
+    const created = await createTask([]);
+    const { headers } = requireSetup();
+    const response = await apiClient.api
+      .tasks({ taskId: created.task.id })
+      .retry.post(
+        // @ts-expect-error Exercise a request that omits the required guard.
+        {},
+        { headers },
+      );
+
+    expect(response.error?.status).toBe(422);
+    expect((await readTask(created.task.id)).runs).toHaveLength(1);
+  });
+
+  test("copies automatic retry policy and a manual retry does not reset its exhausted budget", async () => {
+    const created = await createTask([
+      { on: ["MergeConflict"], maxAttempts: 2 },
+    ]);
+    expect(created.stepDefinition.retry).toEqual([
+      { on: ["MergeConflict"], maxAttempts: 2 },
+    ]);
+    const conflict = { name: "MergeConflict", message: "rebase failed" };
+
+    await claimAndFail(created.workItemId, created.run.id, conflict);
+
+    const afterFirst = await readTask(created.task.id);
+    expect(afterFirst.task.status).toBe("queued");
+    const afterFirstRuns = await Promise.all(
+      afterFirst.runs.map(({ id }) =>
         unwrapAsync(
-          client.api
-            .tasks({ taskId: created.task.id })
-            .retry.post({ expectedLatestRunId: created.run.id }, { headers }),
+          apiClient.api["task-runs"]({ taskRunId: id }).get({
+            headers: requireSetup().headers,
+          }),
         ),
-      );
-      expect(notified).toEqual([projectId]);
-      await runWithWorkNotifyScope(
-        context.workSignal,
-        context.logger,
-        async () => {
-          await client.api
-            .tasks({ taskId: created.task.id })
-            .retry.post({ expectedLatestRunId: created.run.id }, { headers });
-        },
-      );
-      expect(notified).toEqual([projectId]);
-    },
-  );
-
-  concurrentTest(
-    "competing manual requests create exactly one retry run",
-    async () => {
-      const created = await createTask([]);
-      const { headers } = requireSetup();
-      await claimAndFail(created.workItemId, created.run.id, {
-        name: "Scarn.StepFailed",
-        message: "try again",
-      });
-
-      const responses = await Promise.all(
-        Array.from({ length: 2 }, () =>
-          apiClient.api
-            .tasks({ taskId: created.task.id })
-            .retry.post({ expectedLatestRunId: created.run.id }, { headers }),
-        ),
-      );
-      expect(responses.filter((response) => response.data)).toHaveLength(1);
-      expect(responses.find((response) => response.error)?.error).toMatchObject(
-        {
-          status: 409,
-          value: { code: "TASK_RETRY_STALE_RUN" },
-        },
-      );
-      const retried = responses.find((response) => response.data)?.data;
-      if (!retried) throw new Error("Expected one successful retry");
-
-      expect(retried.taskId).toBe(created.task.id);
-      const { task, runs } = await readTask(created.task.id);
-      expect(task.status).toBe("queued");
-      expect(runs).toHaveLength(2);
-      expect(runs[1]).toMatchObject({
-        id: retried.taskRunId,
+      ),
+    );
+    expect(
+      afterFirstRuns.map(({ turn, attempt, status, inputJson }) => ({
+        turn,
+        attempt,
+        status,
+        inputJson,
+      })),
+    ).toMatchObject([
+      {
+        turn: 1,
+        attempt: 1,
+        status: "failed",
+        inputJson: { ticket: "T-1" },
+      },
+      {
         turn: 1,
         attempt: 2,
         status: "queued",
-      });
-      expect(retried.taskRunId).not.toBeNull();
-    },
-  );
+        inputJson: { ticket: "T-1" },
+      },
+    ]);
 
-  concurrentTest(
-    "retries a cancelled Task and rejects a stale repeat",
-    async () => {
-      const created = await createTask([]);
-      const { headers } = requireSetup();
-      const endpoint = apiClient.api.tasks({ taskId: created.task.id });
-      await unwrapAsync(endpoint.cancel.post(undefined, { headers }));
+    const retry = afterFirst.runs.find((run) => run.attempt === 2);
+    if (!retry) {
+      throw new Error("Expected a retry run");
+    }
+    await claimAndFail(created.workItemId, retry.id, conflict);
 
-      const retried = await unwrapAsync(
-        endpoint.retry.post(
-          { expectedLatestRunId: created.run.id },
-          { headers },
-        ),
-      );
-      expect(retried.taskId).toBe(created.task.id);
-      expect(retried.taskRunId).not.toBeNull();
-      const stale = await endpoint.retry.post(
-        { expectedLatestRunId: created.run.id },
-        { headers },
-      );
-      expect(stale.error?.status).toBe(409);
-      expect(stale.error?.value).toMatchObject({
-        code: "TASK_RETRY_STALE_RUN",
-      });
-      expect((await readTask(created.task.id)).runs).toHaveLength(2);
-    },
-  );
+    const afterSecond = await readTask(created.task.id);
+    expect(afterSecond.runs).toHaveLength(2);
+    expect(afterSecond.task.status).toBe("failed");
+    expect(afterSecond.task.errorJson).toMatchObject(conflict);
 
-  concurrentTest(
-    "requires authentication and project access to retry",
-    async () => {
-      const created = await createTask([]);
-      const endpoint = apiClient.api.tasks({ taskId: created.task.id }).retry;
-      const body = { expectedLatestRunId: created.run.id };
-      expect((await endpoint.post(body)).error?.status).toBe(401);
-
-      const outsider = await createTestUserAndSession({
-        email: `task-retry-outsider-${crypto.randomUUID()}@example.com`,
-      });
-      expect(
-        (await endpoint.post(body, { headers: outsider.authHeaders })).error
-          ?.status,
-      ).toBe(403);
-      expect((await readTask(created.task.id)).runs).toHaveLength(1);
-    },
-  );
-
-  concurrentTest(
-    "returns 404 for an unknown Task and 422 for an active Task",
-    async () => {
-      const { headers } = requireSetup();
-      const missing = await apiClient.api
-        .tasks({ taskId: createUuidV7() })
-        .retry.post({ expectedLatestRunId: null }, { headers });
-      expect(missing.error?.status).toBe(404);
-
-      const created = await createTask([]);
-      const active = await apiClient.api
+    const { headers } = requireSetup();
+    const manual = await unwrapAsync(
+      apiClient.api
         .tasks({ taskId: created.task.id })
-        .retry.post({ expectedLatestRunId: created.run.id }, { headers });
-      expect(active.error?.status).toBe(422);
-      expect(active.error?.value).toMatchObject({ code: "TASK_NOT_RETRYABLE" });
-    },
-  );
+        .retry.post({ expectedLatestRunId: retry.id }, { headers }),
+    );
+    if (!manual.taskRunId) throw new Error("Expected manual retry run");
+    await claimAndFail(created.workItemId, manual.taskRunId, conflict);
+    const afterManual = await readTask(created.task.id);
+    expect(afterManual.task.status).toBe("failed");
+    expect(afterManual.runs).toHaveLength(3);
+    expect(afterManual.runs.map((run) => run.status)).toEqual([
+      "failed",
+      "failed",
+      "failed",
+    ]);
+  });
 
-  concurrentTest(
-    "requires the latest-run guard in the request body",
-    async () => {
-      const created = await createTask([]);
-      const { headers } = requireSetup();
-      const response = await apiClient.api
-        .tasks({ taskId: created.task.id })
-        .retry.post(
-          // @ts-expect-error Exercise a request that omits the required guard.
-          {},
-          { headers },
-        );
+  test("an error the step's retry doesn't name fails the Task", async () => {
+    const created = await createTask([
+      { on: ["MergeConflict"], maxAttempts: 4 },
+    ]);
 
-      expect(response.error?.status).toBe(422);
-      expect((await readTask(created.task.id)).runs).toHaveLength(1);
-    },
-  );
+    await claimAndFail(created.workItemId, created.run.id, {
+      name: "Scarn.StepFailed",
+      message: "boom",
+    });
 
-  concurrentTest(
-    "copies automatic retry policy and a manual retry does not reset its exhausted budget",
-    async () => {
-      const created = await createTask([
-        { on: ["MergeConflict"], maxAttempts: 2 },
-      ]);
-      expect(created.stepDefinition.retry).toEqual([
-        { on: ["MergeConflict"], maxAttempts: 2 },
-      ]);
-      const conflict = { name: "MergeConflict", message: "rebase failed" };
+    const { task, runs } = await readTask(created.task.id);
+    expect(runs).toHaveLength(1);
+    expect(task.status).toBe("failed");
+    expect(task.errorJson).toMatchObject({ name: "Scarn.StepFailed" });
+  });
 
-      await claimAndFail(created.workItemId, created.run.id, conflict);
+  test("a step whose retry names an undeclared error is rejected", async () => {
+    const { projectId, headers } = requireSetup();
 
-      const afterFirst = await readTask(created.task.id);
-      expect(afterFirst.task.status).toBe("queued");
-      const afterFirstRuns = await Promise.all(
-        afterFirst.runs.map(({ id }) =>
-          unwrapAsync(
-            apiClient.api["task-runs"]({ taskRunId: id }).get({
-              headers: requireSetup().headers,
-            }),
-          ),
-        ),
-      );
-      expect(
-        afterFirstRuns.map(({ turn, attempt, status, inputJson }) => ({
-          turn,
-          attempt,
-          status,
-          inputJson,
-        })),
-      ).toMatchObject([
-        {
-          turn: 1,
-          attempt: 1,
-          status: "failed",
-          inputJson: { ticket: "T-1" },
-        },
-        {
-          turn: 1,
-          attempt: 2,
-          status: "queued",
-          inputJson: { ticket: "T-1" },
-        },
-      ]);
+    const { error } = await apiClient.api["step-definitions"].post(
+      stepPayload(projectId, [{ on: ["MergeConflit"], maxAttempts: 2 }]),
+      { headers },
+    );
 
-      const retry = afterFirst.runs.find((run) => run.attempt === 2);
-      if (!retry) {
-        throw new Error("Expected a retry run");
-      }
-      await claimAndFail(created.workItemId, retry.id, conflict);
-
-      const afterSecond = await readTask(created.task.id);
-      expect(afterSecond.runs).toHaveLength(2);
-      expect(afterSecond.task.status).toBe("failed");
-      expect(afterSecond.task.errorJson).toMatchObject(conflict);
-
-      const { headers } = requireSetup();
-      const manual = await unwrapAsync(
-        apiClient.api
-          .tasks({ taskId: created.task.id })
-          .retry.post({ expectedLatestRunId: retry.id }, { headers }),
-      );
-      if (!manual.taskRunId) throw new Error("Expected manual retry run");
-      await claimAndFail(created.workItemId, manual.taskRunId, conflict);
-      const afterManual = await readTask(created.task.id);
-      expect(afterManual.task.status).toBe("failed");
-      expect(afterManual.runs).toHaveLength(3);
-      expect(afterManual.runs.map((run) => run.status)).toEqual([
-        "failed",
-        "failed",
-        "failed",
-      ]);
-    },
-  );
-
-  concurrentTest(
-    "an error the step's retry doesn't name fails the Task",
-    async () => {
-      const created = await createTask([
-        { on: ["MergeConflict"], maxAttempts: 4 },
-      ]);
-
-      await claimAndFail(created.workItemId, created.run.id, {
-        name: "Scarn.StepFailed",
-        message: "boom",
-      });
-
-      const { task, runs } = await readTask(created.task.id);
-      expect(runs).toHaveLength(1);
-      expect(task.status).toBe("failed");
-      expect(task.errorJson).toMatchObject({ name: "Scarn.StepFailed" });
-    },
-  );
-
-  concurrentTest(
-    "a step whose retry names an undeclared error is rejected",
-    async () => {
-      const { projectId, headers } = requireSetup();
-
-      const { error } = await apiClient.api["step-definitions"].post(
-        stepPayload(projectId, [{ on: ["MergeConflit"], maxAttempts: 2 }]),
-        { headers },
-      );
-
-      expect(error?.status).toBe(422);
-    },
-  );
+    expect(error?.status).toBe(422);
+  });
 });

@@ -64,65 +64,53 @@ async function setUp(input: {
 }
 
 describe("monitorStartedClaimedTaskRun — heartbeat", () => {
-  test.concurrent(
-    "stops the heartbeat, then cleans up, when the run succeeds",
-    async () => {
-      const { order, run } = await setUp({ conversation: true });
+  test("stops the heartbeat, then cleans up, when the run succeeds", async () => {
+    const { order, run } = await setUp({ conversation: true });
 
-      await run();
+    await run();
 
-      expect(order).toEqual(["heartbeat.stop", "cleanup"]);
-    },
-  );
+    expect(order).toEqual(["heartbeat.stop", "cleanup"]);
+  });
 
-  test.concurrent(
-    "keeps the heartbeat running through cleanup when the run fails",
-    async () => {
-      const { heartbeat, order, run } = await setUp({ conversation: false });
+  test("keeps the heartbeat running through cleanup when the run fails", async () => {
+    const { heartbeat, order, run } = await setUp({ conversation: false });
 
-      const failure = await captureRejection(run());
+    const failure = await captureRejection(run());
 
-      expect(failure.message).toMatch(/without findings submission/);
-      expect(heartbeat.stop).not.toHaveBeenCalled();
-      expect(order).toEqual(["cleanup"]);
-    },
-  );
+    expect(failure.message).toMatch(/without findings submission/);
+    expect(heartbeat.stop).not.toHaveBeenCalled();
+    expect(order).toEqual(["cleanup"]);
+  });
 
-  test.concurrent(
-    "stops the agent and writes nothing once the run is cancelled",
-    async () => {
-      const { order, run, harness } = await setUp({
-        conversation: true,
-        cancelled: true,
-      });
+  test("stops the agent and writes nothing once the run is cancelled", async () => {
+    const { order, run, harness } = await setUp({
+      conversation: true,
+      cancelled: true,
+    });
 
-      const failure = await captureRejection(run());
+    const failure = await captureRejection(run());
 
-      expect(failure).toBeInstanceOf(TaskRunCancelledError);
-      expect(order).toEqual(["cleanup"]);
-      const { workerClient } = harness.deps;
-      // eslint-disable-next-line @typescript-eslint/unbound-method
-      expect(workerClient.getTaskRun).not.toHaveBeenCalled();
-      // eslint-disable-next-line @typescript-eslint/unbound-method
-      expect(workerClient.yieldTaskRun).not.toHaveBeenCalled();
-      // eslint-disable-next-line @typescript-eslint/unbound-method
-      expect(workerClient.createSessionUploadUrl).not.toHaveBeenCalled();
-    },
-  );
+    expect(failure).toBeInstanceOf(TaskRunCancelledError);
+    expect(order).toEqual(["cleanup"]);
+    const { workerClient } = harness.deps;
+    // eslint-disable-next-line @typescript-eslint/unbound-method
+    expect(workerClient.getTaskRun).not.toHaveBeenCalled();
+    // eslint-disable-next-line @typescript-eslint/unbound-method
+    expect(workerClient.yieldTaskRun).not.toHaveBeenCalled();
+    // eslint-disable-next-line @typescript-eslint/unbound-method
+    expect(workerClient.createSessionUploadUrl).not.toHaveBeenCalled();
+  });
 
-  test.concurrent(
-    "fails the run, keeping the heartbeat through cleanup, once managed authority is lost",
-    async () => {
-      const { heartbeat, order, run } = await setUp({
-        conversation: true,
-        managedAuthorityLost: true,
-      });
+  test("fails the run, keeping the heartbeat through cleanup, once managed authority is lost", async () => {
+    const { heartbeat, order, run } = await setUp({
+      conversation: true,
+      managedAuthorityLost: true,
+    });
 
-      const failure = await captureRejection(run());
+    const failure = await captureRejection(run());
 
-      expect(failure).toBeInstanceOf(ManagedAuthorityLostError);
-      expect(heartbeat.stop).not.toHaveBeenCalled();
-      expect(order).toEqual(["cleanup"]);
-    },
-  );
+    expect(failure).toBeInstanceOf(ManagedAuthorityLostError);
+    expect(heartbeat.stop).not.toHaveBeenCalled();
+    expect(order).toEqual(["cleanup"]);
+  });
 });

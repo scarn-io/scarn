@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import { ManagedOAuthAttemptEntity } from "@/connections/managed-mcp-connection/domain/managed-oauth-attempt-entity";
 import type { ManagedOAuthAttemptFailureCode } from "@/connections/managed-mcp-connection/contracts/managed-connection-terms";
@@ -9,7 +9,6 @@ import {
   requireManagedConnectionPreset,
 } from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
 import { McpOAuthProvider } from "@/connections/managed-mcp-connection/infra/mcp-oauth-provider";
-import { concurrentTest } from "tests/utils";
 import { NO_CONFIDENTIAL_CLIENTS } from "tests/connections/support/in-memory-confidential-clients";
 
 const ORIGIN = "https://mcp.notion.com";
@@ -94,69 +93,54 @@ const exchange = async (token: () => Promise<Response>) => {
 };
 
 describe("MCP OAuth exchange errors with the Notion preset", () => {
-  concurrentTest(
-    "maps OAuth errors without exposing provider values or retrying",
-    async () => {
-      for (const error of ["invalid_grant", "invalid_client", SECRET]) {
-        const failureCode =
-          error === "invalid_client"
-            ? "client_configuration"
-            : "exchange_failed";
-        const { result, tokenCalls } = await exchange(() =>
-          Promise.resolve(
-            json(
-              {
-                error,
-                error_description: SECRET,
-                ...tokenResponse,
-              },
-              400,
-            ),
+  test("maps OAuth errors without exposing provider values or retrying", async () => {
+    for (const error of ["invalid_grant", "invalid_client", SECRET]) {
+      const failureCode =
+        error === "invalid_client" ? "client_configuration" : "exchange_failed";
+      const { result, tokenCalls } = await exchange(() =>
+        Promise.resolve(
+          json(
+            {
+              error,
+              error_description: SECRET,
+              ...tokenResponse,
+            },
+            400,
           ),
-        );
-        expect(result).toEqual({ status: "failed", failureCode });
-        expect(tokenCalls).toBe(1);
-      }
-    },
-  );
+        ),
+      );
+      expect(result).toEqual({ status: "failed", failureCode });
+      expect(tokenCalls).toBe(1);
+    }
+  });
 
-  concurrentTest(
-    "rejects malformed fields without exposing validation values",
-    async () => {
-      const cases: [Record<string, unknown>, ManagedOAuthAttemptFailureCode][] =
-        [
-          [{ scope: [SECRET] }, "exchange_failed"],
-          [{ expires_in: SECRET }, "missing_expiry"],
-          [{ refresh_token: "" }, "missing_refresh"],
-          [{ access_token: "" }, "exchange_failed"],
-          [{ token_type: SECRET }, "exchange_failed"],
-          [{ owner: undefined, workspace_id: undefined }, "missing_identity"],
-          [
-            { owner: { user: { id: { [SECRET]: SECRET } } } },
-            "exchange_failed",
-          ],
-        ];
-      for (const [overrides, failureCode] of cases) {
-        const { result } = await exchange(() =>
-          Promise.resolve(json({ ...tokenResponse, ...overrides })),
-        );
-        expect(result).toEqual({ status: "failed", failureCode });
-      }
-    },
-  );
+  test("rejects malformed fields without exposing validation values", async () => {
+    const cases: [Record<string, unknown>, ManagedOAuthAttemptFailureCode][] = [
+      [{ scope: [SECRET] }, "exchange_failed"],
+      [{ expires_in: SECRET }, "missing_expiry"],
+      [{ refresh_token: "" }, "missing_refresh"],
+      [{ access_token: "" }, "exchange_failed"],
+      [{ token_type: SECRET }, "exchange_failed"],
+      [{ owner: undefined, workspace_id: undefined }, "missing_identity"],
+      [{ owner: { user: { id: { [SECRET]: SECRET } } } }, "exchange_failed"],
+    ];
+    for (const [overrides, failureCode] of cases) {
+      const { result } = await exchange(() =>
+        Promise.resolve(json({ ...tokenResponse, ...overrides })),
+      );
+      expect(result).toEqual({ status: "failed", failureCode });
+    }
+  });
 
-  concurrentTest(
-    "does not expose malformed response bodies or thrown errors",
-    async () => {
-      for (const token of [
-        () => Promise.resolve(new Response(SECRET)),
-        () => Promise.resolve(new Response(SECRET, { status: 400 })),
-        () => Promise.reject(new Error(SECRET)),
-      ]) {
-        const { result, tokenCalls } = await exchange(token);
-        expect(result.status).toBe("failed");
-        expect(tokenCalls).toBe(1);
-      }
-    },
-  );
+  test("does not expose malformed response bodies or thrown errors", async () => {
+    for (const token of [
+      () => Promise.resolve(new Response(SECRET)),
+      () => Promise.resolve(new Response(SECRET, { status: 400 })),
+      () => Promise.reject(new Error(SECRET)),
+    ]) {
+      const { result, tokenCalls } = await exchange(token);
+      expect(result.status).toBe("failed");
+      expect(tokenCalls).toBe(1);
+    }
+  });
 });

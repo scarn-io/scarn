@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { gzipSync } from "node:zlib";
 import {
   CopyObjectCommand,
@@ -7,7 +7,6 @@ import {
   PutObjectCommand,
   type S3Client,
 } from "@aws-sdk/client-s3";
-import { concurrentTest } from "tests/utils";
 import { InMemoryObjectStore } from "@/artifacts/infra/in-memory-object-store";
 import { S3ObjectStore } from "@/artifacts/infra/s3-object-store";
 
@@ -82,37 +81,34 @@ const stubS3 = (objects: Map<string, StubObject>) => {
 const text = (bytes: Uint8Array | undefined) => new TextDecoder().decode(bytes);
 
 describe("InMemoryObjectStore.copyObject", () => {
-  concurrentTest(
-    "copies raw and gzip-stored objects as plain bytes",
-    async () => {
-      const store = new InMemoryObjectStore();
-      await store.putObject({ key: "raw", body: "hello", contentType: "a/b" });
-      await store.putObject({
-        key: "gz",
-        body: "z".repeat(500),
-        compress: true,
-      });
+  test("copies raw and gzip-stored objects as plain bytes", async () => {
+    const store = new InMemoryObjectStore();
+    await store.putObject({ key: "raw", body: "hello", contentType: "a/b" });
+    await store.putObject({
+      key: "gz",
+      body: "z".repeat(500),
+      compress: true,
+    });
 
-      expect(await store.copyObject("raw", "raw-copy")).toEqual({
-        sizeBytes: 5,
-        contentType: "a/b",
-      });
-      expect(await store.copyObject("gz", "gz-copy")).toEqual({
-        sizeBytes: 500,
-        contentType: undefined,
-      });
-      expect(await store.headObject("gz-copy")).toEqual({
-        sizeBytes: 500,
-        contentType: undefined,
-      });
-      expect(text((await store.getObject("raw-copy"))?.body)).toBe("hello");
-      expect(await store.copyObject("missing", "x")).toBeNull();
-    },
-  );
+    expect(await store.copyObject("raw", "raw-copy")).toEqual({
+      sizeBytes: 5,
+      contentType: "a/b",
+    });
+    expect(await store.copyObject("gz", "gz-copy")).toEqual({
+      sizeBytes: 500,
+      contentType: undefined,
+    });
+    expect(await store.headObject("gz-copy")).toEqual({
+      sizeBytes: 500,
+      contentType: undefined,
+    });
+    expect(text((await store.getObject("raw-copy"))?.body)).toBe("hello");
+    expect(await store.copyObject("missing", "x")).toBeNull();
+  });
 });
 
 describe("S3ObjectStore.copyObject", () => {
-  concurrentTest("copies a raw object server-side", async () => {
+  test("copies a raw object server-side", async () => {
     const objects = new Map<string, StubObject>([
       [
         "artifacts/p/r/a b.html",
@@ -129,34 +125,31 @@ describe("S3ObjectStore.copyObject", () => {
     expect(text(objects.get("files/p/f/u")?.body)).toBe("<p>");
   });
 
-  concurrentTest(
-    "rewrites a gzip-stored object decompressed instead of copying it",
-    async () => {
-      const objects = new Map<string, StubObject>([
-        [
-          "logs/x",
-          {
-            body: gzipSync(new TextEncoder().encode("line\n".repeat(50))),
-            contentType: "text/plain",
-            contentEncoding: "gzip",
-          },
-        ],
-      ]);
-      const s3 = stubS3(objects);
-      const store = new S3ObjectStore(CONFIG, s3.client);
+  test("rewrites a gzip-stored object decompressed instead of copying it", async () => {
+    const objects = new Map<string, StubObject>([
+      [
+        "logs/x",
+        {
+          body: gzipSync(new TextEncoder().encode("line\n".repeat(50))),
+          contentType: "text/plain",
+          contentEncoding: "gzip",
+        },
+      ],
+    ]);
+    const s3 = stubS3(objects);
+    const store = new S3ObjectStore(CONFIG, s3.client);
 
-      expect(await store.copyObject("logs/x", "files/p/f/u")).toEqual({
-        sizeBytes: 250,
-        contentType: "text/plain",
-      });
-      expect(s3.sent).not.toContain("CopyObjectCommand");
-      const copy = objects.get("files/p/f/u");
-      expect(copy?.contentEncoding).toBeUndefined();
-      expect(text(copy?.body)).toBe("line\n".repeat(50));
-    },
-  );
+    expect(await store.copyObject("logs/x", "files/p/f/u")).toEqual({
+      sizeBytes: 250,
+      contentType: "text/plain",
+    });
+    expect(s3.sent).not.toContain("CopyObjectCommand");
+    const copy = objects.get("files/p/f/u");
+    expect(copy?.contentEncoding).toBeUndefined();
+    expect(text(copy?.body)).toBe("line\n".repeat(50));
+  });
 
-  concurrentTest("returns null when the source is missing", async () => {
+  test("returns null when the source is missing", async () => {
     const store = new S3ObjectStore(CONFIG, stubS3(new Map()).client);
     expect(await store.copyObject("nope", "files/p/f/u")).toBeNull();
   });

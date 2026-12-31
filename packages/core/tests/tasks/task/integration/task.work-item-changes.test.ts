@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { and, eq } from "drizzle-orm";
 import { createApp } from "@scarn/api/app";
 import {
@@ -20,7 +20,7 @@ import type { ObjectStore } from "@/artifacts/object-store";
 import type { ProjectContract } from "@/projects/project/contracts/project-contracts";
 import type { WorkItemChange } from "@/tasks/task/contracts/work-item-change-contracts";
 import { parseWorkItemId } from "@/work-items/work-item/contracts/work-item-id";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import { allGrants } from "tests/tasks/task/grants-test-support";
 
@@ -208,7 +208,7 @@ describe("work item changes on run completion", () => {
       .from(workItemBlocks)
       .where(eq(workItemBlocks.blockedWorkItemId, blockedWorkItemId));
 
-  concurrentTest("applies a block in the completion", async () => {
+  test("applies a block in the completion", async () => {
     const root = await seedNativeItem();
     const first = await seedNativeItem(root);
     const second = await seedNativeItem(root);
@@ -223,191 +223,173 @@ describe("work item changes on run completion", () => {
     ).toEqual([first]);
   });
 
-  concurrentTest(
-    "describes, comments on and closes with the closing Task recorded",
-    async () => {
-      const root = await seedNativeItem();
-      const child = await seedNativeItem(root);
+  test("describes, comments on and closes with the closing Task recorded", async () => {
+    const root = await seedNativeItem();
+    const child = await seedNativeItem(root);
 
-      const { taskId, run } = await runWayfinder(root, [
-        {
-          kind: "describe",
-          workItemId: child,
-          description: "Sharper",
-          descriptionVersion: 1,
-        },
-        { kind: "comment", workItemId: child, body: "Looked at it" },
-        {
-          kind: "close",
-          workItemId: child,
-          reason: "completed",
-          resolution: "Done here",
-        },
-      ]);
-
-      expect(run.status).toBe("succeeded");
-      expect(await loadItem(child)).toMatchObject({
+    const { taskId, run } = await runWayfinder(root, [
+      {
+        kind: "describe",
+        workItemId: child,
         description: "Sharper",
-        descriptionVersion: 2,
-        state: "closed",
-        closedByTaskId: taskId,
-        closedByUserId: null,
-      });
-      const comments = await getDb()
+        descriptionVersion: 1,
+      },
+      { kind: "comment", workItemId: child, body: "Looked at it" },
+      {
+        kind: "close",
+        workItemId: child,
+        reason: "completed",
+        resolution: "Done here",
+      },
+    ]);
+
+    expect(run.status).toBe("succeeded");
+    expect(await loadItem(child)).toMatchObject({
+      description: "Sharper",
+      descriptionVersion: 2,
+      state: "closed",
+      closedByTaskId: taskId,
+      closedByUserId: null,
+    });
+    const comments = await getDb()
+      .select()
+      .from(workItemComments)
+      .where(eq(workItemComments.workItemId, child));
+    expect(comments.map((comment) => comment.body).sort()).toEqual([
+      "Done here",
+      "Looked at it",
+    ]);
+  });
+
+  test("an invalid change fails the run and applies nothing", async () => {
+    const root = await seedNativeItem();
+    const other = await seedNativeItem();
+
+    const { run } = await runWayfinder(root, [
+      {
+        kind: "describe",
+        workItemId: root,
+        description: "Sharper",
+        descriptionVersion: 1,
+      },
+      { kind: "close", workItemId: other, reason: "completed" },
+    ]);
+
+    expect(run.status).toBe("failed");
+    expect(run.errorJson).toMatchObject({
+      name: "Scarn.WorkItemChangesInvalid",
+    });
+    expect(run.resultJson).toBeNull();
+    expect((await loadItem(root))?.description).toBe("Original");
+    expect((await loadItem(other))?.state).toBe("open");
+  });
+
+  test("a change to a synced item fails the run as not native", async () => {
+    const root = await seedNativeItem();
+    await getDb()
+      .update(workItems)
+      .set({ platform: "github", platformKey: `#${root}` })
+      .where(eq(workItems.id, root));
+
+    const { run } = await runWayfinder(root, [
+      { kind: "comment", workItemId: root, body: "Hi" },
+    ]);
+
+    expect(run.status).toBe("failed");
+    expect(run.errorJson).toMatchObject({ name: "Scarn.WorkItemNotNative" });
+  });
+
+  test("a claiming user who lost work-items:write fails the run and applies nothing", async () => {
+    const { projectId } = requireSetup();
+    const root = await seedNativeItem();
+    const member = await createTestUserAndSession({
+      email: `work-item-changes-member-${crypto.randomUUID()}@example.com`,
+    });
+    const memberId = parseUuidV7(member.userId);
+    await getDb()
+      .insert(projectMemberships)
+      .values({ projectId, userId: memberId, role: "write" });
+
+    const { run } = await runWayfinder(
+      root,
+      [{ kind: "comment", workItemId: root, body: "Hi" }],
+      apiClient,
+      {
+        headers: member.authHeaders,
+        beforeCompletion: async () => {
+          await getDb()
+            .update(projectMemberships)
+            .set({ role: "read" })
+            .where(
+              and(
+                eq(projectMemberships.projectId, projectId),
+                eq(projectMemberships.userId, memberId),
+              ),
+            );
+        },
+      },
+    );
+
+    expect(run.status).toBe("failed");
+    expect(run.errorJson).toMatchObject({
+      name: "Scarn.WorkItemChangesInvalid",
+    });
+    expect(JSON.stringify(run.errorJson)).toContain("work-items:write");
+    expect(
+      await getDb()
         .select()
         .from(workItemComments)
-        .where(eq(workItemComments.workItemId, child));
-      expect(comments.map((comment) => comment.body).sort()).toEqual([
-        "Done here",
-        "Looked at it",
-      ]);
-    },
-  );
+        .where(eq(workItemComments.workItemId, root)),
+    ).toEqual([]);
+  });
 
-  concurrentTest(
-    "an invalid change fails the run and applies nothing",
-    async () => {
-      const root = await seedNativeItem();
-      const other = await seedNativeItem();
+  test("a log archive that isn't written fails the run and applies nothing", async () => {
+    const root = await seedNativeItem();
 
-      const { run } = await runWayfinder(root, [
+    const { run } = await runWayfinder(
+      root,
+      [
         {
           kind: "describe",
           workItemId: root,
           description: "Sharper",
           descriptionVersion: 1,
         },
-        { kind: "close", workItemId: other, reason: "completed" },
-      ]);
+      ],
+      failingArchiveClient,
+    );
 
-      expect(run.status).toBe("failed");
-      expect(run.errorJson).toMatchObject({
-        name: "Scarn.WorkItemChangesInvalid",
-      });
-      expect(run.resultJson).toBeNull();
-      expect((await loadItem(root))?.description).toBe("Original");
-      expect((await loadItem(other))?.state).toBe("open");
-    },
-  );
+    expect(run.status).toBe("failed");
+    expect(run.errorJson).toMatchObject({ name: "Scarn.LogArchiveFailed" });
+    expect((await loadItem(root))?.description).toBe("Original");
+  });
 
-  concurrentTest(
-    "a change to a synced item fails the run as not native",
-    async () => {
-      const root = await seedNativeItem();
-      await getDb()
-        .update(workItems)
-        .set({ platform: "github", platformKey: `#${root}` })
-        .where(eq(workItems.id, root));
-
-      const { run } = await runWayfinder(root, [
-        { kind: "comment", workItemId: root, body: "Hi" },
-      ]);
-
-      expect(run.status).toBe("failed");
-      expect(run.errorJson).toMatchObject({ name: "Scarn.WorkItemNotNative" });
-    },
-  );
-
-  concurrentTest(
-    "a claiming user who lost work-items:write fails the run and applies nothing",
-    async () => {
-      const { projectId } = requireSetup();
-      const root = await seedNativeItem();
-      const member = await createTestUserAndSession({
-        email: `work-item-changes-member-${crypto.randomUUID()}@example.com`,
-      });
-      const memberId = parseUuidV7(member.userId);
-      await getDb()
-        .insert(projectMemberships)
-        .values({ projectId, userId: memberId, role: "write" });
-
-      const { run } = await runWayfinder(
-        root,
-        [{ kind: "comment", workItemId: root, body: "Hi" }],
-        apiClient,
+  test("an agent's close of a blocker starts the Task waiting on the dependent item", async () => {
+    const { headers, planStep } = requireSetup();
+    const root = await seedNativeItem();
+    const blocker = await seedNativeItem(root);
+    const dependent = await seedNativeItem(root);
+    await unwrapAsync(
+      apiClient.api["work-item-blocks"].post(
         {
-          headers: member.authHeaders,
-          beforeCompletion: async () => {
-            await getDb()
-              .update(projectMemberships)
-              .set({ role: "read" })
-              .where(
-                and(
-                  eq(projectMemberships.projectId, projectId),
-                  eq(projectMemberships.userId, memberId),
-                ),
-              );
-          },
+          blockedWorkItemId: parseWorkItemId(dependent),
+          blockingWorkItemId: parseWorkItemId(blocker),
         },
-      );
+        { headers },
+      ),
+    );
+    const waiting = await startTask(dependent, planStep);
+    expect(waiting.task.status).toBe("waiting_for_work");
 
-      expect(run.status).toBe("failed");
-      expect(run.errorJson).toMatchObject({
-        name: "Scarn.WorkItemChangesInvalid",
-      });
-      expect(JSON.stringify(run.errorJson)).toContain("work-items:write");
-      expect(
-        await getDb()
-          .select()
-          .from(workItemComments)
-          .where(eq(workItemComments.workItemId, root)),
-      ).toEqual([]);
-    },
-  );
+    const { run } = await runWayfinder(root, [
+      { kind: "close", workItemId: blocker, reason: "completed" },
+    ]);
 
-  concurrentTest(
-    "a log archive that isn't written fails the run and applies nothing",
-    async () => {
-      const root = await seedNativeItem();
-
-      const { run } = await runWayfinder(
-        root,
-        [
-          {
-            kind: "describe",
-            workItemId: root,
-            description: "Sharper",
-            descriptionVersion: 1,
-          },
-        ],
-        failingArchiveClient,
-      );
-
-      expect(run.status).toBe("failed");
-      expect(run.errorJson).toMatchObject({ name: "Scarn.LogArchiveFailed" });
-      expect((await loadItem(root))?.description).toBe("Original");
-    },
-  );
-
-  concurrentTest(
-    "an agent's close of a blocker starts the Task waiting on the dependent item",
-    async () => {
-      const { headers, planStep } = requireSetup();
-      const root = await seedNativeItem();
-      const blocker = await seedNativeItem(root);
-      const dependent = await seedNativeItem(root);
-      await unwrapAsync(
-        apiClient.api["work-item-blocks"].post(
-          {
-            blockedWorkItemId: parseWorkItemId(dependent),
-            blockingWorkItemId: parseWorkItemId(blocker),
-          },
-          { headers },
-        ),
-      );
-      const waiting = await startTask(dependent, planStep);
-      expect(waiting.task.status).toBe("waiting_for_work");
-
-      const { run } = await runWayfinder(root, [
-        { kind: "close", workItemId: blocker, reason: "completed" },
-      ]);
-
-      expect(run.status).toBe("succeeded");
-      const [task] = await getDb()
-        .select()
-        .from(tasks)
-        .where(and(eq(tasks.id, waiting.task.id)));
-      expect(task?.status).toBe("queued");
-    },
-  );
+    expect(run.status).toBe("succeeded");
+    const [task] = await getDb()
+      .select()
+      .from(tasks)
+      .where(and(eq(tasks.id, waiting.task.id)));
+    expect(task?.status).toBe("queued");
+  });
 });

@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import {
   createUuidV7,
@@ -12,11 +12,7 @@ import { taskArtifacts, taskRuns } from "@/lib/db/schema";
 import type { TimeProvider } from "@/lib/time-provider";
 import type { ProjectContract } from "@/projects/project/contracts/project-contracts";
 import type { ObjectStore } from "@/artifacts/object-store";
-import {
-  concurrentTest,
-  unwrapAsync,
-  unwrapStartedTaskAsync,
-} from "tests/utils";
+import { unwrapAsync, unwrapStartedTaskAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import {
   seedTaskRunParent,
@@ -178,104 +174,98 @@ describe("GET /projects/:projectId/artifacts", () => {
     stepDefinitionId = stepDefinition.id;
   });
 
-  concurrentTest(
-    "lists recorded artifacts newest-first with a nodeKey field, hasMore false under the cap",
-    async () => {
-      if (!project || !authHeaders || !stepDefinitionId) {
-        throw new Error("Expected setup to complete");
-      }
-      currentTime = new Date("2026-05-02T12:10:00.000Z");
-      const { taskRunId, claimToken } = await claimStep(
-        apiClient,
-        authHeaders,
-        parseUuidV7(project.id),
-        stepDefinitionId,
-        "worker-project-artifacts-get",
-      );
+  test("lists recorded artifacts newest-first with a nodeKey field, hasMore false under the cap", async () => {
+    if (!project || !authHeaders || !stepDefinitionId) {
+      throw new Error("Expected setup to complete");
+    }
+    currentTime = new Date("2026-05-02T12:10:00.000Z");
+    const { taskRunId, claimToken } = await claimStep(
+      apiClient,
+      authHeaders,
+      parseUuidV7(project.id),
+      stepDefinitionId,
+      "worker-project-artifacts-get",
+    );
 
-      const recordedIds: UuidV7[] = [];
-      for (const relativeStorePath of [
-        "reports/first.json",
-        "reports/second.json",
-      ]) {
-        const upload = await unwrapAsync(
-          apiClient.api["task-runs"]({ taskRunId: taskRunId })[
-            "artifact-upload-url"
-          ].post(
-            {
-              claimToken,
-              relativeStorePath,
-              contentType: "application/json",
-            },
-            { headers: { ...authHeaders } },
-          ),
-        );
-        const recorded = await unwrapAsync(
-          apiClient.api["task-runs"]({ taskRunId: taskRunId }).artifacts.post(
-            {
-              claimToken,
-              objectKey: upload.objectKey,
-              relativeStorePath,
-              sizeBytes: 2048,
-              contentType: "application/json",
-            },
-            { headers: { ...authHeaders } },
-          ),
-        );
-        recordedIds.push(recorded.id);
-      }
-
-      const response = await unwrapAsync(
-        apiClient.api
-          .projects({ projectId: project.id })
-          .artifacts.get({ headers: { ...authHeaders } }),
-      );
-
-      expect(response.hasMore).toBe(false);
-      const orderedRecordedIds = [...recordedIds].reverse();
-      const listedIds = response.artifacts
-        .filter((artifact) => orderedRecordedIds.includes(artifact.id))
-        .map((artifact) => artifact.id);
-      expect(listedIds).toEqual(orderedRecordedIds);
-      for (const artifact of response.artifacts) {
-        expect(artifact).toHaveProperty("nodeKey");
-      }
-    },
-  );
-
-  concurrentTest(
-    "caps the list at 50 and reports hasMore when more than 50 exist",
-    async () => {
-      if (!project || !stepDefinitionId || !authHeaders) {
-        throw new Error("Expected setup to complete");
-      }
-      const hasMoreOwner = await createTestUserAndSession({
-        email: `project-artifacts-get-hasmore-${crypto.randomUUID()}@example.com`,
-      });
-      const hasMoreProject = await unwrapAsync(
-        apiClient.api.projects.post(
+    const recordedIds: UuidV7[] = [];
+    for (const relativeStorePath of [
+      "reports/first.json",
+      "reports/second.json",
+    ]) {
+      const upload = await unwrapAsync(
+        apiClient.api["task-runs"]({ taskRunId: taskRunId })[
+          "artifact-upload-url"
+        ].post(
           {
-            name: "Project Artifacts hasMore Project",
-            description: "Project for the hasMore boundary test",
-            gitUrl: "https://github.com/example/test-project-hasmore.git",
+            claimToken,
+            relativeStorePath,
+            contentType: "application/json",
           },
-          { headers: { ...hasMoreOwner.authHeaders } },
+          { headers: { ...authHeaders } },
         ),
       );
-      await seedArtifactsDirectly(
-        parseUuidV7(hasMoreProject.id),
-        51,
-        new Date("2026-05-03T00:00:00.000Z"),
+      const recorded = await unwrapAsync(
+        apiClient.api["task-runs"]({ taskRunId: taskRunId }).artifacts.post(
+          {
+            claimToken,
+            objectKey: upload.objectKey,
+            relativeStorePath,
+            sizeBytes: 2048,
+            contentType: "application/json",
+          },
+          { headers: { ...authHeaders } },
+        ),
       );
+      recordedIds.push(recorded.id);
+    }
 
-      const response = await unwrapAsync(
-        apiClient.api
-          .projects({ projectId: hasMoreProject.id })
-          .artifacts.get({ headers: { ...hasMoreOwner.authHeaders } }),
-      );
+    const response = await unwrapAsync(
+      apiClient.api
+        .projects({ projectId: project.id })
+        .artifacts.get({ headers: { ...authHeaders } }),
+    );
 
-      expect(response.hasMore).toBe(true);
-      expect(response.artifacts.length).toBe(50);
-    },
-  );
+    expect(response.hasMore).toBe(false);
+    const orderedRecordedIds = [...recordedIds].reverse();
+    const listedIds = response.artifacts
+      .filter((artifact) => orderedRecordedIds.includes(artifact.id))
+      .map((artifact) => artifact.id);
+    expect(listedIds).toEqual(orderedRecordedIds);
+    for (const artifact of response.artifacts) {
+      expect(artifact).toHaveProperty("nodeKey");
+    }
+  });
+
+  test("caps the list at 50 and reports hasMore when more than 50 exist", async () => {
+    if (!project || !stepDefinitionId || !authHeaders) {
+      throw new Error("Expected setup to complete");
+    }
+    const hasMoreOwner = await createTestUserAndSession({
+      email: `project-artifacts-get-hasmore-${crypto.randomUUID()}@example.com`,
+    });
+    const hasMoreProject = await unwrapAsync(
+      apiClient.api.projects.post(
+        {
+          name: "Project Artifacts hasMore Project",
+          description: "Project for the hasMore boundary test",
+          gitUrl: "https://github.com/example/test-project-hasmore.git",
+        },
+        { headers: { ...hasMoreOwner.authHeaders } },
+      ),
+    );
+    await seedArtifactsDirectly(
+      parseUuidV7(hasMoreProject.id),
+      51,
+      new Date("2026-05-03T00:00:00.000Z"),
+    );
+
+    const response = await unwrapAsync(
+      apiClient.api
+        .projects({ projectId: hasMoreProject.id })
+        .artifacts.get({ headers: { ...hasMoreOwner.authHeaders } }),
+    );
+
+    expect(response.hasMore).toBe(true);
+    expect(response.artifacts.length).toBe(50);
+  });
 });

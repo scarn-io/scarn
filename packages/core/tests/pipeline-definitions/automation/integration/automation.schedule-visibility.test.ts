@@ -1,10 +1,10 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import type { UuidV7 } from "@/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
 import { createAppContext } from "@/lib/di";
 import { fireSchedule } from "@/pipeline-definitions/automation/application/fire-schedule";
 import { TaskEntity } from "@/tasks/task/domain/task-entity";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import {
   createRunnerHarness,
   projectAutomation,
@@ -128,7 +128,7 @@ const taskDetail = async (h: RunnerHarness, taskId: UuidV7) =>
  * schedules with how their runs went.
  */
 describe("automation list: schedule summaries", () => {
-  concurrentTest(
+  test(
     "a schedule with no runs has no next run while the automation is disabled",
     async () => {
       const h = await createRunnerHarness("schedule-summary-empty");
@@ -158,7 +158,7 @@ describe("automation list: schedule summaries", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "the last Task, the failure streak since the last success, skips and the last error",
     async () => {
       const h = await createRunnerHarness("schedule-summary-runs");
@@ -198,7 +198,7 @@ describe("automation list: schedule summaries", () => {
     },
   );
 
-  concurrentTest("a removed rule's schedule is not listed", async () => {
+  test("a removed rule's schedule is not listed", async () => {
     const h = await createRunnerHarness("schedule-summary-removed");
     const poll = await h.createStep("poll");
     const { key } = await publishSchedule(h, poll);
@@ -214,7 +214,7 @@ describe("automation list: schedule summaries", () => {
  * on the Runs list, which can narrow to them.
  */
 describe("scheduled Tasks: startedBy and the Runs list", () => {
-  concurrentTest(
+  test(
     "startedBy names the schedule, and the person for Run now",
     async () => {
       const h = await createRunnerHarness("schedule-started-by");
@@ -253,7 +253,7 @@ describe("scheduled Tasks: startedBy and the Runs list", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "startedBy marks the schedule removed once its rule is gone",
     async () => {
       const h = await createRunnerHarness("schedule-started-by-removed");
@@ -275,7 +275,7 @@ describe("scheduled Tasks: startedBy and the Runs list", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "startedBy=scheduled and scheduleId narrow the list, with a Scheduled facet",
     async () => {
       const h = await createRunnerHarness("schedule-runs-filter");

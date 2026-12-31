@@ -1,10 +1,10 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createAppContext } from "@/lib/di";
 import { createApp } from "@scarn/api/app";
 import { parseWorkItemBlockId } from "@/work-items/work-item-block/contracts/work-item-block-id";
 import { parseWorkItemId } from "@/work-items/work-item/contracts/work-item-id";
 import { createScarnTreaty } from "tests/treaty";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { v7 as uuidv7 } from "uuid";
 import {
   createTestUserAndSession,
@@ -81,7 +81,7 @@ describe("create work item block", () => {
     project = await createProject(owner, "Work Item Block Post Project");
   });
 
-  concurrentTest(
+  test(
     "rejects a blocking item that belongs to a different project",
     async () => {
       if (!owner || !project) {
@@ -119,7 +119,7 @@ describe("create work item block", () => {
     },
   );
 
-  concurrentTest("rejects a work item blocking itself", async () => {
+  test("rejects a work item blocking itself", async () => {
     if (!owner || !project) {
       throw new Error("Expected project auth setup to complete");
     }
@@ -139,7 +139,7 @@ describe("create work item block", () => {
     expect(error?.value).toMatchObject({ code: "WORK_ITEM_SELF_BLOCK" });
   });
 
-  concurrentTest(
+  test(
     "rejects a direct reciprocal pair (a 2-node cycle)",
     async () => {
       if (!owner || !project) {
@@ -171,7 +171,7 @@ describe("create work item block", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "rejects a 3-node transitive cycle",
     async () => {
       if (!owner || !project) {
@@ -209,7 +209,7 @@ describe("create work item block", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "does not false-positive on an unrelated, disconnected graph",
     async () => {
       if (!owner || !project) {
@@ -242,7 +242,7 @@ describe("create work item block", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "the work_item_blocks row is cascade-deleted when the blocked item is deleted",
     async () => {
       if (!owner || !project) {
@@ -288,7 +288,7 @@ describe("create work item block", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "the work_item_blocks row is cascade-deleted when the blocking item is deleted",
     async () => {
       if (!owner || !project) {
@@ -333,7 +333,7 @@ describe("create work item block", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "rejects a caller who lacks work-items:write on the target's project",
     async () => {
       if (!owner || !project) {

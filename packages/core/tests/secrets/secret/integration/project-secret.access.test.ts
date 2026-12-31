@@ -1,6 +1,6 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import { createSecretsTestClient } from "./secret-test-support";
 import {
   addWriteMember,
@@ -39,7 +39,7 @@ describe("project secret access", () => {
     await addWriteMember(apiClient, projectId, owner, writer);
   });
 
-  concurrentTest("a writer can list the project's secrets", async () => {
+  test("a writer can list the project's secrets", async () => {
     const secret = await createSecret();
 
     const listed = await unwrapAsync(
@@ -49,7 +49,7 @@ describe("project secret access", () => {
     expect(listed.map((s) => s.id)).toContain(secret.id);
   });
 
-  concurrentTest("a writer cannot create a secret", async () => {
+  test("a writer cannot create a secret", async () => {
     const value = projectSecretValue();
 
     const { data, error } = await secretsOf(projectId).post(
@@ -62,7 +62,7 @@ describe("project secret access", () => {
     expect(JSON.stringify(error?.value)).not.toContain(value);
   });
 
-  concurrentTest("a writer cannot rename, replace or delete", async () => {
+  test("a writer cannot rename, replace or delete", async () => {
     const secret = await createSecret();
     const one = secretsOf(projectId)({ secretId: parseUuidV7(secret.id) });
 
@@ -83,47 +83,41 @@ describe("project secret access", () => {
     expect(remove.error?.status).toBe(403);
   });
 
-  concurrentTest(
-    "a writer cannot mark a secret to send to workers",
-    async () => {
-      const secret = await createSecret();
+  test("a writer cannot mark a secret to send to workers", async () => {
+    const secret = await createSecret();
 
-      const { data, error } = await secretsOf(projectId)({
-        secretId: parseUuidV7(secret.id),
-      }).patch({ sendToWorkers: true }, { headers: writer.authHeaders });
-      const listed = await unwrapAsync(
-        secretsOf(projectId).get({ headers: owner.authHeaders }),
-      );
+    const { data, error } = await secretsOf(projectId)({
+      secretId: parseUuidV7(secret.id),
+    }).patch({ sendToWorkers: true }, { headers: writer.authHeaders });
+    const listed = await unwrapAsync(
+      secretsOf(projectId).get({ headers: owner.authHeaders }),
+    );
 
-      expect(data).toBeNull();
-      expect(error?.status).toBe(403);
-      expect(listed.find((s) => s.id === secret.id)?.sendToWorkers).toBe(false);
-    },
-  );
+    expect(data).toBeNull();
+    expect(error?.status).toBe(403);
+    expect(listed.find((s) => s.id === secret.id)?.sendToWorkers).toBe(false);
+  });
 
-  concurrentTest(
-    "a secret of another project is a 404 through this project's id",
-    async () => {
-      const foreign = await createSecret(otherProjectId);
-      const viaWrongProject = secretsOf(projectId)({
-        secretId: parseUuidV7(foreign.id),
-      });
+  test("a secret of another project is a 404 through this project's id", async () => {
+    const foreign = await createSecret(otherProjectId);
+    const viaWrongProject = secretsOf(projectId)({
+      secretId: parseUuidV7(foreign.id),
+    });
 
-      const patch = await viaWrongProject.patch(
-        { name: "STOLEN" },
-        { headers: owner.authHeaders },
-      );
-      const remove = await viaWrongProject.delete(undefined, {
-        headers: owner.authHeaders,
-      });
-      const listed = await unwrapAsync(
-        secretsOf(projectId).get({ headers: owner.authHeaders }),
-      );
+    const patch = await viaWrongProject.patch(
+      { name: "STOLEN" },
+      { headers: owner.authHeaders },
+    );
+    const remove = await viaWrongProject.delete(undefined, {
+      headers: owner.authHeaders,
+    });
+    const listed = await unwrapAsync(
+      secretsOf(projectId).get({ headers: owner.authHeaders }),
+    );
 
-      expect(patch.error?.status).toBe(404);
-      expect(patch.error?.value).toMatchObject({ code: "SECRET_NOT_FOUND" });
-      expect(remove.error?.status).toBe(404);
-      expect(listed.map((s) => s.id)).not.toContain(foreign.id);
-    },
-  );
+    expect(patch.error?.status).toBe(404);
+    expect(patch.error?.value).toMatchObject({ code: "SECRET_NOT_FOUND" });
+    expect(remove.error?.status).toBe(404);
+    expect(listed.map((s) => s.id)).not.toContain(foreign.id);
+  });
 });

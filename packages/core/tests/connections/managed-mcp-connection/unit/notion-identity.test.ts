@@ -1,6 +1,5 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { parseNotionIdentity } from "@/connections/managed-mcp-connection/infra/notion-identity";
-import { concurrentTest } from "tests/utils";
 
 const NO_IDENTITY = {
   userId: null,
@@ -10,7 +9,7 @@ const NO_IDENTITY = {
 };
 
 describe("parseNotionIdentity", () => {
-  concurrentTest("reads the user and workspace", () => {
+  test("reads the user and workspace", () => {
     expect(
       parseNotionIdentity({
         access_token: "token",
@@ -26,7 +25,7 @@ describe("parseNotionIdentity", () => {
     });
   });
 
-  concurrentTest("leaves fields Notion didn't send null", () => {
+  test("leaves fields Notion didn't send null", () => {
     expect(parseNotionIdentity({ workspace_id: "ws-1" })).toEqual({
       ...NO_IDENTITY,
       workspaceId: "ws-1",
@@ -39,7 +38,7 @@ describe("parseNotionIdentity", () => {
     ).toEqual({ ...NO_IDENTITY, userId: "user-1" });
   });
 
-  concurrentTest("treats blank values as missing", () => {
+  test("treats blank values as missing", () => {
     expect(
       parseNotionIdentity({
         workspace_id: "  ",
@@ -49,12 +48,12 @@ describe("parseNotionIdentity", () => {
     ).toEqual(NO_IDENTITY);
   });
 
-  concurrentTest("returns all nulls when there is no identity", () => {
+  test("returns all nulls when there is no identity", () => {
     expect(parseNotionIdentity({})).toEqual(NO_IDENTITY);
     expect(parseNotionIdentity({ owner: null })).toEqual(NO_IDENTITY);
   });
 
-  concurrentTest("returns null for malformed identity fields", () => {
+  test("returns null for malformed identity fields", () => {
     expect(parseNotionIdentity({ owner: { user: { id: 1 } } })).toBeNull();
     expect(parseNotionIdentity({ workspace_id: ["ws-1"] })).toBeNull();
     expect(parseNotionIdentity("token")).toBeNull();

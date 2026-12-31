@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import { createAppContext } from "@/lib/di";
 import { parseWorkItemId } from "@/work-items/work-item/contracts/work-item-id";
@@ -6,7 +6,7 @@ import {
   createWorkItemCommentId,
   parseWorkItemCommentId,
 } from "@/work-items/work-item-comment/contracts/work-item-comment-id";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createScarnTreaty } from "tests/treaty";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import type { ProjectContract } from "@/projects/project/contracts/project-contracts";
@@ -76,7 +76,7 @@ describe("work item comment post endpoint: replies", () => {
     );
   });
 
-  concurrentTest("a top-level comment has no parent", async () => {
+  test("a top-level comment has no parent", async () => {
     const workItemId = await createWorkItem();
 
     const comment = await unwrapAsync(
@@ -86,39 +86,36 @@ describe("work item comment post endpoint: replies", () => {
     expect(comment.parentCommentId).toBeNull();
   });
 
-  concurrentTest(
-    "a reply to a top-level comment is listed with its parent",
-    async () => {
-      const workItemId = await createWorkItem();
-      const parent = await unwrapAsync(
-        postComment({ workItemId, body: "Which export, CSV or PDF?" }),
-      );
+  test("a reply to a top-level comment is listed with its parent", async () => {
+    const workItemId = await createWorkItem();
+    const parent = await unwrapAsync(
+      postComment({ workItemId, body: "Which export, CSV or PDF?" }),
+    );
 
-      const reply = await unwrapAsync(
-        postComment({
-          workItemId,
-          body: "CSV, Chrome, spinner forever.",
-          parentCommentId: parseWorkItemCommentId(parent.id),
-        }),
-      );
+    const reply = await unwrapAsync(
+      postComment({
+        workItemId,
+        body: "CSV, Chrome, spinner forever.",
+        parentCommentId: parseWorkItemCommentId(parent.id),
+      }),
+    );
 
-      expect(reply.parentCommentId).toBe(parent.id);
-      const listed = await unwrapAsync(
-        apiClient.api["work-item-comments"].get({
-          query: { workItemId },
-          headers: { ...requireSetup().headers },
-        }),
-      );
-      expect(
-        listed.map((c) => ({ id: c.id, parentCommentId: c.parentCommentId })),
-      ).toEqual([
-        { id: parent.id, parentCommentId: null },
-        { id: reply.id, parentCommentId: parent.id },
-      ]);
-    },
-  );
+    expect(reply.parentCommentId).toBe(parent.id);
+    const listed = await unwrapAsync(
+      apiClient.api["work-item-comments"].get({
+        query: { workItemId },
+        headers: { ...requireSetup().headers },
+      }),
+    );
+    expect(
+      listed.map((c) => ({ id: c.id, parentCommentId: c.parentCommentId })),
+    ).toEqual([
+      { id: parent.id, parentCommentId: null },
+      { id: reply.id, parentCommentId: parent.id },
+    ]);
+  });
 
-  concurrentTest("a reply to a reply is rejected", async () => {
+  test("a reply to a reply is rejected", async () => {
     const workItemId = await createWorkItem();
     const parent = await unwrapAsync(
       postComment({ workItemId, body: "Which browser?" }),
@@ -144,32 +141,29 @@ describe("work item comment post endpoint: replies", () => {
     });
   });
 
-  concurrentTest(
-    "a reply to a comment on another work item is rejected",
-    async () => {
-      const [workItemId, otherWorkItemId] = await Promise.all([
-        createWorkItem(),
-        createWorkItem(),
-      ]);
-      const otherComment = await unwrapAsync(
-        postComment({ workItemId: otherWorkItemId, body: "Elsewhere" }),
-      );
+  test("a reply to a comment on another work item is rejected", async () => {
+    const [workItemId, otherWorkItemId] = await Promise.all([
+      createWorkItem(),
+      createWorkItem(),
+    ]);
+    const otherComment = await unwrapAsync(
+      postComment({ workItemId: otherWorkItemId, body: "Elsewhere" }),
+    );
 
-      const { data, error } = await postComment({
-        workItemId,
-        body: "Wrong thread",
-        parentCommentId: parseWorkItemCommentId(otherComment.id),
-      });
+    const { data, error } = await postComment({
+      workItemId,
+      body: "Wrong thread",
+      parentCommentId: parseWorkItemCommentId(otherComment.id),
+    });
 
-      expect(data).toBeNull();
-      expect(error?.status).toBe(422);
-      expect(error?.value).toMatchObject({
-        code: "WORK_ITEM_COMMENT_PARENT_INVALID",
-      });
-    },
-  );
+    expect(data).toBeNull();
+    expect(error?.status).toBe(422);
+    expect(error?.value).toMatchObject({
+      code: "WORK_ITEM_COMMENT_PARENT_INVALID",
+    });
+  });
 
-  concurrentTest("a reply to a missing comment is rejected", async () => {
+  test("a reply to a missing comment is rejected", async () => {
     const workItemId = await createWorkItem();
 
     const { data, error } = await postComment({

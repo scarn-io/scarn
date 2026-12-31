@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { createScarnTreaty } from "tests/treaty";
@@ -6,7 +6,7 @@ import { createAppContext } from "@/lib/di";
 import { getDb } from "@/lib/db";
 import { projectMemberships } from "@/lib/db/schema";
 import type { Grant } from "@/tasks/task/contracts/grants";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import {
   CODE_STEP_NOW,
@@ -86,36 +86,33 @@ describe("task run code-step source cursor", () => {
     return userId;
   };
 
-  concurrentTest(
-    "is the newest sourceUpdatedAt per platform and prefix, null for none",
-    async () => {
-      const p = prefix();
-      const claim = await startClaimedRun(importGrants(p));
-      await unwrapAsync(
-        upsert(claim, [
-          item(`${p}a/1`, "2026-10-01T00:00:00.000Z"),
-          item(`${p}a/2`, "2026-10-03T00:00:00.000Z"),
-          item(`${p}b/1`, "2026-10-02T00:00:00.000Z"),
-          item(`${p}a/9`, "2026-10-09T00:00:00.000Z", { platform: "jira" }),
-        ]),
-      );
+  test("is the newest sourceUpdatedAt per platform and prefix, null for none", async () => {
+    const p = prefix();
+    const claim = await startClaimedRun(importGrants(p));
+    await unwrapAsync(
+      upsert(claim, [
+        item(`${p}a/1`, "2026-10-01T00:00:00.000Z"),
+        item(`${p}a/2`, "2026-10-03T00:00:00.000Z"),
+        item(`${p}b/1`, "2026-10-02T00:00:00.000Z"),
+        item(`${p}a/9`, "2026-10-09T00:00:00.000Z", { platform: "jira" }),
+      ]),
+    );
 
-      expect((await cursor(claim, "custom", `${p}a/`)).data).toEqual({
-        sourceUpdatedAt: "2026-10-03T00:00:00.000Z",
-      });
-      expect((await cursor(claim, "custom", `${p}b/`)).data).toEqual({
-        sourceUpdatedAt: "2026-10-02T00:00:00.000Z",
-      });
-      expect((await cursor(claim, "custom", `${p}c/`)).data).toEqual({
-        sourceUpdatedAt: null,
-      });
-      expect((await cursor(claim, "jira", `${p}a/`)).data).toEqual({
-        sourceUpdatedAt: "2026-10-09T00:00:00.000Z",
-      });
-    },
-  );
+    expect((await cursor(claim, "custom", `${p}a/`)).data).toEqual({
+      sourceUpdatedAt: "2026-10-03T00:00:00.000Z",
+    });
+    expect((await cursor(claim, "custom", `${p}b/`)).data).toEqual({
+      sourceUpdatedAt: "2026-10-02T00:00:00.000Z",
+    });
+    expect((await cursor(claim, "custom", `${p}c/`)).data).toEqual({
+      sourceUpdatedAt: null,
+    });
+    expect((await cursor(claim, "jira", `${p}a/`)).data).toEqual({
+      sourceUpdatedAt: "2026-10-09T00:00:00.000Z",
+    });
+  });
 
-  concurrentTest("matches the prefix literally, not as a pattern", async () => {
+  test("matches the prefix literally, not as a pattern", async () => {
     const p = `src-${crypto.randomUUID()}`;
     const claim = await startClaimedRun(importGrants(p));
     await unwrapAsync(
@@ -133,7 +130,7 @@ describe("task run code-step source cursor", () => {
     });
   });
 
-  concurrentTest("a crash after page 2 resumes from page 2's max", async () => {
+  test("a crash after page 2 resumes from page 2's max", async () => {
     const p = prefix();
     const page = (from: number, day: number) =>
       [0, 1].map((offset) =>
@@ -153,7 +150,7 @@ describe("task run code-step source cursor", () => {
     });
   });
 
-  concurrentTest("needs a read grant on project", async () => {
+  test("needs a read grant on project", async () => {
     const p = prefix();
     const claim = await startClaimedRun([
       projectGrant("create", { labels: ["imported"] }),
@@ -165,7 +162,7 @@ describe("task run code-step source cursor", () => {
     );
   });
 
-  concurrentTest("is allowed for a claiming user with only read", async () => {
+  test("is allowed for a claiming user with only read", async () => {
     const claim = await startClaimedRun(
       [projectGrant("read")],
       await readMember(),

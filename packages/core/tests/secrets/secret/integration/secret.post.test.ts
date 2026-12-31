@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { secrets } from "@/lib/db/schema";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import {
   createSecretsTestClient,
   createSecretsTestUser,
@@ -53,7 +53,7 @@ describe("POST /me/secrets", () => {
     `);
   });
 
-  concurrentTest("stores the value encrypted, not as plain text", async () => {
+  test("stores the value encrypted, not as plain text", async () => {
     const value = `plaintext-marker-${crypto.randomUUID()}`;
     const created = await unwrapAsync(
       apiClient.api.me.secrets.post(jiraApiKeyInput({ value }), { headers }),
@@ -76,7 +76,7 @@ describe("POST /me/secrets", () => {
     expect(row?.lastFour).toBe(value.slice(-4));
   });
 
-  concurrentTest("rejects an invalid email with 422", async () => {
+  test("rejects an invalid email with 422", async () => {
     const { data, error } = await apiClient.api.me.secrets.post(
       jiraApiKeyInput({ email: "not-an-email" }),
       { headers },
@@ -86,7 +86,7 @@ describe("POST /me/secrets", () => {
     expect(error?.status).toBe(422);
   });
 
-  concurrentTest("rejects an expiry in the past with 422", async () => {
+  test("rejects an expiry in the past with 422", async () => {
     const { data, error } = await apiClient.api.me.secrets.post(
       jiraApiKeyInput({ expiresAt: daysFromNow(-1) }),
       { headers },
@@ -97,25 +97,22 @@ describe("POST /me/secrets", () => {
     expect(error?.value).toMatchObject({ code: "SECRET_EXPIRY_IN_PAST" });
   });
 
-  concurrentTest(
-    "rejects a duplicate name for the same kind with 409",
-    async () => {
-      const input = jiraApiKeyInput();
-      await unwrapAsync(apiClient.api.me.secrets.post(input, { headers }));
+  test("rejects a duplicate name for the same kind with 409", async () => {
+    const input = jiraApiKeyInput();
+    await unwrapAsync(apiClient.api.me.secrets.post(input, { headers }));
 
-      const { data, error } = await apiClient.api.me.secrets.post(
-        { ...input, value: "another-token" },
-        { headers },
-      );
+    const { data, error } = await apiClient.api.me.secrets.post(
+      { ...input, value: "another-token" },
+      { headers },
+    );
 
-      expect(data).toBeNull();
-      expect(error?.status).toBe(409);
-      expect(error?.value).toMatchObject({ code: "SECRET_NAME_TAKEN" });
-      expect(JSON.stringify(error?.value)).not.toContain("another-token");
-    },
-  );
+    expect(data).toBeNull();
+    expect(error?.status).toBe(409);
+    expect(error?.value).toMatchObject({ code: "SECRET_NAME_TAKEN" });
+    expect(JSON.stringify(error?.value)).not.toContain("another-token");
+  });
 
-  concurrentTest("allows the same name for different users", async () => {
+  test("allows the same name for different users", async () => {
     const other = await createSecretsTestUser();
     const input = jiraApiKeyInput();
     await unwrapAsync(apiClient.api.me.secrets.post(input, { headers }));
@@ -127,7 +124,7 @@ describe("POST /me/secrets", () => {
     expect(error).toBeNull();
   });
 
-  concurrentTest("rejects an unknown kind with 422", async () => {
+  test("rejects an unknown kind with 422", async () => {
     const { data, error } = await apiClient.api.me.secrets.post(
       // @ts-expect-error -- unknown kind on purpose
       { ...jiraApiKeyInput(), kind: "env" },
@@ -138,7 +135,7 @@ describe("POST /me/secrets", () => {
     expect(error?.status).toBe(422);
   });
 
-  concurrentTest("rejects an over-long value with 422", async () => {
+  test("rejects an over-long value with 422", async () => {
     const value = "x".repeat(4097);
     const { data, error } = await apiClient.api.me.secrets.post(
       jiraApiKeyInput({ value }),

@@ -16,7 +16,7 @@ import { artifact } from "../src/steps/artifacts";
 const KEYWORD = "x-scarn-artifact";
 
 describe("findArtifactFields", () => {
-  test.concurrent("returns nothing for a missing or plain schema", () => {
+  test("returns nothing for a missing or plain schema", () => {
     expect(findArtifactFields(null)).toEqual([]);
     expect(findArtifactFields(undefined)).toEqual([]);
     expect(
@@ -24,7 +24,7 @@ describe("findArtifactFields", () => {
     ).toEqual([]);
   });
 
-  test.concurrent("finds top-level, nullable and nested fields", () => {
+  test("finds top-level, nullable and nested fields", () => {
     const schema = z.toJSONSchema(
       z.object({
         reproVideo: artifact({ accept: [".mp4"] }).describe("The repro"),
@@ -64,7 +64,7 @@ describe("findArtifactFields", () => {
     ]);
   });
 
-  test.concurrent("marks fields inside arrays", () => {
+  test("marks fields inside arrays", () => {
     const schema = z.toJSONSchema(
       z.object({
         shots: z.array(artifact({ accept: [".png"] })),
@@ -82,7 +82,7 @@ describe("findArtifactFields", () => {
     ]);
   });
 
-  test.concurrent("follows local $refs and union branches", () => {
+  test("follows local $refs and union branches", () => {
     const schema = {
       type: "object",
       properties: {
@@ -105,7 +105,7 @@ describe("findArtifactFields", () => {
     ]);
   });
 
-  test.concurrent("survives a self-referencing $ref", () => {
+  test("survives a self-referencing $ref", () => {
     const schema = {
       type: "object",
       properties: { loop: { $ref: "#" } },
@@ -113,13 +113,13 @@ describe("findArtifactFields", () => {
     expect(findArtifactFields(schema)).toEqual([]);
   });
 
-  test.concurrent("does not treat the root as a field", () => {
+  test("does not treat the root as a field", () => {
     expect(findArtifactFields({ type: "string", [KEYWORD]: {} })).toEqual([]);
   });
 });
 
 describe("bundle fields", () => {
-  test.concurrent("reads bundle and share", () => {
+  test("reads bundle and share", () => {
     const schema = z.toJSONSchema(
       z.object({
         report: artifact.bundle({ share: true }),
@@ -148,21 +148,18 @@ describe("bundle fields", () => {
     ]);
   });
 
-  test.concurrent(
-    "defaults a stored bundle with no entry to index.html",
-    () => {
-      const schema = {
-        type: "object",
-        properties: { report: { type: "string", [KEYWORD]: { bundle: {} } } },
-      };
-      expect(findArtifactFields(schema)[0]).toMatchObject({
-        bundle: { entry: "index.html" },
-        share: false,
-      });
-    },
-  );
+  test("defaults a stored bundle with no entry to index.html", () => {
+    const schema = {
+      type: "object",
+      properties: { report: { type: "string", [KEYWORD]: { bundle: {} } } },
+    };
+    expect(findArtifactFields(schema)[0]).toMatchObject({
+      bundle: { entry: "index.html" },
+      share: false,
+    });
+  });
 
-  test.concurrent("ignores share on a file field", () => {
+  test("ignores share on a file field", () => {
     const schema = {
       type: "object",
       properties: {
@@ -177,12 +174,12 @@ describe("bundle fields", () => {
 });
 
 describe("findArtifactFieldsWithProblems", () => {
-  test.concurrent("a keyword without the new keys has no problems", () => {
+  test("a keyword without the new keys has no problems", () => {
     const schema = z.toJSONSchema(z.object({ clip: artifact() }));
     expect(findArtifactFieldsWithProblems(schema).problems).toEqual([]);
   });
 
-  test.concurrent("reports unknown and malformed keys", () => {
+  test("reports unknown and malformed keys", () => {
     const schema = {
       type: "object",
       properties: {
@@ -208,7 +205,7 @@ describe("findArtifactFieldsWithProblems", () => {
     );
   });
 
-  test.concurrent("findArtifactFields still returns the fields", () => {
+  test("findArtifactFields still returns the fields", () => {
     const schema = {
       type: "object",
       properties: {
@@ -222,12 +219,12 @@ describe("findArtifactFieldsWithProblems", () => {
 });
 
 describe("artifactBundleEntryProblem", () => {
-  test.concurrent("accepts relative .html paths", () => {
+  test("accepts relative .html paths", () => {
     expect(artifactBundleEntryProblem("index.html")).toBeNull();
     expect(artifactBundleEntryProblem("docs/Start.HTML")).toBeNull();
   });
 
-  test.concurrent("rejects other paths", () => {
+  test("rejects other paths", () => {
     for (const entry of [
       "",
       "/index.html",
@@ -247,7 +244,7 @@ describe("artifactBundleEntryProblem", () => {
 });
 
 describe("matchArtifactNode", () => {
-  test.concurrent("matches direct and nullable nodes only", () => {
+  test("matches direct and nullable nodes only", () => {
     const direct = { type: "string", [KEYWORD]: { accept: [".png"] } };
     expect(matchArtifactNode(direct)).toEqual({
       accept: [".png"],
@@ -269,20 +266,20 @@ describe("matchArtifactNode", () => {
 });
 
 describe("artifact extension helpers", () => {
-  test.concurrent("extracts lower-cased extensions", () => {
+  test("extracts lower-cased extensions", () => {
     expect(artifactFileExtension("out/Video.MP4")).toBe(".mp4");
     expect(artifactFileExtension("README")).toBe("");
     expect(artifactFileExtension(".hidden")).toBe("");
     expect(artifactFileExtension("dir.d/file")).toBe("");
   });
 
-  test.concurrent("checks files against accept", () => {
+  test("checks files against accept", () => {
     expect(artifactAcceptsFile([], "anything.bin")).toBe(true);
     expect(artifactAcceptsFile([".mp4"], "clip.MP4")).toBe(true);
     expect(artifactAcceptsFile([".mp4"], "clip.webm")).toBe(false);
   });
 
-  test.concurrent("only Jira embeds in v1", () => {
+  test("only Jira embeds in v1", () => {
     expect(EMBEDDABLE_ARTIFACT_EXTENSIONS.jira).toEqual([
       ".png",
       ".gif",

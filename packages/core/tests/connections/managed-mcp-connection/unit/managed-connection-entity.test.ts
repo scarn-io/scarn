@@ -1,11 +1,10 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import {
   ManagedConnectionEntity,
   type ManagedConnectionRowProps,
 } from "@/connections/managed-mcp-connection/domain/managed-connection-entity";
 import { CoreError, CoreValidationError } from "@/lib/errors";
-import { concurrentTest } from "tests/utils";
 import { managedConnectionDefinitionFromPreset } from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
 
 const NOTION_CONNECTION = managedConnectionDefinitionFromPreset("notion");
@@ -61,41 +60,38 @@ const expectCandidateMismatch = (fn: () => unknown) => {
 };
 
 describe("ManagedConnectionEntity first connect", () => {
-  concurrentTest("starts disconnected at generation and version 0", () => {
+  test("starts disconnected at generation and version 0", () => {
     const connection = newConnection();
     expect(connection.state).toBe("disconnected");
     expect(connection.generation).toBe(0);
     expect(connection.version).toBe(0);
   });
 
-  concurrentTest(
-    "connect, attach and confirm reach ready without bumping generation",
-    () => {
-      const candidateId = createUuidV7();
-      const connecting = newConnection().startConnect(T0);
-      expect(connecting.state).toBe("connecting");
-      expect(connecting.version).toBe(1);
+  test("connect, attach and confirm reach ready without bumping generation", () => {
+    const candidateId = createUuidV7();
+    const connecting = newConnection().startConnect(T0);
+    expect(connecting.state).toBe("connecting");
+    expect(connecting.version).toBe(1);
 
-      const awaiting = connecting.attachCandidate(candidateId, T0);
-      expect(awaiting.state).toBe("awaiting_confirmation");
-      expect(awaiting.pendingCandidateGrantId).toBe(candidateId);
-      expect(awaiting.servingGrantId).toBeNull();
+    const awaiting = connecting.attachCandidate(candidateId, T0);
+    expect(awaiting.state).toBe("awaiting_confirmation");
+    expect(awaiting.pendingCandidateGrantId).toBe(candidateId);
+    expect(awaiting.servingGrantId).toBeNull();
 
-      const confirmed = awaiting.confirmCandidate(
-        candidateId,
-        FINGERPRINT,
-        confirmInput(),
-      );
-      expect(confirmed.state).toBe("ready");
-      expect(confirmed.servingGrantId).toBe(candidateId);
-      expect(confirmed.version).toBe(3);
-      expect(confirmed.generation).toBe(0);
-      expect(confirmed.updatedAt).toEqual(T1);
-      expect(confirmed.toJSON().connectedByUserId).toBe(alice);
-    },
-  );
+    const confirmed = awaiting.confirmCandidate(
+      candidateId,
+      FINGERPRINT,
+      confirmInput(),
+    );
+    expect(confirmed.state).toBe("ready");
+    expect(confirmed.servingGrantId).toBe(candidateId);
+    expect(confirmed.version).toBe(3);
+    expect(confirmed.generation).toBe(0);
+    expect(confirmed.updatedAt).toEqual(T1);
+    expect(confirmed.toJSON().connectedByUserId).toBe(alice);
+  });
 
-  concurrentTest("rejects a different candidate ID or fingerprint", () => {
+  test("rejects a different candidate ID or fingerprint", () => {
     const candidateId = createUuidV7();
     const awaiting = awaitingConfirmation(candidateId);
     expectCandidateMismatch(() =>
@@ -106,7 +102,7 @@ describe("ManagedConnectionEntity first connect", () => {
     );
   });
 
-  concurrentTest("cancelling a first candidate disconnects", () => {
+  test("cancelling a first candidate disconnects", () => {
     const candidateId = createUuidV7();
     const cancelled = awaitingConfirmation(candidateId).cancelCandidate(
       candidateId,
@@ -117,7 +113,7 @@ describe("ManagedConnectionEntity first connect", () => {
     expect(cancelled.generation).toBe(0);
   });
 
-  concurrentTest("expiring an attempt or a candidate disconnects", () => {
+  test("expiring an attempt or a candidate disconnects", () => {
     const fromAttempt = newConnection().startConnect(T0).expire(T1);
     expect(fromAttempt.state).toBe("disconnected");
     expect(fromAttempt.toJSON().reasonCode).toBe("attempt_expired");
@@ -127,29 +123,26 @@ describe("ManagedConnectionEntity first connect", () => {
     expect(fromCandidate.toJSON().reasonCode).toBe("candidate_expired");
   });
 
-  concurrentTest("a disconnected tombstone can connect again", () => {
+  test("a disconnected tombstone can connect again", () => {
     const again = ready(createUuidV7()).disconnect(T1).startConnect(T1);
     expect(again.state).toBe("connecting");
   });
 });
 
 describe("ManagedConnectionEntity reconnect", () => {
-  concurrentTest(
-    "keeps the active grant serving while a candidate waits",
-    () => {
-      const activeId = createUuidV7();
-      const candidateId = createUuidV7();
-      const pending = ready(activeId)
-        .startReconnect(T1)
-        .attachCandidate(candidateId, T1);
-      expect(pending.state).toBe("ready_with_pending_reconnect");
-      expect(pending.servingGrantId).toBe(activeId);
-      expect(pending.pendingCandidateGrantId).toBe(candidateId);
-      expect(pending.generation).toBe(0);
-    },
-  );
+  test("keeps the active grant serving while a candidate waits", () => {
+    const activeId = createUuidV7();
+    const candidateId = createUuidV7();
+    const pending = ready(activeId)
+      .startReconnect(T1)
+      .attachCandidate(candidateId, T1);
+    expect(pending.state).toBe("ready_with_pending_reconnect");
+    expect(pending.servingGrantId).toBe(activeId);
+    expect(pending.pendingCandidateGrantId).toBe(candidateId);
+    expect(pending.generation).toBe(0);
+  });
 
-  concurrentTest("confirming swaps the grants and bumps generation", () => {
+  test("confirming swaps the grants and bumps generation", () => {
     const activeId = createUuidV7();
     const candidateId = createUuidV7();
     const pending = ready(activeId).attachCandidate(candidateId, T1);
@@ -165,54 +158,48 @@ describe("ManagedConnectionEntity reconnect", () => {
     expect(swapped.toJSON().connectedByUserId).toBe(bob);
   });
 
-  concurrentTest(
-    "cancelling or expiring the candidate leaves the active grant",
-    () => {
-      const activeId = createUuidV7();
-      const candidateId = createUuidV7();
-      const pending = ready(activeId).attachCandidate(candidateId, T1);
-      for (const next of [
-        pending.cancelCandidate(candidateId, T1),
-        pending.expire(T1),
-      ]) {
-        expect(next.state).toBe("ready");
-        expect(next.servingGrantId).toBe(activeId);
-        expect(next.generation).toBe(pending.generation);
-        expect(next.version).toBe(pending.version + 1);
-      }
-    },
-  );
+  test("cancelling or expiring the candidate leaves the active grant", () => {
+    const activeId = createUuidV7();
+    const candidateId = createUuidV7();
+    const pending = ready(activeId).attachCandidate(candidateId, T1);
+    for (const next of [
+      pending.cancelCandidate(candidateId, T1),
+      pending.expire(T1),
+    ]) {
+      expect(next.state).toBe("ready");
+      expect(next.servingGrantId).toBe(activeId);
+      expect(next.generation).toBe(pending.generation);
+      expect(next.version).toBe(pending.version + 1);
+    }
+  });
 
-  concurrentTest(
-    "reconnect_required waits for a candidate and confirming replaces the grant",
-    () => {
-      const activeId = createUuidV7();
-      const candidateId = createUuidV7();
-      const required = ready(activeId).requireReconnect("refresh_failed", T1);
-      expect(required.state).toBe("reconnect_required");
-      expect(required.servingGrantId).toBeNull();
-      expect(required.toJSON().activeGrantId).toBe(activeId);
+  test("reconnect_required waits for a candidate and confirming replaces the grant", () => {
+    const activeId = createUuidV7();
+    const candidateId = createUuidV7();
+    const required = ready(activeId).requireReconnect("refresh_failed", T1);
+    expect(required.state).toBe("reconnect_required");
+    expect(required.servingGrantId).toBeNull();
+    expect(required.toJSON().activeGrantId).toBe(activeId);
 
-      const withCandidate = required
-        .startReconnect(T1)
-        .attachCandidate(candidateId, T1);
-      expect(withCandidate.state).toBe("reconnect_required");
-      expect(withCandidate.pendingCandidateGrantId).toBe(candidateId);
+    const withCandidate = required
+      .startReconnect(T1)
+      .attachCandidate(candidateId, T1);
+    expect(withCandidate.state).toBe("reconnect_required");
+    expect(withCandidate.pendingCandidateGrantId).toBe(candidateId);
 
-      const confirmed = withCandidate.confirmCandidate(
-        candidateId,
-        FINGERPRINT,
-        confirmInput(),
-      );
-      expect(confirmed.state).toBe("ready");
-      expect(confirmed.servingGrantId).toBe(candidateId);
-      expect(confirmed.generation).toBe(required.generation + 1);
-    },
-  );
+    const confirmed = withCandidate.confirmCandidate(
+      candidateId,
+      FINGERPRINT,
+      confirmInput(),
+    );
+    expect(confirmed.state).toBe("ready");
+    expect(confirmed.servingGrantId).toBe(candidateId);
+    expect(confirmed.generation).toBe(required.generation + 1);
+  });
 });
 
 describe("ManagedConnectionEntity disconnect", () => {
-  concurrentTest("bumps generation from every connected state", () => {
+  test("bumps generation from every connected state", () => {
     const activeId = createUuidV7();
     const candidateId = createUuidV7();
     const states = [
@@ -237,7 +224,7 @@ describe("ManagedConnectionEntity illegal transitions", () => {
   const candidateId = createUuidV7();
   const activeId = createUuidV7();
 
-  concurrentTest("disconnected", () => {
+  test("disconnected", () => {
     const connection = newConnection();
     expectStateConflict(() => connection.startReconnect(T1));
     expectStateConflict(() => connection.attachCandidate(candidateId, T1));
@@ -249,7 +236,7 @@ describe("ManagedConnectionEntity illegal transitions", () => {
     expectStateConflict(() => connection.disconnect(T1));
   });
 
-  concurrentTest("connecting", () => {
+  test("connecting", () => {
     const connection = newConnection().startConnect(T0);
     expectStateConflict(() => connection.startReconnect(T1));
     expectStateConflict(() =>
@@ -261,14 +248,14 @@ describe("ManagedConnectionEntity illegal transitions", () => {
     );
   });
 
-  concurrentTest("awaiting_confirmation", () => {
+  test("awaiting_confirmation", () => {
     const connection = awaitingConfirmation(candidateId);
     expectStateConflict(() => connection.startConnect(T1));
     expectStateConflict(() => connection.startReconnect(T1));
     expectStateConflict(() => connection.attachCandidate(createUuidV7(), T1));
   });
 
-  concurrentTest("ready", () => {
+  test("ready", () => {
     const connection = ready(activeId);
     expectStateConflict(() => connection.startConnect(T1));
     expectStateConflict(() =>
@@ -278,14 +265,14 @@ describe("ManagedConnectionEntity illegal transitions", () => {
     expectStateConflict(() => connection.expire(T1));
   });
 
-  concurrentTest("ready_with_pending_reconnect", () => {
+  test("ready_with_pending_reconnect", () => {
     const connection = ready(activeId).attachCandidate(candidateId, T1);
     expectStateConflict(() => connection.startConnect(T1));
     expectStateConflict(() => connection.startReconnect(T1));
     expectStateConflict(() => connection.attachCandidate(createUuidV7(), T1));
   });
 
-  concurrentTest("reconnect_required", () => {
+  test("reconnect_required", () => {
     const connection = ready(activeId).requireReconnect("refresh_failed", T1);
     expectStateConflict(() => connection.startConnect(T1));
     expectStateConflict(() =>
@@ -320,7 +307,7 @@ describe("ManagedConnectionEntity.rehydrate", () => {
     ...overrides,
   });
 
-  concurrentTest("round-trips every state through toJSON", () => {
+  test("round-trips every state through toJSON", () => {
     const activeId = createUuidV7();
     const candidateId = createUuidV7();
     const states = [
@@ -338,7 +325,7 @@ describe("ManagedConnectionEntity.rehydrate", () => {
     }
   });
 
-  concurrentTest("rejects rows missing what their state requires", () => {
+  test("rejects rows missing what their state requires", () => {
     expect(() =>
       ManagedConnectionEntity.rehydrate(row({ state: "ready" })),
     ).toThrow(CoreValidationError);
@@ -349,7 +336,7 @@ describe("ManagedConnectionEntity.rehydrate", () => {
     ).toThrow(CoreValidationError);
   });
 
-  concurrentTest("rejects rows carrying fields their state can't have", () => {
+  test("rejects rows carrying fields their state can't have", () => {
     expect(() =>
       ManagedConnectionEntity.rehydrate(
         row({ state: "connecting", activeGrantId: createUuidV7() }),

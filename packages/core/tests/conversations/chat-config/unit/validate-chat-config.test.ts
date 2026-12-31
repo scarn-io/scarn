@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import {
   validateChatConfig,
   type ValidateChatConfigDeps,
@@ -11,7 +11,6 @@ import {
   ConcurrencyGroupEntity,
   type ConcurrencyGroupPer,
 } from "@/pipeline-definitions/concurrency-group/domain/concurrency-group-entity";
-import { concurrentTest } from "tests/utils";
 
 const projectId = createUuidV7();
 const now = new Date("2026-12-01T00:00:00.000Z");
@@ -93,11 +92,11 @@ const refusal = async (validating: Promise<void>): Promise<unknown> => {
 };
 
 describe("validateChatConfig", () => {
-  concurrentTest("accepts an empty layer", async () => {
+  test("accepts an empty layer", async () => {
     await validate({});
   });
 
-  concurrentTest("accepts a full valid config", async () => {
+  test("accepts a full valid config", async () => {
     await validate({
       instructions: "Be brief",
       environment: { name: "backend" },
@@ -110,36 +109,30 @@ describe("validateChatConfig", () => {
     });
   });
 
-  concurrentTest(
-    "refuses an environment the project doesn't have",
-    async () => {
-      expect(
-        await refusal(validate({ environment: { name: "missing" } })),
-      ).toMatchObject({
-        code: "CHAT_CONFIG_ENVIRONMENT_NOT_FOUND",
-        status: 422,
-      });
-    },
-  );
+  test("refuses an environment the project doesn't have", async () => {
+    expect(
+      await refusal(validate({ environment: { name: "missing" } })),
+    ).toMatchObject({
+      code: "CHAT_CONFIG_ENVIRONMENT_NOT_FOUND",
+      status: 422,
+    });
+  });
 
-  concurrentTest(
-    "refuses a base branch var the environment doesn't declare",
-    async () => {
-      expect(
-        await refusal(
-          validate({
-            environment: { name: "backend" },
-            git: { baseBranch: "{{env.NOPE}}" },
-          }),
-        ),
-      ).toMatchObject({
-        code: "CHAT_CONFIG_BASE_BRANCH_INVALID",
-        meta: { token: "env.NOPE", reason: "undeclared" },
-      });
-    },
-  );
+  test("refuses a base branch var the environment doesn't declare", async () => {
+    expect(
+      await refusal(
+        validate({
+          environment: { name: "backend" },
+          git: { baseBranch: "{{env.NOPE}}" },
+        }),
+      ),
+    ).toMatchObject({
+      code: "CHAT_CONFIG_BASE_BRANCH_INVALID",
+      meta: { token: "env.NOPE", reason: "undeclared" },
+    });
+  });
 
-  concurrentTest("refuses a base branch naming a secret var", async () => {
+  test("refuses a base branch naming a secret var", async () => {
     expect(
       await refusal(
         validate({
@@ -153,53 +146,41 @@ describe("validateChatConfig", () => {
     });
   });
 
-  concurrentTest(
-    "refuses an env base branch on the repo's default environment",
-    async () => {
-      expect(
-        await refusal(validate({ git: { baseBranch: "{{env.TRAIN}}" } })),
-      ).toMatchObject({ code: "CHAT_CONFIG_BASE_BRANCH_INVALID" });
-    },
-  );
+  test("refuses an env base branch on the repo's default environment", async () => {
+    expect(
+      await refusal(validate({ git: { baseBranch: "{{env.TRAIN}}" } })),
+    ).toMatchObject({ code: "CHAT_CONFIG_BASE_BRANCH_INVALID" });
+  });
 
-  concurrentTest(
-    "checks a base branch against the inherited environment",
-    async () => {
-      await validate(
-        { git: { baseBranch: "{{env.TRAIN}}" } },
-        { environment: { name: "backend" } },
-      );
-    },
-  );
+  test("checks a base branch against the inherited environment", async () => {
+    await validate(
+      { git: { baseBranch: "{{env.TRAIN}}" } },
+      { environment: { name: "backend" } },
+    );
+  });
 
-  concurrentTest(
-    "checks an inherited base branch against a new environment",
-    async () => {
-      expect(
-        await refusal(
-          validate(
-            { environment: null },
-            {
-              environment: { name: "backend" },
-              git: { baseBranch: "{{env.TRAIN}}" },
-            },
-          ),
+  test("checks an inherited base branch against a new environment", async () => {
+    expect(
+      await refusal(
+        validate(
+          { environment: null },
+          {
+            environment: { name: "backend" },
+            git: { baseBranch: "{{env.TRAIN}}" },
+          },
         ),
-      ).toMatchObject({ code: "CHAT_CONFIG_BASE_BRANCH_INVALID" });
-    },
-  );
+      ),
+    ).toMatchObject({ code: "CHAT_CONFIG_BASE_BRANCH_INVALID" });
+  });
 
-  concurrentTest(
-    "leaves an inherited pair it doesn't change alone",
-    async () => {
-      await validate(
-        { timeoutSeconds: 30 },
-        { environment: { name: "missing" }, git: { baseBranch: "{{env.X}}" } },
-      );
-    },
-  );
+  test("leaves an inherited pair it doesn't change alone", async () => {
+    await validate(
+      { timeoutSeconds: 30 },
+      { environment: { name: "missing" }, git: { baseBranch: "{{env.X}}" } },
+    );
+  });
 
-  concurrentTest.each([
+  test.each([
     ["a missing group", "nope"],
     ["a deleted group", "gone"],
   ])("refuses %s", async (_label, group) => {
@@ -211,7 +192,7 @@ describe("validateChatConfig", () => {
     });
   });
 
-  concurrentTest("refuses a per-work-item group", async () => {
+  test("refuses a per-work-item group", async () => {
     expect(
       await refusal(
         validate({ concurrency: { limit: null, group: "per-item" } }),
@@ -222,28 +203,25 @@ describe("validateChatConfig", () => {
     });
   });
 
-  concurrentTest(
-    "refuses work item grants beyond the project scope",
-    async () => {
-      expect(
-        await refusal(
-          validate({
-            features: {
-              workItems: [
-                { resource: "workItem", action: "read", scope: "project" },
-                { resource: "workItem", action: "comment", scope: "self" },
-              ],
-            },
-          }),
-        ),
-      ).toMatchObject({
-        code: "CHAT_CONFIG_GRANT_SCOPE",
-        meta: {
-          refusals: [
-            "A chat may only hold grants on project, not comment on self",
-          ],
-        },
-      });
-    },
-  );
+  test("refuses work item grants beyond the project scope", async () => {
+    expect(
+      await refusal(
+        validate({
+          features: {
+            workItems: [
+              { resource: "workItem", action: "read", scope: "project" },
+              { resource: "workItem", action: "comment", scope: "self" },
+            ],
+          },
+        }),
+      ),
+    ).toMatchObject({
+      code: "CHAT_CONFIG_GRANT_SCOPE",
+      meta: {
+        refusals: [
+          "A chat may only hold grants on project, not comment on self",
+        ],
+      },
+    });
+  });
 });

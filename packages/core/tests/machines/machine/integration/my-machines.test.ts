@@ -1,9 +1,9 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import { parseUuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { createScarnTreaty } from "tests/treaty";
 import { createAppContext } from "@/lib/di";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import {
   createTestUserAndSession,
   type TestUserAndSession,
@@ -49,7 +49,7 @@ const listMine = (user: TestUserAndSession) =>
   apiClient.api.me.machines.get({ headers: user.authHeaders });
 
 describe("/me/machines", () => {
-  concurrentTest("lists only the caller's machines", async () => {
+  test("lists only the caller's machines", async () => {
     const me = await newUserWithProject();
     const other = await newUserWithProject();
     await me.reportMachine("my-laptop", "my-mbp");
@@ -66,7 +66,7 @@ describe("/me/machines", () => {
     });
   });
 
-  concurrentTest("removes the caller's machine", async () => {
+  test("removes the caller's machine", async () => {
     const me = await newUserWithProject();
     await me.reportMachine("my-laptop", "my-mbp");
 
@@ -80,20 +80,17 @@ describe("/me/machines", () => {
     expect(await unwrapAsync(listMine(me.user))).toEqual([]);
   });
 
-  concurrentTest(
-    "404s on another user's machine and leaves it in place",
-    async () => {
-      const me = await newUserWithProject();
-      const other = await newUserWithProject();
-      await other.reportMachine("their-laptop", "their-mbp");
+  test("404s on another user's machine and leaves it in place", async () => {
+    const me = await newUserWithProject();
+    const other = await newUserWithProject();
+    await other.reportMachine("their-laptop", "their-mbp");
 
-      const { data, error } = await apiClient.api.me
-        .machines({ machineId: "their-laptop" })
-        .delete(undefined, { headers: me.user.authHeaders });
+    const { data, error } = await apiClient.api.me
+      .machines({ machineId: "their-laptop" })
+      .delete(undefined, { headers: me.user.authHeaders });
 
-      expect(data).toBeNull();
-      expect(error?.status).toBe(404);
-      expect(await unwrapAsync(listMine(other.user))).toHaveLength(1);
-    },
-  );
+    expect(data).toBeNull();
+    expect(error?.status).toBe(404);
+    expect(await unwrapAsync(listMine(other.user))).toHaveLength(1);
+  });
 });

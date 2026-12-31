@@ -1,5 +1,5 @@
 import type { AutomationDocument } from "@scarn/shared-core/automations";
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import type { UuidV7 } from "@/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
@@ -8,7 +8,7 @@ import { createAppContext } from "@/lib/di";
 import { fireSchedule } from "@/pipeline-definitions/automation/application/fire-schedule";
 import { TaskEntity } from "@/tasks/task/domain/task-entity";
 import { membershipsOf } from "tests/tasks/task/integration/concurrency-group-test-support";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import {
   createRunnerHarness,
   projectAutomation,
@@ -136,7 +136,7 @@ const endTask = async (taskId: UuidV7) => {
  * limit with every step and schedule that names it.
  */
 describe("Schedules join named concurrency groups", () => {
-  concurrentTest(
+  test(
     "jiraPoll ticks and a manual jira-sync-now never overlap",
     async () => {
       const h = await createRunnerHarness("schedule-named-overlap");
@@ -185,7 +185,7 @@ describe("Schedules join named concurrency groups", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "a tick while jira is full records a skip; Run now answers 409 naming jira",
     async () => {
       const h = await createRunnerHarness("schedule-named-full");
@@ -227,7 +227,7 @@ describe("Schedules join named concurrency groups", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "a rule naming a per-work-item group, an unknown group or two groups fails to publish",
     async () => {
       const h = await createRunnerHarness("schedule-named-publish");
@@ -273,7 +273,7 @@ describe("Schedules join named concurrency groups", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "a group a live schedule names can't be deleted until the rule is gone",
     async () => {
       const h = await createRunnerHarness("schedule-named-in-use");

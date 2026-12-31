@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import {
   conversationPreview,
   displayRepository,
@@ -7,10 +7,9 @@ import {
   repoConversationState,
   shortCommit,
 } from "@/conversations/conversation/domain/repo-conversation-state";
-import { concurrentTest } from "tests/utils";
 
 describe("repoConversationState", () => {
-  concurrentTest.each([
+  test.each([
     ["queued", "queued", 1, "queued"],
     ["queued", "queued", null, "queued"],
     [
@@ -40,18 +39,18 @@ describe("repoConversationState", () => {
 });
 
 describe("conversationPreview", () => {
-  concurrentTest("collapses whitespace onto one line", () => {
+  test("collapses whitespace onto one line", () => {
     expect(conversationPreview("  How does\n\ncheckout\twork?  ")).toBe(
       "How does checkout work?",
     );
   });
 
-  concurrentTest("keeps a question of exactly the limit whole", () => {
+  test("keeps a question of exactly the limit whole", () => {
     const body = "a".repeat(REPO_CONVERSATION_PREVIEW_LENGTH);
     expect(conversationPreview(body)).toBe(body);
   });
 
-  concurrentTest("cuts a longer question with an ellipsis", () => {
+  test("cuts a longer question with an ellipsis", () => {
     const preview = conversationPreview(
       "b".repeat(REPO_CONVERSATION_PREVIEW_LENGTH + 20),
     );
@@ -59,25 +58,25 @@ describe("conversationPreview", () => {
     expect(preview.endsWith("…")).toBe(true);
   });
 
-  concurrentTest("is empty without a question", () => {
+  test("is empty without a question", () => {
     expect(conversationPreview(null)).toBe("");
   });
 });
 
 describe("shortCommit", () => {
-  concurrentTest("is the commit's first 12 characters", () => {
+  test("is the commit's first 12 characters", () => {
     expect(shortCommit("0123456789abcdef0123456789abcdef01234567")).toBe(
       "0123456789ab",
     );
   });
 
-  concurrentTest("is null before the pin", () => {
+  test("is null before the pin", () => {
     expect(shortCommit(null)).toBeNull();
   });
 });
 
 describe("displayRepository", () => {
-  concurrentTest("strips userinfo from an https URL", () => {
+  test("strips userinfo from an https URL", () => {
     expect(
       displayRepository(
         "https://x-access-token:secret@github.com/acme/app.git",
@@ -88,13 +87,13 @@ describe("displayRepository", () => {
     );
   });
 
-  concurrentTest("leaves a URL without userinfo alone", () => {
+  test("leaves a URL without userinfo alone", () => {
     expect(displayRepository("https://github.com/acme/app.git")).toBe(
       "https://github.com/acme/app.git",
     );
   });
 
-  concurrentTest("leaves an scp-style URL alone", () => {
+  test("leaves an scp-style URL alone", () => {
     expect(displayRepository("git@github.com:acme/app.git")).toBe(
       "git@github.com:acme/app.git",
     );
@@ -102,7 +101,7 @@ describe("displayRepository", () => {
 });
 
 describe("repoConversationError", () => {
-  concurrentTest("a known code gets its fixed message", () => {
+  test("a known code gets its fixed message", () => {
     expect(
       repoConversationError({
         status: "failed",
@@ -118,7 +117,7 @@ describe("repoConversationError", () => {
     });
   });
 
-  concurrentTest("a known error name gets its fixed message", () => {
+  test("a known error name gets its fixed message", () => {
     expect(
       repoConversationError({ status: "timeout", errorJson: null }),
     ).toEqual({ code: "Scarn.Timeout", message: "The turn timed out" });
@@ -130,7 +129,7 @@ describe("repoConversationError", () => {
     });
   });
 
-  concurrentTest("an unknown code gets the generic message", () => {
+  test("an unknown code gets the generic message", () => {
     expect(
       repoConversationError({
         status: "failed",
@@ -145,7 +144,7 @@ describe("repoConversationError", () => {
     ).toEqual({ code: "SOMETHING_NEW", message: "The turn failed" });
   });
 
-  concurrentTest("never leaks the raw message, even through the code", () => {
+  test("never leaks the raw message, even through the code", () => {
     const raw = "token ghp_secret leaked at /srv/app";
     const error = repoConversationError({
       status: "failed",
@@ -158,7 +157,7 @@ describe("repoConversationError", () => {
     expect(JSON.stringify(error)).not.toContain("secret");
   });
 
-  concurrentTest("a run without a stored error is generic", () => {
+  test("a run without a stored error is generic", () => {
     expect(repoConversationError(null)).toEqual({
       code: "Scarn.StepFailed",
       message: "The turn failed",

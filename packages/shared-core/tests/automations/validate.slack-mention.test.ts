@@ -45,7 +45,7 @@ describe("validateAutomation", () => {
     };
     const at = "/rules/0/next/routes/0/args";
 
-    test.concurrent(
+    test(
       "normalizes the legacy event name to the integration name",
       () => {
         const input = mention({ request: "event.slack.text" });
@@ -65,7 +65,7 @@ describe("validateAutomation", () => {
       },
     );
 
-    test.concurrent(
+    test(
       "accepts event.slack and event.payload refs in args and when",
       () => {
         const result = validateAutomation(
@@ -92,7 +92,7 @@ describe("validateAutomation", () => {
       },
     );
 
-    test.concurrent("types event.slack refs", () => {
+    test("types event.slack refs", () => {
       const result = validateAutomation(
         mention({ isNew: "event.slack.text" }),
         slackCatalog,
@@ -103,7 +103,7 @@ describe("validateAutomation", () => {
       });
     });
 
-    test.concurrent("reports unknown props", () => {
+    test("reports unknown props", () => {
       const result = validateAutomation(
         mention({ threadTs: "event.slack.threadT" }),
         slackCatalog,
@@ -115,7 +115,7 @@ describe("validateAutomation", () => {
       });
     });
 
-    test.concurrent.each(["event.mention.text", "event.thread.key"])(
+    test.each(["event.mention.text", "event.thread.key"])(
       "rejects the removed ref %s",
       (ref) => {
         const result = validateAutomation(
@@ -129,7 +129,7 @@ describe("validateAutomation", () => {
       },
     );
 
-    test.concurrent("rejects work-item refs with the no-work-item hint", () => {
+    test("rejects work-item refs with the no-work-item hint", () => {
       const result = validateAutomation(
         mention({ request: "event.workItem.title" }),
         slackCatalog,
@@ -141,7 +141,7 @@ describe("validateAutomation", () => {
       });
     });
 
-    test.concurrent("rejects event.schedule refs", () => {
+    test("rejects event.schedule refs", () => {
       const result = validateAutomation(
         mention({ request: "event.schedule.key" }),
         slackCatalog,
@@ -152,7 +152,7 @@ describe("validateAutomation", () => {
       });
     });
 
-    test.concurrent(
+    test(
       "event.slack only exists on Slack mention rules",
       () => {
         const result = validateAutomation(
@@ -167,7 +167,7 @@ describe("validateAutomation", () => {
       },
     );
 
-    test.concurrent("accepts a step target", () => {
+    test("accepts a step target", () => {
       const result = validateAutomation(
         project([
           {

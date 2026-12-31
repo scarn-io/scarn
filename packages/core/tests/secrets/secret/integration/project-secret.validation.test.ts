@@ -1,6 +1,6 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import { createSecretsTestClient } from "./secret-test-support";
 import {
   createProjectSecretsTestProject,
@@ -22,30 +22,27 @@ describe("project secret validation", () => {
     projectId = await createProjectSecretsTestProject(apiClient, owner);
   });
 
-  concurrentTest(
-    "a duplicate name is a 409 that does not echo the value",
-    async () => {
-      const name = uniqueName();
-      await unwrapAsync(
-        secrets().post(
-          { name, value: projectSecretValue() },
-          { headers: owner.authHeaders },
-        ),
-      );
-      const value = projectSecretValue();
-
-      const { error } = await secrets().post(
-        { name, value },
+  test("a duplicate name is a 409 that does not echo the value", async () => {
+    const name = uniqueName();
+    await unwrapAsync(
+      secrets().post(
+        { name, value: projectSecretValue() },
         { headers: owner.authHeaders },
-      );
+      ),
+    );
+    const value = projectSecretValue();
 
-      expect(error?.status).toBe(409);
-      expect(error?.value).toMatchObject({ code: "SECRET_NAME_TAKEN" });
-      expect(JSON.stringify(error?.value)).not.toContain(value);
-    },
-  );
+    const { error } = await secrets().post(
+      { name, value },
+      { headers: owner.authHeaders },
+    );
 
-  concurrentTest("renaming onto a taken name is a 409", async () => {
+    expect(error?.status).toBe(409);
+    expect(error?.value).toMatchObject({ code: "SECRET_NAME_TAKEN" });
+    expect(JSON.stringify(error?.value)).not.toContain(value);
+  });
+
+  test("renaming onto a taken name is a 409", async () => {
     const taken = uniqueName();
     await unwrapAsync(
       secrets().post(
@@ -69,23 +66,20 @@ describe("project secret validation", () => {
     expect(error?.value).toMatchObject({ code: "SECRET_NAME_TAKEN" });
   });
 
-  concurrentTest(
-    "a name that is not an env var name is rejected without echoing the value",
-    async () => {
-      const value = projectSecretValue();
+  test("a name that is not an env var name is rejected without echoing the value", async () => {
+    const value = projectSecretValue();
 
-      const { error } = await secrets().post(
-        { name: "not valid", value },
-        { headers: owner.authHeaders },
-      );
+    const { error } = await secrets().post(
+      { name: "not valid", value },
+      { headers: owner.authHeaders },
+    );
 
-      expect(error?.status).toBe(422);
-      expect(error?.value).toMatchObject({ code: "SECRET_NAME_INVALID" });
-      expect(JSON.stringify(error?.value)).not.toContain(value);
-    },
-  );
+    expect(error?.status).toBe(422);
+    expect(error?.value).toMatchObject({ code: "SECRET_NAME_INVALID" });
+    expect(JSON.stringify(error?.value)).not.toContain(value);
+  });
 
-  concurrentTest("a secret can be created with sendToWorkers on", async () => {
+  test("a secret can be created with sendToWorkers on", async () => {
     const created = await unwrapAsync(
       secrets().post(
         {
@@ -100,7 +94,7 @@ describe("project secret validation", () => {
     expect(created.sendToWorkers).toBe(true);
   });
 
-  concurrentTest("a non-boolean sendToWorkers is rejected", async () => {
+  test("a non-boolean sendToWorkers is rejected", async () => {
     const { error } = await secrets().post(
       {
         name: uniqueName(),
@@ -114,7 +108,7 @@ describe("project secret validation", () => {
     expect(error?.status).toBe(422);
   });
 
-  concurrentTest("an empty patch is rejected", async () => {
+  test("an empty patch is rejected", async () => {
     const secret = await unwrapAsync(
       secrets().post(
         { name: uniqueName(), value: projectSecretValue() },
@@ -130,19 +124,16 @@ describe("project secret validation", () => {
     expect(error?.status).toBe(422);
   });
 
-  concurrentTest(
-    "a malformed body does not echo the value in the error",
-    async () => {
-      const value = projectSecretValue();
+  test("a malformed body does not echo the value in the error", async () => {
+    const value = projectSecretValue();
 
-      const { error } = await secrets().post(
-        // @ts-expect-error unknown field rejected by the strict schema
-        { name: uniqueName(), value, extra: true },
-        { headers: owner.authHeaders },
-      );
+    const { error } = await secrets().post(
+      // @ts-expect-error unknown field rejected by the strict schema
+      { name: uniqueName(), value, extra: true },
+      { headers: owner.authHeaders },
+    );
 
-      expect(error?.status).toBe(422);
-      expect(JSON.stringify(error?.value)).not.toContain(value);
-    },
-  );
+    expect(error?.status).toBe(422);
+    expect(JSON.stringify(error?.value)).not.toContain(value);
+  });
 });

@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
 import type { DbExecutor } from "@/lib/db/db-executor";
@@ -9,7 +9,6 @@ import { TaskEntity } from "@/tasks/task/domain/task-entity";
 import { type TaskStatus } from "@/tasks/task/contracts/task-status";
 import { expectPgError } from "tests/lib/db/orchestration-schema-test-support";
 import { agentTaskInstructionColumns } from "tests/lib/db/seed-task-prerequisites";
-import { concurrentTest } from "tests/utils";
 import {
   createConcurrencyGroupHarness,
   type Step,
@@ -137,99 +136,87 @@ describe("Schedule concurrency groups", () => {
     });
   };
 
-  concurrentTest(
-    "arrive admits up to max, then waits up to waiting, then drops",
-    async () => {
-      const concurrency = { max: 1, waiting: 1 };
-      const scheduleId = await seedSchedule(concurrency);
-      const step = await createStep(null);
+  test("arrive admits up to max, then waits up to waiting, then drops", async () => {
+    const concurrency = { max: 1, waiting: 1 };
+    const scheduleId = await seedSchedule(concurrency);
+    const step = await createStep(null);
 
-      expect(await arrive(scheduleId)).toEqual({
-        decision: "admit",
-      });
-      const holder = await seedScheduledTask(scheduleId, step, "queued");
-      expect(await arrive(scheduleId)).toEqual({
-        decision: "wait",
-      });
-      await seedScheduledTask(scheduleId, step, "waiting_for_concurrency_slot");
-      expect(await arrive(scheduleId)).toMatchObject({
-        decision: "drop",
-        group: { kind: "schedule", name: scheduleId },
-        heldBy: [holder.id],
-      });
-    },
-  );
+    expect(await arrive(scheduleId)).toEqual({
+      decision: "admit",
+    });
+    const holder = await seedScheduledTask(scheduleId, step, "queued");
+    expect(await arrive(scheduleId)).toEqual({
+      decision: "wait",
+    });
+    await seedScheduledTask(scheduleId, step, "waiting_for_concurrency_slot");
+    expect(await arrive(scheduleId)).toMatchObject({
+      decision: "drop",
+      group: { kind: "schedule", name: scheduleId },
+      heldBy: [holder.id],
+    });
+  });
 
-  concurrentTest(
-    "the default { max: 1, waiting: 0 } drops while a run is open",
-    async () => {
-      const concurrency = { max: 1, waiting: 0 };
-      const scheduleId = await seedSchedule(concurrency);
-      const step = await createStep(null);
-      const holder = await seedScheduledTask(scheduleId, step, "running");
+  test("the default { max: 1, waiting: 0 } drops while a run is open", async () => {
+    const concurrency = { max: 1, waiting: 0 };
+    const scheduleId = await seedSchedule(concurrency);
+    const step = await createStep(null);
+    const holder = await seedScheduledTask(scheduleId, step, "running");
 
-      expect(await arrive(scheduleId)).toMatchObject({
-        decision: "drop",
-        group: { kind: "schedule", name: scheduleId },
-        heldBy: [holder.id],
-      });
-    },
-  );
+    expect(await arrive(scheduleId)).toMatchObject({
+      decision: "drop",
+      group: { kind: "schedule", name: scheduleId },
+      heldBy: [holder.id],
+    });
+  });
 
-  concurrentTest(
-    "ended promotes the oldest waiting scheduled Task under the schedule's limit",
-    async () => {
-      const scheduleId = await seedSchedule({ max: 1, waiting: 2 });
-      const step = await createStep({ max: 5, waiting: 5 });
-      const holder = await seedScheduledTask(scheduleId, step, "queued");
-      const oldest = await seedScheduledTask(
-        scheduleId,
-        step,
-        "waiting_for_concurrency_slot",
-      );
-      const newer = await seedScheduledTask(
-        scheduleId,
-        step,
-        "waiting_for_concurrency_slot",
-      );
+  test("ended promotes the oldest waiting scheduled Task under the schedule's limit", async () => {
+    const scheduleId = await seedSchedule({ max: 1, waiting: 2 });
+    const step = await createStep({ max: 5, waiting: 5 });
+    const holder = await seedScheduledTask(scheduleId, step, "queued");
+    const oldest = await seedScheduledTask(
+      scheduleId,
+      step,
+      "waiting_for_concurrency_slot",
+    );
+    const newer = await seedScheduledTask(
+      scheduleId,
+      step,
+      "waiting_for_concurrency_slot",
+    );
 
-      await end(holder);
+    await end(holder);
 
-      expect(await stateOf(oldest.id)).toEqual({
-        status: "queued",
-        runs: [{ turn: 1, attempt: 1, status: "queued" }],
-      });
-      expect(await stateOf(newer.id)).toEqual({
-        status: "waiting_for_concurrency_slot",
-        runs: [],
-      });
-    },
-  );
+    expect(await stateOf(oldest.id)).toEqual({
+      status: "queued",
+      runs: [{ turn: 1, attempt: 1, status: "queued" }],
+    });
+    expect(await stateOf(newer.id)).toEqual({
+      status: "waiting_for_concurrency_slot",
+      runs: [],
+    });
+  });
 
-  concurrentTest(
-    "a removed schedule's waiting Tasks are still promoted",
-    async () => {
-      const scheduleId = await seedSchedule({ max: 1, waiting: 1 });
-      const schedule = await automationScheduleRepo.load(scheduleId);
-      if (!schedule) {
-        throw new Error("Expected the schedule");
-      }
-      await automationScheduleRepo.update(schedule.remove(NOW));
-      const step = await createStep(null);
-      const holder = await seedScheduledTask(scheduleId, step, "queued");
-      const waiting = await seedScheduledTask(
-        scheduleId,
-        step,
-        "waiting_for_concurrency_slot",
-      );
+  test("a removed schedule's waiting Tasks are still promoted", async () => {
+    const scheduleId = await seedSchedule({ max: 1, waiting: 1 });
+    const schedule = await automationScheduleRepo.load(scheduleId);
+    if (!schedule) {
+      throw new Error("Expected the schedule");
+    }
+    await automationScheduleRepo.update(schedule.remove(NOW));
+    const step = await createStep(null);
+    const holder = await seedScheduledTask(scheduleId, step, "queued");
+    const waiting = await seedScheduledTask(
+      scheduleId,
+      step,
+      "waiting_for_concurrency_slot",
+    );
 
-      await end(holder);
+    await end(holder);
 
-      expect((await stateOf(waiting.id)).status).toBe("queued");
-    },
-  );
+    expect((await stateOf(waiting.id)).status).toBe("queued");
+  });
 
-  concurrentTest("different schedules' groups are independent", async () => {
+  test("different schedules' groups are independent", async () => {
     const concurrency = { max: 1, waiting: 0 };
     const busy = await seedSchedule(concurrency);
     const idle = await seedSchedule(concurrency);
@@ -238,73 +225,64 @@ describe("Schedule concurrency groups", () => {
     expect(await arrive(idle)).toEqual({ decision: "admit" });
   });
 
-  concurrentTest(
-    "a scheduled Task and a work item's Tasks of the same step don't share a group",
-    async () => {
-      const step = await createStep({ max: 1, waiting: 0 });
-      const scheduleId = await seedSchedule({ max: 1, waiting: 0 });
-      const scheduled = await seedScheduledTask(scheduleId, step, "queued");
-      const workItemId = await seedItem();
+  test("a scheduled Task and a work item's Tasks of the same step don't share a group", async () => {
+    const step = await createStep({ max: 1, waiting: 0 });
+    const scheduleId = await seedSchedule({ max: 1, waiting: 0 });
+    const scheduled = await seedScheduledTask(scheduleId, step, "queued");
+    const workItemId = await seedItem();
 
-      const onItem = await startTask(workItemId, step);
+    const onItem = await startTask(workItemId, step);
 
-      expect(onItem.task.status).toBe("queued");
-      expect(await arrive(scheduleId)).toMatchObject({
-        decision: "drop",
-        group: { kind: "schedule", name: scheduleId },
-        heldBy: [scheduled.id],
-      });
-    },
-  );
+    expect(onItem.task.status).toBe("queued");
+    expect(await arrive(scheduleId)).toMatchObject({
+      decision: "drop",
+      group: { kind: "schedule", name: scheduleId },
+      heldBy: [scheduled.id],
+    });
+  });
 
-  concurrentTest(
-    "reacquire for a scheduled Task checks the schedule's group",
-    async () => {
-      const scheduleId = await seedSchedule({ max: 1, waiting: 5 });
-      const step = await createStep(null);
-      const ended = await seedScheduledTask(scheduleId, step, "failed");
-      const holder = await seedScheduledTask(scheduleId, step, "running");
+  test("reacquire for a scheduled Task checks the schedule's group", async () => {
+    const scheduleId = await seedSchedule({ max: 1, waiting: 5 });
+    const step = await createStep(null);
+    const ended = await seedScheduledTask(scheduleId, step, "failed");
+    const holder = await seedScheduledTask(scheduleId, step, "running");
 
-      const failure = await inTx(async (tx) => {
-        try {
-          await taskGroup.reacquire(ended, tx);
-          return null;
-        } catch (error) {
-          return error;
-        }
-      });
+    const failure = await inTx(async (tx) => {
+      try {
+        await taskGroup.reacquire(ended, tx);
+        return null;
+      } catch (error) {
+        return error;
+      }
+    });
 
-      expect(failure).toBeInstanceOf(ConcurrencyGroupFullError);
-      expect(failure).toMatchObject({
+    expect(failure).toBeInstanceOf(ConcurrencyGroupFullError);
+    expect(failure).toMatchObject({
+      heldBy: [holder.id],
+      meta: {
+        scheduleId,
+        group: { kind: "schedule", name: scheduleId, scope: null },
         heldBy: [holder.id],
-        meta: {
-          scheduleId,
-          group: { kind: "schedule", name: scheduleId, scope: null },
-          heldBy: [holder.id],
-        },
-      });
-    },
-  );
+      },
+    });
+  });
 
-  concurrentTest(
-    "the database rejects a Task with no work item, conversation or schedule",
-    async () => {
-      await expectPgError(
-        () =>
-          getDb()
-            .insert(tasks)
-            .values({
-              id: createUuidV7(),
-              projectId: requireSetup().projectId,
-              workItemId: null,
-              conversationId: null,
-              startedByScheduleId: null,
-              ...agentTaskInstructionColumns,
-              status: "queued",
-              schemaVersion: 1,
-            }),
-        { code: "23514", constraint: "tasks_owner_check" },
-      );
-    },
-  );
+  test("the database rejects a Task with no work item, conversation or schedule", async () => {
+    await expectPgError(
+      () =>
+        getDb()
+          .insert(tasks)
+          .values({
+            id: createUuidV7(),
+            projectId: requireSetup().projectId,
+            workItemId: null,
+            conversationId: null,
+            startedByScheduleId: null,
+            ...agentTaskInstructionColumns,
+            status: "queued",
+            schemaVersion: 1,
+          }),
+      { code: "23514", constraint: "tasks_owner_check" },
+    );
+  });
 });

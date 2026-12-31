@@ -21,7 +21,7 @@ const step = (overrides: Partial<SummarizableStep> = {}): SummarizableStep => ({
 });
 
 describe("summarizeStep environment", () => {
-  test.concurrent("the repo default is an inline devcontainer", () => {
+  test("the repo default is an inline devcontainer", () => {
     expect(summarizeStep(step())).toEqual({
       stepKey: "fix-bug",
       environment: { kind: "inline", runtime: null },
@@ -29,16 +29,13 @@ describe("summarizeStep environment", () => {
     });
   });
 
-  test.concurrent(
-    "an inline environment with no runtime is the default",
-    () => {
-      expect(
-        summarizeStep(step({ environment: { kind: "inline" } })).environment,
-      ).toEqual({ kind: "inline", runtime: null });
-    },
-  );
+  test("an inline environment with no runtime is the default", () => {
+    expect(
+      summarizeStep(step({ environment: { kind: "inline" } })).environment,
+    ).toEqual({ kind: "inline", runtime: null });
+  });
 
-  test.concurrent("an inline devcontainer keeps its config", () => {
+  test("an inline devcontainer keeps its config", () => {
     const runtime = {
       kind: "devcontainer",
       config: ".devcontainer/ci/devcontainer.json",
@@ -49,7 +46,7 @@ describe("summarizeStep environment", () => {
     ).toEqual({ kind: "inline", runtime });
   });
 
-  test.concurrent.each([
+  test.each([
     { kind: "host" } as const,
     { kind: "image", ref: "ghcr.io/acme/ci:1" } as const,
     { kind: "managed", id: "bun1" } as const,
@@ -60,7 +57,7 @@ describe("summarizeStep environment", () => {
     ).toEqual({ kind: "inline", runtime });
   });
 
-  test.concurrent("a resolved named environment carries its runtime", () => {
+  test("a resolved named environment carries its runtime", () => {
     const runtime = {
       kind: "image",
       ref: "mcr.microsoft.com/playwright:v1",
@@ -76,7 +73,7 @@ describe("summarizeStep environment", () => {
     });
   });
 
-  test.concurrent("an unresolved named environment has no runtime", () => {
+  test("an unresolved named environment has no runtime", () => {
     const named = step({ environment: { kind: "named", name: "gone" } });
     const unresolved = { kind: "named", name: "gone", runtime: null } as const;
     expect(summarizeStep(named).environment).toEqual(unresolved);
@@ -88,7 +85,7 @@ describe("summarizeStep environment", () => {
 });
 
 describe("summarizeStep connectors", () => {
-  test.concurrent("an MCP tool step runs on the worker with its server", () => {
+  test("an MCP tool step runs on the worker with its server", () => {
     const summary = summarizeStep(
       step({
         kind: "mcp_tool",
@@ -102,35 +99,29 @@ describe("summarizeStep connectors", () => {
     ]);
   });
 
-  test.concurrent(
-    "a remote server is matched by its auth connection, not its key",
-    () => {
-      const summary = summarizeStep(
-        step({
-          opencodeMcpJson: mcpJson({ gh: githubMcp }),
-        }),
-      );
-      expect(summary.connectors).toEqual([{ id: "github-mcp", server: "gh" }]);
-    },
-  );
+  test("a remote server is matched by its auth connection, not its key", () => {
+    const summary = summarizeStep(
+      step({
+        opencodeMcpJson: mcpJson({ gh: githubMcp }),
+      }),
+    );
+    expect(summary.connectors).toEqual([{ id: "github-mcp", server: "gh" }]);
+  });
 
-  test.concurrent(
-    "a server pushed before the github rename reports github-mcp",
-    () => {
-      const summary = summarizeStep(
-        step({
-          opencodeMcpJson: {
-            github: { type: "remote", auth: { connection: "github" } },
-          },
-        }),
-      );
-      expect(summary.connectors).toEqual([
-        { id: "github-mcp", server: "github" },
-      ]);
-    },
-  );
+  test("a server pushed before the github rename reports github-mcp", () => {
+    const summary = summarizeStep(
+      step({
+        opencodeMcpJson: {
+          github: { type: "remote", auth: { connection: "github" } },
+        },
+      }),
+    );
+    expect(summary.connectors).toEqual([
+      { id: "github-mcp", server: "github" },
+    ]);
+  });
 
-  test.concurrent("a local server is matched by its key", () => {
+  test("a local server is matched by its key", () => {
     const summary = summarizeStep(
       step({ opencodeMcpJson: mcpJson({ playwright }) }),
     );
@@ -139,7 +130,7 @@ describe("summarizeStep connectors", () => {
     ]);
   });
 
-  test.concurrent("an unknown server has no id", () => {
+  test("an unknown server has no id", () => {
     const opencodeMcpJson: OpenCodeMcpServers = {
       "my-tools": { type: "local", command: ["./bin/mcp"] },
       internal: {
@@ -157,7 +148,7 @@ describe("summarizeStep connectors", () => {
     ]);
   });
 
-  test.concurrent("connectors are sorted by server name", () => {
+  test("connectors are sorted by server name", () => {
     const opencodeMcpJson: OpenCodeMcpServers = {
       zeta: { type: "local", command: ["./z"] },
       alpha: { type: "local", command: ["./a"] },
@@ -166,7 +157,7 @@ describe("summarizeStep connectors", () => {
     expect(summary.connectors.map((c) => c.server)).toEqual(["alpha", "zeta"]);
   });
 
-  test.concurrent("a summary with a node id parses", () => {
+  test("a summary with a node id parses", () => {
     const summary = {
       nodeId: "fix",
       ...summarizeStep(step({ opencodeMcpJson: mcpJson({ playwright }) })),
@@ -180,7 +171,7 @@ describe("summarizeNode", () => {
   const staging = { kind: "managed", id: "node24" } as const;
   const resolve = (name: string) => (name === "staging" ? staging : null);
 
-  test.concurrent("a node without an environment is the step's summary", () => {
+  test("a node without an environment is the step's summary", () => {
     const named = step({ environment: { kind: "named", name: "browser" } });
     expect(summarizeNode({ nodeId: "fix" }, named, resolve)).toEqual({
       nodeId: "fix",
@@ -189,35 +180,32 @@ describe("summarizeNode", () => {
     });
   });
 
-  test.concurrent(
-    "a node's environment runs instead, and the override names the step's",
-    () => {
-      const summary = summarizeNode(
-        {
-          nodeId: "fix",
-          environment: { name: "staging", inputs: { region: "eu" } },
-        },
-        step({
-          environment: { kind: "named", name: "browser" },
-          opencodeMcpJson: mcpJson({ playwright }),
-        }),
-        resolve,
-      );
-      expect(summary).toEqual({
+  test("a node's environment runs instead, and the override names the step's", () => {
+    const summary = summarizeNode(
+      {
         nodeId: "fix",
-        stepKey: "fix-bug",
-        environment: { kind: "named", name: "staging", runtime: staging },
-        connectors: [{ id: "playwright", server: "playwright" }],
-        override: {
-          stepEnvironment: { kind: "named", name: "browser" },
-          inputs: { region: "eu" },
-        },
-      });
-      expect(stepSummarySchema.parse(summary)).toEqual(summary);
-    },
-  );
+        environment: { name: "staging", inputs: { region: "eu" } },
+      },
+      step({
+        environment: { kind: "named", name: "browser" },
+        opencodeMcpJson: mcpJson({ playwright }),
+      }),
+      resolve,
+    );
+    expect(summary).toEqual({
+      nodeId: "fix",
+      stepKey: "fix-bug",
+      environment: { kind: "named", name: "staging", runtime: staging },
+      connectors: [{ id: "playwright", server: "playwright" }],
+      override: {
+        stepEnvironment: { kind: "named", name: "browser" },
+        inputs: { region: "eu" },
+      },
+    });
+    expect(stepSummarySchema.parse(summary)).toEqual(summary);
+  });
 
-  test.concurrent("a repo-default step's override says the default", () => {
+  test("a repo-default step's override says the default", () => {
     const summary = summarizeNode(
       { nodeId: "fix", environment: { name: "staging" } },
       step(),
@@ -234,7 +222,7 @@ describe("summarizeNode", () => {
     expect(stepSummarySchema.parse(summary)).toEqual(summary);
   });
 
-  test.concurrent("an inline step's override keeps its runtime", () => {
+  test("an inline step's override keeps its runtime", () => {
     const summary = summarizeNode(
       {
         nodeId: "fix",
@@ -263,7 +251,7 @@ describe("summarizeNode", () => {
     expect(stepSummarySchema.parse(summary)).toEqual(summary);
   });
 
-  test.concurrent("an inline step without a runtime has a null runtime", () => {
+  test("an inline step without a runtime has a null runtime", () => {
     const summary = summarizeNode(
       { nodeId: "fix", environment: { name: "staging" } },
       step({ environment: { kind: "inline" } }),
@@ -274,7 +262,7 @@ describe("summarizeNode", () => {
     });
   });
 
-  test.concurrent("an MCP tool node stays on the worker", () => {
+  test("an MCP tool node stays on the worker", () => {
     const summary = summarizeNode(
       { nodeId: "fix", environment: { name: "staging" } },
       step({ kind: "mcp_tool" }),

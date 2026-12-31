@@ -1,7 +1,7 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import { createAppContext } from "@/lib/di";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import { createScarnTreaty } from "tests/treaty";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import {
@@ -75,14 +75,14 @@ const seed = async (
 
 describe("user notification stored payload", () => {
   for (const fixture of payloadFixtures) {
-    concurrentTest(`reads the ${fixture.name} fixture back`, async () => {
+    test(`reads the ${fixture.name} fixture back`, async () => {
       const created = await seed(await createProject(), fixture.payloadJson);
       const loaded = await userNotificationRepo.load(created.id);
       expect(loaded?.payloadJson ?? null).toEqual(fixture.payloadJson);
     });
   }
 
-  concurrentTest("deletes by the payload's conversationId", async () => {
+  test("deletes by the payload's conversationId", async () => {
     const projectId = await createProject();
     const conversationFixture = payloadFixtures.find(
       (fixture) => typeof fixture.payloadJson?.["conversationId"] === "string",

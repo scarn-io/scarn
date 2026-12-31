@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import type { UuidV7 } from "@/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
@@ -11,7 +11,7 @@ import type { Arrival } from "@/tasks/task/application/task-group";
 import type { TaskMembership } from "@/tasks/task/application/task-repo";
 import { TaskEntity } from "@/tasks/task/domain/task-entity";
 import { type TaskStatus } from "@/tasks/task/contracts/task-status";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import { createConcurrencyGroupHarness } from "./concurrency-group-test-support";
 
 /**
@@ -119,202 +119,172 @@ describe("Task in several concurrency groups", () => {
       )
     ).map((task) => `${task.id} ${task.status}`);
 
-  concurrentTest(
-    "a Task with one full group waits in both groups and holds a place in neither",
-    async () => {
-      const a = await group("a", { max: 1, waiting: 1 });
-      const b = await group("b", { max: 1, waiting: 1 });
-      const holder = await arrive(memberships(a));
+  test("a Task with one full group waits in both groups and holds a place in neither", async () => {
+    const a = await group("a", { max: 1, waiting: 1 });
+    const b = await group("b", { max: 1, waiting: 1 });
+    const holder = await arrive(memberships(a));
 
-      const waiter = await arrive(memberships(a, b));
+    const waiter = await arrive(memberships(a, b));
 
-      expect(waiter.arrival).toEqual({ decision: "wait" });
-      expect(await holding(a)).toEqual([
-        `${String(holder.taskId)} queued`,
-        `${String(waiter.taskId)} waiting_for_concurrency_slot`,
-      ]);
-      expect(await holding(b)).toEqual([
-        `${String(waiter.taskId)} waiting_for_concurrency_slot`,
-      ]);
-      const other = await arrive(memberships(b));
-      expect(other.arrival).toEqual({ decision: "admit" });
-    },
-  );
+    expect(waiter.arrival).toEqual({ decision: "wait" });
+    expect(await holding(a)).toEqual([
+      `${String(holder.taskId)} queued`,
+      `${String(waiter.taskId)} waiting_for_concurrency_slot`,
+    ]);
+    expect(await holding(b)).toEqual([
+      `${String(waiter.taskId)} waiting_for_concurrency_slot`,
+    ]);
+    const other = await arrive(memberships(b));
+    expect(other.arrival).toEqual({ decision: "admit" });
+  });
 
-  concurrentTest(
-    "a Task with a full group and no room to wait is dropped, naming the first full group in lock order",
-    async () => {
-      const a = await group("a", { max: 1, waiting: 0 });
-      const b = await group("b", { max: 1, waiting: 0 });
-      const holder = await arrive(memberships(a, b));
+  test("a Task with a full group and no room to wait is dropped, naming the first full group in lock order", async () => {
+    const a = await group("a", { max: 1, waiting: 0 });
+    const b = await group("b", { max: 1, waiting: 0 });
+    const holder = await arrive(memberships(a, b));
 
-      const dropped = await arrive(memberships(b, a));
+    const dropped = await arrive(memberships(b, a));
 
-      expect(dropped.taskId).toBeNull();
-      expect(dropped.arrival).toMatchObject({
-        decision: "drop",
-        group: { groupId: a.id, name: a.name },
+    expect(dropped.taskId).toBeNull();
+    expect(dropped.arrival).toMatchObject({
+      decision: "drop",
+      group: { groupId: a.id, name: a.name },
+      heldBy: [holder.taskId],
+    });
+    const held = [`${String(holder.taskId)} queued`];
+    expect(await holding(a)).toEqual(held);
+    expect(await holding(b)).toEqual(held);
+  });
+
+  test("a waiting Task is admitted only once every group it's in has room", async () => {
+    const a = await group("a", { max: 1, waiting: 1 });
+    const b = await group("b", { max: 1, waiting: 1 });
+    const holderA = await arrive(memberships(a));
+    const holderB = await arrive(memberships(b));
+    const waiter = await arrive(memberships(a, b));
+    if (!holderA.taskId || !holderB.taskId || !waiter.taskId) {
+      throw new Error("Expected every Task to be created");
+    }
+    expect(await statusOf(waiter.taskId)).toBe("waiting_for_concurrency_slot");
+
+    await end(holderA.taskId);
+    expect(await statusOf(waiter.taskId)).toBe("waiting_for_concurrency_slot");
+
+    await end(holderB.taskId);
+    expect(await statusOf(waiter.taskId)).toBe("queued");
+  });
+
+  test("an earlier waiter blocked on another group doesn't hold up a later Task that fits", async () => {
+    const a = await group("a", { max: 1, waiting: 2 });
+    const b = await group("b", { max: 1, waiting: 1 });
+    const holderA = await arrive(memberships(a));
+    await arrive(memberships(b));
+    const blocked = await arrive(memberships(a, b));
+    const later = await arrive(memberships(a));
+    if (!holderA.taskId || !blocked.taskId || !later.taskId) {
+      throw new Error("Expected every Task to be created");
+    }
+
+    await end(holderA.taskId);
+
+    expect(await statusOf(blocked.taskId)).toBe("waiting_for_concurrency_slot");
+    expect(await statusOf(later.taskId)).toBe("queued");
+  });
+
+  test("arrivals locking the same groups in opposite orders don't deadlock", async () => {
+    const a = await group("a", { max: 1, waiting: 20 });
+    const b = await group("b", { max: 1, waiting: 20 });
+    const arrivals = await Promise.all(
+      Array.from(
+        { length: 10 },
+        async (_, index) =>
+          await arrive(index % 2 === 0 ? memberships(a, b) : memberships(b, a)),
+      ),
+    );
+
+    expect(
+      arrivals.filter((each) => each.arrival.decision === "admit"),
+    ).toHaveLength(1);
+    expect(
+      arrivals.filter((each) => each.arrival.decision === "wait"),
+    ).toHaveLength(9);
+  }, 20_000);
+
+  test("a manual retry in two groups, one full, answers 409 and changes nothing", async () => {
+    const a = await group("a", { max: 1, waiting: 5 });
+    const b = await group("b", { max: 1, waiting: 5 });
+    const cancelled = await getDb().transaction(
+      async (tx) => await createTask("cancelled", memberships(a, b), tx),
+    );
+    const holder = await arrive(memberships(b));
+
+    const retried = await h.apiClient.api
+      .tasks({ taskId: cancelled.id })
+      .retry.post(
+        { expectedLatestRunId: null },
+        { headers: h.requireSetup().headers },
+      );
+
+    expect(retried.error?.status).toBe(409);
+    expect(retried.error?.value).toMatchObject({
+      code: "Scarn.ConcurrencyGroupFull",
+      meta: {
+        group: { kind: "named", name: b.name, scope: null },
         heldBy: [holder.taskId],
-      });
-      const held = [`${String(holder.taskId)} queued`];
-      expect(await holding(a)).toEqual(held);
-      expect(await holding(b)).toEqual(held);
-    },
-  );
-
-  concurrentTest(
-    "a waiting Task is admitted only once every group it's in has room",
-    async () => {
-      const a = await group("a", { max: 1, waiting: 1 });
-      const b = await group("b", { max: 1, waiting: 1 });
-      const holderA = await arrive(memberships(a));
-      const holderB = await arrive(memberships(b));
-      const waiter = await arrive(memberships(a, b));
-      if (!holderA.taskId || !holderB.taskId || !waiter.taskId) {
-        throw new Error("Expected every Task to be created");
-      }
-      expect(await statusOf(waiter.taskId)).toBe(
-        "waiting_for_concurrency_slot",
-      );
-
-      await end(holderA.taskId);
-      expect(await statusOf(waiter.taskId)).toBe(
-        "waiting_for_concurrency_slot",
-      );
-
-      await end(holderB.taskId);
-      expect(await statusOf(waiter.taskId)).toBe("queued");
-    },
-  );
-
-  concurrentTest(
-    "an earlier waiter blocked on another group doesn't hold up a later Task that fits",
-    async () => {
-      const a = await group("a", { max: 1, waiting: 2 });
-      const b = await group("b", { max: 1, waiting: 1 });
-      const holderA = await arrive(memberships(a));
-      await arrive(memberships(b));
-      const blocked = await arrive(memberships(a, b));
-      const later = await arrive(memberships(a));
-      if (!holderA.taskId || !blocked.taskId || !later.taskId) {
-        throw new Error("Expected every Task to be created");
-      }
-
-      await end(holderA.taskId);
-
-      expect(await statusOf(blocked.taskId)).toBe(
-        "waiting_for_concurrency_slot",
-      );
-      expect(await statusOf(later.taskId)).toBe("queued");
-    },
-  );
-
-  concurrentTest(
-    "arrivals locking the same groups in opposite orders don't deadlock",
-    async () => {
-      const a = await group("a", { max: 1, waiting: 20 });
-      const b = await group("b", { max: 1, waiting: 20 });
-      const arrivals = await Promise.all(
-        Array.from(
-          { length: 10 },
-          async (_, index) =>
-            await arrive(
-              index % 2 === 0 ? memberships(a, b) : memberships(b, a),
-            ),
-        ),
-      );
-
-      expect(
-        arrivals.filter((each) => each.arrival.decision === "admit"),
-      ).toHaveLength(1);
-      expect(
-        arrivals.filter((each) => each.arrival.decision === "wait"),
-      ).toHaveLength(9);
-    },
-    20_000,
-  );
-
-  concurrentTest(
-    "a manual retry in two groups, one full, answers 409 and changes nothing",
-    async () => {
-      const a = await group("a", { max: 1, waiting: 5 });
-      const b = await group("b", { max: 1, waiting: 5 });
-      const cancelled = await getDb().transaction(
-        async (tx) => await createTask("cancelled", memberships(a, b), tx),
-      );
-      const holder = await arrive(memberships(b));
-
-      const retried = await h.apiClient.api
-        .tasks({ taskId: cancelled.id })
-        .retry.post(
-          { expectedLatestRunId: null },
-          { headers: h.requireSetup().headers },
-        );
-
-      expect(retried.error?.status).toBe(409);
-      expect(retried.error?.value).toMatchObject({
-        code: "Scarn.ConcurrencyGroupFull",
-        meta: {
-          group: { kind: "named", name: b.name, scope: null },
-          heldBy: [holder.taskId],
-        },
-      });
-      expect(await statusOf(cancelled.id)).toBe("cancelled");
-      expect(
-        await getDb()
-          .select()
-          .from(taskConcurrencyGroups)
-          .where(eq(taskConcurrencyGroups.taskId, cancelled.id)),
-      ).toHaveLength(2);
-      expect(
-        await unwrapAsync(
-          h.apiClient.api
-            .tasks({ taskId: cancelled.id })
-            .runs.get({ headers: h.requireSetup().headers }),
-        ),
-      ).toEqual([]);
-    },
-  );
-
-  concurrentTest(
-    "a waiting Task's groups show which is full and who holds it",
-    async () => {
-      const a = await group("a", { max: 2, waiting: 1 });
-      const b = await group("b", { max: 1, waiting: 1 });
-      const holder = await arrive(memberships(b));
-      const waiter = await arrive(memberships(a, b));
-      if (!holder.taskId || !waiter.taskId) {
-        throw new Error("Expected both Tasks");
-      }
-      const { projectId, headers } = h.requireSetup();
-
-      const groups = await unwrapAsync(
+      },
+    });
+    expect(await statusOf(cancelled.id)).toBe("cancelled");
+    expect(
+      await getDb()
+        .select()
+        .from(taskConcurrencyGroups)
+        .where(eq(taskConcurrencyGroups.taskId, cancelled.id)),
+    ).toHaveLength(2);
+    expect(
+      await unwrapAsync(
         h.apiClient.api
-          .projects({ projectId })
-          .tasks({ taskId: waiter.taskId })
-          ["concurrency-groups"].get({ headers }),
-      );
+          .tasks({ taskId: cancelled.id })
+          .runs.get({ headers: h.requireSetup().headers }),
+      ),
+    ).toEqual([]);
+  });
 
-      const byName = new Map(groups.map((each) => [each.name, each]));
-      expect(byName.get(a.name)).toMatchObject({
-        kind: "named",
-        scope: null,
-        max: 2,
-        liveTasks: 0,
-        waitingTasks: 1,
-        full: false,
-        heldBy: [],
-      });
-      expect(byName.get(b.name)).toMatchObject({
-        kind: "named",
-        scope: null,
-        max: 1,
-        waiting: 1,
-        liveTasks: 1,
-        waitingTasks: 1,
-        full: true,
-        heldBy: [{ id: holder.taskId, status: "queued" }],
-      });
-    },
-  );
+  test("a waiting Task's groups show which is full and who holds it", async () => {
+    const a = await group("a", { max: 2, waiting: 1 });
+    const b = await group("b", { max: 1, waiting: 1 });
+    const holder = await arrive(memberships(b));
+    const waiter = await arrive(memberships(a, b));
+    if (!holder.taskId || !waiter.taskId) {
+      throw new Error("Expected both Tasks");
+    }
+    const { projectId, headers } = h.requireSetup();
+
+    const groups = await unwrapAsync(
+      h.apiClient.api
+        .projects({ projectId })
+        .tasks({ taskId: waiter.taskId })
+        ["concurrency-groups"].get({ headers }),
+    );
+
+    const byName = new Map(groups.map((each) => [each.name, each]));
+    expect(byName.get(a.name)).toMatchObject({
+      kind: "named",
+      scope: null,
+      max: 2,
+      liveTasks: 0,
+      waitingTasks: 1,
+      full: false,
+      heldBy: [],
+    });
+    expect(byName.get(b.name)).toMatchObject({
+      kind: "named",
+      scope: null,
+      max: 1,
+      waiting: 1,
+      liveTasks: 1,
+      waitingTasks: 1,
+      full: true,
+      heldBy: [{ id: holder.taskId, status: "queued" }],
+    });
+  });
 });

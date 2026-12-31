@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { randomBytes } from "node:crypto";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import {
@@ -12,7 +12,6 @@ import {
 } from "@/connections/managed-mcp-connection/domain/managed-oauth-grant-entity";
 import { CoreError } from "@/lib/errors";
 import { AesGcmSecretCipher } from "@/secrets/secret/infra/aes-gcm-secret-cipher";
-import { concurrentTest } from "tests/utils";
 
 const authorizedAt = new Date("2026-11-17T10:00:00.000Z");
 const claimedAt = new Date("2026-11-17T10:30:00.000Z");
@@ -88,7 +87,7 @@ const liveCiphertext = (grant: ManagedOAuthGrantEntity) => {
 };
 
 describe("ManagedOAuthGrantEntity refresh claim", () => {
-  concurrentTest("a new grant holds no claim", () => {
+  test("a new grant holds no claim", () => {
     const grant = newGrant();
     expect(grant.refreshClaim).toBeNull();
     expect(
@@ -96,7 +95,7 @@ describe("ManagedOAuthGrantEntity refresh claim", () => {
     ).toBe(false);
   });
 
-  concurrentTest("claims a live grant", () => {
+  test("claims a live grant", () => {
     const claimId = createUuidV7();
     const claimed = newGrant().claimRefresh(claimId, claimedAt);
     expect(claimed.refreshClaim).toEqual({ claimId, claimedAt });
@@ -104,20 +103,17 @@ describe("ManagedOAuthGrantEntity refresh claim", () => {
     expect(claimed.credentialVersion).toBe(1);
   });
 
-  concurrentTest(
-    "a claim goes stale only after MANAGED_REFRESH_STALE_MS",
-    () => {
-      const claimed = newGrant().claimRefresh(createUuidV7(), claimedAt);
-      expect(claimed.isRefreshClaimStale(later(MANAGED_REFRESH_STALE_MS))).toBe(
-        false,
-      );
-      expect(
-        claimed.isRefreshClaimStale(later(MANAGED_REFRESH_STALE_MS + 1)),
-      ).toBe(true);
-    },
-  );
+  test("a claim goes stale only after MANAGED_REFRESH_STALE_MS", () => {
+    const claimed = newGrant().claimRefresh(createUuidV7(), claimedAt);
+    expect(claimed.isRefreshClaimStale(later(MANAGED_REFRESH_STALE_MS))).toBe(
+      false,
+    );
+    expect(
+      claimed.isRefreshClaimStale(later(MANAGED_REFRESH_STALE_MS + 1)),
+    ).toBe(true);
+  });
 
-  concurrentTest("rejects a second claim while the first is fresh", () => {
+  test("rejects a second claim while the first is fresh", () => {
     const claimed = newGrant().claimRefresh(createUuidV7(), claimedAt);
     expectCoreError(
       () =>
@@ -126,7 +122,7 @@ describe("ManagedOAuthGrantEntity refresh claim", () => {
     );
   });
 
-  concurrentTest("allows a new claim over a stale one", () => {
+  test("allows a new claim over a stale one", () => {
     const claimed = newGrant().claimRefresh(createUuidV7(), claimedAt);
     const next = createUuidV7();
     const reclaimed = claimed.claimRefresh(
@@ -136,7 +132,7 @@ describe("ManagedOAuthGrantEntity refresh claim", () => {
     expect(reclaimed.refreshClaim?.claimId).toBe(next);
   });
 
-  concurrentTest("a retired grant can't be claimed", () => {
+  test("a retired grant can't be claimed", () => {
     const retired = newGrant().retire(claimedAt);
     expectCoreError(
       () => retired.claimRefresh(createUuidV7(), claimedAt),
@@ -144,7 +140,7 @@ describe("ManagedOAuthGrantEntity refresh claim", () => {
     );
   });
 
-  concurrentTest("retiring clears the claim", () => {
+  test("retiring clears the claim", () => {
     const retired = newGrant()
       .claimRefresh(createUuidV7(), claimedAt)
       .retire(later(1));
@@ -152,7 +148,7 @@ describe("ManagedOAuthGrantEntity refresh claim", () => {
     expect(retired.refreshClaim).toBeNull();
   });
 
-  concurrentTest("a retired grant can't be rehydrated with a claim", () => {
+  test("a retired grant can't be rehydrated with a claim", () => {
     const retired = newGrant().retire(claimedAt);
     expectCoreError(
       () =>
@@ -166,30 +162,27 @@ describe("ManagedOAuthGrantEntity refresh claim", () => {
 });
 
 describe("ManagedOAuthGrantEntity completeRefresh", () => {
-  concurrentTest(
-    "stores the new credentials under the next version and clears the claim",
-    () => {
-      const crypto = newCrypto();
-      const claimId = createUuidV7();
-      const claimed = newGrant(crypto).claimRefresh(claimId, claimedAt);
-      const encrypted = crypto.encryptCredentials(
-        {
-          ...target(claimed),
-          credentialVersion: claimed.credentialVersion + 1,
-        },
-        credentials("second"),
-      );
-      const completed = claimed.completeRefresh(claimId, encrypted, later(1));
-      expect(completed.credentialVersion).toBe(2);
-      expect(completed.refreshClaim).toBeNull();
-      expect(completed.updatedAt).toEqual(later(1));
-      expect(
-        crypto.decryptCredentials(target(completed), liveCiphertext(completed)),
-      ).toEqual(credentials("second"));
-    },
-  );
+  test("stores the new credentials under the next version and clears the claim", () => {
+    const crypto = newCrypto();
+    const claimId = createUuidV7();
+    const claimed = newGrant(crypto).claimRefresh(claimId, claimedAt);
+    const encrypted = crypto.encryptCredentials(
+      {
+        ...target(claimed),
+        credentialVersion: claimed.credentialVersion + 1,
+      },
+      credentials("second"),
+    );
+    const completed = claimed.completeRefresh(claimId, encrypted, later(1));
+    expect(completed.credentialVersion).toBe(2);
+    expect(completed.refreshClaim).toBeNull();
+    expect(completed.updatedAt).toEqual(later(1));
+    expect(
+      crypto.decryptCredentials(target(completed), liveCiphertext(completed)),
+    ).toEqual(credentials("second"));
+  });
 
-  concurrentTest("the old ciphertext no longer decrypts after the bump", () => {
+  test("the old ciphertext no longer decrypts after the bump", () => {
     const crypto = newCrypto();
     const claimId = createUuidV7();
     const original = newGrant(crypto);
@@ -208,7 +201,7 @@ describe("ManagedOAuthGrantEntity completeRefresh", () => {
     ).toThrow(CoreError);
   });
 
-  concurrentTest("rejects a claim id that isn't the current one", () => {
+  test("rejects a claim id that isn't the current one", () => {
     const claimed = newGrant().claimRefresh(createUuidV7(), claimedAt);
     expectCoreError(
       () =>
@@ -221,7 +214,7 @@ describe("ManagedOAuthGrantEntity completeRefresh", () => {
     );
   });
 
-  concurrentTest("rejects an unclaimed or retired grant", () => {
+  test("rejects an unclaimed or retired grant", () => {
     const claimId: UuidV7 = createUuidV7();
     const grant = newGrant();
     const ciphertext = liveCiphertext(grant);
@@ -238,7 +231,7 @@ describe("ManagedOAuthGrantEntity completeRefresh", () => {
 });
 
 describe("ManagedOAuthGrantEntity releaseClaim", () => {
-  concurrentTest("clears the claim and keeps the credentials", () => {
+  test("clears the claim and keeps the credentials", () => {
     const claimId = createUuidV7();
     const original = newGrant();
     const released = original
@@ -252,7 +245,7 @@ describe("ManagedOAuthGrantEntity releaseClaim", () => {
     ).not.toBeNull();
   });
 
-  concurrentTest("rejects a claim id that isn't the current one", () => {
+  test("rejects a claim id that isn't the current one", () => {
     const claimed = newGrant().claimRefresh(createUuidV7(), claimedAt);
     expectCoreError(
       () => claimed.releaseClaim(createUuidV7(), later(1)),

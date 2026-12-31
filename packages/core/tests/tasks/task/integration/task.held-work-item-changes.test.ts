@@ -9,7 +9,7 @@ import {
   parseUuidV7,
   type UuidV7,
 } from "@scarn/core/common/contracts/uuid-v7";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import { allGrants, grant } from "tests/tasks/task/grants-test-support";
 import { createHandOverHarness } from "./hand-over-test-support";
 
@@ -102,81 +102,72 @@ describe("work item changes held across a hand-over", () => {
     );
   };
 
-  concurrentTest(
-    "changes yielded in one run apply with the final run's when the Task succeeds",
-    async () => {
-      const { workItemId, taskId, yielded } = await handedOverWith(
-        "findings",
-        (id) => [
-          comment(id, "Before asking"),
-          {
-            kind: "describe",
-            workItemId: id,
-            description: "Sharper",
-            descriptionVersion: 1,
-          },
-        ],
-      );
-      expect(yielded.status).toBe("yielded");
-      expect(await heldOf(taskId)).toHaveLength(2);
-      expect(await commentsOf(workItemId)).toEqual([]);
+  test("changes yielded in one run apply with the final run's when the Task succeeds", async () => {
+    const { workItemId, taskId, yielded } = await handedOverWith(
+      "findings",
+      (id) => [
+        comment(id, "Before asking"),
+        {
+          kind: "describe",
+          workItemId: id,
+          description: "Sharper",
+          descriptionVersion: 1,
+        },
+      ],
+    );
+    expect(yielded.status).toBe("yielded");
+    expect(await heldOf(taskId)).toHaveLength(2);
+    expect(await commentsOf(workItemId)).toEqual([]);
 
-      await reply(taskId);
-      const final = await claimLatest(workItemId, taskId);
-      const completed = await completeRun(final.run.id, final.claimToken, {
-        status: "succeeded",
-        resultJson: { done: true },
-        workItemChanges: [
-          {
-            kind: "describe",
-            workItemId,
-            description: "Sharper still",
-            descriptionVersion: 2,
-          },
-          comment(workItemId, "After asking"),
-        ],
-      });
+    await reply(taskId);
+    const final = await claimLatest(workItemId, taskId);
+    const completed = await completeRun(final.run.id, final.claimToken, {
+      status: "succeeded",
+      resultJson: { done: true },
+      workItemChanges: [
+        {
+          kind: "describe",
+          workItemId,
+          description: "Sharper still",
+          descriptionVersion: 2,
+        },
+        comment(workItemId, "After asking"),
+      ],
+    });
 
-      expect(completed).toMatchObject({ status: "succeeded" });
-      expect(await commentsOf(workItemId)).toEqual([
-        "After asking",
-        "Before asking",
-      ]);
-      const item = (
-        await getDb()
-          .select()
-          .from(workItems)
-          .where(eq(workItems.id, workItemId))
-      )[0];
-      expect(item).toMatchObject({
-        description: "Sharper still",
-        descriptionVersion: 3,
-      });
-      expect(await heldOf(taskId)).toEqual([]);
-    },
-  );
+    expect(completed).toMatchObject({ status: "succeeded" });
+    expect(await commentsOf(workItemId)).toEqual([
+      "After asking",
+      "Before asking",
+    ]);
+    const item = (
+      await getDb().select().from(workItems).where(eq(workItems.id, workItemId))
+    )[0];
+    expect(item).toMatchObject({
+      description: "Sharper still",
+      descriptionVersion: 3,
+    });
+    expect(await heldOf(taskId)).toEqual([]);
+  });
 
-  concurrentTest(
-    "a change the Task isn't granted fails the run at the yield",
-    async () => {
-      const other = await seedItem();
-      const { workItemId, taskId, yielded } = await handedOverWith(
-        "findings",
-        (id) => [comment(id, "Mine"), comment(other, "Not mine")],
-      );
+  test("a change the Task isn't granted fails the run at the yield", async () => {
+    const other = await seedItem();
+    const { workItemId, taskId, yielded } = await handedOverWith(
+      "findings",
+      (id) => [comment(id, "Mine"), comment(other, "Not mine")],
+    );
 
-      expect(yielded.status).toBe("failed");
-      expect(yielded.errorJson).toMatchObject({
-        name: "Scarn.WorkItemChangesInvalid",
-      });
-      expect((await loadTask(taskId))?.status).toBe("failed");
-      expect(await heldOf(taskId)).toEqual([]);
-      expect(await commentsOf(workItemId)).toEqual([]);
-      expect(await commentsOf(other)).toEqual([]);
-    },
-  );
+    expect(yielded.status).toBe("failed");
+    expect(yielded.errorJson).toMatchObject({
+      name: "Scarn.WorkItemChangesInvalid",
+    });
+    expect((await loadTask(taskId))?.status).toBe("failed");
+    expect(await heldOf(taskId)).toEqual([]);
+    expect(await commentsOf(workItemId)).toEqual([]);
+    expect(await commentsOf(other)).toEqual([]);
+  });
 
-  concurrentTest("held changes survive a retry", async () => {
+  test("held changes survive a retry", async () => {
     const { workItemId, taskId } = await handedOverWith("retrying", (id) => [
       comment(id, "Before asking"),
     ]);
@@ -200,7 +191,7 @@ describe("work item changes held across a hand-over", () => {
     expect(await heldOf(taskId)).toEqual([]);
   });
 
-  concurrentTest("held changes are dropped when the Task fails", async () => {
+  test("held changes are dropped when the Task fails", async () => {
     const { workItemId, taskId } = await handedOverWith("findings", (id) => [
       comment(id, "Before asking"),
     ]);
@@ -216,79 +207,70 @@ describe("work item changes held across a hand-over", () => {
     expect(await commentsOf(workItemId)).toEqual([]);
   });
 
-  concurrentTest(
-    "held changes are dropped when the Task is cancelled",
-    async () => {
-      const { workItemId, taskId } = await handedOverWith("findings", (id) => [
-        comment(id, "Before asking"),
-      ]);
-      expect(await heldOf(taskId)).toHaveLength(1);
+  test("held changes are dropped when the Task is cancelled", async () => {
+    const { workItemId, taskId } = await handedOverWith("findings", (id) => [
+      comment(id, "Before asking"),
+    ]);
+    expect(await heldOf(taskId)).toHaveLength(1);
 
-      await unwrapAsync(
-        apiClient.api.tasks({ taskId }).cancel.post(undefined, {
-          headers: requireSetup().headers,
-        }),
+    await unwrapAsync(
+      apiClient.api.tasks({ taskId }).cancel.post(undefined, {
+        headers: requireSetup().headers,
+      }),
+    );
+
+    expect((await loadTask(taskId))?.status).toBe("cancelled");
+    expect(await heldOf(taskId)).toEqual([]);
+    expect(await commentsOf(workItemId)).toEqual([]);
+  });
+
+  test("a yield that would hold more than 200 changes is refused", async () => {
+    const comments = (id: UuidV7, count: number, prefix: string) =>
+      Array.from({ length: count }, (_, index) =>
+        comment(id, `${prefix} ${String(index)}`),
       );
+    const { workItemId, taskId } = await handedOverWith("findings", (id) =>
+      comments(id, 150, "first"),
+    );
+    expect(await heldOf(taskId)).toHaveLength(150);
+    await reply(taskId);
+    const continuation = await latestRunOf(taskId);
 
-      expect((await loadTask(taskId))?.status).toBe("cancelled");
-      expect(await heldOf(taskId)).toEqual([]);
-      expect(await commentsOf(workItemId)).toEqual([]);
-    },
-  );
+    const yielded = await yieldRun(workItemId, continuation.id, {
+      message: "Again?",
+      workItemChanges: comments(workItemId, 51, "second"),
+    });
 
-  concurrentTest(
-    "a yield that would hold more than 200 changes is refused",
-    async () => {
-      const comments = (id: UuidV7, count: number, prefix: string) =>
-        Array.from({ length: count }, (_, index) =>
-          comment(id, `${prefix} ${String(index)}`),
-        );
-      const { workItemId, taskId } = await handedOverWith("findings", (id) =>
-        comments(id, 150, "first"),
-      );
-      expect(await heldOf(taskId)).toHaveLength(150);
-      await reply(taskId);
-      const continuation = await latestRunOf(taskId);
+    expect(yielded.status).toBe("failed");
+    expect(yielded.errorJson).toMatchObject({
+      name: "Scarn.WorkItemChangesInvalid",
+    });
+    expect(await commentsOf(workItemId)).toEqual([]);
+  });
 
-      const yielded = await yieldRun(workItemId, continuation.id, {
-        message: "Again?",
-        workItemChanges: comments(workItemId, 51, "second"),
-      });
+  test("a yield may carry a grant request alongside its changes", async () => {
+    const workItemId = await seedItem();
+    const { taskId, taskRunId } = await startTask(workItemId, "findings");
+    const claimToken = await claim(workItemId, taskRunId);
 
-      expect(yielded.status).toBe("failed");
-      expect(yielded.errorJson).toMatchObject({
-        name: "Scarn.WorkItemChangesInvalid",
-      });
-      expect(await commentsOf(workItemId)).toEqual([]);
-    },
-  );
-
-  concurrentTest(
-    "a yield may carry a grant request alongside its changes",
-    async () => {
-      const workItemId = await seedItem();
-      const { taskId, taskRunId } = await startTask(workItemId, "findings");
-      const claimToken = await claim(workItemId, taskRunId);
-
-      const yielded = await unwrapAsync(
-        apiClient.api["task-runs"]({ taskRunId }).yields.post(
-          {
-            claimToken,
-            message: "May I close it?",
-            grantRequest: {
-              reason: "Closing it needs the close grant.",
-              grants: [grant("close", "self")],
-            },
-            workItemChanges: [comment(workItemId, "Looked at it")],
+    const yielded = await unwrapAsync(
+      apiClient.api["task-runs"]({ taskRunId }).yields.post(
+        {
+          claimToken,
+          message: "May I close it?",
+          grantRequest: {
+            reason: "Closing it needs the close grant.",
+            grants: [grant("close", "self")],
           },
-          { headers: requireSetup().headers },
-        ),
-      );
+          workItemChanges: [comment(workItemId, "Looked at it")],
+        },
+        { headers: requireSetup().headers },
+      ),
+    );
 
-      expect(yielded.status).toBe("yielded");
-      expect(await heldOf(taskId)).toHaveLength(1);
-    },
-  );
+    expect(yielded.status).toBe("yielded");
+    expect(await heldOf(taskId)).toHaveLength(1);
+  });
 });
 
 describe("the yield contract", () => {

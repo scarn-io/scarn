@@ -1,8 +1,8 @@
 import { createAppContext } from "@/lib/di";
 import { createApp } from "@scarn/api/app";
 import { createScarnTreaty } from "tests/treaty";
-import { beforeAll, describe, expect } from "bun:test";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { beforeAll, describe, expect, test } from "bun:test";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import {
   createListingProject,
@@ -95,29 +95,24 @@ describe("project work items signal sort stability", () => {
       { timeout: 20_000 },
     );
 
-    concurrentTest(
-      "reports one row per work item and the latest score",
-      async () => {
-        if (!project || !pipelineDefinitionId) {
-          throw new Error("Expected the fan-out fixture to be seeded");
-        }
+    test("reports one row per work item and the latest score", async () => {
+      if (!project || !pipelineDefinitionId) {
+        throw new Error("Expected the fan-out fixture to be seeded");
+      }
 
-        const page = await listSorted(project, pipelineDefinitionId, {
-          page: 1,
-          pageSize: 25,
-        });
+      const page = await listSorted(project, pipelineDefinitionId, {
+        page: 1,
+        pageSize: 25,
+      });
 
-        // Three work items, four executions: the total must not be inflated.
-        expect(page.pagination.total).toBe(3);
-        expect(
-          page.items.map((item) => [item.title, item.signalScore]),
-        ).toEqual([
-          ["rescored", 99],
-          ["scored once", 50],
-          ["never scored", null],
-        ]);
-      },
-    );
+      // Three work items, four executions: the total must not be inflated.
+      expect(page.pagination.total).toBe(3);
+      expect(page.items.map((item) => [item.title, item.signalScore])).toEqual([
+        ["rescored", 99],
+        ["scored once", 50],
+        ["never scored", null],
+      ]);
+    });
   });
 
   describe("identical scores and timestamps", () => {
@@ -156,31 +151,26 @@ describe("project work items signal sort stability", () => {
       { timeout: 20_000 },
     );
 
-    concurrentTest(
-      "paging a fully tied sort yields every item exactly once",
-      async () => {
-        if (!project || !pipelineDefinitionId) {
-          throw new Error("Expected the tied fixture to be seeded");
-        }
+    test("paging a fully tied sort yields every item exactly once", async () => {
+      if (!project || !pipelineDefinitionId) {
+        throw new Error("Expected the tied fixture to be seeded");
+      }
 
-        const collected: string[] = [];
-        for (const page of [1, 2, 3]) {
-          const result = await listSorted(project, pipelineDefinitionId, {
-            page,
-            pageSize: 2,
-          });
-          expect(result.pagination.total).toBe(5);
-          expect(
-            result.items.every((item) => item.signalScore === 7),
-          ).toBeTrue();
-          collected.push(...result.items.map((item) => item.id));
-        }
+      const collected: string[] = [];
+      for (const page of [1, 2, 3]) {
+        const result = await listSorted(project, pipelineDefinitionId, {
+          page,
+          pageSize: 2,
+        });
+        expect(result.pagination.total).toBe(5);
+        expect(result.items.every((item) => item.signalScore === 7)).toBeTrue();
+        collected.push(...result.items.map((item) => item.id));
+      }
 
-        expect(new Set(collected).size).toBe(collected.length);
-        expect([...collected].sort()).toEqual([...seededIds].sort());
-        // Every other ordering column ties, so `id DESC` alone fixes the order.
-        expect(collected).toEqual([...seededIds].sort().reverse());
-      },
-    );
+      expect(new Set(collected).size).toBe(collected.length);
+      expect([...collected].sort()).toEqual([...seededIds].sort());
+      // Every other ordering column ties, so `id DESC` alone fixes the order.
+      expect(collected).toEqual([...seededIds].sort().reverse());
+    });
   });
 });

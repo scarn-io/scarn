@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "@scarn/api/app";
 import {
@@ -16,7 +16,7 @@ import {
   workItems,
 } from "@/lib/db/schema";
 import type { TaskStatus } from "@/tasks/task/contracts/task-status";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import { seedWorkItem } from "tests/lib/db/seed-task-prerequisites";
 import {
@@ -212,181 +212,166 @@ describe("project Tasks list filters", () => {
       }),
     );
 
-  concurrentTest(
-    "filters by a status preset, kind and waitingOnMe, and counts statuses under the other filters",
-    async () => {
-      const seeded = await seedProject();
+  test("filters by a status preset, kind and waitingOnMe, and counts statuses under the other filters", async () => {
+    const seeded = await seedProject();
 
-      const attention = await list(seeded.projectId, {
-        status: ["waiting_for_person", "failed"],
-      });
-      expect(attention.tasks.map((task) => task.id)).toEqual([
-        seeded.waiting.id,
-        seeded.failed.id,
-      ]);
-      expect(attention.counts).toEqual({
-        waiting_for_concurrency_slot: 0,
-        waiting_for_work: 1,
-        waiting_for_turn: 0,
-        queued: 0,
-        running: 1,
-        waiting_for_person: 1,
-        succeeded: 0,
-        failed: 1,
-        cancelled: 0,
-      });
+    const attention = await list(seeded.projectId, {
+      status: ["waiting_for_person", "failed"],
+    });
+    expect(attention.tasks.map((task) => task.id)).toEqual([
+      seeded.waiting.id,
+      seeded.failed.id,
+    ]);
+    expect(attention.counts).toEqual({
+      waiting_for_concurrency_slot: 0,
+      waiting_for_work: 1,
+      waiting_for_turn: 0,
+      queued: 0,
+      running: 1,
+      waiting_for_person: 1,
+      succeeded: 0,
+      failed: 1,
+      cancelled: 0,
+    });
 
-      const single = await list(seeded.projectId, { status: "failed" });
-      expect(single.tasks.map((task) => task.id)).toEqual([seeded.failed.id]);
+    const single = await list(seeded.projectId, { status: "failed" });
+    expect(single.tasks.map((task) => task.id)).toEqual([seeded.failed.id]);
 
-      const codeOnly = await list(seeded.projectId, { kind: "code" });
-      expect(codeOnly.tasks.map((task) => task.id)).toEqual([seeded.code.id]);
-      expect(codeOnly.counts.running).toBe(1);
-      expect(codeOnly.counts.failed).toBe(0);
+    const codeOnly = await list(seeded.projectId, { kind: "code" });
+    expect(codeOnly.tasks.map((task) => task.id)).toEqual([seeded.code.id]);
+    expect(codeOnly.counts.running).toBe(1);
+    expect(codeOnly.counts.failed).toBe(0);
 
-      const mine = await list(seeded.projectId, { waitingOnMe: "true" });
-      expect(mine.tasks.map((task) => task.id)).toEqual([seeded.waiting.id]);
-      expect(mine.counts.waiting_for_person).toBe(1);
-      expect(mine.counts.failed).toBe(0);
-    },
-  );
+    const mine = await list(seeded.projectId, { waitingOnMe: "true" });
+    expect(mine.tasks.map((task) => task.id)).toEqual([seeded.waiting.id]);
+    expect(mine.counts.waiting_for_person).toBe(1);
+    expect(mine.counts.failed).toBe(0);
+  });
 
-  concurrentTest(
-    "filters to the Tasks I started with startedByMe",
-    async () => {
-      const { userId } = requireOwner();
-      const projectId = await createProject();
-      const workItemId = await seedWorkItem(projectId);
-      const mine = await seedTask({
-        projectId,
-        workItemId,
-        minute: 1,
-        status: "failed",
-        startedByUserId: userId,
-      });
-      await seedTask({
-        projectId,
-        workItemId,
-        minute: 2,
-        status: "failed",
-        startedByUserId: createUuidV7(),
-      });
-      await seedTask({ projectId, workItemId, minute: 3, status: "running" });
+  test("filters to the Tasks I started with startedByMe", async () => {
+    const { userId } = requireOwner();
+    const projectId = await createProject();
+    const workItemId = await seedWorkItem(projectId);
+    const mine = await seedTask({
+      projectId,
+      workItemId,
+      minute: 1,
+      status: "failed",
+      startedByUserId: userId,
+    });
+    await seedTask({
+      projectId,
+      workItemId,
+      minute: 2,
+      status: "failed",
+      startedByUserId: createUuidV7(),
+    });
+    await seedTask({ projectId, workItemId, minute: 3, status: "running" });
 
-      const page = await list(projectId, { startedByMe: "true" });
+    const page = await list(projectId, { startedByMe: "true" });
 
-      expect(page.tasks.map((task) => task.id)).toEqual([mine.id]);
-      expect(page.counts.failed).toBe(1);
-      expect(page.counts.running).toBe(0);
-    },
-  );
+    expect(page.tasks.map((task) => task.id)).toEqual([mine.id]);
+    expect(page.counts.failed).toBe(1);
+    expect(page.counts.running).toBe(0);
+  });
 
-  concurrentTest(
-    "filters by several work items and keeps each one's newest Task",
-    async () => {
-      const seeded = await seedProject();
-      await seedProject();
+  test("filters by several work items and keeps each one's newest Task", async () => {
+    const seeded = await seedProject();
+    await seedProject();
 
-      const both = await list(seeded.projectId, {
-        workItemId: [seeded.itemA, seeded.itemB],
-        latestPerWorkItem: "true",
-      });
+    const both = await list(seeded.projectId, {
+      workItemId: [seeded.itemA, seeded.itemB],
+      latestPerWorkItem: "true",
+    });
 
-      expect(both.tasks.map((task) => [task.workItem?.id, task.id])).toEqual([
-        [seeded.itemB, seeded.blocked.id],
-        [seeded.itemA, seeded.code.id],
-      ]);
-    },
-  );
+    expect(both.tasks.map((task) => [task.workItem?.id, task.id])).toEqual([
+      [seeded.itemB, seeded.blocked.id],
+      [seeded.itemA, seeded.code.id],
+    ]);
+  });
 
-  concurrentTest(
-    "carries each Task's latest text, duration, run number and pipeline run",
-    async () => {
-      const seeded = await seedProject();
+  test("carries each Task's latest text, duration, run number and pipeline run", async () => {
+    const seeded = await seedProject();
 
-      const page = await list(seeded.projectId);
-      const byId = new Map(page.tasks.map((task) => [task.id, task]));
-      const failed = byId.get(seeded.failed.id);
-      const code = byId.get(seeded.code.id);
-      const waiting = byId.get(seeded.waiting.id);
-      const blocked = byId.get(seeded.blocked.id);
+    const page = await list(seeded.projectId);
+    const byId = new Map(page.tasks.map((task) => [task.id, task]));
+    const failed = byId.get(seeded.failed.id);
+    const code = byId.get(seeded.code.id);
+    const waiting = byId.get(seeded.waiting.id);
+    const blocked = byId.get(seeded.blocked.id);
 
-      expect(failed?.latest).toEqual({
-        kind: "error",
-        text: "Tests failed 3 of 40",
-      });
-      expect(failed?.durationMs).toBe(3 * 60_000 + 5_000);
-      expect(failed?.latestRun).toEqual({ turn: 1, attempt: 2 });
-      expect(failed?.pipelineRun).toBeNull();
+    expect(failed?.latest).toEqual({
+      kind: "error",
+      text: "Tests failed 3 of 40",
+    });
+    expect(failed?.durationMs).toBe(3 * 60_000 + 5_000);
+    expect(failed?.latestRun).toEqual({ turn: 1, attempt: 2 });
+    expect(failed?.pipelineRun).toBeNull();
 
-      expect(code?.latest).toEqual({ kind: "log", text: "checked 12 files" });
-      expect(code?.durationMs).toBeGreaterThanOrEqual(60_000);
-      expect(code?.latestRun).toEqual({ turn: 1, attempt: 1 });
-      expect(code?.pipelineRun).toEqual({ name: "Ship it", number: 2 });
-      expect(code?.source).toEqual({ kind: "code", name: "Lint" });
+    expect(code?.latest).toEqual({ kind: "log", text: "checked 12 files" });
+    expect(code?.durationMs).toBeGreaterThanOrEqual(60_000);
+    expect(code?.latestRun).toEqual({ turn: 1, attempt: 1 });
+    expect(code?.pipelineRun).toEqual({ name: "Ship it", number: 2 });
+    expect(code?.source).toEqual({ kind: "code", name: "Lint" });
 
-      expect(waiting?.latest).toEqual({
-        kind: "message",
-        text: "Which database should I use?",
-      });
-      expect(waiting?.durationMs).toBeNull();
-      expect(waiting?.latestRun).toBeNull();
+    expect(waiting?.latest).toEqual({
+      kind: "message",
+      text: "Which database should I use?",
+    });
+    expect(waiting?.durationMs).toBeNull();
+    expect(waiting?.latestRun).toBeNull();
 
-      expect(blocked?.latest).toBeNull();
-      expect(blocked?.durationMs).toBeNull();
-    },
-  );
+    expect(blocked?.latest).toBeNull();
+    expect(blocked?.durationMs).toBeNull();
+  });
 
-  concurrentTest(
-    "a running agent's latest is its live log line, read through the conversation stream",
-    async () => {
-      const projectId = await createProject();
-      const workItemId = await seedWorkItem(projectId);
-      const agent = await seedTask({
-        projectId,
-        workItemId,
-        minute: 1,
-        status: "running",
-      });
-      await seedTaskRun({
-        taskId: agent.id,
-        projectId,
-        workItemId,
-        number: 1,
-        status: "running",
-        startedAt: new Date(),
-        logs: [
-          {
-            stream: "conversation",
-            content: JSON.stringify({
-              kind: "tool",
-              messageId: "m",
-              partId: "p",
-              callId: "c",
-              tool: "bash",
-              status: "completed",
-              title: "Run tests",
-            }),
-          },
-          {
-            stream: "conversation",
-            content: JSON.stringify({
-              kind: "text",
-              messageId: "m",
-              partId: "p2",
-              role: "user",
-              text: "ignored",
-            }),
-          },
-        ],
-      });
+  test("a running agent's latest is its live log line, read through the conversation stream", async () => {
+    const projectId = await createProject();
+    const workItemId = await seedWorkItem(projectId);
+    const agent = await seedTask({
+      projectId,
+      workItemId,
+      minute: 1,
+      status: "running",
+    });
+    await seedTaskRun({
+      taskId: agent.id,
+      projectId,
+      workItemId,
+      number: 1,
+      status: "running",
+      startedAt: new Date(),
+      logs: [
+        {
+          stream: "conversation",
+          content: JSON.stringify({
+            kind: "tool",
+            messageId: "m",
+            partId: "p",
+            callId: "c",
+            tool: "bash",
+            status: "completed",
+            title: "Run tests",
+          }),
+        },
+        {
+          stream: "conversation",
+          content: JSON.stringify({
+            kind: "text",
+            messageId: "m",
+            partId: "p2",
+            role: "user",
+            text: "ignored",
+          }),
+        },
+      ],
+    });
 
-      const page = await list(projectId);
+    const page = await list(projectId);
 
-      expect(page.tasks[0]?.latest).toEqual({
-        kind: "log",
-        text: "▸ Run tests",
-      });
-    },
-  );
+    expect(page.tasks[0]?.latest).toEqual({
+      kind: "log",
+      text: "▸ Run tests",
+    });
+  });
 });

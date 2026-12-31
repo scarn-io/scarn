@@ -1,11 +1,11 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createAppContext } from "@/lib/di";
 import type { UserAuthorizationService } from "@/access/authorization/application/user-authorization-service";
 import { pipelineTerminalTaskRunHandlers } from "@/pipeline-executions/pipeline-run/application/task-and-advance";
 import { ProjectMembership } from "@/projects/project/domain/project-membership";
 import { claimTaskRuns } from "@/tasks/task-run/application/claim-task-runs";
 import { createTask } from "@/tasks/task/application/create-task";
-import { concurrentTest, fixedTimeProvider } from "tests/utils";
+import { fixedTimeProvider } from "tests/utils";
 import {
   createRunnerHarness,
   type RunnerHarness,
@@ -74,7 +74,7 @@ const claim = async (
   ).map((claimed) => claimed.task.taskId);
 
 describe("claiming a Task that writes to the repo needs code:write", () => {
-  concurrentTest(
+  test(
     "a claimer without code:write skips the granted run and claims the next one; a claimer with it takes it",
     async () => {
       const h = await createRunnerHarness("cw-claim");
@@ -92,7 +92,7 @@ describe("claiming a Task that writes to the repo needs code:write", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "claimBatch skips repo-granted runs unless told the claimer may write code",
     async () => {
       const h = await createRunnerHarness("cw-claim-batch");

@@ -1,6 +1,6 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import {
   createEnvironmentsTestClient,
   createEnvironmentsTestProject,
@@ -32,44 +32,41 @@ describe("environment deletion", () => {
     projectId = await createEnvironmentsTestProject(apiClient, owner);
   });
 
-  concurrentTest(
-    "an environment a step uses cannot be deleted until the step stops using it",
-    async () => {
-      const name = uniqueEnvironmentName();
-      const key = `uses-${name}`;
-      await publish(name);
-      const step = await putStepUsingEnvironment(
-        apiClient,
-        owner.authHeaders,
-        projectId,
-        key,
-        name,
-      );
+  test("an environment a step uses cannot be deleted until the step stops using it", async () => {
+    const name = uniqueEnvironmentName();
+    const key = `uses-${name}`;
+    await publish(name);
+    const step = await putStepUsingEnvironment(
+      apiClient,
+      owner.authHeaders,
+      projectId,
+      key,
+      name,
+    );
 
-      const refused = await environment(name).delete(undefined, {
-        headers: owner.authHeaders,
-      });
+    const refused = await environment(name).delete(undefined, {
+      headers: owner.authHeaders,
+    });
 
-      expect(refused.data).toBeNull();
-      expect(refused.error?.status).toBe(409);
-      expect(refused.error?.value).toMatchObject({
-        code: "ENVIRONMENT_IN_USE",
-      });
-      expect(JSON.stringify(refused.error?.value)).toContain(key);
+    expect(refused.data).toBeNull();
+    expect(refused.error?.status).toBe(409);
+    expect(refused.error?.value).toMatchObject({
+      code: "ENVIRONMENT_IN_USE",
+    });
+    expect(JSON.stringify(refused.error?.value)).toContain(key);
 
-      await unwrapAsync(
-        apiClient.api["step-definitions"]({
-          stepDefinitionId: parseUuidV7(step.id),
-        }).archive.put(undefined, { headers: owner.authHeaders }),
-      );
-      const deleted = await unwrapAsync(
-        environment(name).delete(undefined, { headers: owner.authHeaders }),
-      );
-      expect(deleted).toEqual({ deleted: true });
-    },
-  );
+    await unwrapAsync(
+      apiClient.api["step-definitions"]({
+        stepDefinitionId: parseUuidV7(step.id),
+      }).archive.put(undefined, { headers: owner.authHeaders }),
+    );
+    const deleted = await unwrapAsync(
+      environment(name).delete(undefined, { headers: owner.authHeaders }),
+    );
+    expect(deleted).toEqual({ deleted: true });
+  });
 
-  concurrentTest("deleting an unknown environment is not found", async () => {
+  test("deleting an unknown environment is not found", async () => {
     const { error } = await environment(uniqueEnvironmentName()).delete(
       undefined,
       { headers: owner.authHeaders },
@@ -78,7 +75,7 @@ describe("environment deletion", () => {
     expect(error?.status).toBe(404);
   });
 
-  concurrentTest("deleting twice is not found the second time", async () => {
+  test("deleting twice is not found the second time", async () => {
     const name = uniqueEnvironmentName();
     await publish(name);
     await unwrapAsync(

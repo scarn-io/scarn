@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import {
   createUuidV7,
@@ -13,7 +13,7 @@ import { workItems } from "@/lib/db/schema";
 import type { ProjectContract } from "@/projects/project/contracts/project-contracts";
 import type { WorkItemChange } from "@/tasks/task/contracts/work-item-change-contracts";
 import { parseWorkItemId } from "@/work-items/work-item/contracts/work-item-id";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import { RecordingWorkItemEvents } from "./work-item-events-test-support";
 import { grant } from "tests/tasks/task/grants-test-support";
@@ -217,7 +217,7 @@ describe("work item events", () => {
       .recorder.about(ids)
       .map((each) => each.event);
 
-  concurrentTest("a create tells created, then may be ready", async () => {
+  test("a create tells created, then may be ready", async () => {
     const id = await createNativeItem();
 
     expect(requireSetup().recorder.about([id])).toEqual([
@@ -230,7 +230,7 @@ describe("work item events", () => {
     ]);
   });
 
-  concurrentTest("a close tells closed", async () => {
+  test("a close tells closed", async () => {
     const id = await createNativeItem();
 
     await setState(id, "closed");
@@ -242,28 +242,25 @@ describe("work item events", () => {
     ]);
   });
 
-  concurrentTest(
-    "the blocked item may be ready when its last blocker closes",
-    async () => {
-      const blocked = await createNativeItem("Blocked");
-      const first = await createNativeItem("First");
-      const second = await createNativeItem("Second");
-      await block(blocked, first);
-      await block(blocked, second);
-      const before = requireSetup().recorder.about([blocked]).length;
+  test("the blocked item may be ready when its last blocker closes", async () => {
+    const blocked = await createNativeItem("Blocked");
+    const first = await createNativeItem("First");
+    const second = await createNativeItem("Second");
+    await block(blocked, first);
+    await block(blocked, second);
+    const before = requireSetup().recorder.about([blocked]).length;
 
-      await setState(first, "closed");
-      await setState(second, "closed");
+    await setState(first, "closed");
+    await setState(second, "closed");
 
-      const readiness = requireSetup()
-        .recorder.about([blocked])
-        .slice(before)
-        .filter((each) => each.event === "mayHaveBecomeReady");
-      expect(readiness).toHaveLength(2);
-    },
-  );
+    const readiness = requireSetup()
+      .recorder.about([blocked])
+      .slice(before)
+      .filter((each) => each.event === "mayHaveBecomeReady");
+    expect(readiness).toHaveLength(2);
+  });
 
-  concurrentTest("a reopened item may be ready", async () => {
+  test("a reopened item may be ready", async () => {
     const id = await createNativeItem();
     await setState(id, "closed");
 
@@ -277,7 +274,7 @@ describe("work item events", () => {
     ]);
   });
 
-  concurrentTest("PATCH …/labels tells only the new labels", async () => {
+  test("PATCH …/labels tells only the new labels", async () => {
     const id = await createNativeItem();
     await unwrapAsync(
       apiClient.api["work-items"]({ workItemId: id }).labels.patch(
@@ -300,7 +297,7 @@ describe("work item events", () => {
     ).toEqual([["a"], ["b"]]);
   });
 
-  concurrentTest("a sync upsert tells only the added labels", async () => {
+  test("a sync upsert tells only the added labels", async () => {
     const platformKey = `SYNC-${crypto.randomUUID()}`;
     const id = await syncItem(platformKey, ["x"]);
 
@@ -323,52 +320,49 @@ describe("work item events", () => {
     ]);
   });
 
-  concurrentTest(
-    "an agent run's events are told after every change, in order",
-    async () => {
-      const root = await createNativeItem("Root");
-      const first = await createNativeItem("First");
-      const second = await createNativeItem("Second");
-      for (const child of [first, second]) {
-        await getDb()
-          .update(workItems)
-          .set({ parentWorkItemId: root })
-          .where(eq(workItems.id, child));
-      }
-      const before = requireSetup().recorder.events.length;
+  test("an agent run's events are told after every change, in order", async () => {
+    const root = await createNativeItem("Root");
+    const first = await createNativeItem("First");
+    const second = await createNativeItem("Second");
+    for (const child of [first, second]) {
+      await getDb()
+        .update(workItems)
+        .set({ parentWorkItemId: root })
+        .where(eq(workItems.id, child));
+    }
+    const before = requireSetup().recorder.events.length;
 
-      const run = await runWayfinder(root, [
-        { kind: "label", workItemId: root, add: ["planned"] },
-        { kind: "block", blockedWorkItemId: second, blockingWorkItemId: first },
-        { kind: "close", workItemId: first, reason: "completed" },
-      ]);
-      expect(run.status).toBe("succeeded");
+    const run = await runWayfinder(root, [
+      { kind: "label", workItemId: root, add: ["planned"] },
+      { kind: "block", blockedWorkItemId: second, blockingWorkItemId: first },
+      { kind: "close", workItemId: first, reason: "completed" },
+    ]);
+    expect(run.status).toBe("succeeded");
 
-      const told = requireSetup()
-        .recorder.events.slice(before)
-        .filter((each) =>
-          each.event === "labelsAdded"
-            ? [root, first, second].includes(each.workItemId)
-            : each.workItemIds.some((id) => [first, second].includes(id)),
-        );
-      expect(told).toEqual([
-        {
-          event: "labelsAdded",
-          workItemId: root,
-          labels: ["planned"],
-          labelsOnItem: ["planned"],
-        },
-        {
-          event: "closed",
-          workItemIds: [first],
-          blockerCounts: { [first]: 0 },
-        },
-        {
-          event: "mayHaveBecomeReady",
-          workItemIds: [second],
-          blockerCounts: { [second]: 1 },
-        },
-      ]);
-    },
-  );
+    const told = requireSetup()
+      .recorder.events.slice(before)
+      .filter((each) =>
+        each.event === "labelsAdded"
+          ? [root, first, second].includes(each.workItemId)
+          : each.workItemIds.some((id) => [first, second].includes(id)),
+      );
+    expect(told).toEqual([
+      {
+        event: "labelsAdded",
+        workItemId: root,
+        labels: ["planned"],
+        labelsOnItem: ["planned"],
+      },
+      {
+        event: "closed",
+        workItemIds: [first],
+        blockerCounts: { [first]: 0 },
+      },
+      {
+        event: "mayHaveBecomeReady",
+        workItemIds: [second],
+        blockerCounts: { [second]: 1 },
+      },
+    ]);
+  });
 });

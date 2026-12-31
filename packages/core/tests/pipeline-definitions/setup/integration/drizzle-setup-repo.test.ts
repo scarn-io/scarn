@@ -3,7 +3,7 @@
  * the live-key unique index, the live-owner lookup, and `setup_id` on the
  * step, pipeline and automation rows.
  */
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { getDb } from "@/lib/db";
 import { projects } from "@/lib/db/schema";
 import { isUniqueViolation } from "@/lib/db/unique-violation";
@@ -19,7 +19,6 @@ import {
 import { DrizzleSetupRepo } from "@/pipeline-definitions/setup/infra/drizzle-setup-repo";
 import { StepDefinitionEntity } from "@/pipeline-definitions/step-definition/domain/step-definition-entity";
 import { DrizzleStepDefinitionRepo } from "@/pipeline-definitions/step-definition/infra/drizzle-step-definition-repo";
-import { concurrentTest } from "tests/utils";
 import v1LibraryFixture from "../fixtures/v1-library.json";
 
 const now = new Date("2026-12-01T00:00:00.000Z");
@@ -68,7 +67,7 @@ describe("drizzle setup repo", () => {
       now,
     });
 
-  concurrentTest("creates a library setup and finds it by key", async () => {
+  test("creates a library setup and finds it by key", async () => {
     const key = uniqueKey("jira-import");
     const setup = await setupRepo.insert(librarySetup(key));
 
@@ -84,7 +83,7 @@ describe("drizzle setup repo", () => {
     ).toContain(setup.id);
   });
 
-  concurrentTest("two live setups can't share a key", async () => {
+  test("two live setups can't share a key", async () => {
     const key = uniqueKey("taken");
     await setupRepo.insert(librarySetup(key));
 
@@ -105,7 +104,7 @@ describe("drizzle setup repo", () => {
     expect(isUniqueViolation(error as Error)).toBe(true);
   });
 
-  concurrentTest("an archived setup doesn't hold its key", async () => {
+  test("an archived setup doesn't hold its key", async () => {
     const key = uniqueKey("reinstalled");
     const first = await setupRepo.insert(librarySetup(key));
     await setupRepo.update(first.archive(now));
@@ -123,7 +122,7 @@ describe("drizzle setup repo", () => {
     ).not.toContain(first.id);
   });
 
-  concurrentTest(
+  test(
     "the owner lookup skips keys a push took over",
     async () => {
       const setup = await setupRepo.insert(
@@ -167,7 +166,7 @@ describe("drizzle setup repo", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "adding a key a setup lost makes it the owner again",
     async () => {
       const setup = await setupRepo.insert(librarySetup(uniqueKey("again")));
@@ -182,7 +181,7 @@ describe("drizzle setup repo", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "setup_id round-trips on step, pipeline and automation rows",
     async () => {
       const setup = await setupRepo.insert(librarySetup(uniqueKey("owned")));

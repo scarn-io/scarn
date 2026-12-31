@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { automations, automationVersions } from "@/lib/db/schema";
@@ -7,7 +7,7 @@ import type {
   PipelineDocument,
 } from "@scarn/shared-core/pipelines";
 import { grant } from "tests/tasks/task/grants-test-support";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import {
   createPipelineFromDocument,
   singleStepPipelineDocument,
@@ -93,7 +93,7 @@ const noFilterWarning = (target: string) =>
   `AUTOMATION_SLACK_RULE_NO_CHANNEL_FILTER: Slack mention rule 'answer' ${target} doesn't check event.slack.channelId, so it answers in every channel the bot is in. Filter with equal(r.event.slack.channelId, "C…") in \`when\`.`;
 
 describe("publishing a Slack mention automation", () => {
-  concurrentTest("a pipeline without output.reply publishes", async () => {
+  test("a pipeline without output.reply publishes", async () => {
     const h = await createRunnerHarness("mention-no-output");
     const pipeline = await createMentionPipeline(
       h,
@@ -109,7 +109,7 @@ describe("publishing a Slack mention automation", () => {
     expect(published.warnings).toEqual([]);
   });
 
-  concurrentTest("a step target publishes", async () => {
+  test("a step target publishes", async () => {
     const h = await createRunnerHarness("mention-step");
     const step = await h.createStep("answer");
     const published = await h.publish(
@@ -119,7 +119,7 @@ describe("publishing a Slack mention automation", () => {
     expect(published.warnings).toEqual([]);
   });
 
-  concurrentTest("a rule without a channel condition warns", async () => {
+  test("a rule without a channel condition warns", async () => {
     const h = await createRunnerHarness("mention-no-filter");
     const pipeline = await createMentionPipeline(
       h,
@@ -155,7 +155,7 @@ describe("publishing a Slack mention automation", () => {
     ]);
   });
 
-  concurrentTest("a route with no when counts as unfiltered", async () => {
+  test("a route with no when counts as unfiltered", async () => {
     const h = await createRunnerHarness("mention-no-when");
     const pipeline = await createMentionPipeline(
       h,
@@ -172,44 +172,41 @@ describe("publishing a Slack mention automation", () => {
     expect(published.warnings).toEqual([noFilterWarning("route 0")]);
   });
 
-  concurrentTest(
-    "a channel condition inside all or any has no warning",
-    async () => {
-      const h = await createRunnerHarness("mention-nested-filter");
-      const pipeline = await createMentionPipeline(
-        h,
-        await h.createStep("answer"),
-      );
-      const userIs = { path: "event.slack.userId", op: "equal", value: "U1" };
-      const published = await h.publish(
-        projectAutomation(uniqueKey("mentions"), [
-          {
-            key: "answer",
-            event: "integrations.slack.mention",
-            next: {
-              routes: [
-                {
-                  when: { all: [userIs, { any: [CHANNEL_FILTER, userIs] }] },
-                  kind: "pipeline",
-                  to: pipeline.key,
-                },
-                {
-                  when: { any: [CHANNEL_FILTER] },
-                  kind: "pipeline",
-                  to: pipeline.key,
-                },
-              ],
-              otherwise: { kind: "skip" },
-            },
+  test("a channel condition inside all or any has no warning", async () => {
+    const h = await createRunnerHarness("mention-nested-filter");
+    const pipeline = await createMentionPipeline(
+      h,
+      await h.createStep("answer"),
+    );
+    const userIs = { path: "event.slack.userId", op: "equal", value: "U1" };
+    const published = await h.publish(
+      projectAutomation(uniqueKey("mentions"), [
+        {
+          key: "answer",
+          event: "integrations.slack.mention",
+          next: {
+            routes: [
+              {
+                when: { all: [userIs, { any: [CHANNEL_FILTER, userIs] }] },
+                kind: "pipeline",
+                to: pipeline.key,
+              },
+              {
+                when: { any: [CHANNEL_FILTER] },
+                kind: "pipeline",
+                to: pipeline.key,
+              },
+            ],
+            otherwise: { kind: "skip" },
           },
-        ]),
-      );
-      expect(published.published).toBe(true);
-      expect(published.warnings).toEqual([]);
-    },
-  );
+        },
+      ]),
+    );
+    expect(published.published).toBe(true);
+    expect(published.warnings).toEqual([]);
+  });
 
-  concurrentTest("omitted concurrency gets the default", async () => {
+  test("omitted concurrency gets the default", async () => {
     const h = await createRunnerHarness("mention-concurrency");
     const pipeline = await createMentionPipeline(
       h,
@@ -231,26 +228,23 @@ describe("publishing a Slack mention automation", () => {
     );
   });
 
-  concurrentTest(
-    "a target pipeline whose step has self grants publishes with a warning",
-    async () => {
-      const h = await createRunnerHarness("mention-grants");
-      const step = await h.createStep("answer", {
-        grants: [grant("read", "project"), grant("update", "self")],
-      });
-      const pipeline = await createMentionPipeline(h, step, REPLY_OUTPUT);
-      const published = await h.publish(
-        mentionAutomation(uniqueKey("mentions"), {
-          kind: "pipeline",
-          to: pipeline.key,
-        }),
-      );
-      expect(published.published).toBe(true);
-      expect(published.warnings).toEqual([
-        `pipeline "${pipeline.key}" step "${step.key}" has self grants, which a integrations.slack.mention run (no work item) won't get`,
-      ]);
-    },
-  );
+  test("a target pipeline whose step has self grants publishes with a warning", async () => {
+    const h = await createRunnerHarness("mention-grants");
+    const step = await h.createStep("answer", {
+      grants: [grant("read", "project"), grant("update", "self")],
+    });
+    const pipeline = await createMentionPipeline(h, step, REPLY_OUTPUT);
+    const published = await h.publish(
+      mentionAutomation(uniqueKey("mentions"), {
+        kind: "pipeline",
+        to: pipeline.key,
+      }),
+    );
+    expect(published.published).toBe(true);
+    expect(published.warnings).toEqual([
+      `pipeline "${pipeline.key}" step "${step.key}" has self grants, which a integrations.slack.mention run (no work item) won't get`,
+    ]);
+  });
 });
 
 /**
@@ -304,7 +298,7 @@ const createUnreadableAutomation = async (h: RunnerHarness) => {
 };
 
 describe("an automation whose published version is unreadable", () => {
-  concurrentTest("is repaired by publishing it again", async () => {
+  test("is repaired by publishing it again", async () => {
     const h = await createRunnerHarness("mention-unreadable-publish");
     const document = await createUnreadableAutomation(h);
 
@@ -317,7 +311,7 @@ describe("an automation whose published version is unreadable", () => {
     expect(again.published).toBe(false);
   });
 
-  concurrentTest("can be disabled", async () => {
+  test("can be disabled", async () => {
     const h = await createRunnerHarness("mention-unreadable-disable");
     const document = await createUnreadableAutomation(h);
 

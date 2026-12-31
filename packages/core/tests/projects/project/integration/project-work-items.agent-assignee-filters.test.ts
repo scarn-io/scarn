@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "@scarn/api/app";
 import {
@@ -11,7 +11,7 @@ import { createAppContext } from "@/lib/di";
 import { getDb } from "@/lib/db";
 import { conversations, tasks, workItems } from "@/lib/db/schema";
 import type { TaskStatus } from "@/tasks/task/contracts/task-status";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "./auth-test-utils";
 import {
   createListingProject,
@@ -173,131 +173,119 @@ describe("project work items agent and assignee filters", () => {
     return project;
   };
 
-  concurrentTest(
-    "each agent filter keeps only items with a matching Task",
-    async () => {
-      const project = await seedAgentProject();
+  test("each agent filter keeps only items with a matching Task", async () => {
+    const project = await seedAgentProject();
 
-      expect(titles(await list(project, { agent: "waiting_on_me" }))).toEqual([
-        "mine-waiting",
-      ]);
-      expect(titles(await list(project, { agent: "running" }))).toEqual([
-        "running",
-      ]);
-      expect(titles(await list(project, { agent: "queued" }))).toEqual([
-        "queued",
-      ]);
-      expect(
-        titles(await list(project, { agent: "waiting_on_blockers" })),
-      ).toEqual(["blocked"]);
-      const failed = await list(project, { agent: "failed" });
-      expect(titles(failed)).toEqual(["failed"]);
-      expect(failed.pagination.total).toBe(1);
-      expect((await list(project, { agent: "bogus" })).items).toHaveLength(8);
-    },
-  );
+    expect(titles(await list(project, { agent: "waiting_on_me" }))).toEqual([
+      "mine-waiting",
+    ]);
+    expect(titles(await list(project, { agent: "running" }))).toEqual([
+      "running",
+    ]);
+    expect(titles(await list(project, { agent: "queued" }))).toEqual([
+      "queued",
+    ]);
+    expect(
+      titles(await list(project, { agent: "waiting_on_blockers" })),
+    ).toEqual(["blocked"]);
+    const failed = await list(project, { agent: "failed" });
+    expect(titles(failed)).toEqual(["failed"]);
+    expect(failed.pagination.total).toBe(1);
+    expect((await list(project, { agent: "bogus" })).items).toHaveLength(8);
+  });
 
-  concurrentTest(
-    "waiting_on_me is about the viewer, not whoever the Task waits on",
-    async () => {
-      const project = await seedAgentProject();
-      if (!other) throw new Error("Expected setup to complete");
-      await unwrapAsync(
-        apiClient.api
-          .projects({ projectId: project.projectId })
-          .members({ userId: other.userId })
-          .role.put({ role: "read" }, { headers: { ...project.authHeaders } }),
-      );
+  test("waiting_on_me is about the viewer, not whoever the Task waits on", async () => {
+    const project = await seedAgentProject();
+    if (!other) throw new Error("Expected setup to complete");
+    await unwrapAsync(
+      apiClient.api
+        .projects({ projectId: project.projectId })
+        .members({ userId: other.userId })
+        .role.put({ role: "read" }, { headers: { ...project.authHeaders } }),
+    );
 
-      const page = await list(
-        { ...project, authHeaders: other.authHeaders },
-        { agent: "waiting_on_me" },
-      );
+    const page = await list(
+      { ...project, authHeaders: other.authHeaders },
+      { agent: "waiting_on_me" },
+    );
 
-      expect(titles(page)).toEqual(["others-waiting"]);
-      expect(page.items[0]?.taskStatusCounts.waitingOnYou).toBe(1);
-    },
-  );
+    expect(titles(page)).toEqual(["others-waiting"]);
+    expect(page.items[0]?.taskStatusCounts.waitingOnYou).toBe(1);
+  });
 
-  concurrentTest(
-    "taskStatusCounts counts live and attention Tasks per item",
-    async () => {
-      const project = await seedAgentProject();
-      const page = await list(project);
-      const counts = new Map(
-        page.items.map((item) => [item.title, item.taskStatusCounts]),
-      );
-      const zero = {
-        running: 0,
-        queued: 0,
-        waitingForPerson: 0,
-        waitingOnYou: 0,
-        waitingForWork: 0,
-        failed: 0,
-      };
+  test("taskStatusCounts counts live and attention Tasks per item", async () => {
+    const project = await seedAgentProject();
+    const page = await list(project);
+    const counts = new Map(
+      page.items.map((item) => [item.title, item.taskStatusCounts]),
+    );
+    const zero = {
+      running: 0,
+      queued: 0,
+      waitingForPerson: 0,
+      waitingOnYou: 0,
+      waitingForWork: 0,
+      failed: 0,
+    };
 
-      expect(counts.get("mine-waiting")).toEqual({
-        ...zero,
-        waitingForPerson: 1,
-        waitingOnYou: 1,
-      });
-      expect(counts.get("others-waiting")).toEqual({
-        ...zero,
-        waitingForPerson: 1,
-      });
-      expect(counts.get("running")).toEqual({ ...zero, running: 2 });
-      expect(counts.get("queued")).toEqual({ ...zero, queued: 1 });
-      expect(counts.get("blocked")).toEqual({ ...zero, waitingForWork: 1 });
-      expect(counts.get("failed")).toEqual({ ...zero, failed: 1 });
-      expect(counts.get("finished")).toEqual(zero);
-      expect(counts.get("idle")).toEqual(zero);
-      expect(page.pagination.total).toBe(8);
-    },
-  );
+    expect(counts.get("mine-waiting")).toEqual({
+      ...zero,
+      waitingForPerson: 1,
+      waitingOnYou: 1,
+    });
+    expect(counts.get("others-waiting")).toEqual({
+      ...zero,
+      waitingForPerson: 1,
+    });
+    expect(counts.get("running")).toEqual({ ...zero, running: 2 });
+    expect(counts.get("queued")).toEqual({ ...zero, queued: 1 });
+    expect(counts.get("blocked")).toEqual({ ...zero, waitingForWork: 1 });
+    expect(counts.get("failed")).toEqual({ ...zero, failed: 1 });
+    expect(counts.get("finished")).toEqual(zero);
+    expect(counts.get("idle")).toEqual(zero);
+    expect(page.pagination.total).toBe(8);
+  });
 
-  concurrentTest(
-    "filters by assignee me, none, or a user id, and lists the assignee",
-    async () => {
-      const project = await createListingProject(apiClient, "assignee-filter");
-      const me = await viewerId(project);
-      const ids = await seedTitled(project, ["mine", "theirs", "nobody's"]);
-      await assign(idOf(ids, "mine"), me);
-      await assign(idOf(ids, "theirs"), otherUserId());
+  test("filters by assignee me, none, or a user id, and lists the assignee", async () => {
+    const project = await createListingProject(apiClient, "assignee-filter");
+    const me = await viewerId(project);
+    const ids = await seedTitled(project, ["mine", "theirs", "nobody's"]);
+    await assign(idOf(ids, "mine"), me);
+    await assign(idOf(ids, "theirs"), otherUserId());
 
-      expect(titles(await list(project, { assignee: "me" }))).toEqual(["mine"]);
-      expect(titles(await list(project, { assignee: "none" }))).toEqual([
-        "nobody's",
-      ]);
-      expect(titles(await list(project, { assignee: otherUserId() }))).toEqual([
-        "theirs",
-      ]);
-      expect(
-        (await list(project, { assignee: "not-a-user" })).items,
-      ).toHaveLength(3);
+    expect(titles(await list(project, { assignee: "me" }))).toEqual(["mine"]);
+    expect(titles(await list(project, { assignee: "none" }))).toEqual([
+      "nobody's",
+    ]);
+    expect(titles(await list(project, { assignee: otherUserId() }))).toEqual([
+      "theirs",
+    ]);
+    expect(
+      (await list(project, { assignee: "not-a-user" })).items,
+    ).toHaveLength(3);
 
-      const members = await unwrapAsync(
-        apiClient.api
-          .projects({ projectId: project.projectId })
-          .members.get({ headers: { ...project.authHeaders } }),
-      );
-      const page = await list(project);
-      const byTitle = new Map(page.items.map((item) => [item.title, item]));
-      const myMember = members.find((member) => member.userId === me);
-      expect(byTitle.get("mine")?.assignee).toEqual(
-        myMember
-          ? {
-              userId: myMember.userId,
-              username: myMember.username,
-              image: myMember.image,
-            }
-          : null,
-      );
-      expect(byTitle.get("theirs")?.assignee?.userId).toBe(otherUserId());
-      expect(byTitle.get("nobody's")?.assignee).toBeNull();
-    },
-  );
+    const members = await unwrapAsync(
+      apiClient.api
+        .projects({ projectId: project.projectId })
+        .members.get({ headers: { ...project.authHeaders } }),
+    );
+    const page = await list(project);
+    const byTitle = new Map(page.items.map((item) => [item.title, item]));
+    const myMember = members.find((member) => member.userId === me);
+    expect(byTitle.get("mine")?.assignee).toEqual(
+      myMember
+        ? {
+            userId: myMember.userId,
+            username: myMember.username,
+            image: myMember.image,
+          }
+        : null,
+    );
+    expect(byTitle.get("theirs")?.assignee?.userId).toBe(otherUserId());
+    expect(byTitle.get("nobody's")?.assignee).toBeNull();
+  });
 
-  concurrentTest("filters by platform", async () => {
+  test("filters by platform", async () => {
     const project = await createListingProject(apiClient, "platform-filter");
     await seedWorkItems(apiClient, project, [
       { title: "on github", platform: "github" },
@@ -313,7 +301,7 @@ describe("project work items agent and assignee filters", () => {
     expect((await list(project, { platform: "nope" })).items).toHaveLength(2);
   });
 
-  concurrentTest("filters by the latest pipeline run's status", async () => {
+  test("filters by the latest pipeline run's status", async () => {
     const project = await createListingProject(apiClient, "status-filter");
     const pipelineId = await createScoringPipeline(apiClient, project);
     const ids = await seedTitled(project, ["recovered", "broke", "never"]);

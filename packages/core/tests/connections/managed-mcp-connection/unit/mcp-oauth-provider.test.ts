@@ -1,8 +1,7 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { cimdClientIdentity } from "@/connections/managed-mcp-connection/infra/cimd-client-registry";
 import { ManagedOAuthDiscoveryError } from "@/connections/managed-mcp-connection/infra/mcp-oauth-metadata";
 import { requireManagedConnectionPreset } from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
-import { concurrentTest } from "tests/utils";
 import {
   CLIENT_IDENTITY,
   NOTION,
@@ -18,7 +17,7 @@ import {
 } from "./mcp-oauth-provider-fixtures";
 
 describe("McpOAuthProvider with the Notion preset: discover", () => {
-  concurrentTest("accepts Notion's metadata", async () => {
+  test("accepts Notion's metadata", async () => {
     const { provider } = providerWith();
     expect(await provider.discover()).toEqual({
       issuer: NOTION_MCP_ORIGIN,
@@ -98,7 +97,7 @@ describe("McpOAuthProvider with the Notion preset: discover", () => {
   ];
 
   for (const [field, stub] of mismatches) {
-    concurrentTest(`rejects a mismatched ${field}`, async () => {
+    test(`rejects a mismatched ${field}`, async () => {
       const { provider } = providerWith(stub);
       let error: Error | null = null;
       try {
@@ -110,7 +109,7 @@ describe("McpOAuthProvider with the Notion preset: discover", () => {
     });
   }
 
-  concurrentTest("caches metadata for five minutes", async () => {
+  test("caches metadata for five minutes", async () => {
     let now = NOW;
     const { provider, requests } = providerWith({}, undefined, () => now);
 
@@ -124,19 +123,16 @@ describe("McpOAuthProvider with the Notion preset: discover", () => {
 });
 
 describe("cimdClientIdentity", () => {
-  concurrentTest(
-    "derives client_id and redirect URI from the API base URL",
-    () => {
-      expect(cimdClientIdentity("https://app.scarn.test/api/")).toEqual({
-        clientId: "https://app.scarn.test/api/oauth/mcp/client-metadata.json",
-        redirectUri: "https://app.scarn.test/api/oauth/mcp/callback",
-      });
-    },
-  );
+  test("derives client_id and redirect URI from the API base URL", () => {
+    expect(cimdClientIdentity("https://app.scarn.test/api/")).toEqual({
+      clientId: "https://app.scarn.test/api/oauth/mcp/client-metadata.json",
+      redirectUri: "https://app.scarn.test/api/oauth/mcp/callback",
+    });
+  });
 });
 
 describe("McpOAuthProvider with the Notion preset: authorizationUrl", () => {
-  concurrentTest("builds an S256 PKCE request for the resource", async () => {
+  test("builds an S256 PKCE request for the resource", async () => {
     const { provider } = providerWith();
     const url = new URL(
       await provider.authorizationUrl({
@@ -160,7 +156,7 @@ describe("McpOAuthProvider with the Notion preset: authorizationUrl", () => {
     });
   });
 
-  concurrentTest("adds the preset's authorization parameters", async () => {
+  test("adds the preset's authorization parameters", async () => {
     const { provider } = providerWith({}, undefined, undefined, {
       ...NOTION,
       preset: {
@@ -196,59 +192,53 @@ describe("McpOAuthProvider with the Notion preset: exchangeCode", () => {
     ],
   ];
   for (const [scope, requestedScopes, grantedScopes] of scopeCases) {
-    concurrentTest(
-      `resolves scope ${String(scope)} for request ${requestedScopes.join(" ")}`,
-      async () => {
-        const { result } = exchange(
-          {
-            token: () => Promise.resolve(json({ ...tokenResponse, scope })),
-          },
-          requestedScopes,
-        );
-        expect(await result).toMatchObject({
-          status: "succeeded",
-          grantedScopes,
-        });
-      },
-    );
+    test(`resolves scope ${String(scope)} for request ${requestedScopes.join(" ")}`, async () => {
+      const { result } = exchange(
+        {
+          token: () => Promise.resolve(json({ ...tokenResponse, scope })),
+        },
+        requestedScopes,
+      );
+      expect(await result).toMatchObject({
+        status: "succeeded",
+        grantedScopes,
+      });
+    });
   }
 
-  concurrentTest(
-    "sends client_id, resource, verifier and redirect URI; ignores unknown fields",
-    async () => {
-      const { result, requests } = exchange({});
-      expect(await result).toEqual({
-        status: "succeeded",
-        issuer: NOTION_MCP_ORIGIN,
-        resource: NOTION_MCP_RESOURCE,
-        credentials: {
-          accessToken: "access-1",
-          tokenType: "bearer",
-          accessExpiresAt: new Date(NOW.getTime() + 3600 * 1000),
-          refreshToken: "refresh-1",
-        },
-        identity: {
-          userId: "user-1",
-          userName: "User",
-          workspaceId: "ws-1",
-          workspaceName: "Workspace",
-        },
-        grantedScopes: ["default"],
-        authorizedAt: NOW,
-      });
-      const tokenCall = requests.find((request) =>
-        request.url.endsWith("/token"),
-      );
-      expect(Object.fromEntries(new URLSearchParams(tokenCall?.body))).toEqual({
-        grant_type: "authorization_code",
-        code: "code-1",
-        redirect_uri: "https://app.scarn.test/api/oauth/mcp/callback",
-        client_id: "https://app.scarn.test/api/oauth/mcp/client-metadata.json",
-        code_verifier: "verifier-1",
-        resource: NOTION_MCP_RESOURCE,
-      });
-    },
-  );
+  test("sends client_id, resource, verifier and redirect URI; ignores unknown fields", async () => {
+    const { result, requests } = exchange({});
+    expect(await result).toEqual({
+      status: "succeeded",
+      issuer: NOTION_MCP_ORIGIN,
+      resource: NOTION_MCP_RESOURCE,
+      credentials: {
+        accessToken: "access-1",
+        tokenType: "bearer",
+        accessExpiresAt: new Date(NOW.getTime() + 3600 * 1000),
+        refreshToken: "refresh-1",
+      },
+      identity: {
+        userId: "user-1",
+        userName: "User",
+        workspaceId: "ws-1",
+        workspaceName: "Workspace",
+      },
+      grantedScopes: ["default"],
+      authorizedAt: NOW,
+    });
+    const tokenCall = requests.find((request) =>
+      request.url.endsWith("/token"),
+    );
+    expect(Object.fromEntries(new URLSearchParams(tokenCall?.body))).toEqual({
+      grant_type: "authorization_code",
+      code: "code-1",
+      redirect_uri: "https://app.scarn.test/api/oauth/mcp/callback",
+      client_id: "https://app.scarn.test/api/oauth/mcp/client-metadata.json",
+      code_verifier: "verifier-1",
+      resource: NOTION_MCP_RESOURCE,
+    });
+  });
 
   const failures: [string, Record<string, unknown>, string][] = [
     ["no refresh token", { refresh_token: undefined }, "missing_refresh"],
@@ -267,7 +257,7 @@ describe("McpOAuthProvider with the Notion preset: exchangeCode", () => {
   ];
 
   for (const [name, overrides, failureCode] of failures) {
-    concurrentTest(`fails a response with ${name}`, async () => {
+    test(`fails a response with ${name}`, async () => {
       const { result } = exchange({
         token: () => Promise.resolve(json({ ...tokenResponse, ...overrides })),
       });
@@ -275,7 +265,7 @@ describe("McpOAuthProvider with the Notion preset: exchangeCode", () => {
     });
   }
 
-  concurrentTest("treats a 5xx as an unknown outcome", async () => {
+  test("treats a 5xx as an unknown outcome", async () => {
     const { result } = exchange({
       token: () => Promise.resolve(json({ error: "server_error" }, 502)),
     });
@@ -301,7 +291,7 @@ describe("McpOAuthProvider with the Notion preset: revoke", () => {
     return { outcome, requests };
   };
 
-  concurrentTest("posts the refresh token as a public client", async () => {
+  test("posts the refresh token as a public client", async () => {
     const { outcome, requests } = await revokeWith({});
     expect(outcome).toBe("accepted");
     const revokeCall = requests.find((request) =>
@@ -314,14 +304,14 @@ describe("McpOAuthProvider with the Notion preset: revoke", () => {
     });
   });
 
-  concurrentTest("reports a rejected revocation as failed", async () => {
+  test("reports a rejected revocation as failed", async () => {
     const { outcome } = await revokeWith({
       token: () => Promise.resolve(json({ error: "invalid_request" }, 400)),
     });
     expect(outcome).toBe("failed");
   });
 
-  concurrentTest("reports a timed-out revocation as unconfirmed", async () => {
+  test("reports a timed-out revocation as unconfirmed", async () => {
     const { outcome } = await revokeWith(
       {
         token: () =>

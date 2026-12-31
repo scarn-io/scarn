@@ -1,9 +1,8 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
 import { managedOAuthClients } from "@/lib/db/schema";
-import { concurrentTest } from "tests/utils";
 
 const NOW = new Date("2026-11-19T12:00:00.000Z");
 const REDIRECT_URI = "https://scarn.test/api/oauth/mcp/callback";
@@ -35,60 +34,51 @@ const pgCodeOf = async (promise: Promise<unknown>): Promise<string | null> => {
  * authorization server and redirect URI; stale clients stay as history.
  */
 describe("managed_oauth_clients live-client index", () => {
-  concurrentTest(
-    "a second live client for the same issuer and redirect URI is refused",
-    async () => {
-      const issuer = `https://as-${createUuidV7()}.test`;
-      await getDb().insert(managedOAuthClients).values(clientRow(issuer));
+  test("a second live client for the same issuer and redirect URI is refused", async () => {
+    const issuer = `https://as-${createUuidV7()}.test`;
+    await getDb().insert(managedOAuthClients).values(clientRow(issuer));
 
-      expect(
-        await pgCodeOf(
-          getDb().insert(managedOAuthClients).values(clientRow(issuer)),
-        ),
-      ).toBe("23505");
-    },
-  );
+    expect(
+      await pgCodeOf(
+        getDb().insert(managedOAuthClients).values(clientRow(issuer)),
+      ),
+    ).toBe("23505");
+  });
 
-  concurrentTest(
-    "a stale client and a live one for the same issuer and redirect URI coexist",
-    async () => {
-      const issuer = `https://as-${createUuidV7()}.test`;
+  test("a stale client and a live one for the same issuer and redirect URI coexist", async () => {
+    const issuer = `https://as-${createUuidV7()}.test`;
+    await getDb()
+      .insert(managedOAuthClients)
+      .values([
+        clientRow(issuer, { staleAt: NOW }),
+        clientRow(issuer, { staleAt: NOW }),
+        clientRow(issuer),
+      ]);
+
+    const rows = await getDb()
+      .select({ staleAt: managedOAuthClients.staleAt })
+      .from(managedOAuthClients)
+      .where(eq(managedOAuthClients.issuer, issuer));
+    expect(rows).toHaveLength(3);
+    expect(rows.filter((row) => row.staleAt === null)).toHaveLength(1);
+  });
+
+  test("live clients for other redirect URIs on the same issuer coexist", async () => {
+    const issuer = `https://as-${createUuidV7()}.test`;
+    await getDb()
+      .insert(managedOAuthClients)
+      .values([
+        clientRow(issuer),
+        clientRow(issuer, {
+          redirectUri: "https://staging.scarn.test/api/oauth/mcp/callback",
+        }),
+      ]);
+
+    expect(
       await getDb()
-        .insert(managedOAuthClients)
-        .values([
-          clientRow(issuer, { staleAt: NOW }),
-          clientRow(issuer, { staleAt: NOW }),
-          clientRow(issuer),
-        ]);
-
-      const rows = await getDb()
-        .select({ staleAt: managedOAuthClients.staleAt })
+        .select({ id: managedOAuthClients.id })
         .from(managedOAuthClients)
-        .where(eq(managedOAuthClients.issuer, issuer));
-      expect(rows).toHaveLength(3);
-      expect(rows.filter((row) => row.staleAt === null)).toHaveLength(1);
-    },
-  );
-
-  concurrentTest(
-    "live clients for other redirect URIs on the same issuer coexist",
-    async () => {
-      const issuer = `https://as-${createUuidV7()}.test`;
-      await getDb()
-        .insert(managedOAuthClients)
-        .values([
-          clientRow(issuer),
-          clientRow(issuer, {
-            redirectUri: "https://staging.scarn.test/api/oauth/mcp/callback",
-          }),
-        ]);
-
-      expect(
-        await getDb()
-          .select({ id: managedOAuthClients.id })
-          .from(managedOAuthClients)
-          .where(eq(managedOAuthClients.issuer, issuer)),
-      ).toHaveLength(2);
-    },
-  );
+        .where(eq(managedOAuthClients.issuer, issuer)),
+    ).toHaveLength(2);
+  });
 });

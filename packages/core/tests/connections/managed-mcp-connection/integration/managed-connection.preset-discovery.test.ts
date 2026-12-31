@@ -3,7 +3,7 @@
  * connection it creates, stored with the row and read back, and kept as the
  * connection moves through its states: state updates never rewrite them.
  */
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import {
   managedConnectionDefinitionOf,
@@ -14,7 +14,6 @@ import { parseGoogleIdentity } from "@/connections/managed-mcp-connection/infra/
 import { DrizzleManagedConnectionRepo } from "@/connections/managed-mcp-connection/infra/drizzle-managed-connection-repo";
 import { getDb } from "@/lib/db";
 import { projects } from "@/lib/db/schema";
-import { concurrentTest } from "tests/utils";
 
 const NOW = new Date("2026-12-26T12:00:00.000Z");
 const PRESET_KEY = "fake-google-docs";
@@ -48,37 +47,32 @@ const createProject = async (): Promise<UuidV7> => {
 };
 
 describe("a preset connection's discovery", () => {
-  concurrentTest(
-    "is stored, read back, and kept across state updates",
-    async () => {
-      const repo = new DrizzleManagedConnectionRepo();
-      const projectId = await createProject();
-      const connection = ManagedConnectionEntity.create({
-        projectId,
-        ...managedConnectionDefinitionOf(PRESET_KEY, PRESET, "docs"),
-        now: NOW,
-      });
-      expect(connection.server).toEqual({
-        resource: PRESET.resource,
-        issuerOrigin: PRESET.issuerOrigin,
-        clientRegistration: "confidential",
-        confidentialConnector: PRESET_KEY,
-        scopes: ["openid", "email"],
-        discovery: { endpointOrigins: ["https://oauth2.example.test"] },
-      });
-      await repo.insert(connection);
+  test("is stored, read back, and kept across state updates", async () => {
+    const repo = new DrizzleManagedConnectionRepo();
+    const projectId = await createProject();
+    const connection = ManagedConnectionEntity.create({
+      projectId,
+      ...managedConnectionDefinitionOf(PRESET_KEY, PRESET, "docs"),
+      now: NOW,
+    });
+    expect(connection.server).toEqual({
+      resource: PRESET.resource,
+      issuerOrigin: PRESET.issuerOrigin,
+      clientRegistration: "confidential",
+      confidentialConnector: PRESET_KEY,
+      scopes: ["openid", "email"],
+      discovery: { endpointOrigins: ["https://oauth2.example.test"] },
+    });
+    await repo.insert(connection);
 
-      const loaded = await repo.findById(projectId, connection.id);
-      expect(loaded?.preset).toBe(PRESET_KEY);
-      expect(loaded?.server).toEqual(connection.server);
+    const loaded = await repo.findById(projectId, connection.id);
+    expect(loaded?.preset).toBe(PRESET_KEY);
+    expect(loaded?.server).toEqual(connection.server);
 
-      const connecting = connection.startConnect(NOW);
-      expect(await repo.saveIfVersion(connecting, connection.version)).toBe(
-        true,
-      );
-      const reloaded = await repo.loadByName(projectId, "docs");
-      expect(reloaded?.state).toBe("connecting");
-      expect(reloaded?.server).toEqual(connection.server);
-    },
-  );
+    const connecting = connection.startConnect(NOW);
+    expect(await repo.saveIfVersion(connecting, connection.version)).toBe(true);
+    const reloaded = await repo.loadByName(projectId, "docs");
+    expect(reloaded?.state).toBe("connecting");
+    expect(reloaded?.server).toEqual(connection.server);
+  });
 });

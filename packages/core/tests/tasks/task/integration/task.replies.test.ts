@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { conversations, taskRuns } from "@/lib/db/schema";
@@ -15,7 +15,7 @@ import { noopTaskOutcomePort } from "@/tasks/task/application/task-outcome-port"
 import type { WorkNotifier } from "@/tasks/task-run/application/work-notifier";
 import { recordingWorkNotifier } from "tests/tasks/task-run/recording-work-notifier";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import { createHandOverHarness } from "./hand-over-test-support";
 
 /**
@@ -73,87 +73,75 @@ describe("replying to a Task", () => {
         .where(eq(conversations.id, conversationId))
     )[0];
 
-  concurrentTest(
-    "a reply posts the message and queues a continuation on the yielded work branch",
-    async () => {
-      const { taskId, conversationId } = await handedOver();
+  test("a reply posts the message and queues a continuation on the yielded work branch", async () => {
+    const { taskId, conversationId } = await handedOver();
 
-      await actAsOwner(sendMessage, { conversationId, body: "v2, please." });
+    await actAsOwner(sendMessage, { conversationId, body: "v2, please." });
 
-      expect((await loadTask(taskId))?.status).toBe("queued");
-      expect(await runsOf(taskId)).toMatchObject([
-        { turn: 1, attempt: 1, status: "yielded" },
-        {
-          turn: 2,
-          attempt: 1,
-          status: "queued",
-          baseBranch: "scarn/hand-over-1",
-        },
-      ]);
-      expect(
-        (await messagesOf(conversationId)).map((each) => [
-          each.authorKind,
-          each.body,
-        ]),
-      ).toEqual([
-        ["agent", "v1 or v2?"],
-        ["person", "v2, please."],
-      ]);
-      expect((await conversationOf(conversationId))?.status).toBe("queued");
-    },
-  );
+    expect((await loadTask(taskId))?.status).toBe("queued");
+    expect(await runsOf(taskId)).toMatchObject([
+      { turn: 1, attempt: 1, status: "yielded" },
+      {
+        turn: 2,
+        attempt: 1,
+        status: "queued",
+        baseBranch: "scarn/hand-over-1",
+      },
+    ]);
+    expect(
+      (await messagesOf(conversationId)).map((each) => [
+        each.authorKind,
+        each.body,
+      ]),
+    ).toEqual([
+      ["agent", "v1 or v2?"],
+      ["person", "v2, please."],
+    ]);
+    expect((await conversationOf(conversationId))?.status).toBe("queued");
+  });
 
-  concurrentTest(
-    "a reply that queues a continuation tells the notifier the Task's project",
-    async () => {
-      const { conversationId } = await handedOver();
-      const { workNotifier, enqueued } = recordingWorkNotifier();
+  test("a reply that queues a continuation tells the notifier the Task's project", async () => {
+    const { conversationId } = await handedOver();
+    const { workNotifier, enqueued } = recordingWorkNotifier();
 
-      await actAsOwner(
-        sendMessage,
-        { conversationId, body: "v2, please." },
-        workNotifier,
+    await actAsOwner(
+      sendMessage,
+      { conversationId, body: "v2, please." },
+      workNotifier,
+    );
+
+    expect(enqueued).toEqual([requireSetup().projectId]);
+  });
+
+  test("a second reply joins the pending turn without another run", async () => {
+    const { taskId, conversationId } = await handedOver();
+    const reply = (body: string) =>
+      unwrapAsync(
+        conversationRoutes(conversationId).messages.post(
+          { body },
+          { headers: requireSetup().headers },
+        ),
       );
 
-      expect(enqueued).toEqual([requireSetup().projectId]);
-    },
-  );
+    await reply("v2.");
+    const second = await reply("And keep v1 working.");
 
-  concurrentTest(
-    "a second reply joins the pending turn without another run",
-    async () => {
-      const { taskId, conversationId } = await handedOver();
-      const reply = (body: string) =>
-        unwrapAsync(
-          conversationRoutes(conversationId).messages.post(
-            { body },
-            { headers: requireSetup().headers },
-          ),
-        );
+    expect(second.status).toBe("queued");
+    expect(await runsOf(taskId)).toHaveLength(2);
+  });
 
-      await reply("v2.");
-      const second = await reply("And keep v1 working.");
+  test("a person without access to the project can't reply", async () => {
+    const { taskId, conversationId } = await handedOver();
+    const stranger = await createTestUserAndSession({
+      email: `stranger-${crypto.randomUUID()}@example.com`,
+    });
 
-      expect(second.status).toBe("queued");
-      expect(await runsOf(taskId)).toHaveLength(2);
-    },
-  );
+    const refused = await conversationRoutes(conversationId).messages.post(
+      { body: "Hi" },
+      { headers: stranger.authHeaders },
+    );
 
-  concurrentTest(
-    "a person without access to the project can't reply",
-    async () => {
-      const { taskId, conversationId } = await handedOver();
-      const stranger = await createTestUserAndSession({
-        email: `stranger-${crypto.randomUUID()}@example.com`,
-      });
-
-      const refused = await conversationRoutes(conversationId).messages.post(
-        { body: "Hi" },
-        { headers: stranger.authHeaders },
-      );
-
-      expect(refused.status).toBe(403);
-      expect((await loadTask(taskId))?.status).toBe("waiting_for_person");
-    },
-  );
+    expect(refused.status).toBe(403);
+    expect((await loadTask(taskId))?.status).toBe("waiting_for_person");
+  });
 });

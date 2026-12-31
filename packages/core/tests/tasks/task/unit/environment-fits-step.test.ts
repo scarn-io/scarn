@@ -1,11 +1,10 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { environmentFitsStep } from "@/tasks/task/domain/environment-fits-step";
-import { concurrentTest } from "tests/utils";
 
 const image = { kind: "image", ref: "ghcr.io/acme/agent:1" } as const;
 
 describe("environmentFitsStep", () => {
-  concurrentTest("rejects a code step on an image runtime", () => {
+  test("rejects a code step on an image runtime", () => {
     const error = environmentFitsStep({
       name: "ci",
       content: { runtime: image },
@@ -20,7 +19,7 @@ describe("environmentFitsStep", () => {
     expect(error?.message).toContain("can't run on an image runtime");
   });
 
-  concurrentTest.each(["agent", "mcp_tool"] as const)(
+  test.each(["agent", "mcp_tool"] as const)(
     "accepts a %s step on an image runtime",
     (stepKind) => {
       expect(

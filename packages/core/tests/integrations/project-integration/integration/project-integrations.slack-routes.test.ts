@@ -43,49 +43,43 @@ describe("project integration routes — Slack", () => {
     return { integrations, owner, slack, teamId };
   };
 
-  test.concurrent(
-    "lists a Slack integration with its workspace and setup state",
-    async () => {
-      const { integrations, owner, slack, teamId } = await setUp();
+  test("lists a Slack integration with its workspace and setup state", async () => {
+    const { integrations, owner, slack, teamId } = await setUp();
 
-      const listed = await unwrapAsync(
-        integrations.get({ headers: owner.authHeaders }),
-      );
+    const listed = await unwrapAsync(
+      integrations.get({ headers: owner.authHeaders }),
+    );
 
-      expect(listed).toEqual([
-        {
-          id: slack.id,
-          projectId: slack.projectId,
-          kind: "slack",
-          category: "chat",
-          status: "active",
-          lastError: null,
-          createdAt: expect.any(String) as string,
-          updatedAt: expect.any(String) as string,
-          teamId,
-          teamName: "Test Workspace",
-          setup: {
-            installed: true,
-            firstMentionAccepted: false,
-          },
+    expect(listed).toEqual([
+      {
+        id: slack.id,
+        projectId: slack.projectId,
+        kind: "slack",
+        category: "chat",
+        status: "active",
+        lastError: null,
+        createdAt: expect.any(String) as string,
+        updatedAt: expect.any(String) as string,
+        teamId,
+        teamName: "Test Workspace",
+        setup: {
+          installed: true,
+          firstMentionAccepted: false,
         },
-      ]);
-    },
-  );
+      },
+    ]);
+  });
 
-  test.concurrent(
-    "the sync route refuses a Slack integration with PROJECT_INTEGRATION_NOT_SYNCABLE",
-    async () => {
-      const { integrations, owner, slack } = await setUp();
+  test("the sync route refuses a Slack integration with PROJECT_INTEGRATION_NOT_SYNCABLE", async () => {
+    const { integrations, owner, slack } = await setUp();
 
-      const { error } = await integrations({
-        integrationId: slack.id,
-      }).sync.post(undefined, { headers: owner.authHeaders });
+    const { error } = await integrations({
+      integrationId: slack.id,
+    }).sync.post(undefined, { headers: owner.authHeaders });
 
-      expect(error?.status).toBe(422);
-      expect(error?.value).toMatchObject({
-        code: "PROJECT_INTEGRATION_NOT_SYNCABLE",
-      });
-    },
-  );
+    expect(error?.status).toBe(422);
+    expect(error?.value).toMatchObject({
+      code: "PROJECT_INTEGRATION_NOT_SYNCABLE",
+    });
+  });
 });

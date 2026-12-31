@@ -146,44 +146,38 @@ const rejection = async <T>(work: Promise<T>): Promise<Error> => {
 };
 
 describe("retryTask", () => {
-  test.concurrent(
-    "does not notify workers when retry persistence fails",
-    async () => {
-      const fixture = setup();
-      fixture.create.mockRejectedValue(new Error("write failed"));
-      expect(
-        await rejection(retryTask(fixture.input, fixture.deps)),
-      ).toMatchObject({ message: "write failed" });
-      expect(fixture.enqueued).toEqual([]);
-    },
-  );
+  test("does not notify workers when retry persistence fails", async () => {
+    const fixture = setup();
+    fixture.create.mockRejectedValue(new Error("write failed"));
+    expect(
+      await rejection(retryTask(fixture.input, fixture.deps)),
+    ).toMatchObject({ message: "write failed" });
+    expect(fixture.enqueued).toEqual([]);
+  });
 
-  test.concurrent(
-    "requires executions:write and creates one retry in the transaction",
-    async () => {
-      const fixture = setup();
-      const result = await retryTask(fixture.input, fixture.deps);
-      expect(result.ok).toBe(true);
-      expect(fixture.requireProjectPermission).toHaveBeenCalledWith({
-        projectId: fixture.create.mock.calls[0]?.[0].projectId,
-        permission: "executions:write",
-        dbExecutor: tx,
-      });
-      expect(fixture.lock).toHaveBeenCalledWith(fixture.input.taskId, tx);
-      expect(fixture.reacquire).toHaveBeenCalledTimes(1);
-      expect(fixture.create.mock.calls[0]?.[0]).toMatchObject({
-        taskId: fixture.input.taskId,
-        turn: 1,
-        attempt: 2,
-        baseBranch: "main",
-      });
-      expect(fixture.listIdsWithOpenBlockers).not.toHaveBeenCalled();
-      expect(fixture.save.mock.calls[0]?.[0].status).toBe("queued");
-      expect(fixture.enqueued).toEqual([fixture.projectId]);
-    },
-  );
+  test("requires executions:write and creates one retry in the transaction", async () => {
+    const fixture = setup();
+    const result = await retryTask(fixture.input, fixture.deps);
+    expect(result.ok).toBe(true);
+    expect(fixture.requireProjectPermission).toHaveBeenCalledWith({
+      projectId: fixture.create.mock.calls[0]?.[0].projectId,
+      permission: "executions:write",
+      dbExecutor: tx,
+    });
+    expect(fixture.lock).toHaveBeenCalledWith(fixture.input.taskId, tx);
+    expect(fixture.reacquire).toHaveBeenCalledTimes(1);
+    expect(fixture.create.mock.calls[0]?.[0]).toMatchObject({
+      taskId: fixture.input.taskId,
+      turn: 1,
+      attempt: 2,
+      baseBranch: "main",
+    });
+    expect(fixture.listIdsWithOpenBlockers).not.toHaveBeenCalled();
+    expect(fixture.save.mock.calls[0]?.[0].status).toBe("queued");
+    expect(fixture.enqueued).toEqual([fixture.projectId]);
+  });
 
-  test.concurrent.each([
+  test.each([
     ["abandoned", { leaseExpiresAt: NOW }, "TASK_ABANDONED"],
     ["timeout", { executionDeadlineAt: NOW }, "TASK_TIMED_OUT"],
   ] as const)(
@@ -213,62 +207,51 @@ describe("retryTask", () => {
     },
   );
 
-  test.concurrent("leaves a run stored as failed alone", async () => {
+  test("leaves a run stored as failed alone", async () => {
     const fixture = setup();
     await retryTask(fixture.input, fixture.deps);
     expect(fixture.runSave).not.toHaveBeenCalled();
   });
 
-  test.concurrent(
-    "rejects pipeline ownership with a stable rerun-directed error",
-    async () => {
-      const fixture = setup();
-      fixture.findForTask.mockResolvedValue({
-        pipelineRunId: createUuidV7(),
-        startedByUserId: null,
-      });
-      const error = await rejection(retryTask(fixture.input, fixture.deps));
-      expect(error).toMatchObject({ code: "TASK_RETRY_PIPELINE_OWNED" });
-      expect(error.message).toContain("rerun");
-      expect(fixture.reacquire).not.toHaveBeenCalled();
-      expect(fixture.save).not.toHaveBeenCalled();
-      expect(fixture.create).not.toHaveBeenCalled();
-      expect(fixture.enqueued).toEqual([]);
-    },
-  );
+  test("rejects pipeline ownership with a stable rerun-directed error", async () => {
+    const fixture = setup();
+    fixture.findForTask.mockResolvedValue({
+      pipelineRunId: createUuidV7(),
+      startedByUserId: null,
+    });
+    const error = await rejection(retryTask(fixture.input, fixture.deps));
+    expect(error).toMatchObject({ code: "TASK_RETRY_PIPELINE_OWNED" });
+    expect(error.message).toContain("rerun");
+    expect(fixture.reacquire).not.toHaveBeenCalled();
+    expect(fixture.save).not.toHaveBeenCalled();
+    expect(fixture.create).not.toHaveBeenCalled();
+    expect(fixture.enqueued).toEqual([]);
+  });
 
-  test.concurrent(
-    "a full group returns the existing error without creating or deferring a run",
-    async () => {
-      const fixture = setup();
-      const full = new ConcurrencyGroupFullError(
-        { kind: "step", name: "fix", scope: "" },
-        [createUuidV7()],
-      );
-      fixture.reacquire.mockRejectedValue(full);
-      expect(await rejection(retryTask(fixture.input, fixture.deps))).toBe(
-        full,
-      );
-      expect(fixture.save).not.toHaveBeenCalled();
-      expect(fixture.create).not.toHaveBeenCalled();
-      expect(fixture.enqueued).toEqual([]);
-    },
-  );
+  test("a full group returns the existing error without creating or deferring a run", async () => {
+    const fixture = setup();
+    const full = new ConcurrencyGroupFullError(
+      { kind: "step", name: "fix", scope: "" },
+      [createUuidV7()],
+    );
+    fixture.reacquire.mockRejectedValue(full);
+    expect(await rejection(retryTask(fixture.input, fixture.deps))).toBe(full);
+    expect(fixture.save).not.toHaveBeenCalled();
+    expect(fixture.create).not.toHaveBeenCalled();
+    expect(fixture.enqueued).toEqual([]);
+  });
 
-  test.concurrent(
-    "a repeated request is stale and cannot create another run",
-    async () => {
-      const fixture = setup();
-      await retryTask(fixture.input, fixture.deps);
-      expect(
-        await rejection(retryTask(fixture.input, fixture.deps)),
-      ).toMatchObject({ code: "TASK_RETRY_STALE_RUN" });
-      expect(fixture.create).toHaveBeenCalledTimes(1);
-      expect(fixture.enqueued).toHaveLength(1);
-    },
-  );
+  test("a repeated request is stale and cannot create another run", async () => {
+    const fixture = setup();
+    await retryTask(fixture.input, fixture.deps);
+    expect(
+      await rejection(retryTask(fixture.input, fixture.deps)),
+    ).toMatchObject({ code: "TASK_RETRY_STALE_RUN" });
+    expect(fixture.create).toHaveBeenCalledTimes(1);
+    expect(fixture.enqueued).toHaveLength(1);
+  });
 
-  test.concurrent("denied permission cannot change the Task", async () => {
+  test("denied permission cannot change the Task", async () => {
     const fixture = setup();
     fixture.requireProjectPermission.mockRejectedValue(new Error("forbidden"));
     expect(
@@ -279,7 +262,7 @@ describe("retryTask", () => {
     expect(fixture.save).not.toHaveBeenCalled();
   });
 
-  test.concurrent("gives the old conversation's agent the floor", async () => {
+  test("gives the old conversation's agent the floor", async () => {
     const task = buildTask("failed").withConversation(createUuidV7(), NOW);
     const fixture = setup(task);
     await retryTask(fixture.input, fixture.deps);
@@ -292,49 +275,43 @@ describe("retryTask", () => {
     );
   });
 
-  test.concurrent(
-    "cancelled without runs stays blocked, returning a null run ID",
-    async () => {
-      const fixture = setup(buildTask("cancelled"), true);
-      fixture.listIdsWithOpenBlockers.mockResolvedValue([createUuidV7()]);
-      const result = await retryTask(fixture.input, fixture.deps);
-      expect(result).toMatchObject({
-        ok: true,
-        value: { taskId: fixture.input.taskId, taskRunId: null },
-      });
-      expect(fixture.save.mock.calls[0]?.[0].status).toBe("waiting_for_work");
-      expect(fixture.reacquire).toHaveBeenCalledTimes(1);
-      expect(fixture.create).not.toHaveBeenCalled();
-      expect(fixture.enqueued).toEqual([]);
-    },
-  );
+  test("cancelled without runs stays blocked, returning a null run ID", async () => {
+    const fixture = setup(buildTask("cancelled"), true);
+    fixture.listIdsWithOpenBlockers.mockResolvedValue([createUuidV7()]);
+    const result = await retryTask(fixture.input, fixture.deps);
+    expect(result).toMatchObject({
+      ok: true,
+      value: { taskId: fixture.input.taskId, taskRunId: null },
+    });
+    expect(fixture.save.mock.calls[0]?.[0].status).toBe("waiting_for_work");
+    expect(fixture.reacquire).toHaveBeenCalledTimes(1);
+    expect(fixture.create).not.toHaveBeenCalled();
+    expect(fixture.enqueued).toEqual([]);
+  });
 
-  test.concurrent(
-    "a scheduled Task (no work item) without runs skips blockers and queues a run",
-    async () => {
-      const fixture = setup(
-        TaskEntity.create({
-          projectId: createUuidV7(),
-          workItemId: null,
-          conversationId: null,
-          startedByScheduleId: createUuidV7(),
-          kind: "agent",
-          prompt: "Explain the checkout flow.",
-          status: "cancelled",
-          createdAt: NOW,
-        }),
-        true,
-      );
-      fixture.listIdsWithOpenBlockers.mockResolvedValue([createUuidV7()]);
-      const result = await retryTask(fixture.input, fixture.deps);
-      expect(result.ok).toBe(true);
-      expect(fixture.listIdsWithOpenBlockers).not.toHaveBeenCalled();
-      expect(fixture.save.mock.calls[0]?.[0].status).toBe("queued");
-      expect(fixture.create).toHaveBeenCalledTimes(1);
-    },
-  );
+  test("a scheduled Task (no work item) without runs skips blockers and queues a run", async () => {
+    const fixture = setup(
+      TaskEntity.create({
+        projectId: createUuidV7(),
+        workItemId: null,
+        conversationId: null,
+        startedByScheduleId: createUuidV7(),
+        kind: "agent",
+        prompt: "Explain the checkout flow.",
+        status: "cancelled",
+        createdAt: NOW,
+      }),
+      true,
+    );
+    fixture.listIdsWithOpenBlockers.mockResolvedValue([createUuidV7()]);
+    const result = await retryTask(fixture.input, fixture.deps);
+    expect(result.ok).toBe(true);
+    expect(fixture.listIdsWithOpenBlockers).not.toHaveBeenCalled();
+    expect(fixture.save.mock.calls[0]?.[0].status).toBe("queued");
+    expect(fixture.create).toHaveBeenCalledTimes(1);
+  });
 
-  test.concurrent("a cancelled chat's Task is retried", async () => {
+  test("a cancelled chat's Task is retried", async () => {
     const fixture = setup(buildChat(), true);
     const result = await retryTask(fixture.input, fixture.deps);
     expect(result.ok).toBe(true);
@@ -342,15 +319,12 @@ describe("retryTask", () => {
     expect(fixture.create).toHaveBeenCalledTimes(1);
   });
 
-  test.concurrent(
-    "a succeeded Task is refused with TASK_NOT_RETRYABLE",
-    async () => {
-      const fixture = setup(buildTask("succeeded"));
-      expect(
-        await rejection(retryTask(fixture.input, fixture.deps)),
-      ).toMatchObject({ code: "TASK_NOT_RETRYABLE" });
-      expect(fixture.create).not.toHaveBeenCalled();
-      expect(fixture.save).not.toHaveBeenCalled();
-    },
-  );
+  test("a succeeded Task is refused with TASK_NOT_RETRYABLE", async () => {
+    const fixture = setup(buildTask("succeeded"));
+    expect(
+      await rejection(retryTask(fixture.input, fixture.deps)),
+    ).toMatchObject({ code: "TASK_NOT_RETRYABLE" });
+    expect(fixture.create).not.toHaveBeenCalled();
+    expect(fixture.save).not.toHaveBeenCalled();
+  });
 });

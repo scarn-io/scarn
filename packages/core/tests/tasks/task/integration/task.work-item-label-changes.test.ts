@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createApp } from "@scarn/api/app";
 import {
@@ -12,7 +12,7 @@ import { getDb } from "@/lib/db";
 import { workItems } from "@/lib/db/schema";
 import type { ProjectContract } from "@/projects/project/contracts/project-contracts";
 import type { WorkItemChange } from "@/tasks/task/contracts/work-item-change-contracts";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import { grant } from "tests/tasks/task/grants-test-support";
 
@@ -156,7 +156,7 @@ describe("work item label changes on run completion", () => {
   const loadItem = async (id: UuidV7) =>
     (await getDb().select().from(workItems).where(eq(workItems.id, id)))[0];
 
-  concurrentTest("applies label changes with the run's changes", async () => {
+  test("applies label changes with the run's changes", async () => {
     const root = await seedNativeItem();
     const child = await seedNativeItem(root);
     await getDb()
@@ -182,22 +182,19 @@ describe("work item label changes on run completion", () => {
     ]);
   });
 
-  concurrentTest(
-    "a label change on a synced item fails the run as not native",
-    async () => {
-      const root = await seedNativeItem();
-      await getDb()
-        .update(workItems)
-        .set({ platform: "github", platformKey: `#${root}` })
-        .where(eq(workItems.id, root));
+  test("a label change on a synced item fails the run as not native", async () => {
+    const root = await seedNativeItem();
+    await getDb()
+      .update(workItems)
+      .set({ platform: "github", platformKey: `#${root}` })
+      .where(eq(workItems.id, root));
 
-      const { run } = await runWayfinder(root, [
-        { kind: "label", workItemId: root, add: ["bug"] },
-      ]);
+    const { run } = await runWayfinder(root, [
+      { kind: "label", workItemId: root, add: ["bug"] },
+    ]);
 
-      expect(run.status).toBe("failed");
-      expect(run.errorJson).toMatchObject({ name: "Scarn.WorkItemNotNative" });
-      expect((await loadItem(root))?.labels).toEqual([]);
-    },
-  );
+    expect(run.status).toBe("failed");
+    expect(run.errorJson).toMatchObject({ name: "Scarn.WorkItemNotNative" });
+    expect((await loadItem(root))?.labels).toEqual([]);
+  });
 });

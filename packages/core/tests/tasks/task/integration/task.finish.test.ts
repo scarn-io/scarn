@@ -1,10 +1,10 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { taskRuns } from "@/lib/db/schema";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { ConversationMessageEntity } from "@/conversations/conversation/domain/conversation-message-entity";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import { createHandOverHarness } from "./hand-over-test-support";
 
 /**
@@ -33,30 +33,27 @@ describe("finishing a Task", () => {
     (await getDb().select().from(taskRuns).where(eq(taskRuns.taskId, taskId)))
       .length;
 
-  concurrentTest(
-    "succeeds a paused Task with no result schema with the agent's last message as its summary",
-    async () => {
-      const { taskId, conversationId } = await handedOver(
-        "conversation",
-        "Plan: ship v2 behind a flag.",
-      );
+  test("succeeds a paused Task with no result schema with the agent's last message as its summary", async () => {
+    const { taskId, conversationId } = await handedOver(
+      "conversation",
+      "Plan: ship v2 behind a flag.",
+    );
 
-      const finished = await unwrapAsync(finish(taskId));
+    const finished = await unwrapAsync(finish(taskId));
 
-      expect(finished.id).toBe(conversationId);
-      expect(finished.messages.at(-1)).toMatchObject({
-        authorKind: "system",
-        body: expect.stringMatching(/^.+ finished the Task$/) as string,
-      });
-      expect(await loadTask(taskId)).toMatchObject({
-        status: "succeeded",
-        resultJson: { conversationId, summary: "Plan: ship v2 behind a flag." },
-      });
-      expect(await runCountOf(taskId)).toBe(1);
-    },
-  );
+    expect(finished.id).toBe(conversationId);
+    expect(finished.messages.at(-1)).toMatchObject({
+      authorKind: "system",
+      body: expect.stringMatching(/^.+ finished the Task$/) as string,
+    });
+    expect(await loadTask(taskId)).toMatchObject({
+      status: "succeeded",
+      resultJson: { conversationId, summary: "Plan: ship v2 behind a flag." },
+    });
+    expect(await runCountOf(taskId)).toBe(1);
+  });
 
-  concurrentTest("is refused on a Task with a result schema", async () => {
+  test("is refused on a Task with a result schema", async () => {
     const { taskId, conversationId } = await handedOver("findings");
 
     const refused = await finish(taskId);
@@ -72,7 +69,7 @@ describe("finishing a Task", () => {
     ).toEqual(["agent"]);
   });
 
-  concurrentTest("is refused on a default-mode Task", async () => {
+  test("is refused on a default-mode Task", async () => {
     const { taskId } = await handedOver("defaultMode");
     const before = await loadTask(taskId);
 
@@ -86,7 +83,7 @@ describe("finishing a Task", () => {
     expect(await loadTask(taskId)).toEqual(before);
   });
 
-  concurrentTest("is refused while a person's message waits", async () => {
+  test("is refused while a person's message waits", async () => {
     const { taskId, conversationId } = await handedOver("conversation");
     await appContext.conversationRepo.insertMessage(
       ConversationMessageEntity.person({
@@ -106,7 +103,7 @@ describe("finishing a Task", () => {
     expect((await loadTask(taskId))?.status).toBe("waiting_for_person");
   });
 
-  concurrentTest("is refused while the Task isn't paused", async () => {
+  test("is refused while the Task isn't paused", async () => {
     const { taskId, conversationId } = await handedOver("conversation");
     await unwrapAsync(
       conversationRoutes(conversationId).messages.post(

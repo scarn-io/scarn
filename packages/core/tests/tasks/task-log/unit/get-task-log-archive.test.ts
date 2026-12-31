@@ -1,7 +1,7 @@
-import { describe, expect, vi } from "bun:test";
+import { describe, expect, vi, test } from "bun:test";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { ResourceNotFoundError, UsageLimitExceededError } from "@/lib/errors";
-import { concurrentTest, fixedTimeProvider } from "tests/utils";
+import { fixedTimeProvider } from "tests/utils";
 import { InMemoryDomainEventDispatcher } from "@/lib/domain-events/in-memory-domain-event-dispatcher";
 import type { DomainEventHandler } from "@/lib/domain-events/domain-event";
 import {
@@ -150,109 +150,97 @@ const overCapUsageMeterRepo = (orgId: UuidV7): UsageMeterRepo =>
   }) as unknown as UsageMeterRepo;
 
 describe("getTaskLogArchive", () => {
-  concurrentTest(
-    "happy path mints a presigned URL for the log archive",
-    async () => {
-      const step = runningTask();
-      const archive = { storeRef: "s3://bucket/log.ndjson", sizeBytes: 1024 };
-      const { store, presignKeys } = fakeObjectStore(PRESIGNED_URL);
+  test("happy path mints a presigned URL for the log archive", async () => {
+    const step = runningTask();
+    const archive = { storeRef: "s3://bucket/log.ndjson", sizeBytes: 1024 };
+    const { store, presignKeys } = fakeObjectStore(PRESIGNED_URL);
 
-      const result = await getTaskLogArchive(step.id, {
-        userAuthz: fakeAuthz(),
-        taskRunRepo: fakeTaskRepo(step, archive),
-        objectStore: store,
-        timeProvider: fixedTimeProvider(NOW),
-      });
+    const result = await getTaskLogArchive(step.id, {
+      userAuthz: fakeAuthz(),
+      taskRunRepo: fakeTaskRepo(step, archive),
+      objectStore: store,
+      timeProvider: fixedTimeProvider(NOW),
+    });
 
-      expect(result.ok).toBe(true);
-      if (!result.ok) return;
-      expect(result.value).toEqual({ url: PRESIGNED_URL, sizeBytes: 1024 });
-      expect(presignKeys).toEqual([archive.storeRef]);
-    },
-  );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value).toEqual({ url: PRESIGNED_URL, sizeBytes: 1024 });
+    expect(presignKeys).toEqual([archive.storeRef]);
+  });
 
-  concurrentTest(
-    "returns a ResourceNotFoundError when the task is missing",
-    async () => {
-      const { store } = fakeObjectStore(PRESIGNED_URL);
+  test("returns a ResourceNotFoundError when the task is missing", async () => {
+    const { store } = fakeObjectStore(PRESIGNED_URL);
 
-      const result = await getTaskLogArchive(createUuidV7(), {
-        userAuthz: fakeAuthz(),
-        taskRunRepo: fakeTaskRepo(null, null),
-        objectStore: store,
-        timeProvider: fixedTimeProvider(NOW),
-      });
+    const result = await getTaskLogArchive(createUuidV7(), {
+      userAuthz: fakeAuthz(),
+      taskRunRepo: fakeTaskRepo(null, null),
+      objectStore: store,
+      timeProvider: fixedTimeProvider(NOW),
+    });
 
-      expect(result.ok).toBe(false);
-      if (result.ok) return;
-      expect(result.error).toBeInstanceOf(ResourceNotFoundError);
-    },
-  );
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error).toBeInstanceOf(ResourceNotFoundError);
+  });
 
-  concurrentTest(
-    "returns a UsageLimitExceededError (402) when a member is over the org's read cap",
-    async () => {
-      const step = runningTask();
-      const archive = { storeRef: "s3://bucket/log.ndjson", sizeBytes: 1024 };
-      const orgId = createUuidV7();
-      const { store, presignKeys } = fakeObjectStore(PRESIGNED_URL);
+  test("returns a UsageLimitExceededError (402) when a member is over the org's read cap", async () => {
+    const step = runningTask();
+    const archive = { storeRef: "s3://bucket/log.ndjson", sizeBytes: 1024 };
+    const orgId = createUuidV7();
+    const { store, presignKeys } = fakeObjectStore(PRESIGNED_URL);
 
-      const result = await getTaskLogArchive(step.id, {
-        userAuthz: fakeAuthz(false, orgId),
-        taskRunRepo: fakeTaskRepo(step, archive),
-        objectStore: store,
-        timeProvider: fixedTimeProvider(NOW),
-        usageMeterRepo: overCapUsageMeterRepo(orgId),
-      });
+    const result = await getTaskLogArchive(step.id, {
+      userAuthz: fakeAuthz(false, orgId),
+      taskRunRepo: fakeTaskRepo(step, archive),
+      objectStore: store,
+      timeProvider: fixedTimeProvider(NOW),
+      usageMeterRepo: overCapUsageMeterRepo(orgId),
+    });
 
-      expect(result.ok).toBe(false);
-      if (result.ok) return;
-      expect(result.error).toBeInstanceOf(UsageLimitExceededError);
-      expect(presignKeys).toEqual([]);
-    },
-  );
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error).toBeInstanceOf(UsageLimitExceededError);
+    expect(presignKeys).toEqual([]);
+  });
 
-  concurrentTest(
-    "skips the read-cap guard and usage event entirely for a public-project non-member grant (issue #149)",
-    async () => {
-      const step = runningTask();
-      const archive = { storeRef: "s3://bucket/log.ndjson", sizeBytes: 1024 };
-      const orgId = createUuidV7();
-      const { store, presignKeys } = fakeObjectStore(PRESIGNED_URL);
-      const usageMeterRepo = overCapUsageMeterRepo(orgId);
-      const dispatcher = new InMemoryDomainEventDispatcher();
-      const seen: LogArchiveRetrievedDomainEvent[] = [];
-      dispatcher.register(LOG_ARCHIVE_RETRIEVED_DOMAIN_EVENT_TYPE, {
-        handle: (event) => {
-          seen.push(event);
-          return Promise.resolve();
-        },
-      } satisfies DomainEventHandler<LogArchiveRetrievedDomainEvent>);
+  test("skips the read-cap guard and usage event entirely for a public-project non-member grant (issue #149)", async () => {
+    const step = runningTask();
+    const archive = { storeRef: "s3://bucket/log.ndjson", sizeBytes: 1024 };
+    const orgId = createUuidV7();
+    const { store, presignKeys } = fakeObjectStore(PRESIGNED_URL);
+    const usageMeterRepo = overCapUsageMeterRepo(orgId);
+    const dispatcher = new InMemoryDomainEventDispatcher();
+    const seen: LogArchiveRetrievedDomainEvent[] = [];
+    dispatcher.register(LOG_ARCHIVE_RETRIEVED_DOMAIN_EVENT_TYPE, {
+      handle: (event) => {
+        seen.push(event);
+        return Promise.resolve();
+      },
+    } satisfies DomainEventHandler<LogArchiveRetrievedDomainEvent>);
 
-      // Even though the org is over its read cap, a public-project
-      // non-member read must still succeed and must never touch the org's
-      // quota — neither the pre-flight guard nor the post-read usage event.
-      const result = await getTaskLogArchive(step.id, {
-        userAuthz: fakeAuthz(/* isPublicNonMemberGrant */ true),
-        taskRunRepo: fakeTaskRepo(step, archive),
-        objectStore: store,
-        timeProvider: fixedTimeProvider(NOW),
-        usageMeterRepo,
-        domainEventDispatcher: dispatcher,
-        dbExecutor: fakeDbExecutor(),
-      });
+    // Even though the org is over its read cap, a public-project
+    // non-member read must still succeed and must never touch the org's
+    // quota — neither the pre-flight guard nor the post-read usage event.
+    const result = await getTaskLogArchive(step.id, {
+      userAuthz: fakeAuthz(/* isPublicNonMemberGrant */ true),
+      taskRunRepo: fakeTaskRepo(step, archive),
+      objectStore: store,
+      timeProvider: fixedTimeProvider(NOW),
+      usageMeterRepo,
+      domainEventDispatcher: dispatcher,
+      dbExecutor: fakeDbExecutor(),
+    });
 
-      expect(result.ok).toBe(true);
-      expect(presignKeys).toEqual([archive.storeRef]);
-      // eslint-disable-next-line @typescript-eslint/unbound-method
-      expect(usageMeterRepo.loadOrStart).not.toHaveBeenCalled();
-      expect(seen).toHaveLength(0);
-    },
-  );
+    expect(result.ok).toBe(true);
+    expect(presignKeys).toEqual([archive.storeRef]);
+    // eslint-disable-next-line @typescript-eslint/unbound-method
+    expect(usageMeterRepo.loadOrStart).not.toHaveBeenCalled();
+    expect(seen).toHaveLength(0);
+  });
 });
 
 describe("readTaskLogArchiveBytes", () => {
-  concurrentTest("happy path proxies the raw archive bytes", async () => {
+  test("happy path proxies the raw archive bytes", async () => {
     const step = runningTask();
     const archive = { storeRef: "s3://bucket/log.ndjson", sizeBytes: 4 };
     const body = new Uint8Array([1, 2, 3, 4]);
@@ -271,67 +259,61 @@ describe("readTaskLogArchiveBytes", () => {
     expect(getObjectKeys).toEqual([archive.storeRef]);
   });
 
-  concurrentTest(
-    "returns a UsageLimitExceededError (402) when a member is over the org's read cap",
-    async () => {
-      const step = runningTask();
-      const archive = { storeRef: "s3://bucket/log.ndjson", sizeBytes: 4 };
-      const orgId = createUuidV7();
-      const { store, getObjectKeys } = fakeObjectStoreWithBytes(
-        new Uint8Array([1, 2, 3, 4]),
-      );
+  test("returns a UsageLimitExceededError (402) when a member is over the org's read cap", async () => {
+    const step = runningTask();
+    const archive = { storeRef: "s3://bucket/log.ndjson", sizeBytes: 4 };
+    const orgId = createUuidV7();
+    const { store, getObjectKeys } = fakeObjectStoreWithBytes(
+      new Uint8Array([1, 2, 3, 4]),
+    );
 
-      const result = await readTaskLogArchiveBytes(step.id, {
-        userAuthz: fakeAuthz(false, orgId),
-        taskRunRepo: fakeTaskRepo(step, archive),
-        objectStore: store,
-        timeProvider: fixedTimeProvider(NOW),
-        usageMeterRepo: overCapUsageMeterRepo(orgId),
-      });
+    const result = await readTaskLogArchiveBytes(step.id, {
+      userAuthz: fakeAuthz(false, orgId),
+      taskRunRepo: fakeTaskRepo(step, archive),
+      objectStore: store,
+      timeProvider: fixedTimeProvider(NOW),
+      usageMeterRepo: overCapUsageMeterRepo(orgId),
+    });
 
-      expect(result.ok).toBe(false);
-      if (result.ok) return;
-      expect(result.error).toBeInstanceOf(UsageLimitExceededError);
-      expect(getObjectKeys).toEqual([]);
-    },
-  );
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error).toBeInstanceOf(UsageLimitExceededError);
+    expect(getObjectKeys).toEqual([]);
+  });
 
-  concurrentTest(
-    "skips the read-cap guard and usage event entirely for a public-project non-member grant (issue #149)",
-    async () => {
-      const step = runningTask();
-      const archive = { storeRef: "s3://bucket/log.ndjson", sizeBytes: 4 };
-      const orgId = createUuidV7();
-      const body = new Uint8Array([1, 2, 3, 4]);
-      const { store, getObjectKeys } = fakeObjectStoreWithBytes(body);
-      const usageMeterRepo = overCapUsageMeterRepo(orgId);
-      const dispatcher = new InMemoryDomainEventDispatcher();
-      const seen: LogArchiveRetrievedDomainEvent[] = [];
-      dispatcher.register(LOG_ARCHIVE_RETRIEVED_DOMAIN_EVENT_TYPE, {
-        handle: (event) => {
-          seen.push(event);
-          return Promise.resolve();
-        },
-      } satisfies DomainEventHandler<LogArchiveRetrievedDomainEvent>);
+  test("skips the read-cap guard and usage event entirely for a public-project non-member grant (issue #149)", async () => {
+    const step = runningTask();
+    const archive = { storeRef: "s3://bucket/log.ndjson", sizeBytes: 4 };
+    const orgId = createUuidV7();
+    const body = new Uint8Array([1, 2, 3, 4]);
+    const { store, getObjectKeys } = fakeObjectStoreWithBytes(body);
+    const usageMeterRepo = overCapUsageMeterRepo(orgId);
+    const dispatcher = new InMemoryDomainEventDispatcher();
+    const seen: LogArchiveRetrievedDomainEvent[] = [];
+    dispatcher.register(LOG_ARCHIVE_RETRIEVED_DOMAIN_EVENT_TYPE, {
+      handle: (event) => {
+        seen.push(event);
+        return Promise.resolve();
+      },
+    } satisfies DomainEventHandler<LogArchiveRetrievedDomainEvent>);
 
-      // Even though the org is over its read cap, a public-project
-      // non-member read must still succeed and must never touch the org's
-      // quota — neither the pre-flight guard nor the post-read usage event.
-      const result = await readTaskLogArchiveBytes(step.id, {
-        userAuthz: fakeAuthz(/* isPublicNonMemberGrant */ true),
-        taskRunRepo: fakeTaskRepo(step, archive),
-        objectStore: store,
-        timeProvider: fixedTimeProvider(NOW),
-        usageMeterRepo,
-        domainEventDispatcher: dispatcher,
-        dbExecutor: fakeDbExecutor(),
-      });
+    // Even though the org is over its read cap, a public-project
+    // non-member read must still succeed and must never touch the org's
+    // quota — neither the pre-flight guard nor the post-read usage event.
+    const result = await readTaskLogArchiveBytes(step.id, {
+      userAuthz: fakeAuthz(/* isPublicNonMemberGrant */ true),
+      taskRunRepo: fakeTaskRepo(step, archive),
+      objectStore: store,
+      timeProvider: fixedTimeProvider(NOW),
+      usageMeterRepo,
+      domainEventDispatcher: dispatcher,
+      dbExecutor: fakeDbExecutor(),
+    });
 
-      expect(result.ok).toBe(true);
-      expect(getObjectKeys).toEqual([archive.storeRef]);
-      // eslint-disable-next-line @typescript-eslint/unbound-method
-      expect(usageMeterRepo.loadOrStart).not.toHaveBeenCalled();
-      expect(seen).toHaveLength(0);
-    },
-  );
+    expect(result.ok).toBe(true);
+    expect(getObjectKeys).toEqual([archive.storeRef]);
+    // eslint-disable-next-line @typescript-eslint/unbound-method
+    expect(usageMeterRepo.loadOrStart).not.toHaveBeenCalled();
+    expect(seen).toHaveLength(0);
+  });
 });

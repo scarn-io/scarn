@@ -1,9 +1,8 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import { CoreValidationError } from "@/lib/errors";
 import type { TaskExecutionConfigContentInput } from "@/tasks/task-execution-config/contracts/task-execution-config-contracts";
 import { TaskExecutionConfigEntity } from "@/tasks/task-execution-config/domain/task-execution-config-entity";
-import { concurrentTest } from "tests/utils";
 
 const create = (content: Partial<TaskExecutionConfigContentInput>) =>
   TaskExecutionConfigEntity.create({
@@ -38,14 +37,14 @@ describe("task execution config write schemas", () => {
       { kind: "devcontainer", config: "../devcontainer.json" },
     ],
   ] as const) {
-    concurrentTest(`rejects ${name}`, () => {
+    test(`rejects ${name}`, () => {
       assertInvalid({
         environment: { kind: "inline", runtime: runtime as never },
       });
     });
   }
 
-  concurrentTest("rejects a static secret env value", () => {
+  test("rejects a static secret env value", () => {
     assertInvalid({
       environment: {
         kind: "inline",
@@ -54,7 +53,7 @@ describe("task execution config write schemas", () => {
     });
   });
 
-  concurrentTest("rejects duplicate env var names", () => {
+  test("rejects duplicate env var names", () => {
     const entry = {
       name: "A",
       source: "value",
@@ -64,7 +63,7 @@ describe("task execution config write schemas", () => {
     assertInvalid({ environment: { kind: "inline", vars: [entry, entry] } });
   });
 
-  concurrentTest("rejects optional on every MCP server type", () => {
+  test("rejects optional on every MCP server type", () => {
     for (const server of [
       { type: "ref", optional: true },
       { type: "local", command: ["db"], optional: true },

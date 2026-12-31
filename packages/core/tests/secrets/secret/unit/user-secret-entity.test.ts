@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { parseUuidV7 } from "@/common/contracts/uuid-v7";
 import { CoreError } from "@/lib/errors";
 import {
@@ -10,7 +10,6 @@ import {
   userSecretOwner,
   type SecretOwner,
 } from "@/secrets/secret/domain/secret-owner";
-import { concurrentTest } from "tests/utils";
 
 const now = new Date("2026-10-20T12:00:00.000Z");
 const later = new Date("2026-10-21T12:00:00.000Z");
@@ -48,7 +47,7 @@ const expectCoreError = (fn: () => void, code: string) => {
 };
 
 describe("UserSecretEntity", () => {
-  concurrentTest("is a never-expiring, metadata-free value", () => {
+  test("is a never-expiring, metadata-free value", () => {
     const secret = createUserSecret("  DATADOG_API_KEY ");
 
     expect(secret.kind).toBe("user_secret");
@@ -63,20 +62,20 @@ describe("UserSecretEntity", () => {
     });
   });
 
-  concurrentTest("rejects names that are not UPPER_SNAKE_CASE", () => {
+  test("rejects names that are not UPPER_SNAKE_CASE", () => {
     for (const name of ["", "lowercase", "2FA", "HAS-DASH", "HAS SPACE"]) {
       expectCoreError(() => createUserSecret(name), "SECRET_NAME_INVALID");
     }
   });
 
-  concurrentTest("applies the name rule on rename", () => {
+  test("applies the name rule on rename", () => {
     const secret = createUserSecret();
 
     expect(secret.rename("NEW_NAME", later).name).toBe("NEW_NAME");
     expectCoreError(() => secret.rename("new", later), "SECRET_NAME_INVALID");
   });
 
-  concurrentTest("may not be owned by a project", () => {
+  test("may not be owned by a project", () => {
     expectCoreError(
       () =>
         createUserSecret(
@@ -89,7 +88,7 @@ describe("UserSecretEntity", () => {
     );
   });
 
-  concurrentTest("round-trips through SecretEntity.rehydrate", () => {
+  test("round-trips through SecretEntity.rehydrate", () => {
     const secret = createUserSecret();
 
     const rehydrated = SecretEntity.rehydrate(secret.toJSON());

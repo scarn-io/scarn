@@ -10,7 +10,7 @@ import {
 import type { ProjectContract } from "@/projects/project/contracts/project-contracts";
 import { getBetterAuthTrustedOrigins } from "@scarn/identity";
 import { createScarnTreaty } from "tests/treaty";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import { seedWorkItem } from "tests/lib/db/seed-task-prerequisites";
 import {
   buildAgentStepDefinitionPayload,
@@ -1161,7 +1161,7 @@ describe("route auth matrix", () => {
     expect(matrix.length).toBe(new Set(matrix.map(keyOf)).size);
   });
 
-  concurrentTest.each(matrix.map((entry) => [keyOf(entry), entry] as const))(
+  test.each(matrix.map((entry) => [keyOf(entry), entry] as const))(
     "%s refuses a caller without a session or outside the project",
     async (_name, entry) => {
       const [anonymous, outsider] = await Promise.all([

@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import type { UuidV7 } from "@/common/contracts/uuid-v7";
 import type { ProjectConnectorDefinitionBody } from "@/connections/project-connector/contracts/project-connector-definition-format";
 import type { ProjectConnectorContract } from "@/connections/managed-mcp-connection/contracts/project-connector-contracts";
@@ -6,7 +6,7 @@ import { ManagedConnectionEntity } from "@/connections/managed-mcp-connection/do
 import { DrizzleManagedConnectionRepo } from "@/connections/managed-mcp-connection/infra/drizzle-managed-connection-repo";
 import { managedConnectionDefinitionFromPreset } from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
 import { DrizzleProjectConnectorRepo } from "@/connections/project-connector/infra/drizzle-project-connector-repo";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import {
   addProjectMember,
   createEnvironmentsTestClient,
@@ -71,7 +71,7 @@ describe("project connectors routes", () => {
     await addProjectMember(apiClient, readerProjectId, owner, reader, "read");
   });
 
-  concurrentTest("stores a push and reports it", async () => {
+  test("stores a push and reports it", async () => {
     const projectId = await newProject();
 
     const first = await unwrapAsync(put(projectId, [acme, wiki]));
@@ -93,201 +93,180 @@ describe("project connectors routes", () => {
     });
   });
 
-  concurrentTest(
-    "lists project connectors after the catalog, marking the orphaned",
-    async () => {
-      const projectId = await newProject();
-      await unwrapAsync(put(projectId, [acme, wiki]));
-      await unwrapAsync(put(projectId, [acme]));
+  test("lists project connectors after the catalog, marking the orphaned", async () => {
+    const projectId = await newProject();
+    await unwrapAsync(put(projectId, [acme, wiki]));
+    await unwrapAsync(put(projectId, [acme]));
 
-      const body = await list(projectId);
-      const firstProject = body.findIndex(
-        (connector) => connector.source === "project",
-      );
+    const body = await list(projectId);
+    const firstProject = body.findIndex(
+      (connector) => connector.source === "project",
+    );
 
-      expect(firstProject).toBeGreaterThan(0);
-      expect(
-        body
-          .slice(0, firstProject)
-          .every(
-            (connector) =>
-              connector.source === "catalog" && !connector.orphaned,
-          ),
-      ).toBe(true);
-      expect(body.slice(firstProject).map((connector) => connector.id)).toEqual(
-        ["acme-incidents", "wiki"],
-      );
-      expect(body[firstProject]).toEqual({
-        id: "acme-incidents",
-        source: "project",
-        orphaned: false,
-        label: "Acme Incidents",
-        description: "Read and update incidents in Acme.",
-        options: [
-          {
-            name: "region",
-            label: "Region",
-            env: "ACME_REGION",
-            default: "us",
-            choices: { us: "United States", eu: "Europe" },
-          },
-        ],
-        auth: [
-          {
-            id: "token",
-            type: "apiKey",
-            label: "API token",
-            fields: [{ name: "token", label: "Token", env: "ACME_TOKEN" }],
-            available: true,
-            unavailableReason: null,
-            unavailableMessage: null,
-          },
-          {
-            id: "oauth",
-            type: "oauth",
-            label: "Sign in with Acme",
-            fields: [],
-            available: false,
-            unavailableReason: "oauth_unavailable",
-            unavailableMessage:
-              "Acme Incidents's OAuth client needs a loopback redirectUri (http://localhost, 127.0.0.1 or [::1]) for the CLI to sign in on",
-          },
-        ],
-        signsIn: true,
-        isSetOnEachMachine: false,
-        oauthStartable: false,
-        connection: null,
-        machineOverrides: 0,
-      });
-      expect(body[firstProject + 1]).toMatchObject({
-        id: "wiki",
-        source: "project",
-        orphaned: true,
-        auth: [],
-        signsIn: false,
-        isSetOnEachMachine: true,
-        connection: null,
-      });
-    },
-  );
-
-  concurrentTest(
-    "keeps the authored order of methods and choices, and a new order is a change",
-    async () => {
-      const projectId = await newProject();
-      await unwrapAsync(put(projectId, [acme]));
-      const reordered = {
-        ...acme,
-        options: acme.options.map((option) => ({
-          ...option,
-          choices: [...option.choices].reverse(),
-        })),
-        auth: [...acme.auth].reverse(),
-      };
-
-      const before = (await list(projectId)).find(
-        (connector) => connector.id === "acme-incidents",
-      );
-      const pushed = await unwrapAsync(put(projectId, [reordered]));
-      const after = (await list(projectId)).find(
-        (connector) => connector.id === "acme-incidents",
-      );
-
-      expect(before?.auth.map((method) => method.id)).toEqual([
-        "token",
-        "oauth",
-      ]);
-      expect(Object.keys(before?.options[0]?.choices ?? {})).toEqual([
-        "us",
-        "eu",
-      ]);
-      expect(pushed.published).toEqual(["acme-incidents"]);
-      expect(after?.auth.map((method) => method.id)).toEqual([
-        "oauth",
-        "token",
-      ]);
-      expect(Object.keys(after?.options[0]?.choices ?? {})).toEqual([
-        "eu",
-        "us",
-      ]);
-    },
-  );
-
-  concurrentTest(
-    "shows the connection made from a project connector",
-    async () => {
-      const projectId = await newProject();
-      await unwrapAsync(put(projectId, [acme, wiki]));
-      const stored = (
-        await new DrizzleProjectConnectorRepo().listByProject(projectId)
-      ).find((connector) => connector.connectorId === "acme-incidents");
-      if (stored === undefined) throw new Error("acme-incidents not stored");
-      const connection = ManagedConnectionEntity.create({
-        projectId,
-        ...NOTION,
-        name: "acme-incidents",
-        label: "Acme Incidents",
-        preset: null,
-        projectConnectorId: stored.id,
-        server: { ...NOTION.server, resource: "https://us.acme.example/mcp" },
-        now: new Date(),
-      });
-      await new DrizzleManagedConnectionRepo().insert(connection);
-
-      const body = await list(projectId);
-
-      expect(
-        body.find((connector) => connector.id === "acme-incidents"),
-      ).toMatchObject({
-        source: "project",
-        connection: {
-          id: connection.id,
-          name: "acme-incidents",
-          state: "disconnected",
-          fields: null,
-        },
-      });
-      expect(
-        body.find((connector) => connector.id === "wiki")?.connection,
-      ).toBeNull();
-      expect(
-        body.find((connector) => connector.id === "notion")?.connection,
-      ).toBeNull();
-    },
-  );
-
-  concurrentTest(
-    "lists the loopback redirect a supplied OAuth client signs in on",
-    async () => {
-      const projectId = await newProject();
-      const loopback = {
-        ...acme,
-        auth: acme.auth.map((method) =>
-          method.type === "oauth"
-            ? {
-                ...method,
-                client: {
-                  id: "acme-client-id",
-                  redirectUri: "http://127.0.0.1:7777/callback",
-                },
-              }
-            : method,
+    expect(firstProject).toBeGreaterThan(0);
+    expect(
+      body
+        .slice(0, firstProject)
+        .every(
+          (connector) => connector.source === "catalog" && !connector.orphaned,
         ),
-      };
-      await unwrapAsync(put(projectId, [loopback]));
+    ).toBe(true);
+    expect(body.slice(firstProject).map((connector) => connector.id)).toEqual([
+      "acme-incidents",
+      "wiki",
+    ]);
+    expect(body[firstProject]).toEqual({
+      id: "acme-incidents",
+      source: "project",
+      orphaned: false,
+      label: "Acme Incidents",
+      description: "Read and update incidents in Acme.",
+      options: [
+        {
+          name: "region",
+          label: "Region",
+          env: "ACME_REGION",
+          default: "us",
+          choices: { us: "United States", eu: "Europe" },
+        },
+      ],
+      auth: [
+        {
+          id: "token",
+          type: "apiKey",
+          label: "API token",
+          fields: [{ name: "token", label: "Token", env: "ACME_TOKEN" }],
+          available: true,
+          unavailableReason: null,
+          unavailableMessage: null,
+        },
+        {
+          id: "oauth",
+          type: "oauth",
+          label: "Sign in with Acme",
+          fields: [],
+          available: false,
+          unavailableReason: "oauth_unavailable",
+          unavailableMessage:
+            "Acme Incidents's OAuth client needs a loopback redirectUri (http://localhost, 127.0.0.1 or [::1]) for the CLI to sign in on",
+        },
+      ],
+      signsIn: true,
+      isSetOnEachMachine: false,
+      oauthStartable: false,
+      connection: null,
+      machineOverrides: 0,
+    });
+    expect(body[firstProject + 1]).toMatchObject({
+      id: "wiki",
+      source: "project",
+      orphaned: true,
+      auth: [],
+      signsIn: false,
+      isSetOnEachMachine: true,
+      connection: null,
+    });
+  });
 
-      const oauth = (await list(projectId))
-        .find((connector) => connector.id === "acme-incidents")
-        ?.auth.find((method) => method.type === "oauth");
+  test("keeps the authored order of methods and choices, and a new order is a change", async () => {
+    const projectId = await newProject();
+    await unwrapAsync(put(projectId, [acme]));
+    const reordered = {
+      ...acme,
+      options: acme.options.map((option) => ({
+        ...option,
+        choices: [...option.choices].reverse(),
+      })),
+      auth: [...acme.auth].reverse(),
+    };
 
-      expect(oauth).toMatchObject({
-        available: true,
-        suppliedRedirectUri: "http://127.0.0.1:7777/callback",
-      });
-    },
-  );
+    const before = (await list(projectId)).find(
+      (connector) => connector.id === "acme-incidents",
+    );
+    const pushed = await unwrapAsync(put(projectId, [reordered]));
+    const after = (await list(projectId)).find(
+      (connector) => connector.id === "acme-incidents",
+    );
 
-  concurrentTest("a reader can list but not push", async () => {
+    expect(before?.auth.map((method) => method.id)).toEqual(["token", "oauth"]);
+    expect(Object.keys(before?.options[0]?.choices ?? {})).toEqual([
+      "us",
+      "eu",
+    ]);
+    expect(pushed.published).toEqual(["acme-incidents"]);
+    expect(after?.auth.map((method) => method.id)).toEqual(["oauth", "token"]);
+    expect(Object.keys(after?.options[0]?.choices ?? {})).toEqual(["eu", "us"]);
+  });
+
+  test("shows the connection made from a project connector", async () => {
+    const projectId = await newProject();
+    await unwrapAsync(put(projectId, [acme, wiki]));
+    const stored = (
+      await new DrizzleProjectConnectorRepo().listByProject(projectId)
+    ).find((connector) => connector.connectorId === "acme-incidents");
+    if (stored === undefined) throw new Error("acme-incidents not stored");
+    const connection = ManagedConnectionEntity.create({
+      projectId,
+      ...NOTION,
+      name: "acme-incidents",
+      label: "Acme Incidents",
+      preset: null,
+      projectConnectorId: stored.id,
+      server: { ...NOTION.server, resource: "https://us.acme.example/mcp" },
+      now: new Date(),
+    });
+    await new DrizzleManagedConnectionRepo().insert(connection);
+
+    const body = await list(projectId);
+
+    expect(
+      body.find((connector) => connector.id === "acme-incidents"),
+    ).toMatchObject({
+      source: "project",
+      connection: {
+        id: connection.id,
+        name: "acme-incidents",
+        state: "disconnected",
+        fields: null,
+      },
+    });
+    expect(
+      body.find((connector) => connector.id === "wiki")?.connection,
+    ).toBeNull();
+    expect(
+      body.find((connector) => connector.id === "notion")?.connection,
+    ).toBeNull();
+  });
+
+  test("lists the loopback redirect a supplied OAuth client signs in on", async () => {
+    const projectId = await newProject();
+    const loopback = {
+      ...acme,
+      auth: acme.auth.map((method) =>
+        method.type === "oauth"
+          ? {
+              ...method,
+              client: {
+                id: "acme-client-id",
+                redirectUri: "http://127.0.0.1:7777/callback",
+              },
+            }
+          : method,
+      ),
+    };
+    await unwrapAsync(put(projectId, [loopback]));
+
+    const oauth = (await list(projectId))
+      .find((connector) => connector.id === "acme-incidents")
+      ?.auth.find((method) => method.type === "oauth");
+
+    expect(oauth).toMatchObject({
+      available: true,
+      suppliedRedirectUri: "http://127.0.0.1:7777/callback",
+    });
+  });
+
+  test("a reader can list but not push", async () => {
     const { error } = await put(readerProjectId, [acme], reader);
 
     expect(error?.status).toBe(403);
@@ -313,7 +292,7 @@ describe("project connectors routes", () => {
     ],
   ];
   for (const [name, connectors, code] of rejected) {
-    concurrentTest(`rejects ${name} with ${code}`, async () => {
+    test(`rejects ${name} with ${code}`, async () => {
       const projectId = await newProject();
 
       const { data, error } = await put(projectId, connectors);

@@ -1,9 +1,9 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createAppContext } from "@/lib/di";
 import { createApp } from "@scarn/api/app";
 import { parseWorkItemId } from "@/work-items/work-item/contracts/work-item-id";
 import { createScarnTreaty } from "tests/treaty";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { v7 as uuidv7 } from "uuid";
 import {
   createTestUserAndSession,
@@ -78,7 +78,7 @@ describe("set work item parent", () => {
     project = await createProject(owner, "Work Item Parent Project");
   });
 
-  concurrentTest("sets a parent on a child work item", async () => {
+  test("sets a parent on a child work item", async () => {
     if (!owner || !project) {
       throw new Error("Expected project auth setup to complete");
     }
@@ -108,7 +108,7 @@ describe("set work item parent", () => {
     expect(children.map((c) => c.id)).toContain(child.id);
   });
 
-  concurrentTest("clears a parent on a child work item", async () => {
+  test("clears a parent on a child work item", async () => {
     if (!owner || !project) {
       throw new Error("Expected project auth setup to complete");
     }
@@ -125,7 +125,7 @@ describe("set work item parent", () => {
     expect(cleared.parentWorkItemId).toBeNull();
   });
 
-  concurrentTest(
+  test(
     "rejects a parent that belongs to a different project",
     async () => {
       if (!owner || !project) {
@@ -157,7 +157,7 @@ describe("set work item parent", () => {
     },
   );
 
-  concurrentTest("rejects a work item being set as its own parent", async () => {
+  test("rejects a work item being set as its own parent", async () => {
     if (!owner || !project) {
       throw new Error("Expected project auth setup to complete");
     }
@@ -177,7 +177,7 @@ describe("set work item parent", () => {
     });
   });
 
-  concurrentTest(
+  test(
     "rejects setting a parent that would create a cycle",
     async () => {
       if (!owner || !project) {
@@ -205,7 +205,7 @@ describe("set work item parent", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "orphans a child when its parent work item is deleted",
     async () => {
       if (!owner || !project) {
@@ -236,7 +236,7 @@ describe("set work item parent", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "rejects a caller who lacks work-items:write on the target's project",
     async () => {
       if (!owner || !project) {

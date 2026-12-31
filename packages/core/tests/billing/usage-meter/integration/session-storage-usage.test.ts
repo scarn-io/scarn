@@ -58,33 +58,30 @@ describe("saved agent sessions in storage usage", () => {
     return { orgId, runIds };
   };
 
-  test.concurrent(
-    "counts sessions inside the retention window and excludes older ones",
-    async () => {
-      const { orgId } = await seedOrg([
-        { sizeBytes: 3000, completedAt: daysAgo(1) },
-        { sizeBytes: 500, completedAt: daysAgo(RETENTION_DAYS + 1) },
-      ]);
+  test("counts sessions inside the retention window and excludes older ones", async () => {
+    const { orgId } = await seedOrg([
+      { sizeBytes: 3000, completedAt: daysAgo(1) },
+      { sizeBytes: 500, completedAt: daysAgo(RETENTION_DAYS + 1) },
+    ]);
 
-      const rows = await reader.sumRetainedBytesByOrg(NOW, RETENTION_DAYS);
-      const breakdown = await reader.getRetainedBytesBreakdownForOrg(
-        orgId,
-        NOW,
-        RETENTION_DAYS,
-      );
+    const rows = await reader.sumRetainedBytesByOrg(NOW, RETENTION_DAYS);
+    const breakdown = await reader.getRetainedBytesBreakdownForOrg(
+      orgId,
+      NOW,
+      RETENTION_DAYS,
+    );
 
-      expect(rows.find((row) => row.orgId === orgId)?.bytes).toBe(3000);
-      expect(breakdown).toEqual({
-        artifactBytes: 0,
-        logBytes: 0,
-        sessionBytes: 3000,
-        storeBytes: 0,
-        filesBytes: 0,
-      });
-    },
-  );
+    expect(rows.find((row) => row.orgId === orgId)?.bytes).toBe(3000);
+    expect(breakdown).toEqual({
+      artifactBytes: 0,
+      logBytes: 0,
+      sessionBytes: 3000,
+      storeBytes: 0,
+      filesBytes: 0,
+    });
+  });
 
-  test.concurrent("ignores sessions saved with no size", async () => {
+  test("ignores sessions saved with no size", async () => {
     const { orgId } = await seedOrg([
       { sizeBytes: null, completedAt: daysAgo(1) },
       { sizeBytes: 700, completedAt: daysAgo(2) },
@@ -99,71 +96,59 @@ describe("saved agent sessions in storage usage", () => {
     expect(breakdown.sessionBytes).toBe(700);
   });
 
-  test.concurrent(
-    "clearExpiredSessions clears only the sessions past the window",
-    async () => {
-      const {
+  test("clearExpiredSessions clears only the sessions past the window", async () => {
+    const {
+      orgId,
+      runIds: [kept, expired],
+    } = await seedOrg([
+      { sizeBytes: 100, completedAt: daysAgo(1) },
+      { sizeBytes: 200, completedAt: daysAgo(RETENTION_DAYS + 1) },
+    ]);
+
+    expect(
+      await taskRunRepo.clearExpiredSessions(
+        NOW,
+        RETENTION_DAYS,
+        undefined,
         orgId,
-        runIds: [kept, expired],
-      } = await seedOrg([
-        { sizeBytes: 100, completedAt: daysAgo(1) },
-        { sizeBytes: 200, completedAt: daysAgo(RETENTION_DAYS + 1) },
-      ]);
+      ),
+    ).toBe(1);
 
-      expect(
-        await taskRunRepo.clearExpiredSessions(
-          NOW,
-          RETENTION_DAYS,
-          undefined,
-          orgId,
-        ),
-      ).toBe(1);
+    const columns = async (id: UuidV7 | undefined) =>
+      (
+        await getDb()
+          .select({
+            key: taskRuns.sessionObjectKey,
+            size: taskRuns.sessionSizeBytes,
+          })
+          .from(taskRuns)
+          .where(eq(taskRuns.id, id ?? createUuidV7()))
+      )[0];
+    expect(await columns(kept)).toEqual({
+      key: `tasks/${String(kept)}/session.json`,
+      size: 100,
+    });
+    expect(await columns(expired)).toEqual({ key: null, size: null });
+  });
 
-      const columns = async (id: UuidV7 | undefined) =>
-        (
-          await getDb()
-            .select({
-              key: taskRuns.sessionObjectKey,
-              size: taskRuns.sessionSizeBytes,
-            })
-            .from(taskRuns)
-            .where(eq(taskRuns.id, id ?? createUuidV7()))
-        )[0];
-      expect(await columns(kept)).toEqual({
-        key: `tasks/${String(kept)}/session.json`,
-        size: 100,
-      });
-      expect(await columns(expired)).toEqual({ key: null, size: null });
-    },
-  );
+  test("clearExpiredSessions for one org leaves another org's expired sessions", async () => {
+    const expiredAgo = daysAgo(RETENTION_DAYS + 1);
+    const target = await seedOrg([{ sizeBytes: 100, completedAt: expiredAgo }]);
+    const other = await seedOrg([{ sizeBytes: 200, completedAt: expiredAgo }]);
 
-  test.concurrent(
-    "clearExpiredSessions for one org leaves another org's expired sessions",
-    async () => {
-      const expiredAgo = daysAgo(RETENTION_DAYS + 1);
-      const target = await seedOrg([
-        { sizeBytes: 100, completedAt: expiredAgo },
-      ]);
-      const other = await seedOrg([
-        { sizeBytes: 200, completedAt: expiredAgo },
-      ]);
+    expect(
+      await taskRunRepo.clearExpiredSessions(
+        NOW,
+        RETENTION_DAYS,
+        undefined,
+        target.orgId,
+      ),
+    ).toBe(1);
 
-      expect(
-        await taskRunRepo.clearExpiredSessions(
-          NOW,
-          RETENTION_DAYS,
-          undefined,
-          target.orgId,
-        ),
-      ).toBe(1);
-
-      const [otherRun] = await getDb()
-        .select({ key: taskRuns.sessionObjectKey })
-        .from(taskRuns)
-        .where(eq(taskRuns.id, other.runIds[0] ?? createUuidV7()));
-      expect(otherRun?.key).toBe(
-        `tasks/${String(other.runIds[0])}/session.json`,
-      );
-    },
-  );
+    const [otherRun] = await getDb()
+      .select({ key: taskRuns.sessionObjectKey })
+      .from(taskRuns)
+      .where(eq(taskRuns.id, other.runIds[0] ?? createUuidV7()));
+    expect(otherRun?.key).toBe(`tasks/${String(other.runIds[0])}/session.json`);
+  });
 });

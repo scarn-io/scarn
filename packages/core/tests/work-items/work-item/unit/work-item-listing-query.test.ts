@@ -1,5 +1,4 @@
-import { describe, expect } from "bun:test";
-import { concurrentTest } from "tests/utils";
+import { describe, expect, test } from "bun:test";
 import {
   MAX_FIELD_OPTION_KEYS,
   MAX_FIELD_OPTION_VALUES,
@@ -18,31 +17,31 @@ import {
  * hundreds of seeded rows to reach through the API.
  */
 describe("escapeLikeWildcards", () => {
-  concurrentTest("escapes the percent wildcard", () => {
+  test("escapes the percent wildcard", () => {
     expect(escapeLikeWildcards("50% off")).toBe("50\\% off");
   });
 
-  concurrentTest("escapes the underscore wildcard", () => {
+  test("escapes the underscore wildcard", () => {
     expect(escapeLikeWildcards("snake_case")).toBe("snake\\_case");
   });
 
-  concurrentTest("escapes the escape character itself", () => {
+  test("escapes the escape character itself", () => {
     expect(escapeLikeWildcards("path\\to")).toBe("path\\\\to");
   });
 
-  concurrentTest("escapes a backslash before the wildcard it precedes", () => {
+  test("escapes a backslash before the wildcard it precedes", () => {
     // `\%` must become `\\` + `\%`, not `\` + `%`, or the escaped backslash
     // would consume the escape of the percent.
     expect(escapeLikeWildcards("\\%")).toBe("\\\\\\%");
   });
 
-  concurrentTest("leaves ordinary text untouched", () => {
+  test("leaves ordinary text untouched", () => {
     expect(escapeLikeWildcards("plain text 42")).toBe("plain text 42");
   });
 });
 
 describe("toContainsPattern", () => {
-  concurrentTest("wraps the escaped needle in wildcards", () => {
+  test("wraps the escaped needle in wildcards", () => {
     expect(toContainsPattern("a_b")).toBe("%a\\_b%");
   });
 });
@@ -51,7 +50,7 @@ describe("groupFieldOptionRows", () => {
   const rowsFor = (key: string, values: string[]): WorkItemFieldOptionRow[] =>
     values.map((value) => ({ key, value }));
 
-  concurrentTest("groups, dedupes, and sorts keys and values", () => {
+  test("groups, dedupes, and sorts keys and values", () => {
     expect(
       groupFieldOptionRows([
         { key: "tier", value: "silver" },
@@ -66,7 +65,7 @@ describe("groupFieldOptionRows", () => {
     ]);
   });
 
-  concurrentTest("skips rows with a null key or value", () => {
+  test("skips rows with a null key or value", () => {
     expect(
       groupFieldOptionRows([
         { key: null, value: "orphan" },
@@ -76,11 +75,11 @@ describe("groupFieldOptionRows", () => {
     ).toEqual([{ key: "env", values: ["prod"], truncated: false }]);
   });
 
-  concurrentTest("returns an empty list for no rows", () => {
+  test("returns an empty list for no rows", () => {
     expect(groupFieldOptionRows([])).toEqual([]);
   });
 
-  concurrentTest("does not flag a key sitting exactly on the cap", () => {
+  test("does not flag a key sitting exactly on the cap", () => {
     const values = Array.from(
       { length: MAX_FIELD_OPTION_VALUES },
       (_v, index) => `value-${String(index).padStart(4, "0")}`,
@@ -92,7 +91,7 @@ describe("groupFieldOptionRows", () => {
     expect(option?.truncated).toBeFalse();
   });
 
-  concurrentTest("caps values per key and flags the overflow", () => {
+  test("caps values per key and flags the overflow", () => {
     const values = Array.from(
       { length: MAX_FIELD_OPTION_VALUES + 5 },
       (_v, index) => `value-${String(index).padStart(4, "0")}`,
@@ -107,7 +106,7 @@ describe("groupFieldOptionRows", () => {
     expect(option?.values).toEqual(values.slice(0, MAX_FIELD_OPTION_VALUES));
   });
 
-  concurrentTest("caps the number of keys, keeping the sorted first", () => {
+  test("caps the number of keys, keeping the sorted first", () => {
     const rows = Array.from(
       { length: MAX_FIELD_OPTION_KEYS + 5 },
       (_v, index) => ({

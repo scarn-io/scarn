@@ -1,8 +1,8 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createAppContext } from "@/lib/di";
 import { createApp } from "@scarn/api/app";
 import { createScarnTreaty } from "tests/treaty";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { v4 as uuidv7, v7 as realUuidv7 } from "uuid";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import type { ProjectContract } from "@/projects/project/contracts/project-contracts";
@@ -37,68 +37,65 @@ describe("work item post endpoint", () => {
     );
   });
 
-  concurrentTest(
-    "returns a conflict when the work item already exists for the same platform key",
-    async () => {
-      if (!project || !authHeaders) {
-        throw new Error("Expected project auth setup to complete");
-      }
+  test("returns a conflict when the work item already exists for the same platform key", async () => {
+    if (!project || !authHeaders) {
+      throw new Error("Expected project auth setup to complete");
+    }
 
-      const platformKey = `#${Math.floor(Math.random() * 100000).toString()}`;
-      const conflictMessage = `work item github:${platformKey} already exists`;
+    const platformKey = `#${Math.floor(Math.random() * 100000).toString()}`;
+    const conflictMessage = `work item github:${platformKey} already exists`;
 
-      await unwrapAsync(
-        apiClient.api["work-items"].post(
-          {
-            projectId: project.id,
-            platform: "github",
-            platformId: `conflict-${uuidv7()}`,
-            platformKey,
-            url: "https://github.com/acme/repo/issues/42",
-            title: "Original title",
-            description: "Original description",
-            sourceCreatedAt: null,
-            sourceUpdatedAt: null,
-            fields: {
-              status: "open",
-              priority: "high",
-            },
-          },
-          { headers: { ...authHeaders } },
-        ),
-      );
-
-      const { data, error } = await apiClient.api["work-items"].post(
+    await unwrapAsync(
+      apiClient.api["work-items"].post(
         {
           projectId: project.id,
           platform: "github",
-          platformId: `replacement-${uuidv7()}`,
+          platformId: `conflict-${uuidv7()}`,
           platformKey,
           url: "https://github.com/acme/repo/issues/42",
-          title: "Updated title",
-          description: "Updated description",
+          title: "Original title",
+          description: "Original description",
           sourceCreatedAt: null,
           sourceUpdatedAt: null,
           fields: {
             status: "open",
-            priority: "medium",
+            priority: "high",
           },
         },
         { headers: { ...authHeaders } },
-      );
+      ),
+    );
 
-      expect(data).toBeFalsy();
-      expect(error).toBeDefined();
-      expect(error?.status).toBe(409);
-      expect(error?.value).toMatchObject({
-        title: conflictMessage,
-        detail: conflictMessage,
-        code: "WORK_ITEM_CONFLICT",
-      });
-    },
-  );
+    const { data, error } = await apiClient.api["work-items"].post(
+      {
+        projectId: project.id,
+        platform: "github",
+        platformId: `replacement-${uuidv7()}`,
+        platformKey,
+        url: "https://github.com/acme/repo/issues/42",
+        title: "Updated title",
+        description: "Updated description",
+        sourceCreatedAt: null,
+        sourceUpdatedAt: null,
+        fields: {
+          status: "open",
+          priority: "medium",
+        },
+      },
+      { headers: { ...authHeaders } },
+    );
 
-  concurrentTest("persists nested fields directly", async () => {
+    expect(data).toBeFalsy();
+    expect(error).toBeDefined();
+    expect(error?.status).toBe(409);
+    expect(error?.value).toMatchObject({
+      title: conflictMessage,
+      detail: conflictMessage,
+      code: "WORK_ITEM_CONFLICT",
+    });
+  });
+
+  test("persists nested fields directly", async () => {
     if (!project || !authHeaders) {
       throw new Error("Expected project auth setup to complete");
     }
@@ -156,43 +153,40 @@ describe("work item post endpoint", () => {
       customerVisible: true,
     });
   });
-  concurrentTest(
-    "creates the item with the id the caller made, so its platformKey can name it",
-    async () => {
-      if (!project || !authHeaders) {
-        throw new Error("Expected project auth setup to complete");
-      }
-      const id = parseWorkItemId(realUuidv7());
-      const body = {
-        id,
-        projectId: project.id,
-        platform: "scarn" as const,
-        platformId: null,
-        platformKey: `manual-${id}`,
-        url: null,
-        title: "Client-made id",
-        description: "Its id came from the form",
-        sourceCreatedAt: null,
-        sourceUpdatedAt: null,
-        fields: null,
-      };
+  test("creates the item with the id the caller made, so its platformKey can name it", async () => {
+    if (!project || !authHeaders) {
+      throw new Error("Expected project auth setup to complete");
+    }
+    const id = parseWorkItemId(realUuidv7());
+    const body = {
+      id,
+      projectId: project.id,
+      platform: "scarn" as const,
+      platformId: null,
+      platformKey: `manual-${id}`,
+      url: null,
+      title: "Client-made id",
+      description: "Its id came from the form",
+      sourceCreatedAt: null,
+      sourceUpdatedAt: null,
+      fields: null,
+    };
 
-      const workItem = await unwrapAsync(
-        apiClient.api["work-items"].post(body, { headers: { ...authHeaders } }),
-      );
-      expect(String(workItem.id)).toBe(id);
-      expect(workItem.platformKey).toBe(`manual-${id}`);
+    const workItem = await unwrapAsync(
+      apiClient.api["work-items"].post(body, { headers: { ...authHeaders } }),
+    );
+    expect(String(workItem.id)).toBe(id);
+    expect(workItem.platformKey).toBe(`manual-${id}`);
 
-      const { data, error } = await apiClient.api["work-items"].post(
-        { ...body, platformKey: `manual-${realUuidv7()}` },
-        { headers: { ...authHeaders } },
-      );
-      expect(data).toBeNull();
-      expect(error?.status).toBe(409);
-    },
-  );
+    const { data, error } = await apiClient.api["work-items"].post(
+      { ...body, platformKey: `manual-${realUuidv7()}` },
+      { headers: { ...authHeaders } },
+    );
+    expect(data).toBeNull();
+    expect(error?.status).toBe(409);
+  });
 
-  concurrentTest("rejects an id that isn't a UUID v7", async () => {
+  test("rejects an id that isn't a UUID v7", async () => {
     if (!project || !authHeaders) {
       throw new Error("Expected project auth setup to complete");
     }

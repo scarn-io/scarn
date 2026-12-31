@@ -1,9 +1,9 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { asc, eq } from "drizzle-orm";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
 import { taskRuns } from "@/lib/db/schema";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import { createHandOverHarness } from "./hand-over-test-support";
 
 const failure = { name: "AgentCrashed", message: "The agent crashed." };
@@ -45,31 +45,28 @@ describe("retrying a turn", () => {
         .messages.post({ body }, { headers: h.requireSetup().headers }),
     );
 
-  concurrentTest(
-    "a turn-2 retry starts from turn 2's base branch",
-    async () => {
-      const { workItemId, taskId, conversationId } =
-        await h.handedOver("retrying");
-      await reply(conversationId, "v2, please.");
-      await failLatest(workItemId, taskId);
+  test("a turn-2 retry starts from turn 2's base branch", async () => {
+    const { workItemId, taskId, conversationId } =
+      await h.handedOver("retrying");
+    await reply(conversationId, "v2, please.");
+    await failLatest(workItemId, taskId);
 
-      const runs = await runsOf(taskId);
-      expect(
-        runs.map(({ turn, attempt, baseBranch }) => ({
-          turn,
-          attempt,
-          baseBranch,
-        })),
-      ).toEqual([
-        { turn: 1, attempt: 1, baseBranch: runs[0]?.baseBranch ?? null },
-        { turn: 2, attempt: 1, baseBranch: "scarn/hand-over-1" },
-        { turn: 2, attempt: 2, baseBranch: "scarn/hand-over-1" },
-      ]);
-      expect(runs[0]?.baseBranch).not.toBe("scarn/hand-over-1");
-    },
-  );
+    const runs = await runsOf(taskId);
+    expect(
+      runs.map(({ turn, attempt, baseBranch }) => ({
+        turn,
+        attempt,
+        baseBranch,
+      })),
+    ).toEqual([
+      { turn: 1, attempt: 1, baseBranch: runs[0]?.baseBranch ?? null },
+      { turn: 2, attempt: 1, baseBranch: "scarn/hand-over-1" },
+      { turn: 2, attempt: 2, baseBranch: "scarn/hand-over-1" },
+    ]);
+    expect(runs[0]?.baseBranch).not.toBe("scarn/hand-over-1");
+  });
 
-  concurrentTest("retries used up in turn 1 leave turn 2 its own", async () => {
+  test("retries used up in turn 1 leave turn 2 its own", async () => {
     const workItemId = await h.seedItem();
     const { taskId } = await h.startTask(workItemId, "retryingTwice");
     await failLatest(workItemId, taskId);
@@ -92,37 +89,34 @@ describe("retrying a turn", () => {
     expect((await h.loadTask(taskId))?.status).toBe("queued");
   });
 
-  concurrentTest(
-    "a manual retry of a run whose lease lapsed stores it as abandoned and queues the next attempt",
-    async () => {
-      const { headers } = h.requireSetup();
-      const workItemId = await h.seedItem();
-      const { taskId, taskRunId } = await h.startTask(workItemId);
-      await h.claim(workItemId, taskRunId);
-      await getDb()
-        .update(taskRuns)
-        .set({ leaseExpiresAt: new Date("2026-01-01T11:00:00.000Z") })
-        .where(eq(taskRuns.id, taskRunId));
+  test("a manual retry of a run whose lease lapsed stores it as abandoned and queues the next attempt", async () => {
+    const { headers } = h.requireSetup();
+    const workItemId = await h.seedItem();
+    const { taskId, taskRunId } = await h.startTask(workItemId);
+    await h.claim(workItemId, taskRunId);
+    await getDb()
+      .update(taskRuns)
+      .set({ leaseExpiresAt: new Date("2026-01-01T11:00:00.000Z") })
+      .where(eq(taskRuns.id, taskRunId));
 
-      const retried = await unwrapAsync(
-        h.apiClient.api
-          .tasks({ taskId })
-          .retry.post({ expectedLatestRunId: taskRunId }, { headers }),
-      );
+    const retried = await unwrapAsync(
+      h.apiClient.api
+        .tasks({ taskId })
+        .retry.post({ expectedLatestRunId: taskRunId }, { headers }),
+    );
 
-      const runs = await runsOf(taskId);
-      expect(runs).toMatchObject([
-        {
-          id: taskRunId,
-          turn: 1,
-          attempt: 1,
-          status: "abandoned",
-          errorJson: { code: "TASK_ABANDONED" },
-          claimToken: null,
-        },
-        { id: retried.taskRunId, turn: 1, attempt: 2, status: "queued" },
-      ]);
-      expect(runs[0]?.completedAt).not.toBeNull();
-    },
-  );
+    const runs = await runsOf(taskId);
+    expect(runs).toMatchObject([
+      {
+        id: taskRunId,
+        turn: 1,
+        attempt: 1,
+        status: "abandoned",
+        errorJson: { code: "TASK_ABANDONED" },
+        claimToken: null,
+      },
+      { id: retried.taskRunId, turn: 1, attempt: 2, status: "queued" },
+    ]);
+    expect(runs[0]?.completedAt).not.toBeNull();
+  });
 });

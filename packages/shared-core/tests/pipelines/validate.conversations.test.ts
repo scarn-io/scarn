@@ -60,17 +60,14 @@ function grillPipeline(grill: Record<string, unknown> = {}) {
 }
 
 describe("conversation steps", () => {
-  test.concurrent(
-    "a null result schema types result as { conversationId, summary }",
-    () => {
-      expect(CONVERSATION_RESULT_SCHEMA).toMatchObject({
-        required: ["conversationId", "summary"],
-      });
-      expect(errorsOf(grillPipeline(), steps)).toEqual([]);
-    },
-  );
+  test("a null result schema types result as { conversationId, summary }", () => {
+    expect(CONVERSATION_RESULT_SCHEMA).toMatchObject({
+      required: ["conversationId", "summary"],
+    });
+    expect(errorsOf(grillPipeline(), steps)).toEqual([]);
+  });
 
-  test.concurrent("a transition reading result.decision is rejected", () => {
+  test("a transition reading result.decision is rejected", () => {
     const document = grillPipeline({
       next: {
         routes: [
@@ -94,7 +91,7 @@ describe("conversation steps", () => {
     });
   });
 
-  test.concurrent("maxTurns: 0 is rejected", () => {
+  test("maxTurns: 0 is rejected", () => {
     expect(errorsOf(grillPipeline({ maxTurns: 0 }), steps)).toEqual([
       {
         code: "conversation_needs_turns",
@@ -107,7 +104,7 @@ describe("conversation steps", () => {
     expect(errorsOf(grillPipeline({ maxTurns: 1 }), steps)).toEqual([]);
   });
 
-  test.concurrent("maxTurns: 0 is fine on a step with a result schema", () => {
+  test("maxTurns: 0 is fine on a step with a result schema", () => {
     const document = grillPipeline();
     (document.nodes.write as Record<string, unknown>)["maxTurns"] = 0;
     expect(errorsOf(document, steps)).toEqual([]);

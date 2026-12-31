@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import {
   ConversationMessageEntity,
@@ -6,7 +6,6 @@ import {
   type ConversationMessageEntityProps,
 } from "@/conversations/conversation/domain/conversation-message-entity";
 import { CoreValidationError } from "@/lib/errors";
-import { concurrentTest } from "tests/utils";
 
 /** Decision 14 of `docs/plans/explicit-chats.md`: a person message from outside Scarn. */
 const external = { provider: "slack", id: "U0EXAMPLE", displayName: "Ada" };
@@ -33,7 +32,7 @@ const authorError = (build: () => unknown) => {
 };
 
 describe("a conversation message's external author", () => {
-  concurrentTest("a person message may have an external author", () => {
+  test("a person message may have an external author", () => {
     const message = ConversationMessageEntity.person({
       conversationId: createUuidV7(),
       authorExternal: external,
@@ -46,7 +45,7 @@ describe("a conversation message's external author", () => {
     expect(messageAuthorName(message, new Map())).toBe("Ada");
   });
 
-  concurrentTest(
+  test(
     "a person message with both or neither author is refused",
     () => {
       expect(
@@ -60,7 +59,7 @@ describe("a conversation message's external author", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "an agent or system message with an external author is refused",
     () => {
       expect(
@@ -80,7 +79,7 @@ describe("a conversation message's external author", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "a new external author's name is one capped line, and needs a provider slug and an id",
     () => {
       const message = ConversationMessageEntity.person({
@@ -116,7 +115,7 @@ describe("a conversation message's external author", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "a stored name is cleaned again when shown, and an empty one shows as none",
     () => {
       expect(

@@ -1,7 +1,7 @@
-import { describe, expect, vi } from "bun:test";
+import { describe, expect, vi, test } from "bun:test";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { CoreValidationError } from "@/lib/errors";
-import { concurrentTest, fixedTimeProvider } from "tests/utils";
+import { fixedTimeProvider } from "tests/utils";
 import { InMemoryDomainEventDispatcher } from "@/lib/domain-events/in-memory-domain-event-dispatcher";
 import type { DomainEventHandler } from "@/lib/domain-events/domain-event";
 import { recordTaskArtifact } from "@/tasks/task-artifact/application/record-task-artifact";
@@ -164,35 +164,32 @@ const invoke = (
 };
 
 describe("recordTaskArtifact", () => {
-  concurrentTest(
-    "happy path persists the artifact and returns it",
-    async () => {
-      const step = runningStep(CLAIM_TOKEN);
-      const { repo, rows } = fakeArtifactRepo();
+  test("happy path persists the artifact and returns it", async () => {
+    const step = runningStep(CLAIM_TOKEN);
+    const { repo, rows } = fakeArtifactRepo();
 
-      const result = await invoke(step, {
-        artifactRepo: repo,
-        objectStorageBucket: "my-bucket",
-      });
+    const result = await invoke(step, {
+      artifactRepo: repo,
+      objectStorageBucket: "my-bucket",
+    });
 
-      expect(result.ok).toBe(true);
-      if (!result.ok) return;
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
 
-      const expectedKey = deriveArtifactObjectKey({
-        projectId: step.projectId,
-        taskRunId: step.id,
-        relativeStorePath: RELATIVE_PATH,
-      });
-      expect(rows).toHaveLength(1);
-      expect(rows[0]?.objectKey).toBe(expectedKey);
-      expect(rows[0]?.storeRef).toBe(`s3://my-bucket/${expectedKey}`);
-      expect(rows[0]?.sizeBytes).toBe(4096);
-      expect(result.value.objectKey).toBe(expectedKey);
-      expect(result.value.sizeBytes).toBe(4096);
-    },
-  );
+    const expectedKey = deriveArtifactObjectKey({
+      projectId: step.projectId,
+      taskRunId: step.id,
+      relativeStorePath: RELATIVE_PATH,
+    });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.objectKey).toBe(expectedKey);
+    expect(rows[0]?.storeRef).toBe(`s3://my-bucket/${expectedKey}`);
+    expect(rows[0]?.sizeBytes).toBe(4096);
+    expect(result.value.objectKey).toBe(expectedKey);
+    expect(result.value.sizeBytes).toBe(4096);
+  });
 
-  concurrentTest("defaults kind to generic when omitted", async () => {
+  test("defaults kind to generic when omitted", async () => {
     const step = runningStep(CLAIM_TOKEN);
     const { repo, rows } = fakeArtifactRepo();
 
@@ -204,124 +201,109 @@ describe("recordTaskArtifact", () => {
     expect(result.value.kind).toBe("generic");
   });
 
-  concurrentTest(
-    "persists and returns kind: playwright-trace when supplied",
-    async () => {
-      const step = runningStep(CLAIM_TOKEN);
-      const { repo, rows } = fakeArtifactRepo();
+  test("persists and returns kind: playwright-trace when supplied", async () => {
+    const step = runningStep(CLAIM_TOKEN);
+    const { repo, rows } = fakeArtifactRepo();
 
-      const result = await invoke(
-        step,
-        { artifactRepo: repo },
-        { kind: "playwright-trace" },
-      );
+    const result = await invoke(
+      step,
+      { artifactRepo: repo },
+      { kind: "playwright-trace" },
+    );
 
-      expect(result.ok).toBe(true);
-      if (!result.ok) return;
-      expect(rows[0]?.kind).toBe("playwright-trace");
-      expect(result.value.kind).toBe("playwright-trace");
-    },
-  );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(rows[0]?.kind).toBe("playwright-trace");
+    expect(result.value.kind).toBe("playwright-trace");
+  });
 
-  concurrentTest(
-    "anti-spoof: a mismatched objectKey returns an err Result and persists nothing",
-    async () => {
-      const step = runningStep(CLAIM_TOKEN);
-      const { repo, rows } = fakeArtifactRepo();
+  test("anti-spoof: a mismatched objectKey returns an err Result and persists nothing", async () => {
+    const step = runningStep(CLAIM_TOKEN);
+    const { repo, rows } = fakeArtifactRepo();
 
-      const result = await invoke(
-        step,
-        { artifactRepo: repo },
-        {
-          objectKey: "artifacts/spoofed/key.json",
+    const result = await invoke(
+      step,
+      { artifactRepo: repo },
+      {
+        objectKey: "artifacts/spoofed/key.json",
+      },
+    );
+
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error).toBeInstanceOf(CoreValidationError);
+    expect(result.error.code).toBe("ARTIFACT_OBJECT_KEY_MISMATCH");
+    expect(rows).toHaveLength(0);
+  });
+
+  test("dispatches an ARTIFACT_STORED domain event for the grant's org when a dispatcher is wired", async () => {
+    const step = runningStep(CLAIM_TOKEN);
+    const { repo } = fakeArtifactRepo();
+    const orgId = createUuidV7();
+    const dispatcher = new InMemoryDomainEventDispatcher();
+    const seen: ArtifactStoredDomainEvent[] = [];
+    const handler: DomainEventHandler<ArtifactStoredDomainEvent> = {
+      handle: (event) => {
+        seen.push(event);
+        return Promise.resolve();
+      },
+    };
+    dispatcher.register(ARTIFACT_STORED_DOMAIN_EVENT_TYPE, handler);
+
+    const result = await invoke(step, {
+      artifactRepo: repo,
+      orgId,
+      domainEventDispatcher: dispatcher,
+    });
+
+    expect(result.ok).toBe(true);
+    expect(seen).toHaveLength(1);
+    expect(seen[0]?.payload.orgId).toBe(orgId);
+    expect(seen[0]?.payload.projectId).toBe(step.projectId);
+    expect(seen[0]?.payload.taskRunId).toBe(step.id);
+    expect(seen[0]?.payload.sizeBytes).toBe(4096);
+  });
+
+  test("captures artifact_produced for the actor once the artifact is recorded", async () => {
+    const step = runningStep(CLAIM_TOKEN);
+    const { repo } = fakeArtifactRepo();
+    const analytics = new RecordingAnalytics();
+    const userAuthz = fakeAuthz();
+
+    const result = await invoke(
+      step,
+      { artifactRepo: repo, analytics, userAuthz },
+      { kind: "playwright-trace" },
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(analytics.calls).toEqual([
+      {
+        distinctId: userAuthz.actorId,
+        event: AnalyticsEvents.ArtifactProduced,
+        properties: {
+          project_id: step.projectId,
+          task_id: step.id,
+          artifact_id: result.value.id,
+          kind: "playwright-trace",
         },
-      );
+      },
+    ]);
+  });
 
-      expect(result.ok).toBe(false);
-      if (result.ok) return;
-      expect(result.error).toBeInstanceOf(CoreValidationError);
-      expect(result.error.code).toBe("ARTIFACT_OBJECT_KEY_MISMATCH");
-      expect(rows).toHaveLength(0);
-    },
-  );
+  test("does not capture artifact_produced when the artifact is rejected", async () => {
+    const step = runningStep(CLAIM_TOKEN);
+    const { repo } = fakeArtifactRepo();
+    const analytics = new RecordingAnalytics();
 
-  concurrentTest(
-    "dispatches an ARTIFACT_STORED domain event for the grant's org when a dispatcher is wired",
-    async () => {
-      const step = runningStep(CLAIM_TOKEN);
-      const { repo } = fakeArtifactRepo();
-      const orgId = createUuidV7();
-      const dispatcher = new InMemoryDomainEventDispatcher();
-      const seen: ArtifactStoredDomainEvent[] = [];
-      const handler: DomainEventHandler<ArtifactStoredDomainEvent> = {
-        handle: (event) => {
-          seen.push(event);
-          return Promise.resolve();
-        },
-      };
-      dispatcher.register(ARTIFACT_STORED_DOMAIN_EVENT_TYPE, handler);
+    const result = await invoke(
+      step,
+      { artifactRepo: repo, analytics },
+      { objectKey: "artifacts/spoofed/key.json" },
+    );
 
-      const result = await invoke(step, {
-        artifactRepo: repo,
-        orgId,
-        domainEventDispatcher: dispatcher,
-      });
-
-      expect(result.ok).toBe(true);
-      expect(seen).toHaveLength(1);
-      expect(seen[0]?.payload.orgId).toBe(orgId);
-      expect(seen[0]?.payload.projectId).toBe(step.projectId);
-      expect(seen[0]?.payload.taskRunId).toBe(step.id);
-      expect(seen[0]?.payload.sizeBytes).toBe(4096);
-    },
-  );
-
-  concurrentTest(
-    "captures artifact_produced for the actor once the artifact is recorded",
-    async () => {
-      const step = runningStep(CLAIM_TOKEN);
-      const { repo } = fakeArtifactRepo();
-      const analytics = new RecordingAnalytics();
-      const userAuthz = fakeAuthz();
-
-      const result = await invoke(
-        step,
-        { artifactRepo: repo, analytics, userAuthz },
-        { kind: "playwright-trace" },
-      );
-
-      expect(result.ok).toBe(true);
-      if (!result.ok) return;
-      expect(analytics.calls).toEqual([
-        {
-          distinctId: userAuthz.actorId,
-          event: AnalyticsEvents.ArtifactProduced,
-          properties: {
-            project_id: step.projectId,
-            task_id: step.id,
-            artifact_id: result.value.id,
-            kind: "playwright-trace",
-          },
-        },
-      ]);
-    },
-  );
-
-  concurrentTest(
-    "does not capture artifact_produced when the artifact is rejected",
-    async () => {
-      const step = runningStep(CLAIM_TOKEN);
-      const { repo } = fakeArtifactRepo();
-      const analytics = new RecordingAnalytics();
-
-      const result = await invoke(
-        step,
-        { artifactRepo: repo, analytics },
-        { objectKey: "artifacts/spoofed/key.json" },
-      );
-
-      expect(result.ok).toBe(false);
-      expect(analytics.calls).toHaveLength(0);
-    },
-  );
+    expect(result.ok).toBe(false);
+    expect(analytics.calls).toHaveLength(0);
+  });
 });

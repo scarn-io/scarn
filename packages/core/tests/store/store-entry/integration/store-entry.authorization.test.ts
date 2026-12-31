@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
 import { CoreError } from "@/lib/errors";
@@ -16,7 +16,7 @@ import {
   startClaimedScheduledRun,
 } from "tests/tasks/task-run/integration/task-run-code-step-test-support";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
-import { concurrentTest, fixedTimeProvider } from "tests/utils";
+import { fixedTimeProvider } from "tests/utils";
 import {
   createOwnerAndProject,
   createStoreTestHarness,
@@ -68,7 +68,7 @@ describe("store entries: who may read and write", () => {
   const read = (actor: StoreActor, namespace = "shared") =>
     getStoreEntry(actor, { projectId, namespace, key: "k" }, deps);
 
-  concurrentTest("a read member may read but not write", async () => {
+  test("a read member may read but not write", async () => {
     const actor = userActor(appContext, await member("read"));
     expect(await read(actor)).toMatchObject({ value: "v" });
     expect(await rejectionOf(write(actor))).toMatchObject({
@@ -76,13 +76,13 @@ describe("store entries: who may read and write", () => {
     });
   });
 
-  concurrentTest("a write member may read and write", async () => {
+  test("a write member may read and write", async () => {
     const actor = userActor(appContext, await member("write"));
     expect(await read(actor)).toMatchObject({ value: "v" });
     await write(actor);
   });
 
-  concurrentTest("a user outside the project may do neither", async () => {
+  test("a user outside the project may do neither", async () => {
     const actor = userActor(appContext, await member(null));
     expect((await rejectionOf(read(actor))).status).toBeGreaterThanOrEqual(400);
     expect(
@@ -114,64 +114,55 @@ describe("store entries: who may read and write", () => {
     };
   };
 
-  concurrentTest(
-    "a Task run needs a grant on the namespace; write implies read",
-    async () => {
-      const reader = await taskRunActor(
-        [{ action: "read", namespace: "shared" }],
-        ownerId,
-      );
-      expect(await read(reader)).toMatchObject({ value: "v" });
-      expect(await rejectionOf(write(reader))).toMatchObject({
-        code: "STORE_GRANT_MISSING",
-        status: 422,
-      });
-      expect(await rejectionOf(read(reader, "other"))).toMatchObject({
-        code: "STORE_GRANT_MISSING",
-      });
+  test("a Task run needs a grant on the namespace; write implies read", async () => {
+    const reader = await taskRunActor(
+      [{ action: "read", namespace: "shared" }],
+      ownerId,
+    );
+    expect(await read(reader)).toMatchObject({ value: "v" });
+    expect(await rejectionOf(write(reader))).toMatchObject({
+      code: "STORE_GRANT_MISSING",
+      status: 422,
+    });
+    expect(await rejectionOf(read(reader, "other"))).toMatchObject({
+      code: "STORE_GRANT_MISSING",
+    });
 
-      const writer = await taskRunActor(
-        [{ action: "write", namespace: "shared" }],
-        ownerId,
-      );
-      expect(await read(writer)).toMatchObject({ value: "v" });
-      const applied = await write(writer);
-      expect(applied.written[0]).toMatchObject({
-        updatedByUserId: ownerId,
-        updatedByTaskRunId: writer.kind === "taskRun" ? writer.taskRunId : null,
-      });
-    },
-  );
+    const writer = await taskRunActor(
+      [{ action: "write", namespace: "shared" }],
+      ownerId,
+    );
+    expect(await read(writer)).toMatchObject({ value: "v" });
+    const applied = await write(writer);
+    expect(applied.written[0]).toMatchObject({
+      updatedByUserId: ownerId,
+      updatedByTaskRunId: writer.kind === "taskRun" ? writer.taskRunId : null,
+    });
+  });
 
-  concurrentTest(
-    "a Task run with no store grants can't see usage",
-    async () => {
-      const none = await taskRunActor([], ownerId);
-      expect(
-        await rejectionOf(getStoreUsage(none, { projectId }, deps)),
-      ).toMatchObject({
-        code: "STORE_GRANT_MISSING",
-      });
-    },
-  );
+  test("a Task run with no store grants can't see usage", async () => {
+    const none = await taskRunActor([], ownerId);
+    expect(
+      await rejectionOf(getStoreUsage(none, { projectId }, deps)),
+    ).toMatchObject({
+      code: "STORE_GRANT_MISSING",
+    });
+  });
 
-  concurrentTest(
-    "a Task run's grant is capped by the claiming user's permission",
-    async () => {
-      const reader = await member("read");
-      const run = await taskRunActor(
-        [{ action: "write", namespace: "shared" }],
-        reader,
-      );
-      expect(await read(run)).toMatchObject({ value: "v" });
-      expect(await rejectionOf(write(run))).toMatchObject({
-        code: "PROJECT_FORBIDDEN",
-        status: 403,
-      });
-    },
-  );
+  test("a Task run's grant is capped by the claiming user's permission", async () => {
+    const reader = await member("read");
+    const run = await taskRunActor(
+      [{ action: "write", namespace: "shared" }],
+      reader,
+    );
+    expect(await read(run)).toMatchObject({ value: "v" });
+    expect(await rejectionOf(write(run))).toMatchObject({
+      code: "PROJECT_FORBIDDEN",
+      status: 403,
+    });
+  });
 
-  concurrentTest("a Task run can't reach another project's store", async () => {
+  test("a Task run can't reach another project's store", async () => {
     const run = await taskRunActor(
       [{ action: "read", namespace: "shared" }],
       ownerId,

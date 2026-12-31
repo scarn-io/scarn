@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import { CoreValidationError } from "@/lib/errors";
 import {
@@ -6,7 +6,6 @@ import {
   TaskRunEntity,
 } from "@/tasks/task-run/domain/task-run-entity";
 import { type TaskToolCall } from "@/tasks/task-run/contracts/task-run-terms";
-import { concurrentTest } from "tests/utils";
 
 const toolCall = (overrides: Partial<TaskToolCall> = {}): TaskToolCall => ({
   server: "notion",
@@ -41,7 +40,7 @@ const expectValidationCode = (build: () => unknown, code: string) => {
 };
 
 describe("McpToolTaskRunEntity", () => {
-  concurrentTest("is created from a tool call", () => {
+  test("is created from a tool call", () => {
     const run = TaskRunEntity.create({
       ...baseProps(),
       kind: "mcp_tool",
@@ -58,7 +57,7 @@ describe("McpToolTaskRunEntity", () => {
     });
   });
 
-  concurrentTest("keeps its tool call across transitions", () => {
+  test("keeps its tool call across transitions", () => {
     const run = McpToolTaskRunEntity.create({
       ...baseProps(),
       toolCallJson: toolCall(),
@@ -73,7 +72,7 @@ describe("McpToolTaskRunEntity", () => {
     expect(completed.toolCallJson).toEqual(toolCall());
   });
 
-  concurrentTest("rejects a tool call with a blank server or tool", () => {
+  test("rejects a tool call with a blank server or tool", () => {
     expectValidationCode(
       () =>
         McpToolTaskRunEntity.create({
@@ -85,7 +84,7 @@ describe("McpToolTaskRunEntity", () => {
   });
 
   describe("rehydrating a flat row", () => {
-    concurrentTest("round-trips through toJSON", () => {
+    test("round-trips through toJSON", () => {
       const run = McpToolTaskRunEntity.create({
         ...baseProps(),
         toolCallJson: toolCall(),
@@ -97,14 +96,14 @@ describe("McpToolTaskRunEntity", () => {
       expect(rehydrated.toJSON()).toEqual(run.toJSON());
     });
 
-    concurrentTest("rejects an mcp_tool row without a tool call", () => {
+    test("rejects an mcp_tool row without a tool call", () => {
       expectValidationCode(
         () => TaskRunEntity.rehydrate({ ...row(), kind: "mcp_tool" }),
         "TASK_TOOL_CALL_REQUIRED",
       );
     });
 
-    concurrentTest.each([
+    test.each([
       ["a prompt", { prompt: "Do it" }, "TASK_PROMPT_NOT_ALLOWED"],
       [
         "an entrypoint",
@@ -124,7 +123,7 @@ describe("McpToolTaskRunEntity", () => {
       );
     });
 
-    concurrentTest("rejects a code row with a tool call", () => {
+    test("rejects a code row with a tool call", () => {
       expectValidationCode(
         () =>
           TaskRunEntity.rehydrate({

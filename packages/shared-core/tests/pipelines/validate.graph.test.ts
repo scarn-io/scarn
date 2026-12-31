@@ -9,7 +9,7 @@ import { bugPipeline, bugSteps, clone } from "./fixtures";
 import { argsOf, errorsOf, expectError, nextOf } from "./helpers";
 
 describe("nodes and transitions", () => {
-  test.concurrent("every to must exist", () => {
+  test("every to must exist", () => {
     const document = clone(bugPipeline());
     nextOf(document, "fix", 0)["to"] = "dne";
     expect(errorsOf(document, bugSteps)).toContainEqual({
@@ -20,7 +20,7 @@ describe("nodes and transitions", () => {
     });
   });
 
-  test.concurrent("every node must be reachable", () => {
+  test("every node must be reachable", () => {
     const document = clone(bugPipeline());
     document.nodes["orphan"] = { kind: "succeed" };
     expect(errorsOf(document, bugSteps)).toEqual([
@@ -33,13 +33,13 @@ describe("nodes and transitions", () => {
     ]);
   });
 
-  test.concurrent("a step or wait without next is valid", () => {
+  test("a step or wait without next is valid", () => {
     const document = clone(bugPipeline());
     delete document.nodes["ask-for-details"]?.["next"];
     expect(errorsOf(document, bugSteps)).toEqual([]);
   });
 
-  test.concurrent("next needs at least one route", () => {
+  test("next needs at least one route", () => {
     const document = clone(bugPipeline());
     (document.nodes["approve-fix"] as { next: { routes: unknown[] } }).next = {
       routes: [],
@@ -49,7 +49,7 @@ describe("nodes and transitions", () => {
     });
   });
 
-  test.concurrent("match is first or all", () => {
+  test("match is first or all", () => {
     const document = clone(bugPipeline());
     (document.nodes["approve-fix"] as { next: Record<string, unknown> }).next[
       "match"
@@ -59,7 +59,7 @@ describe("nodes and transitions", () => {
     });
   });
 
-  test.concurrent("a lone route may leave out when", () => {
+  test("a lone route may leave out when", () => {
     const document = clone(bugPipeline());
     const node = document.nodes["fix"] as {
       next: { routes: Record<string, unknown>[]; otherwise?: object };
@@ -68,7 +68,7 @@ describe("nodes and transitions", () => {
     expect(errorsOf(document, bugSteps)).toEqual([]);
   });
 
-  test.concurrent("a route without when must be the only route", () => {
+  test("a route without when must be the only route", () => {
     const document = clone(bugPipeline());
     delete nextOf(document, "evaluate", 0)["when"];
     expect(errorsOf(document, bugSteps)).toMatchObject([
@@ -76,7 +76,7 @@ describe("nodes and transitions", () => {
     ]);
   });
 
-  test.concurrent("otherwise can't have when", () => {
+  test("otherwise can't have when", () => {
     const document = clone(bugPipeline());
     nextOf(document, "fix", 1)["when"] = {
       path: "result.testsPass",
@@ -94,111 +94,99 @@ describe("nodes and transitions", () => {
 });
 
 describe("reach-back dominance (checkReachBacks)", () => {
-  test.concurrent(
-    "reaching back to a node not on every path is rejected with candidates",
-    () => {
-      const document = clone(bugPipeline());
-      argsOf(document, "failing-test", 0)["investigation"] =
-        "nodes.reproduce-from-session.result";
-      expect(errorsOf(document, bugSteps)).toEqual([
-        {
-          code: "reach_back",
-          path: "/nodes/failing-test/next/routes/0/args/investigation",
-          message:
-            '"reproduce-from-session" doesn\'t run on every path to "failing-test", so "nodes.reproduce-from-session.result" may not exist',
-          hint: 'Reach back to a node that runs on every path to "failing-test" ("evaluate"), or pass the value along in args',
-        },
-      ]);
-    },
-  );
+  test("reaching back to a node not on every path is rejected with candidates", () => {
+    const document = clone(bugPipeline());
+    argsOf(document, "failing-test", 0)["investigation"] =
+      "nodes.reproduce-from-session.result";
+    expect(errorsOf(document, bugSteps)).toEqual([
+      {
+        code: "reach_back",
+        path: "/nodes/failing-test/next/routes/0/args/investigation",
+        message:
+          '"reproduce-from-session" doesn\'t run on every path to "failing-test", so "nodes.reproduce-from-session.result" may not exist',
+        hint: 'Reach back to a node that runs on every path to "failing-test" ("evaluate"), or pass the value along in args',
+      },
+    ]);
+  });
 
-  test.concurrent(
-    "reaching back through a loop is fine when the node dominates",
-    () => {
-      const document = clone(bugPipeline());
-      argsOf(document, "fix", 1)["plan"] = "nodes.propose-fix.result";
-      expect(errorsOf(document, bugSteps)).toEqual([]);
-    },
-  );
+  test("reaching back through a loop is fine when the node dominates", () => {
+    const document = clone(bugPipeline());
+    argsOf(document, "fix", 1)["plan"] = "nodes.propose-fix.result";
+    expect(errorsOf(document, bugSteps)).toEqual([]);
+  });
 
-  test.concurrent("a node can reach back to itself", () => {
+  test("a node can reach back to itself", () => {
     const document = clone(bugPipeline());
     argsOf(document, "fix", 1)["previousAttempt"] = "nodes.fix.result";
     expect(errorsOf(document, bugSteps)).toEqual([]);
   });
 
-  test.concurrent(
-    "unknown and terminal reach-back targets are reported",
-    () => {
-      const document = clone(bugPipeline());
-      argsOf(document, "fix", 1)["plan"] = "nodes.propose-fixx.result";
-      argsOf(document, "fix", 1)["evaluation"] = "nodes.done.result";
-      const errors = errorsOf(document, bugSteps);
-      expectError(errors, {
-        code: "unknown_node",
-        path: "/nodes/fix/next/otherwise/args/plan",
-        hint: 'Did you mean "nodes.propose-fix.result"?',
-      });
-      expectError(errors, {
-        code: "reach_back",
-        path: "/nodes/fix/next/otherwise/args/evaluation",
-      });
-    },
-  );
+  test("unknown and terminal reach-back targets are reported", () => {
+    const document = clone(bugPipeline());
+    argsOf(document, "fix", 1)["plan"] = "nodes.propose-fixx.result";
+    argsOf(document, "fix", 1)["evaluation"] = "nodes.done.result";
+    const errors = errorsOf(document, bugSteps);
+    expectError(errors, {
+      code: "unknown_node",
+      path: "/nodes/fix/next/otherwise/args/plan",
+      hint: 'Did you mean "nodes.propose-fix.result"?',
+    });
+    expectError(errors, {
+      code: "reach_back",
+      path: "/nodes/fix/next/otherwise/args/evaluation",
+    });
+  });
 
-  test.concurrent(
-    "a node's result isn't available on paths through its own catch",
-    () => {
-      const document = clone(bugPipeline());
-      (document.nodes["reproduce-from-logs"] as Record<string, unknown>)[
-        "catch"
-      ] = [
+  test("a node's result isn't available on paths through its own catch", () => {
+    const document = clone(bugPipeline());
+    (document.nodes["reproduce-from-logs"] as Record<string, unknown>)[
+      "catch"
+    ] = [
+      {
+        on: ["Scarn.All"],
+        to: "ask-for-details",
+        args: { questions: "input.evaluation.missingDetails" },
+      },
+    ];
+    (document.nodes["ask-for-details"] as { next: object }).next = {
+      routes: [
         {
-          on: ["Scarn.All"],
-          to: "ask-for-details",
-          args: { questions: "input.evaluation.missingDetails" },
+          when: {
+            path: "nodes.reproduce-from-logs.result.reproductionConfidence",
+            op: "greaterThan",
+            value: 0,
+          },
+          to: "insufficient-detail",
         },
-      ];
-      (document.nodes["ask-for-details"] as { next: object }).next = {
+      ],
+      otherwise: { to: "insufficient-detail" },
+    };
+    document.nodes["evaluate"] = {
+      kind: "step",
+      step: "evaluate",
+      next: {
         routes: [
           {
-            when: {
-              path: "nodes.reproduce-from-logs.result.reproductionConfidence",
-              op: "greaterThan",
-              value: 0,
+            to: "reproduce-from-logs",
+            args: {
+              companyNames: "input.companyNames",
+              employeeEmails: "input.employeeEmails",
+              evaluation: "result",
             },
-            to: "insufficient-detail",
           },
         ],
-        otherwise: { to: "insufficient-detail" },
-      };
-      document.nodes["evaluate"] = {
-        kind: "step",
-        step: "evaluate",
-        next: {
-          routes: [
-            {
-              to: "reproduce-from-logs",
-              args: {
-                companyNames: "input.companyNames",
-                employeeEmails: "input.employeeEmails",
-                evaluation: "result",
-              },
-            },
-          ],
-        },
-      };
-      delete document.nodes["reproduce-from-session"];
-      const errors = errorsOf(document, bugSteps);
-      expectError(errors, {
-        code: "reach_back",
-        path: "/nodes/ask-for-details/next/routes/0/when/path",
-        hintIncludes: '"nodes.reproduce-from-logs.input"',
-      });
-    },
-  );
+      },
+    };
+    delete document.nodes["reproduce-from-session"];
+    const errors = errorsOf(document, bugSteps);
+    expectError(errors, {
+      code: "reach_back",
+      path: "/nodes/ask-for-details/next/routes/0/when/path",
+      hintIncludes: '"nodes.reproduce-from-logs.input"',
+    });
+  });
 
-  test.concurrent("a catch can't read its own node's result", () => {
+  test("a catch can't read its own node's result", () => {
     const document = clone(bugPipeline());
     (document.nodes["reproduce-from-logs"] as Record<string, unknown>)[
       "catch"
@@ -218,7 +206,7 @@ describe("reach-back dominance (checkReachBacks)", () => {
     });
   });
 
-  test.concurrent("the start transition can't reach back", () => {
+  test("the start transition can't reach back", () => {
     const document = clone(bugPipeline());
     (document["start"] as { args: Record<string, unknown> }).args[
       "companyNames"
@@ -228,24 +216,21 @@ describe("reach-back dominance (checkReachBacks)", () => {
     ]);
   });
 
-  test.concurrent(
-    "dominators of a node are computed over next and catch edges",
-    () => {
-      const graph = buildGraph(pipelineDocumentSchema.parse(bugPipeline()));
-      expect(dominatorsOf(graph, "fix")).toEqual([
-        "evaluate",
-        "failing-test",
-        "propose-fix",
-      ]);
-      expect(dominatorsOf(graph, "not-reproduced")).toEqual(["evaluate"]);
-      expect(dominates(graph, "propose-fix", "approve-fix")).toBe(true);
-      expect(dominates(graph, "approve-fix", "fix")).toBe(false);
-    },
-  );
+  test("dominators of a node are computed over next and catch edges", () => {
+    const graph = buildGraph(pipelineDocumentSchema.parse(bugPipeline()));
+    expect(dominatorsOf(graph, "fix")).toEqual([
+      "evaluate",
+      "failing-test",
+      "propose-fix",
+    ]);
+    expect(dominatorsOf(graph, "not-reproduced")).toEqual(["evaluate"]);
+    expect(dominates(graph, "propose-fix", "approve-fix")).toBe(true);
+    expect(dominates(graph, "approve-fix", "fix")).toBe(false);
+  });
 });
 
 describe("catch.on and retry.on names", () => {
-  test.concurrent("accepts built-in and declared errors", () => {
+  test("accepts built-in and declared errors", () => {
     const document = clone(bugPipeline());
     (document.nodes["fix"] as Record<string, unknown>)["retry"] = [
       {
@@ -268,7 +253,7 @@ describe("catch.on and retry.on names", () => {
     expect(errorsOf(document, bugSteps)).toEqual([]);
   });
 
-  test.concurrent("rejects undeclared error names with a hint", () => {
+  test("rejects undeclared error names with a hint", () => {
     const document = clone(bugPipeline());
     (document.nodes["reproduce-from-logs"] as Record<string, unknown>)[
       "catch"
@@ -292,7 +277,7 @@ describe("catch.on and retry.on names", () => {
 });
 
 describe("not in v1", () => {
-  test.concurrent.each([
+  test.each([
     [
       "wait for event",
       (d: ReturnType<typeof clone>) => {

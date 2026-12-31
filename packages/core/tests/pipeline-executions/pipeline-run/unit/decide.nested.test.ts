@@ -169,124 +169,112 @@ function finishEdit(run: RunSimulator, file: string) {
 }
 
 describe("decide: nested lanes", () => {
-  test.concurrent(
-    "inner merges run on the outer lane, and the outer merge collects them",
-    () => {
-      const run = nestedRun();
-      expect(run.state.laneGroups).toHaveLength(3);
-      finishEdit(run, "m0/a");
-      const summarize = run.state.visits.find((v) => v.nodeId === "summarize");
-      expect(summarize?.input).toEqual({ edits: [{ file: "m0/a" }] });
-      expect(run.itemOf(summarize as never)).toBe(0);
-      finishEdit(run, "m1/a");
-      run.succeed("summarize", { text: "zero" }, { item: 0 });
-      run.succeed("summarize", { text: "one" }, { item: 1 });
-      expect(run.open("publish").input).toEqual({
-        summaries: [{ text: "zero" }, { text: "one" }],
-      });
-    },
-  );
+  test("inner merges run on the outer lane, and the outer merge collects them", () => {
+    const run = nestedRun();
+    expect(run.state.laneGroups).toHaveLength(3);
+    finishEdit(run, "m0/a");
+    const summarize = run.state.visits.find((v) => v.nodeId === "summarize");
+    expect(summarize?.input).toEqual({ edits: [{ file: "m0/a" }] });
+    expect(run.itemOf(summarize as never)).toBe(0);
+    finishEdit(run, "m1/a");
+    run.succeed("summarize", { text: "zero" }, { item: 0 });
+    run.succeed("summarize", { text: "one" }, { item: 1 });
+    expect(run.open("publish").input).toEqual({
+      summaries: [{ text: "zero" }, { text: "one" }],
+    });
+  });
 
-  test.concurrent(
-    "rerunning an inner lane after both merges reopens the groups outward",
-    () => {
-      const run = nestedRun();
-      finishEdit(run, "m0/a");
-      finishEdit(run, "m1/a");
-      run.succeed("summarize", { text: "zero" }, { item: 0 });
-      run.succeed("summarize", { text: "one" }, { item: 1 });
-      const publish = run.open("publish");
-      const edit = run.state.visits.find(
-        (entry) => entry.nodeId === "edit" && entry.input["file"] === "m0/a",
-      );
-      run.rerun(edit?.id as string);
-      expect(run.state.visits.find((v) => v.id === publish.id)?.status).toBe(
-        "superseded",
-      );
-      expect(run.state.laneGroups.map((group) => group.status)).toEqual([
-        "open",
-        "open",
-        "merged",
-      ]);
-      finishEdit(run, "m0/a");
-      run.succeed("summarize", { text: "zero again" }, { item: 0 });
-      expect(run.open("publish").input).toEqual({
-        summaries: [{ text: "zero again" }, { text: "one" }],
-      });
-      run.succeed("publish", { ok: true });
-      expect(run.state.run.status).toBe("succeeded");
-    },
-  );
+  test("rerunning an inner lane after both merges reopens the groups outward", () => {
+    const run = nestedRun();
+    finishEdit(run, "m0/a");
+    finishEdit(run, "m1/a");
+    run.succeed("summarize", { text: "zero" }, { item: 0 });
+    run.succeed("summarize", { text: "one" }, { item: 1 });
+    const publish = run.open("publish");
+    const edit = run.state.visits.find(
+      (entry) => entry.nodeId === "edit" && entry.input["file"] === "m0/a",
+    );
+    run.rerun(edit?.id as string);
+    expect(run.state.visits.find((v) => v.id === publish.id)?.status).toBe(
+      "superseded",
+    );
+    expect(run.state.laneGroups.map((group) => group.status)).toEqual([
+      "open",
+      "open",
+      "merged",
+    ]);
+    finishEdit(run, "m0/a");
+    run.succeed("summarize", { text: "zero again" }, { item: 0 });
+    expect(run.open("publish").input).toEqual({
+      summaries: [{ text: "zero again" }, { text: "one" }],
+    });
+    run.succeed("publish", { ok: true });
+    expect(run.state.run.status).toBe("succeeded");
+  });
 
-  test.concurrent(
-    "a merge two levels deep closes both splits and concatenates in parent-lane order",
-    () => {
-      const run = new RunSimulator(cascadingPipeline, nestedSteps).start();
-      run.succeed("modules", { modules: ["m0", "m1"] });
-      run.succeed("files", { files: ["m1/a", "m1/b"] }, { item: 1 });
-      run.succeed("files", { files: ["m0/a"] }, { item: 0 });
-      finishEdit(run, "m1/b");
-      finishEdit(run, "m1/a");
-      expect(run.visits("summarize")).toEqual([]);
-      const outerLanes = run.state.lanes.filter(
-        (lane) => lane.laneGroupId === run.state.laneGroups[0]?.id,
-      );
-      expect(outerLanes.map((lane) => lane.status)).toEqual([
-        "active",
-        "arrived",
-      ]);
-      expect(outerLanes[1]).toMatchObject({
-        arrivedAtNodeId: "summarize",
-        arrivalArgs: { edits: [{ file: "m1/a" }, { file: "m1/b" }] },
-        arrivedFromVisitId: null,
-      });
-      finishEdit(run, "m0/a");
-      const summarize = run.open("summarize");
-      expect(summarize).toMatchObject({
-        laneId: null,
-        transition: { kind: "merge", index: 0 },
-      });
-      expect(summarize.input).toEqual({
-        edits: [{ file: "m0/a" }, { file: "m1/a" }, { file: "m1/b" }],
-      });
-      expect(run.state.laneGroups.map((group) => group.status)).toEqual([
-        "merged",
-        "merged",
-        "merged",
-      ]);
-      expect(
-        run.state.lanes
-          .filter((lane) => lane.arrivedFromVisitId !== null)
-          .map((lane) => lane.mergedIntoVisitId),
-      ).toEqual([summarize.id, summarize.id, summarize.id]);
-      run.succeed("summarize", { text: "all" });
-      expect(run.state.run.status).toBe("succeeded");
-    },
-  );
+  test("a merge two levels deep closes both splits and concatenates in parent-lane order", () => {
+    const run = new RunSimulator(cascadingPipeline, nestedSteps).start();
+    run.succeed("modules", { modules: ["m0", "m1"] });
+    run.succeed("files", { files: ["m1/a", "m1/b"] }, { item: 1 });
+    run.succeed("files", { files: ["m0/a"] }, { item: 0 });
+    finishEdit(run, "m1/b");
+    finishEdit(run, "m1/a");
+    expect(run.visits("summarize")).toEqual([]);
+    const outerLanes = run.state.lanes.filter(
+      (lane) => lane.laneGroupId === run.state.laneGroups[0]?.id,
+    );
+    expect(outerLanes.map((lane) => lane.status)).toEqual([
+      "active",
+      "arrived",
+    ]);
+    expect(outerLanes[1]).toMatchObject({
+      arrivedAtNodeId: "summarize",
+      arrivalArgs: { edits: [{ file: "m1/a" }, { file: "m1/b" }] },
+      arrivedFromVisitId: null,
+    });
+    finishEdit(run, "m0/a");
+    const summarize = run.open("summarize");
+    expect(summarize).toMatchObject({
+      laneId: null,
+      transition: { kind: "merge", index: 0 },
+    });
+    expect(summarize.input).toEqual({
+      edits: [{ file: "m0/a" }, { file: "m1/a" }, { file: "m1/b" }],
+    });
+    expect(run.state.laneGroups.map((group) => group.status)).toEqual([
+      "merged",
+      "merged",
+      "merged",
+    ]);
+    expect(
+      run.state.lanes
+        .filter((lane) => lane.arrivedFromVisitId !== null)
+        .map((lane) => lane.mergedIntoVisitId),
+    ).toEqual([summarize.id, summarize.id, summarize.id]);
+    run.succeed("summarize", { text: "all" });
+    expect(run.state.run.status).toBe("succeeded");
+  });
 
-  test.concurrent(
-    "rerunning inside a group a cascading merge closed reopens every closed group",
-    () => {
-      const run = nestedRun(cascadingPipeline);
-      finishEdit(run, "m0/a");
-      finishEdit(run, "m1/a");
-      const first = run.open("summarize");
-      const edit = run.state.visits.find(
-        (entry) => entry.nodeId === "edit" && entry.input["file"] === "m1/a",
-      );
-      run.rerun(edit?.id as string);
-      expect(run.state.visits.find((v) => v.id === first.id)?.status).toBe(
-        "superseded",
-      );
-      expect(run.state.laneGroups.map((group) => group.status)).toEqual([
-        "open",
-        "merged",
-        "open",
-      ]);
-      finishEdit(run, "m1/a");
-      expect(run.open("summarize").input).toEqual({
-        edits: [{ file: "m0/a" }, { file: "m1/a" }],
-      });
-    },
-  );
+  test("rerunning inside a group a cascading merge closed reopens every closed group", () => {
+    const run = nestedRun(cascadingPipeline);
+    finishEdit(run, "m0/a");
+    finishEdit(run, "m1/a");
+    const first = run.open("summarize");
+    const edit = run.state.visits.find(
+      (entry) => entry.nodeId === "edit" && entry.input["file"] === "m1/a",
+    );
+    run.rerun(edit?.id as string);
+    expect(run.state.visits.find((v) => v.id === first.id)?.status).toBe(
+      "superseded",
+    );
+    expect(run.state.laneGroups.map((group) => group.status)).toEqual([
+      "open",
+      "merged",
+      "open",
+    ]);
+    finishEdit(run, "m1/a");
+    expect(run.open("summarize").input).toEqual({
+      edits: [{ file: "m0/a" }, { file: "m1/a" }],
+    });
+  });
 });

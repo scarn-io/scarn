@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { randomBytes } from "node:crypto";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import {
@@ -13,7 +13,6 @@ import {
 } from "@/connections/managed-mcp-connection/domain/managed-grant-aad";
 import { CoreError } from "@/lib/errors";
 import { AesGcmSecretCipher } from "@/secrets/secret/infra/aes-gcm-secret-cipher";
-import { concurrentTest } from "tests/utils";
 
 const ACCESS_TOKEN = "canary-access-token";
 
@@ -58,7 +57,7 @@ const expectDecryptionFailure = (fn: () => unknown) => {
 };
 
 describe("managed grant AAD", () => {
-  concurrentTest("length-prefixes each part under its own tag", () => {
+  test("length-prefixes each part under its own tag", () => {
     const target = grantTarget();
     expect(managedGrantCredentialsAad(target)).toBe(
       `managed-oauth-grant:v1|36:${target.projectId}|36:${target.connectionId}|36:${target.grantId}|1:1`,
@@ -71,7 +70,7 @@ describe("managed grant AAD", () => {
     ).toStartWith("managed-oauth-attempt:v1|");
   });
 
-  concurrentTest("never builds the same string for different kinds", () => {
+  test("never builds the same string for different kinds", () => {
     const target = grantTarget();
     const attempt = managedAttemptAad({ ...target, attemptId: target.grantId });
     expect(managedGrantIdentityAad(target)).not.toBe(attempt);
@@ -82,7 +81,7 @@ describe("managed grant AAD", () => {
 });
 
 describe("ManagedGrantCrypto credentials", () => {
-  concurrentTest("decrypts what it encrypted", () => {
+  test("decrypts what it encrypted", () => {
     const crypto = newCrypto();
     const target = grantTarget();
     const encrypted = crypto.encryptCredentials(target, credentials);
@@ -90,26 +89,23 @@ describe("ManagedGrantCrypto credentials", () => {
     expect(crypto.decryptCredentials(target, encrypted)).toEqual(credentials);
   });
 
-  concurrentTest(
-    "fails for a different project, connection, grant or credential version",
-    () => {
-      const crypto = newCrypto();
-      const target = grantTarget();
-      const encrypted = crypto.encryptCredentials(target, credentials);
-      for (const swapped of [
-        { ...target, projectId: createUuidV7() },
-        { ...target, connectionId: createUuidV7() },
-        { ...target, grantId: createUuidV7() },
-        { ...target, credentialVersion: 2 },
-      ]) {
-        expectDecryptionFailure(() =>
-          crypto.decryptCredentials(swapped, encrypted),
-        );
-      }
-    },
-  );
+  test("fails for a different project, connection, grant or credential version", () => {
+    const crypto = newCrypto();
+    const target = grantTarget();
+    const encrypted = crypto.encryptCredentials(target, credentials);
+    for (const swapped of [
+      { ...target, projectId: createUuidV7() },
+      { ...target, connectionId: createUuidV7() },
+      { ...target, grantId: createUuidV7() },
+      { ...target, credentialVersion: 2 },
+    ]) {
+      expectDecryptionFailure(() =>
+        crypto.decryptCredentials(swapped, encrypted),
+      );
+    }
+  });
 
-  concurrentTest("can't be decrypted as an identity", () => {
+  test("can't be decrypted as an identity", () => {
     const crypto = newCrypto();
     const target = grantTarget();
     const encrypted = crypto.encryptCredentials(target, credentials);
@@ -118,14 +114,14 @@ describe("ManagedGrantCrypto credentials", () => {
 });
 
 describe("ManagedGrantCrypto identity", () => {
-  concurrentTest("decrypts what it encrypted", () => {
+  test("decrypts what it encrypted", () => {
     const crypto = newCrypto();
     const target = grantTarget();
     const encrypted = crypto.encryptIdentity(target, identity);
     expect(crypto.decryptIdentity(target, encrypted)).toEqual(identity);
   });
 
-  concurrentTest("fails for a different project, connection or grant", () => {
+  test("fails for a different project, connection or grant", () => {
     const crypto = newCrypto();
     const target = grantTarget();
     const encrypted = crypto.encryptIdentity(target, identity);
@@ -138,7 +134,7 @@ describe("ManagedGrantCrypto identity", () => {
     }
   });
 
-  concurrentTest("can't be decrypted as credentials", () => {
+  test("can't be decrypted as credentials", () => {
     const crypto = newCrypto();
     const target = grantTarget();
     const encrypted = crypto.encryptIdentity(target, identity);
@@ -147,7 +143,7 @@ describe("ManagedGrantCrypto identity", () => {
 });
 
 describe("ManagedGrantCrypto PKCE verifier", () => {
-  concurrentTest("fails for a different project, connection or attempt", () => {
+  test("fails for a different project, connection or attempt", () => {
     const crypto = newCrypto();
     const target = {
       projectId: createUuidV7(),

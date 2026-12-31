@@ -5,7 +5,7 @@
  * (D3, D7). The reference is read straight from the database because it is
  * not on the wire (D16).
  */
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import {
   isUuidV7,
@@ -18,7 +18,7 @@ import { createAppContext } from "@/lib/di";
 import { getDb } from "@/lib/db";
 import { stepDefinitions } from "@/lib/db/schema";
 import type { ProjectContract } from "@/projects/project/contracts/project-contracts";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 
 describe("step definition put endpoint: task execution configs", () => {
@@ -94,69 +94,59 @@ describe("step definition put endpoint: task execution configs", () => {
     return { projectId: parseUuidV7(project.id), headers: { ...authHeaders } };
   };
 
-  concurrentTest(
-    "MCP worker variables survive typed API writes and config reads",
-    async () => {
-      const { projectId, headers } = requireSetup();
-      const workerVars = [
-        {
-          source: "inherit" as const,
-          name: "API_TOKEN",
-          from: "HOST_API_TOKEN",
-          optional: false,
-          secret: true,
-          applies: "agent" as const,
+  test("MCP worker variables survive typed API writes and config reads", async () => {
+    const { projectId, headers } = requireSetup();
+    const workerVars = [
+      {
+        source: "inherit" as const,
+        name: "API_TOKEN",
+        from: "HOST_API_TOKEN",
+        optional: false,
+        secret: true,
+        applies: "agent" as const,
+      },
+    ];
+    const payload = {
+      ...buildPayload(projectId),
+      opencodeMcpJson: {
+        github: {
+          type: "remote" as const,
+          url: "https://example.com/mcp",
+          workerVars,
         },
-      ];
-      const payload = {
-        ...buildPayload(projectId),
-        opencodeMcpJson: {
-          github: {
-            type: "remote" as const,
-            url: "https://example.com/mcp",
-            workerVars,
-          },
-        },
-      };
-      const created = await unwrapAsync(
-        apiClient.api["step-definitions"].put(payload, { headers }),
-      );
-      expect(created.environment).toBeNull();
-      expect(created.opencodeMcpJson?.["github"]?.workerVars).toEqual(
-        workerVars,
-      );
-      const read = await unwrapAsync(
-        apiClient.api["step-definitions"]({ stepDefinitionId: created.id }).get(
-          { headers },
-        ),
-      );
-      expect(read.opencodeMcpJson?.["github"]?.workerVars).toEqual(workerVars);
-      expect(isUuidV7((await configIdOf(created.id)) ?? "")).toBe(true);
-    },
-  );
+      },
+    };
+    const created = await unwrapAsync(
+      apiClient.api["step-definitions"].put(payload, { headers }),
+    );
+    expect(created.environment).toBeNull();
+    expect(created.opencodeMcpJson?.["github"]?.workerVars).toEqual(workerVars);
+    const read = await unwrapAsync(
+      apiClient.api["step-definitions"]({ stepDefinitionId: created.id }).get({
+        headers,
+      }),
+    );
+    expect(read.opencodeMcpJson?.["github"]?.workerVars).toEqual(workerVars);
+    expect(isUuidV7((await configIdOf(created.id)) ?? "")).toBe(true);
+  });
 
-  concurrentTest(
-    "re-pushing identical config reuses the config row",
-    async () => {
-      const { projectId, headers } = requireSetup();
-      const payload = buildPayload(projectId);
-      const put = () =>
-        unwrapAsync(
-          apiClient.api["step-definitions"].put(payload, { headers }),
-        );
+  test("re-pushing identical config reuses the config row", async () => {
+    const { projectId, headers } = requireSetup();
+    const payload = buildPayload(projectId);
+    const put = () =>
+      unwrapAsync(apiClient.api["step-definitions"].put(payload, { headers }));
 
-      const created = await put();
-      const first = await configIdOf(created.id);
-      const repushed = await put();
-      const second = await configIdOf(created.id);
+    const created = await put();
+    const first = await configIdOf(created.id);
+    const repushed = await put();
+    const second = await configIdOf(created.id);
 
-      expect(repushed.id).toBe(created.id);
-      expect(isUuidV7(first ?? "")).toBe(true);
-      expect(second).toBe(first);
-    },
-  );
+    expect(repushed.id).toBe(created.id);
+    expect(isUuidV7(first ?? "")).toBe(true);
+    expect(second).toBe(first);
+  });
 
-  concurrentTest("two steps with the same config share one row", async () => {
+  test("two steps with the same config share one row", async () => {
     const { projectId, headers } = requireSetup();
     const payload = buildPayload(projectId);
 
@@ -173,7 +163,7 @@ describe("step definition put endpoint: task execution configs", () => {
     expect(await configIdOf(a.id)).toBe(await configIdOf(b.id));
   });
 
-  concurrentTest("re-pushing changed config points at a new row", async () => {
+  test("re-pushing changed config points at a new row", async () => {
     const { projectId, headers } = requireSetup();
     const payload = buildPayload(projectId);
 
@@ -209,7 +199,7 @@ describe("step definition put endpoint: task execution configs", () => {
     expect(second).not.toBe(first);
   });
 
-  concurrentTest("an all-default config stores a null reference", async () => {
+  test("an all-default config stores a null reference", async () => {
     const { projectId, headers } = requireSetup();
     const created = await unwrapAsync(
       apiClient.api["step-definitions"].put(
@@ -237,67 +227,61 @@ describe("step definition put endpoint: task execution configs", () => {
     expect(created.healthChecksJson).toBeNull();
   });
 
-  concurrentTest(
-    "explicit pathless devcontainer is stored distinctly from repository default",
-    async () => {
-      const { projectId, headers } = requireSetup();
-      const payload = {
-        ...buildPayload(projectId),
-        opencodeMcpJson: null,
-        healthChecksJson: null,
-        repo: { mode: "readWrite" as const },
-      };
-      const explicit = await unwrapAsync(
-        apiClient.api["step-definitions"].put(
-          {
-            ...payload,
-            environment: { kind: "inline", runtime: { kind: "devcontainer" } },
-          },
-          { headers },
-        ),
-      );
-      expect(explicit.environment).toEqual({
-        kind: "inline",
-        runtime: { kind: "devcontainer" },
-      });
-      expect(isUuidV7((await configIdOf(explicit.id)) ?? "")).toBe(true);
-      const reloaded = await unwrapAsync(
-        apiClient.api["step-definitions"]({
-          stepDefinitionId: explicit.id,
-        }).get({ headers }),
-      );
-      expect(reloaded.environment).toEqual(explicit.environment);
-      const inherited = await unwrapAsync(
-        apiClient.api["step-definitions"].put(payload, { headers }),
-      );
-      expect(inherited.environment).toBeNull();
-      expect(await configIdOf(inherited.id)).toBeNull();
-    },
-  );
-
-  concurrentTest(
-    "rejects a health check naming an unknown MCP server",
-    async () => {
-      const { projectId, headers } = requireSetup();
-
-      const { data, error } = await apiClient.api["step-definitions"].put(
+  test("explicit pathless devcontainer is stored distinctly from repository default", async () => {
+    const { projectId, headers } = requireSetup();
+    const payload = {
+      ...buildPayload(projectId),
+      opencodeMcpJson: null,
+      healthChecksJson: null,
+      repo: { mode: "readWrite" as const },
+    };
+    const explicit = await unwrapAsync(
+      apiClient.api["step-definitions"].put(
         {
-          ...buildPayload(projectId),
-          healthChecksJson: [
-            {
-              kind: "tool" as const,
-              tool: "list_issues",
-              mcp: "missing",
-              severity: "required" as const,
-              timeoutSeconds: 15,
-            },
-          ],
+          ...payload,
+          environment: { kind: "inline", runtime: { kind: "devcontainer" } },
         },
         { headers },
-      );
+      ),
+    );
+    expect(explicit.environment).toEqual({
+      kind: "inline",
+      runtime: { kind: "devcontainer" },
+    });
+    expect(isUuidV7((await configIdOf(explicit.id)) ?? "")).toBe(true);
+    const reloaded = await unwrapAsync(
+      apiClient.api["step-definitions"]({
+        stepDefinitionId: explicit.id,
+      }).get({ headers }),
+    );
+    expect(reloaded.environment).toEqual(explicit.environment);
+    const inherited = await unwrapAsync(
+      apiClient.api["step-definitions"].put(payload, { headers }),
+    );
+    expect(inherited.environment).toBeNull();
+    expect(await configIdOf(inherited.id)).toBeNull();
+  });
 
-      expect(data).toBeNull();
-      expect(error?.status).toBe(422);
-    },
-  );
+  test("rejects a health check naming an unknown MCP server", async () => {
+    const { projectId, headers } = requireSetup();
+
+    const { data, error } = await apiClient.api["step-definitions"].put(
+      {
+        ...buildPayload(projectId),
+        healthChecksJson: [
+          {
+            kind: "tool" as const,
+            tool: "list_issues",
+            mcp: "missing",
+            severity: "required" as const,
+            timeoutSeconds: 15,
+          },
+        ],
+      },
+      { headers },
+    );
+
+    expect(data).toBeNull();
+    expect(error?.status).toBe(422);
+  });
 });

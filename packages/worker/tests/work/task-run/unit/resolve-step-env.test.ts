@@ -27,7 +27,7 @@ const value = (name: string, template: string, secret = false): EnvVarSpec => ({
 });
 
 describe("resolveStepEnv", () => {
-  test.concurrent("returns empty results when no env is declared", () => {
+  test("returns empty results when no env is declared", () => {
     for (const envVars of [null, undefined, []]) {
       expect(resolveStepEnv({ envVars, inputJson: {}, workerEnv: {} })).toEqual(
         {
@@ -40,7 +40,7 @@ describe("resolveStepEnv", () => {
     }
   });
 
-  test.concurrent("renders value entries against the run input", () => {
+  test("renders value entries against the run input", () => {
     const result = resolveStepEnv({
       envVars: [
         value("WAREHOUSE_URL", "https://warehouse.internal"),
@@ -59,7 +59,7 @@ describe("resolveStepEnv", () => {
     expect(result.promptEnv).toEqual(result.stepEnv);
   });
 
-  test.concurrent("renders a missing input token as an empty string", () => {
+  test("renders a missing input token as an empty string", () => {
     const result = resolveStepEnv({
       envVars: [value("ACCOUNT_ID", "{{input.accountId}}")],
       inputJson: {},
@@ -69,7 +69,7 @@ describe("resolveStepEnv", () => {
     expect(result.stepEnv).toEqual({ ACCOUNT_ID: "" });
   });
 
-  test.concurrent("inherits from the worker env by name", () => {
+  test("inherits from the worker env by name", () => {
     const result = resolveStepEnv({
       envVars: [inherit("SENTRY_DSN")],
       inputJson: {},
@@ -81,7 +81,7 @@ describe("resolveStepEnv", () => {
     });
   });
 
-  test.concurrent("inherits from a renamed source variable", () => {
+  test("inherits from a renamed source variable", () => {
     const result = resolveStepEnv({
       envVars: [
         inherit("DB_PASSWORD", { from: "STAGING_DB_PASSWORD", secret: true }),
@@ -93,7 +93,7 @@ describe("resolveStepEnv", () => {
     expect(result.stepEnv).toEqual({ DB_PASSWORD: "hunter22" });
   });
 
-  test.concurrent("a step value is never overridden by the worker env", () => {
+  test("a step value is never overridden by the worker env", () => {
     const result = resolveStepEnv({
       envVars: [value("LOG_LEVEL", "debug")],
       inputJson: {},
@@ -103,7 +103,7 @@ describe("resolveStepEnv", () => {
     expect(result.stepEnv).toEqual({ LOG_LEVEL: "debug" });
   });
 
-  test.concurrent("prefers the worker value over the default", () => {
+  test("prefers the worker value over the default", () => {
     const entry = inherit("LOG_LEVEL", { optional: true, default: "info" });
 
     expect(
@@ -119,7 +119,7 @@ describe("resolveStepEnv", () => {
     ).toEqual({ LOG_LEVEL: "info" });
   });
 
-  test.concurrent("an empty worker value counts as set", () => {
+  test("an empty worker value counts as set", () => {
     const result = resolveStepEnv({
       envVars: [inherit("LOG_LEVEL", { default: "info" })],
       inputJson: {},
@@ -129,7 +129,7 @@ describe("resolveStepEnv", () => {
     expect(result.stepEnv).toEqual({ LOG_LEVEL: "" });
   });
 
-  test.concurrent("omits a missing optional entry without a default", () => {
+  test("omits a missing optional entry without a default", () => {
     const result = resolveStepEnv({
       envVars: [inherit("SENTRY_DSN", { optional: true })],
       inputJson: {},
@@ -144,41 +144,38 @@ describe("resolveStepEnv", () => {
     });
   });
 
-  test.concurrent(
-    "throws one error naming every missing variable and no values",
-    () => {
-      const run = () =>
-        resolveStepEnv({
-          envVars: [
-            inherit("WAREHOUSE_TOKEN", { secret: true }),
-            inherit("DB_PASSWORD", { from: "STAGING_DB_PASSWORD" }),
-            inherit("PRESENT"),
-            inherit("OPTIONAL_ONE", { optional: true }),
-          ],
-          inputJson: {},
-          workerEnv: { PRESENT: "super-secret-present-value" },
-        });
+  test("throws one error naming every missing variable and no values", () => {
+    const run = () =>
+      resolveStepEnv({
+        envVars: [
+          inherit("WAREHOUSE_TOKEN", { secret: true }),
+          inherit("DB_PASSWORD", { from: "STAGING_DB_PASSWORD" }),
+          inherit("PRESENT"),
+          inherit("OPTIONAL_ONE", { optional: true }),
+        ],
+        inputJson: {},
+        workerEnv: { PRESENT: "super-secret-present-value" },
+      });
 
-      expect(run).toThrow(MissingStepEnvError);
-      try {
-        run();
-      } catch (error) {
-        expect(error).toBeInstanceOf(MissingStepEnvError);
-        const message = (error as Error).message;
-        expect(message).toContain("WAREHOUSE_TOKEN");
-        expect(message).toContain("STAGING_DB_PASSWORD");
-        expect(message).toContain("DB_PASSWORD");
-        expect(message).not.toContain("OPTIONAL_ONE");
-        expect(message).not.toContain("super-secret-present-value");
-        expect((error as MissingStepEnvError).missing).toEqual([
-          "WAREHOUSE_TOKEN",
-          "STAGING_DB_PASSWORD (for DB_PASSWORD)",
-        ]);
-      }
-    },
-  );
+    expect(run).toThrow(MissingStepEnvError);
+    try {
+      run();
+    } catch (error) {
+      expect(error).toBeInstanceOf(MissingStepEnvError);
+      const message = (error as Error).message;
+      expect(message).toContain("WAREHOUSE_TOKEN");
+      expect(message).toContain("STAGING_DB_PASSWORD");
+      expect(message).toContain("DB_PASSWORD");
+      expect(message).not.toContain("OPTIONAL_ONE");
+      expect(message).not.toContain("super-secret-present-value");
+      expect((error as MissingStepEnvError).missing).toEqual([
+        "WAREHOUSE_TOKEN",
+        "STAGING_DB_PASSWORD (for DB_PASSWORD)",
+      ]);
+    }
+  });
 
-  test.concurrent("excludes secret entries from promptEnv", () => {
+  test("excludes secret entries from promptEnv", () => {
     const result = resolveStepEnv({
       envVars: [
         value("PUBLIC_URL", "https://{{input.tenant}}.example.com"),
@@ -203,7 +200,7 @@ describe("resolveStepEnv", () => {
     expect(result.secretValues).toEqual(["acme-key", "wh-token-value"]);
   });
 
-  test.concurrent("does not register empty secret values for masking", () => {
+  test("does not register empty secret values for masking", () => {
     const result = resolveStepEnv({
       envVars: [value("TENANT_API_KEY", "{{input.key}}", true)],
       inputJson: {},
@@ -214,7 +211,7 @@ describe("resolveStepEnv", () => {
     expect(result.secretValues).toEqual([]);
   });
 
-  test.concurrent("refuses to inherit a SCARN_* worker variable", () => {
+  test("refuses to inherit a SCARN_* worker variable", () => {
     const run = () =>
       resolveStepEnv({
         envVars: [inherit("STOLEN", { from: "SCARN_API_TOKEN", secret: true })],
@@ -226,7 +223,7 @@ describe("resolveStepEnv", () => {
     expect(run).not.toThrow(/worker-credential/);
   });
 
-  test.concurrent("routes each variable by applies", () => {
+  test("routes each variable by applies", () => {
     const result = resolveStepEnv({
       envVars: [
         value("AGENT_ONLY", "a"),
@@ -242,7 +239,7 @@ describe("resolveStepEnv", () => {
     expect(result.promptEnv).toEqual({ AGENT_ONLY: "a", BOTH: "b" });
   });
 
-  test.concurrent("registers a secret setup value for masking", () => {
+  test("registers a secret setup value for masking", () => {
     const result = resolveStepEnv({
       envVars: [inherit("NPM_TOKEN", { secret: true, applies: "setup" })],
       inputJson: {},
@@ -255,7 +252,7 @@ describe("resolveStepEnv", () => {
     expect(result.secretValues).toEqual(["npm-secret-token"]);
   });
 
-  test.concurrent("fails on a missing required setup variable", () => {
+  test("fails on a missing required setup variable", () => {
     expect(() =>
       resolveStepEnv({
         envVars: [inherit("NPM_TOKEN", { applies: "setup" })],

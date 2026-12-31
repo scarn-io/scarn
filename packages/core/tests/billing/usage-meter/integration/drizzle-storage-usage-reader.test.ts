@@ -103,109 +103,94 @@ describe("DrizzleStorageUsageReader.sumRetainedBytesByOrg", () => {
     return { orgId, projectId };
   };
 
-  test.concurrent(
-    "includes an org's artifact bytes in the retained total",
-    async () => {
-      const { orgId } = await seedProjectWithArtifact({
-        artifactSizeBytes: 2048,
-      });
+  test("includes an org's artifact bytes in the retained total", async () => {
+    const { orgId } = await seedProjectWithArtifact({
+      artifactSizeBytes: 2048,
+    });
 
-      const rows = await reader.sumRetainedBytesByOrg(NOW, RETENTION_DAYS);
-      const row = rows.find((r) => r.orgId === orgId);
+    const rows = await reader.sumRetainedBytesByOrg(NOW, RETENTION_DAYS);
+    const row = rows.find((r) => r.orgId === orgId);
 
-      expect(row?.bytes).toBe(2048);
-    },
-  );
+    expect(row?.bytes).toBe(2048);
+  });
 
-  test.concurrent(
-    "combines artifact bytes with log-archive bytes for the same org",
-    async () => {
-      const { orgId } = await seedProjectWithArtifact({
-        artifactSizeBytes: 1024,
-        logArchiveSizeBytes: 4096,
-      });
+  test("combines artifact bytes with log-archive bytes for the same org", async () => {
+    const { orgId } = await seedProjectWithArtifact({
+      artifactSizeBytes: 1024,
+      logArchiveSizeBytes: 4096,
+    });
 
-      const rows = await reader.sumRetainedBytesByOrg(NOW, RETENTION_DAYS);
-      const row = rows.find((r) => r.orgId === orgId);
+    const rows = await reader.sumRetainedBytesByOrg(NOW, RETENTION_DAYS);
+    const row = rows.find((r) => r.orgId === orgId);
 
-      expect(row?.bytes).toBe(1024 + 4096);
-    },
-  );
+    expect(row?.bytes).toBe(1024 + 4096);
+  });
 
-  test.concurrent(
-    "excludes an org's artifact bytes once createdAt ages past the retention window",
-    async () => {
-      const createdAt = new Date(
-        NOW.getTime() - (RETENTION_DAYS + 1) * 24 * 60 * 60 * 1_000,
-      );
-      const { orgId } = await seedProjectWithArtifact({
-        artifactSizeBytes: 2048,
-        artifactCreatedAt: createdAt,
-      });
+  test("excludes an org's artifact bytes once createdAt ages past the retention window", async () => {
+    const createdAt = new Date(
+      NOW.getTime() - (RETENTION_DAYS + 1) * 24 * 60 * 60 * 1_000,
+    );
+    const { orgId } = await seedProjectWithArtifact({
+      artifactSizeBytes: 2048,
+      artifactCreatedAt: createdAt,
+    });
 
-      const rows = await reader.sumRetainedBytesByOrg(NOW, RETENTION_DAYS);
-      const row = rows.find((r) => r.orgId === orgId);
+    const rows = await reader.sumRetainedBytesByOrg(NOW, RETENTION_DAYS);
+    const row = rows.find((r) => r.orgId === orgId);
 
-      // No log archive and an expired artifact means this org retains
-      // nothing — it should be omitted entirely, not present with 0 bytes.
-      expect(row).toBeUndefined();
-    },
-  );
+    // No log archive and an expired artifact means this org retains
+    // nothing — it should be omitted entirely, not present with 0 bytes.
+    expect(row).toBeUndefined();
+  });
 
-  test.concurrent(
-    "includes an org's artifact bytes when createdAt is inside the retention window",
-    async () => {
-      const createdAt = new Date(
-        NOW.getTime() - (RETENTION_DAYS - 1) * 24 * 60 * 60 * 1_000,
-      );
-      const { orgId } = await seedProjectWithArtifact({
-        artifactSizeBytes: 2048,
-        artifactCreatedAt: createdAt,
-      });
+  test("includes an org's artifact bytes when createdAt is inside the retention window", async () => {
+    const createdAt = new Date(
+      NOW.getTime() - (RETENTION_DAYS - 1) * 24 * 60 * 60 * 1_000,
+    );
+    const { orgId } = await seedProjectWithArtifact({
+      artifactSizeBytes: 2048,
+      artifactCreatedAt: createdAt,
+    });
 
-      const rows = await reader.sumRetainedBytesByOrg(NOW, RETENTION_DAYS);
-      const row = rows.find((r) => r.orgId === orgId);
+    const rows = await reader.sumRetainedBytesByOrg(NOW, RETENTION_DAYS);
+    const row = rows.find((r) => r.orgId === orgId);
 
-      expect(row?.bytes).toBe(2048);
-    },
-  );
+    expect(row?.bytes).toBe(2048);
+  });
 
-  test.concurrent(
-    "counts project file bytes in the retained total and the breakdown",
-    async () => {
-      const { orgId, projectId } = await seedProjectWithArtifact({
-        artifactSizeBytes: 1024,
-      });
-      await getDb()
-        .insert(projectFiles)
-        .values(
-          [
-            { path: "/notes.md", sizeBytes: 300 },
-            { path: "/runs/r1/out.json", sizeBytes: 200 },
-          ].map((file) => ({
-            id: createUuidV7(),
-            projectId,
-            path: file.path,
-            revision: 1,
-            objectKey: `files/${projectId}/${createUuidV7()}`,
-            sizeBytes: file.sizeBytes,
-            contentType: "text/plain",
-            kind: "text",
-          })),
-        );
-
-      const rows = await reader.sumRetainedBytesByOrg(NOW, RETENTION_DAYS);
-      const breakdown = await reader.getRetainedBytesBreakdownForOrg(
-        orgId,
-        NOW,
-        RETENTION_DAYS,
+  test("counts project file bytes in the retained total and the breakdown", async () => {
+    const { orgId, projectId } = await seedProjectWithArtifact({
+      artifactSizeBytes: 1024,
+    });
+    await getDb()
+      .insert(projectFiles)
+      .values(
+        [
+          { path: "/notes.md", sizeBytes: 300 },
+          { path: "/runs/r1/out.json", sizeBytes: 200 },
+        ].map((file) => ({
+          id: createUuidV7(),
+          projectId,
+          path: file.path,
+          revision: 1,
+          objectKey: `files/${projectId}/${createUuidV7()}`,
+          sizeBytes: file.sizeBytes,
+          contentType: "text/plain",
+          kind: "text",
+        })),
       );
 
-      expect(rows.find((r) => r.orgId === orgId)?.bytes).toBe(1024 + 500);
-      expect(breakdown.filesBytes).toBe(500);
-      expect(breakdown.artifactBytes).toBe(1024);
-    },
-  );
+    const rows = await reader.sumRetainedBytesByOrg(NOW, RETENTION_DAYS);
+    const breakdown = await reader.getRetainedBytesBreakdownForOrg(
+      orgId,
+      NOW,
+      RETENTION_DAYS,
+    );
+
+    expect(rows.find((r) => r.orgId === orgId)?.bytes).toBe(1024 + 500);
+    expect(breakdown.filesBytes).toBe(500);
+    expect(breakdown.artifactBytes).toBe(1024);
+  });
 
   test("a second reconciliation run does not floor the org's storageBytes back to 0", async () => {
     const period = `${String(randomInt(2100, 3000))}-01`;

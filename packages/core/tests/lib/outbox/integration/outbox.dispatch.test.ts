@@ -1,9 +1,8 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
 import { outboxMessages } from "@/lib/db/schema";
-import { concurrentTest } from "tests/utils";
 import {
   deferred,
   rowOf,
@@ -11,7 +10,7 @@ import {
 } from "./outbox-dispatch-harness";
 
 describe("outbox dispatch", () => {
-  concurrentTest("sends a message once and records the result", async () => {
+  test("sends a message once and records the result", async () => {
     const { handler, enqueue, dispatch } = setup();
     const id = await enqueue("hi");
 
@@ -32,7 +31,7 @@ describe("outbox dispatch", () => {
     });
   });
 
-  concurrentTest("holds no transaction open while sending", async () => {
+  test("holds no transaction open while sending", async () => {
     const { handler, enqueue, dispatch } = setup();
     const id = await enqueue("hi");
     const seenDuringSend: string[] = [];
@@ -51,7 +50,7 @@ describe("outbox dispatch", () => {
     expect((await rowOf(id)).status).toBe("sent");
   });
 
-  concurrentTest("backs off a retry and sends on a later attempt", async () => {
+  test("backs off a retry and sends on a later attempt", async () => {
     const { handler, clock, enqueue, dispatch } = setup();
     const id = await enqueue("hi");
     handler.respondWith({ kind: "retry", code: "busy" });
@@ -74,7 +73,7 @@ describe("outbox dispatch", () => {
     expect(handler.sends.map((send) => send.ctx.attempt)).toEqual([1, 2]);
   });
 
-  concurrentTest("waits for a later retryAfter", async () => {
+  test("waits for a later retryAfter", async () => {
     const { handler, clock, enqueue, dispatch } = setup();
     const id = await enqueue("hi");
     handler.respondWith({
@@ -93,34 +92,31 @@ describe("outbox dispatch", () => {
     expect(await dispatch()).toMatchObject({ sent: 1 });
   });
 
-  concurrentTest(
-    "gives up at maxAttempts and calls onGaveUp once",
-    async () => {
-      const { handler, clock, enqueue, dispatch } = setup({ maxAttempts: 2 });
-      const id = await enqueue("hi");
-      handler.respondWith(
-        { kind: "retry", code: "busy" },
-        { kind: "retry", code: "still_busy" },
-      );
+  test("gives up at maxAttempts and calls onGaveUp once", async () => {
+    const { handler, clock, enqueue, dispatch } = setup({ maxAttempts: 2 });
+    const id = await enqueue("hi");
+    handler.respondWith(
+      { kind: "retry", code: "busy" },
+      { kind: "retry", code: "still_busy" },
+    );
 
-      await dispatch();
-      clock.advance(12_000);
-      expect(await dispatch()).toMatchObject({ failed: 1 });
-      clock.advance(60 * 60_000);
-      expect(await dispatch()).toMatchObject({ claimed: 0, recovered: 0 });
+    await dispatch();
+    clock.advance(12_000);
+    expect(await dispatch()).toMatchObject({ failed: 1 });
+    clock.advance(60 * 60_000);
+    expect(await dispatch()).toMatchObject({ claimed: 0, recovered: 0 });
 
-      expect(await rowOf(id)).toMatchObject({
-        status: "failed",
-        attempts: 2,
-        lastErrorCode: "still_busy",
-      });
-      expect(handler.gaveUpCalls).toEqual([
-        { id, error: { code: "still_busy", message: null } },
-      ]);
-    },
-  );
+    expect(await rowOf(id)).toMatchObject({
+      status: "failed",
+      attempts: 2,
+      lastErrorCode: "still_busy",
+    });
+    expect(handler.gaveUpCalls).toEqual([
+      { id, error: { code: "still_busy", message: null } },
+    ]);
+  });
 
-  concurrentTest("gives up at expires_at and calls onGaveUp once", async () => {
+  test("gives up at expires_at and calls onGaveUp once", async () => {
     const { handler, clock, enqueue, dispatch } = setup({ maxAgeMs: 15_000 });
     const id = await enqueue("hi");
     handler.respondWith({ kind: "retry", code: "busy" });
@@ -141,7 +137,7 @@ describe("outbox dispatch", () => {
     ]);
   });
 
-  concurrentTest("records permanent failures and cancellations", async () => {
+  test("records permanent failures and cancellations", async () => {
     const { handler, enqueue, dispatch } = setup();
     const failedId = await enqueue("a");
     handler.respondWith({ kind: "failed", code: "channel_not_found" });
@@ -162,38 +158,35 @@ describe("outbox dispatch", () => {
     expect(handler.gaveUpCalls.map((call) => call.id)).toEqual([failedId]);
   });
 
-  concurrentTest(
-    "sends each message exactly once with two dispatchers at once",
-    async () => {
-      const { handler, enqueue, createOutbox } = setup({ concurrency: 3 });
-      const ids = await Promise.all(
-        Array.from({ length: 12 }, (_, index) => enqueue(`m${String(index)}`)),
-      );
-      const gate = deferred();
-      let sending = 0;
-      handler.duringSend = async () => {
-        sending += 1;
-        if (sending >= 2) gate.resolve();
-        await gate.promise;
-      };
-      const [left, right] = [createOutbox(), createOutbox()];
+  test("sends each message exactly once with two dispatchers at once", async () => {
+    const { handler, enqueue, createOutbox } = setup({ concurrency: 3 });
+    const ids = await Promise.all(
+      Array.from({ length: 12 }, (_, index) => enqueue(`m${String(index)}`)),
+    );
+    const gate = deferred();
+    let sending = 0;
+    handler.duringSend = async () => {
+      sending += 1;
+      if (sending >= 2) gate.resolve();
+      await gate.promise;
+    };
+    const [left, right] = [createOutbox(), createOutbox()];
 
-      const results = await Promise.all([
-        left.dispatch({ limit: 50, budgetMs: 30_000 }),
-        right.dispatch({ limit: 50, budgetMs: 30_000 }),
-      ]);
+    const results = await Promise.all([
+      left.dispatch({ limit: 50, budgetMs: 30_000 }),
+      right.dispatch({ limit: 50, budgetMs: 30_000 }),
+    ]);
 
-      expect(results.reduce((sum, result) => sum + result.sent, 0)).toBe(12);
-      const sentIds = handler.sends.map((send) => send.ctx.messageId);
-      expect(new Set(sentIds).size).toBe(12);
-      expect(sentIds).toHaveLength(12);
-      for (const id of ids) {
-        expect(await rowOf(id)).toMatchObject({ status: "sent", attempts: 1 });
-      }
-    },
-  );
+    expect(results.reduce((sum, result) => sum + result.sent, 0)).toBe(12);
+    const sentIds = handler.sends.map((send) => send.ctx.messageId);
+    expect(new Set(sentIds).size).toBe(12);
+    expect(sentIds).toHaveLength(12);
+    for (const id of ids) {
+      expect(await rowOf(id)).toMatchObject({ status: "sent", attempts: 1 });
+    }
+  });
 
-  concurrentTest("runs at most policy.concurrency sends at once", async () => {
+  test("runs at most policy.concurrency sends at once", async () => {
     const { handler, enqueue, dispatch } = setup({ concurrency: 2 });
     await Promise.all(
       Array.from({ length: 6 }, (_, index) => enqueue(`m${String(index)}`)),
@@ -211,39 +204,36 @@ describe("outbox dispatch", () => {
     expect(maxInFlight).toBe(2);
   });
 
-  concurrentTest(
-    "sends a second message on the same key only after the first, even while the first retries",
-    async () => {
-      const { handler, clock, enqueue, dispatch } = setup();
-      const thread = `thread-${createUuidV7()}`;
-      const first = await enqueue("on it", thread);
-      clock.advance(1);
-      const second = await enqueue("done", thread);
-      const other = await enqueue("elsewhere", `thread-${createUuidV7()}`);
-      handler.respondWith({ kind: "retry", code: "busy" });
+  test("sends a second message on the same key only after the first, even while the first retries", async () => {
+    const { handler, clock, enqueue, dispatch } = setup();
+    const thread = `thread-${createUuidV7()}`;
+    const first = await enqueue("on it", thread);
+    clock.advance(1);
+    const second = await enqueue("done", thread);
+    const other = await enqueue("elsewhere", `thread-${createUuidV7()}`);
+    handler.respondWith({ kind: "retry", code: "busy" });
 
-      expect(await dispatch()).toMatchObject({ claimed: 2 });
-      expect((await rowOf(second)).status).toBe("pending");
-      expect((await rowOf(other)).status).toBe("sent");
+    expect(await dispatch()).toMatchObject({ claimed: 2 });
+    expect((await rowOf(second)).status).toBe("pending");
+    expect((await rowOf(other)).status).toBe("sent");
 
-      clock.advance(5_000);
-      expect(await dispatch()).toMatchObject({ claimed: 0 });
+    clock.advance(5_000);
+    expect(await dispatch()).toMatchObject({ claimed: 0 });
 
-      clock.advance(10_000);
-      expect(await dispatch()).toMatchObject({ claimed: 2, sent: 2 });
-      expect(handler.sends.map((send) => send.payload.text)).toEqual([
-        "on it",
-        "elsewhere",
-        "on it",
-        "done",
-      ]);
-      expect((await rowOf(first)).sentAt?.getTime()).toBeLessThanOrEqual(
-        (await rowOf(second)).sentAt?.getTime() ?? 0,
-      );
-    },
-  );
+    clock.advance(10_000);
+    expect(await dispatch()).toMatchObject({ claimed: 2, sent: 2 });
+    expect(handler.sends.map((send) => send.payload.text)).toEqual([
+      "on it",
+      "elsewhere",
+      "on it",
+      "done",
+    ]);
+    expect((await rowOf(first)).sentAt?.getTime()).toBeLessThanOrEqual(
+      (await rowOf(second)).sentAt?.getTime() ?? 0,
+    );
+  });
 
-  concurrentTest("retries and logs a handler that throws", async () => {
+  test("retries and logs a handler that throws", async () => {
     const { handler, clock, lines, enqueue, dispatch } = setup();
     const id = await enqueue("hi");
     handler.respondWith(new Error("socket hang up"));
@@ -264,7 +254,7 @@ describe("outbox dispatch", () => {
     expect(await dispatch()).toMatchObject({ sent: 1 });
   });
 
-  concurrentTest("dispatches only the given ids", async () => {
+  test("dispatches only the given ids", async () => {
     const { outbox, enqueue } = setup();
     const kicked = await enqueue("kicked");
     const left = await enqueue("left");
@@ -276,50 +266,43 @@ describe("outbox dispatch", () => {
     expect((await rowOf(left)).status).toBe("pending");
   });
 
-  concurrentTest(
-    "a sweep logs the pending backlog per topic and its counts",
-    async () => {
-      const { topic, clock, lines, outbox, enqueue, dispatch } = setup();
-      const kicked = await enqueue("first");
-      clock.advance(60_000);
-      await enqueue("second");
+  test("a sweep logs the pending backlog per topic and its counts", async () => {
+    const { topic, clock, lines, outbox, enqueue, dispatch } = setup();
+    const kicked = await enqueue("first");
+    clock.advance(60_000);
+    await enqueue("second");
 
-      await outbox.dispatch({ ids: [kicked], limit: 50, budgetMs: 30_000 });
-      expect(
-        lines.filter(
-          (line) =>
-            line.msg === "outbox pending" || line.msg === "outbox sweep",
-        ),
-      ).toHaveLength(0);
+    await outbox.dispatch({ ids: [kicked], limit: 50, budgetMs: 30_000 });
+    expect(
+      lines.filter(
+        (line) => line.msg === "outbox pending" || line.msg === "outbox sweep",
+      ),
+    ).toHaveLength(0);
 
-      clock.advance(60_000);
-      await dispatch();
+    clock.advance(60_000);
+    await dispatch();
 
-      const pending = lines.filter(
-        (line) => line.msg === "outbox pending" && line["topic"] === topic,
-      );
-      expect(pending).toHaveLength(1);
-      expect(pending[0]).toMatchObject({
-        pending: 1,
-        due: 1,
-        oldestPendingAgeMs: 60_000,
-      });
-      const sweeps = lines.filter((line) => line.msg === "outbox sweep");
-      expect(sweeps).toHaveLength(1);
-      expect(sweeps[0]).toMatchObject({ claimed: 1, sent: 1 });
-    },
-  );
+    const pending = lines.filter(
+      (line) => line.msg === "outbox pending" && line["topic"] === topic,
+    );
+    expect(pending).toHaveLength(1);
+    expect(pending[0]).toMatchObject({
+      pending: 1,
+      due: 1,
+      oldestPendingAgeMs: 60_000,
+    });
+    const sweeps = lines.filter((line) => line.msg === "outbox sweep");
+    expect(sweeps).toHaveLength(1);
+    expect(sweeps[0]).toMatchObject({ claimed: 1, sent: 1 });
+  });
 
-  concurrentTest(
-    "leaves messages of topics it doesn't handle alone",
-    async () => {
-      const { enqueue } = setup();
-      const id = await enqueue("hi");
-      const { dispatch } = setup();
+  test("leaves messages of topics it doesn't handle alone", async () => {
+    const { enqueue } = setup();
+    const id = await enqueue("hi");
+    const { dispatch } = setup();
 
-      await dispatch();
+    await dispatch();
 
-      expect((await rowOf(id)).status).toBe("pending");
-    },
-  );
+    expect((await rowOf(id)).status).toBe("pending");
+  });
 });

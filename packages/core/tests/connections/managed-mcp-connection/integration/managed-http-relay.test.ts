@@ -6,7 +6,7 @@
  * `key_rejected`; an HTTP connection without a key is refused; and tools are
  * listed from the operations, then served from the cache.
  */
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import type { UserAuthorizationService } from "@/access/authorization/application/user-authorization-service";
 import { listManagedConnectionTools } from "@/connections/managed-mcp-connection/application/list-managed-connection-tools";
@@ -34,7 +34,6 @@ import {
   randomRelayCapability,
   relayCapabilityDigest,
 } from "@/connections/managed-mcp-connection/domain/managed-launch-digests";
-import { concurrentTest } from "tests/utils";
 
 const NOW = new Date("2026-12-26T10:00:00.000Z");
 const KEY = "sk_live_acme";
@@ -201,33 +200,30 @@ const relayFor = (
 };
 
 describe("relayManagedMcpCall for an HTTP connection", () => {
-  concurrentTest(
-    "serves the call through the HTTP adapter with the key",
-    async () => {
-      const connection = keyConnection(createUuidV7(), createUuidV7());
-      const { call, served, events } = relayFor(connection);
+  test("serves the call through the HTTP adapter with the key", async () => {
+    const connection = keyConnection(createUuidV7(), createUuidV7());
+    const { call, served, events } = relayFor(connection);
 
-      const response = await call();
+    const response = await call();
 
-      expect(response.status).toBe(200);
-      expect(await response.json()).toEqual({
-        jsonrpc: "2.0",
-        id: 1,
-        result: {},
-      });
-      expect(served).toHaveLength(1);
-      expect(served[0]).toMatchObject({
-        label: "Acme",
-        server: SERVER,
-        method: "POST",
-        authHeaders: { Authorization: `Bearer ${KEY}` },
-        secretValues: [KEY],
-      });
-      expect(events).toEqual([]);
-    },
-  );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      jsonrpc: "2.0",
+      id: 1,
+      result: {},
+    });
+    expect(served).toHaveLength(1);
+    expect(served[0]).toMatchObject({
+      label: "Acme",
+      server: SERVER,
+      method: "POST",
+      authHeaders: { Authorization: `Bearer ${KEY}` },
+      secretValues: [KEY],
+    });
+    expect(events).toEqual([]);
+  });
 
-  concurrentTest("a refused key records key_rejected", async () => {
+  test("a refused key records key_rejected", async () => {
     const connection = keyConnection(createUuidV7(), createUuidV7());
     const { call, events } = relayFor(connection, { keyRejected: true });
 
@@ -244,70 +240,64 @@ describe("relayManagedMcpCall for an HTTP connection", () => {
     });
   });
 
-  concurrentTest(
-    "refuses an HTTP connection signed in with OAuth",
-    async () => {
-      const connection = oauthConnection(createUuidV7(), createUuidV7());
-      const { call, served } = relayFor(connection);
+  test("refuses an HTTP connection signed in with OAuth", async () => {
+    const connection = oauthConnection(createUuidV7(), createUuidV7());
+    const { call, served } = relayFor(connection);
 
-      let refusal: object | null = null;
-      try {
-        await call();
-      } catch (error) {
-        refusal = error as object;
-      }
+    let refusal: object | null = null;
+    try {
+      await call();
+    } catch (error) {
+      refusal = error as object;
+    }
 
-      expect(refusal).toMatchObject({
-        code: "MANAGED_HTTP_CONNECTION_KEY_REQUIRED",
-        status: 409,
-      });
-      expect(served).toEqual([]);
-    },
-  );
+    expect(refusal).toMatchObject({
+      code: "MANAGED_HTTP_CONNECTION_KEY_REQUIRED",
+      status: 409,
+    });
+    expect(served).toEqual([]);
+  });
 });
 
 describe("listManagedConnectionTools for an HTTP connection", () => {
-  concurrentTest(
-    "lists from the operations with no network call, then from the cache",
-    async () => {
-      const projectId = createUuidV7();
-      const connection = keyConnection(projectId, createUuidV7());
-      const { adapter } = fakeAdapter(false);
-      let listed = 0;
-      const deps = {
-        userAuthz: {
-          requireProjectMember: () =>
-            Promise.resolve({ permissions: ["executions:write"] }),
-        } as unknown as UserAuthorizationService,
-        managedConnectionRepo: {
-          findById: () => Promise.resolve(connection),
+  test("lists from the operations with no network call, then from the cache", async () => {
+    const projectId = createUuidV7();
+    const connection = keyConnection(projectId, createUuidV7());
+    const { adapter } = fakeAdapter(false);
+    let listed = 0;
+    const deps = {
+      userAuthz: {
+        requireProjectMember: () =>
+          Promise.resolve({ permissions: ["executions:write"] }),
+      } as unknown as UserAuthorizationService,
+      managedConnectionRepo: {
+        findById: () => Promise.resolve(connection),
+      },
+      managedMcpToolLister: {
+        listTools: () => {
+          throw new Error("an HTTP connection must not be listed over MCP");
         },
-        managedMcpToolLister: {
-          listTools: () => {
-            throw new Error("an HTTP connection must not be listed over MCP");
-          },
-        } satisfies ManagedMcpToolLister,
-        managedHttpMcpAdapter: {
-          listTools: (server: ManagedHttpConnectionServer) => {
-            listed += 1;
-            return adapter.listTools(server);
-          },
+      } satisfies ManagedMcpToolLister,
+      managedHttpMcpAdapter: {
+        listTools: (server: ManagedHttpConnectionServer) => {
+          listed += 1;
+          return adapter.listTools(server);
         },
-        managedKeySecrets: secrets,
-        managedMcpToolCache: new ManagedMcpToolCache(),
-        timeProvider: { now: () => NOW },
-      } as unknown as Parameters<typeof listManagedConnectionTools>[1];
-      const input = { projectId, connectionId: connection.id };
+      },
+      managedKeySecrets: secrets,
+      managedMcpToolCache: new ManagedMcpToolCache(),
+      timeProvider: { now: () => NOW },
+    } as unknown as Parameters<typeof listManagedConnectionTools>[1];
+    const input = { projectId, connectionId: connection.id };
 
-      const first = await listManagedConnectionTools(input, deps);
-      const second = await listManagedConnectionTools(input, deps);
+    const first = await listManagedConnectionTools(input, deps);
+    const second = await listManagedConnectionTools(input, deps);
 
-      expect(first).toMatchObject({
-        tools: [{ name: "list_invoices" }],
-        cached: false,
-      });
-      expect(second.cached).toBe(true);
-      expect(listed).toBe(1);
-    },
-  );
+    expect(first).toMatchObject({
+      tools: [{ name: "list_invoices" }],
+      cached: false,
+    });
+    expect(second.cached).toBe(true);
+    expect(listed).toBe(1);
+  });
 });

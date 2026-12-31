@@ -3,7 +3,7 @@
  * `GET /pipeline-executions/count` totals the same runs. Each summary is the
  * detail view's run minus its visits, lane groups and lanes.
  */
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import {
   createUuidV7,
@@ -12,7 +12,7 @@ import {
 import type { ListPipelineExecutionsQueryInput } from "@scarn/core/pipeline-executions/pipeline-run/contracts/pipeline-run-contracts";
 import { getDb } from "@/lib/db";
 import { pipelineRuns, taskRuns } from "@/lib/db/schema";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import {
   apiClient,
   at,
@@ -143,36 +143,30 @@ describe("pipeline executions list: filters and paging", () => {
     }
   });
 
-  concurrentTest(
-    "pages a work item's runs when most of the project's are filtered out",
-    async () => {
-      const pages = await Promise.all(
-        [1, 2, 3].map(
-          async (page) =>
-            await list({
-              workItemId: targetWorkItemId,
-              sort: "oldest",
-              page,
-              pageSize: 2,
-            }),
-        ),
-      );
+  test("pages a work item's runs when most of the project's are filtered out", async () => {
+    const pages = await Promise.all(
+      [1, 2, 3].map(
+        async (page) =>
+          await list({
+            workItemId: targetWorkItemId,
+            sort: "oldest",
+            page,
+            pageSize: 2,
+          }),
+      ),
+    );
 
-      expect(
-        pages.map((page) => [
-          page.items.map((item) => item.id),
-          page.pagination,
-        ]),
-      ).toEqual([
-        [targetRunIds.slice(0, 2), { page: 1, pageSize: 2, total: 3 }],
-        [targetRunIds.slice(2), { page: 2, pageSize: 2, total: 3 }],
-        [[], { page: 3, pageSize: 2, total: 3 }],
-      ]);
-      expect(await count({ workItemId: targetWorkItemId })).toBe(3);
-    },
-  );
+    expect(
+      pages.map((page) => [page.items.map((item) => item.id), page.pagination]),
+    ).toEqual([
+      [targetRunIds.slice(0, 2), { page: 1, pageSize: 2, total: 3 }],
+      [targetRunIds.slice(2), { page: 2, pageSize: 2, total: 3 }],
+      [[], { page: 3, pageSize: 2, total: 3 }],
+    ]);
+    expect(await count({ workItemId: targetWorkItemId })).toBe(3);
+  });
 
-  concurrentTest("filters by pipeline", async () => {
+  test("filters by pipeline", async () => {
     const page = await list({ pipelineId: otherPipelineId, sort: "oldest" });
 
     expect(page.items.map((item) => item.id)).toEqual(otherPipelineRunIds);
@@ -180,21 +174,18 @@ describe("pipeline executions list: filters and paging", () => {
     expect(await count({ pipelineId: otherPipelineId })).toBe(3);
   });
 
-  concurrentTest(
-    "orders by creation time, then id, either way round",
-    async () => {
-      const [newest, oldest] = await Promise.all([
-        list({ status: "failed", sort: "newest" }),
-        list({ status: "failed", sort: "oldest" }),
-      ]);
-      const byId = [...tiedRunIds].sort();
+  test("orders by creation time, then id, either way round", async () => {
+    const [newest, oldest] = await Promise.all([
+      list({ status: "failed", sort: "newest" }),
+      list({ status: "failed", sort: "oldest" }),
+    ]);
+    const byId = [...tiedRunIds].sort();
 
-      expect(oldest.items.map((item) => item.id)).toEqual(byId);
-      expect(newest.items.map((item) => item.id)).toEqual([...byId].reverse());
-    },
-  );
+    expect(oldest.items.map((item) => item.id)).toEqual(byId);
+    expect(newest.items.map((item) => item.id)).toEqual([...byId].reverse());
+  });
 
-  concurrentTest("totals every run and pages newest first", async () => {
+  test("totals every run and pages newest first", async () => {
     const page = await list({ pageSize: 4, page: 2 });
 
     expect(page.pagination.total).toBe(33);
@@ -260,7 +251,7 @@ describe("pipeline executions list: display status", () => {
   ] as const;
 
   for (const [status, expected] of cases) {
-    concurrentTest(`lists and counts the ${status} runs`, async () => {
+    test(`lists and counts the ${status} runs`, async () => {
       const [page, total] = await Promise.all([
         list({ status, sort: "oldest" }),
         count({ status }),
@@ -360,7 +351,7 @@ describe("pipeline executions list: summaries", () => {
       .where(eq(pipelineRuns.id, unreadableRunId));
   });
 
-  concurrentTest("each summary matches the run's detail view", async () => {
+  test("each summary matches the run's detail view", async () => {
     const page = await list({ sort: "oldest" });
 
     expect(page.items).toHaveLength(4);
@@ -409,13 +400,10 @@ describe("pipeline executions list: summaries", () => {
     ]);
   });
 
-  concurrentTest(
-    "leaves out a run whose stored error is unreadable",
-    async () => {
-      const [page, total] = await Promise.all([list(), count()]);
+  test("leaves out a run whose stored error is unreadable", async () => {
+    const [page, total] = await Promise.all([list(), count()]);
 
-      expect(page.items.map((item) => item.id)).not.toContain(unreadableRunId);
-      expect([page.pagination.total, total]).toEqual([4, 4]);
-    },
-  );
+    expect(page.items.map((item) => item.id)).not.toContain(unreadableRunId);
+    expect([page.pagination.total, total]).toEqual([4, 4]);
+  });
 });

@@ -31,31 +31,28 @@ const toolCallJson = {
 
 describe("orchestration schema", () => {
   describe("tasks_kind_instructions_check", () => {
-    test.concurrent(
-      "accepts an agent task, a code task and an mcp_tool task",
-      async () => {
-        const scenario = await seedScenario();
+    test("accepts an agent task, a code task and an mcp_tool task", async () => {
+      const scenario = await seedScenario();
 
-        const agentTaskId = await insertAgentTask(scenario);
-        const codeTaskId = await insertTask(scenario, {
-          kind: "code",
-          prompt: null,
-          entrypointJson: { sourceFile: "steps/run.ts" },
-        });
-        const mcpToolTaskId = await insertTask(scenario, {
-          kind: "mcp_tool",
-          prompt: null,
-          entrypointJson: null,
-          toolCallJson,
-        });
+      const agentTaskId = await insertAgentTask(scenario);
+      const codeTaskId = await insertTask(scenario, {
+        kind: "code",
+        prompt: null,
+        entrypointJson: { sourceFile: "steps/run.ts" },
+      });
+      const mcpToolTaskId = await insertTask(scenario, {
+        kind: "mcp_tool",
+        prompt: null,
+        entrypointJson: null,
+        toolCallJson,
+      });
 
-        const row = await selectRow<{ count: number }>(sql`
+      const row = await selectRow<{ count: number }>(sql`
           SELECT count(*)::int AS "count" FROM "app"."tasks"
           WHERE "id" IN (${agentTaskId}, ${codeTaskId}, ${mcpToolTaskId})
         `);
-        expect(row?.count).toBe(3);
-      },
-    );
+      expect(row?.count).toBe(3);
+    });
 
     const invalidCombinations: Array<{
       name: string;
@@ -125,7 +122,7 @@ describe("orchestration schema", () => {
     ];
 
     for (const combination of invalidCombinations) {
-      test.concurrent(`rejects ${combination.name}`, async () => {
+      test(`rejects ${combination.name}`, async () => {
         const scenario = await seedScenario();
 
         await expectPgError(() => insertTask(scenario, combination), {
@@ -137,7 +134,7 @@ describe("orchestration schema", () => {
   });
 
   describe("task execution configs", () => {
-    test.concurrent("are unique per (project_id, content_hash)", async () => {
+    test("are unique per (project_id, content_hash)", async () => {
       const scenario = await seedScenario();
       const contentHash = newId();
 
@@ -151,32 +148,27 @@ describe("orchestration schema", () => {
       );
     });
 
-    test.concurrent(
-      "rejects deleting a config referenced by a task",
-      async () => {
-        const scenario = await seedScenario();
-        await insertAgentTask(scenario);
+    test("rejects deleting a config referenced by a task", async () => {
+      const scenario = await seedScenario();
+      await insertAgentTask(scenario);
 
-        await expectPgError(
-          () =>
-            getDb().execute(sql`
+      await expectPgError(
+        () =>
+          getDb().execute(sql`
               DELETE FROM "app"."task_execution_configs"
               WHERE "id" = ${scenario.taskExecutionConfigId}
             `),
-          {
-            code: "23503",
-            constraint:
-              "tasks_task_execution_config_id_task_execution_configs_id_fk",
-          },
-        );
-      },
-    );
+        {
+          code: "23503",
+          constraint:
+            "tasks_task_execution_config_id_task_execution_configs_id_fk",
+        },
+      );
+    });
 
-    test.concurrent(
-      "rejects deleting a config referenced by a step definition",
-      async () => {
-        const scenario = await seedScenario();
-        await getDb().execute(sql`
+    test("rejects deleting a config referenced by a step definition", async () => {
+      const scenario = await seedScenario();
+      await getDb().execute(sql`
           INSERT INTO "app"."step_definitions"
             ("id", "project_id", "key", "name", "prompt", "version", "kind",
              "input_schema_json", "result_schema_json",
@@ -188,23 +180,22 @@ describe("orchestration schema", () => {
              ${scenario.taskExecutionConfigId}, 'active', 1)
         `);
 
-        await expectPgError(
-          () =>
-            getDb().execute(sql`
+      await expectPgError(
+        () =>
+          getDb().execute(sql`
               DELETE FROM "app"."task_execution_configs"
               WHERE "id" = ${scenario.taskExecutionConfigId}
             `),
-          {
-            code: "23503",
-            // Postgres truncates the drizzle-generated name to 63 characters.
-            constraint:
-              "step_definitions_task_execution_config_id_task_execution_config",
-          },
-        );
-      },
-    );
+        {
+          code: "23503",
+          // Postgres truncates the drizzle-generated name to 63 characters.
+          constraint:
+            "step_definitions_task_execution_config_id_task_execution_config",
+        },
+      );
+    });
 
-    test.concurrent("a task may reference no config", async () => {
+    test("a task may reference no config", async () => {
       const scenario = await seedScenario();
       const taskId = await insertAgentTask({
         ...scenario,
@@ -222,53 +213,50 @@ describe("orchestration schema", () => {
   });
 
   describe("agent session chain", () => {
-    test.concurrent(
-      "links segments across tasks and nulls the root link when the root's task is deleted",
-      async () => {
-        const scenario = await seedScenario();
-        const rootTaskId = await insertAgentTaskRun(scenario);
-        const rootSessionId = await insertAgentSession({ taskId: rootTaskId });
-        const resumedTaskId = await insertAgentTaskRun(scenario);
-        const segmentSessionId = await insertAgentSession({
-          taskId: resumedTaskId,
-          conversationRootId: rootSessionId,
-        });
+    test("links segments across tasks and nulls the root link when the root's task is deleted", async () => {
+      const scenario = await seedScenario();
+      const rootTaskId = await insertAgentTaskRun(scenario);
+      const rootSessionId = await insertAgentSession({ taskId: rootTaskId });
+      const resumedTaskId = await insertAgentTaskRun(scenario);
+      const segmentSessionId = await insertAgentSession({
+        taskId: resumedTaskId,
+        conversationRootId: rootSessionId,
+      });
 
-        const root = await selectRow<{ conversation_root_id: string }>(sql`
+      const root = await selectRow<{ conversation_root_id: string }>(sql`
           SELECT "conversation_root_id" FROM "app"."agent_sessions"
           WHERE "id" = ${rootSessionId}
         `);
-        expect(root?.conversation_root_id).toBe(rootSessionId);
+      expect(root?.conversation_root_id).toBe(rootSessionId);
 
-        const segmentBeforeDelete = await selectRow<{
-          conversation_root_id: string;
-        }>(sql`
+      const segmentBeforeDelete = await selectRow<{
+        conversation_root_id: string;
+      }>(sql`
           SELECT "conversation_root_id" FROM "app"."agent_sessions"
           WHERE "id" = ${segmentSessionId}
         `);
-        expect(segmentBeforeDelete?.conversation_root_id).toBe(rootSessionId);
+      expect(segmentBeforeDelete?.conversation_root_id).toBe(rootSessionId);
 
-        await getDb().execute(sql`
+      await getDb().execute(sql`
           DELETE FROM "app"."task_runs" WHERE "id" = ${rootTaskId}
         `);
 
-        const segment = await selectRow<{
-          task_run_id: string;
-          conversation_root_id: string | null;
-        }>(sql`
+      const segment = await selectRow<{
+        task_run_id: string;
+        conversation_root_id: string | null;
+      }>(sql`
           SELECT "task_run_id", "conversation_root_id" FROM "app"."agent_sessions"
           WHERE "id" = ${segmentSessionId}
         `);
-        expect(segment).toEqual({
-          task_run_id: resumedTaskId,
-          conversation_root_id: null,
-        });
-      },
-    );
+      expect(segment).toEqual({
+        task_run_id: resumedTaskId,
+        conversation_root_id: null,
+      });
+    });
   });
 
   describe("work items", () => {
-    test.concurrent("state defaults to open", async () => {
+    test("state defaults to open", async () => {
       const scenario = await seedScenario();
 
       const row = await selectRow<{ state: string }>(sql`
@@ -278,27 +266,24 @@ describe("orchestration schema", () => {
       expect(row?.state).toBe("open");
     });
 
-    test.concurrent(
-      "deleting the spawning task nulls spawned_by_task_id",
-      async () => {
-        const scenario = await seedScenario();
-        const taskId = await insertAgentTask(scenario);
-        const childWorkItemId = await insertWorkItem(scenario.projectId);
-        await getDb().execute(sql`
+    test("deleting the spawning task nulls spawned_by_task_id", async () => {
+      const scenario = await seedScenario();
+      const taskId = await insertAgentTask(scenario);
+      const childWorkItemId = await insertWorkItem(scenario.projectId);
+      await getDb().execute(sql`
           UPDATE "app"."work_items" SET "spawned_by_task_id" = ${taskId}
           WHERE "id" = ${childWorkItemId}
         `);
 
-        await getDb().execute(sql`
+      await getDb().execute(sql`
           DELETE FROM "app"."tasks" WHERE "id" = ${taskId}
         `);
 
-        const row = await selectRow<{ spawned_by_task_id: string | null }>(sql`
+      const row = await selectRow<{ spawned_by_task_id: string | null }>(sql`
           SELECT "spawned_by_task_id" FROM "app"."work_items"
           WHERE "id" = ${childWorkItemId}
         `);
-        expect(row?.spawned_by_task_id).toBeNull();
-      },
-    );
+      expect(row?.spawned_by_task_id).toBeNull();
+    });
   });
 });

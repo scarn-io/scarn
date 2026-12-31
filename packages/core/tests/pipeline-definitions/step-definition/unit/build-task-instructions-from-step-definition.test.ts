@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import { CoreValidationError } from "@/lib/errors";
 import {
@@ -6,7 +6,6 @@ import {
   taskKindForStepDefinitionKind,
 } from "@/pipeline-definitions/step-definition/domain/build-task-instructions-from-step-definition";
 import type { StepDefinitionKind } from "@/pipeline-definitions/step-definition/contracts/step-definition-terms";
-import { concurrentTest } from "tests/utils";
 
 const stepDefinition = (
   overrides: Partial<
@@ -26,34 +25,31 @@ const stepDefinition = (
 });
 
 describe("buildTaskInstructionsFromStepDefinition", () => {
-  concurrentTest("maps step definition kinds onto task kinds", () => {
+  test("maps step definition kinds onto task kinds", () => {
     expect(taskKindForStepDefinitionKind("code")).toBe("code");
     expect(taskKindForStepDefinitionKind("user_defined")).toBe("agent");
     expect(taskKindForStepDefinitionKind("built_in")).toBe("agent");
     expect(taskKindForStepDefinitionKind("mcp_tool")).toBe("mcp_tool");
   });
 
-  concurrentTest(
-    "copies an agent step's prompt, result schema, config reference and name",
-    () => {
-      const resultSchemaJson = { type: "object" };
-      const source = stepDefinition({
-        kind: "user_defined",
-        prompt: "Triage the ticket.",
-        resultSchemaJson,
-      });
+  test("copies an agent step's prompt, result schema, config reference and name", () => {
+    const resultSchemaJson = { type: "object" };
+    const source = stepDefinition({
+      kind: "user_defined",
+      prompt: "Triage the ticket.",
+      resultSchemaJson,
+    });
 
-      expect(buildTaskInstructionsFromStepDefinition(source)).toEqual({
-        kind: "agent",
-        prompt: "Triage the ticket.",
-        resultSchemaJson,
-        taskExecutionConfigId: source.taskExecutionConfigId,
-        name: "Triage",
-      });
-    },
-  );
+    expect(buildTaskInstructionsFromStepDefinition(source)).toEqual({
+      kind: "agent",
+      prompt: "Triage the ticket.",
+      resultSchemaJson,
+      taskExecutionConfigId: source.taskExecutionConfigId,
+      name: "Triage",
+    });
+  });
 
-  concurrentTest("copies a code step's entrypoint and drops any prompt", () => {
+  test("copies a code step's entrypoint and drops any prompt", () => {
     const source = stepDefinition({
       kind: "code",
       entrypointJson: { sourceFile: "steps/triage.ts" },
@@ -68,7 +64,7 @@ describe("buildTaskInstructionsFromStepDefinition", () => {
     });
   });
 
-  concurrentTest("copies an mcp_tool step's tool call", () => {
+  test("copies an mcp_tool step's tool call", () => {
     const toolCallJson = {
       server: "notion",
       tool: "search",
@@ -86,7 +82,7 @@ describe("buildTaskInstructionsFromStepDefinition", () => {
     });
   });
 
-  concurrentTest("carries a null config reference through", () => {
+  test("carries a null config reference through", () => {
     const source = stepDefinition({
       kind: "user_defined",
       prompt: "Triage the ticket.",
@@ -98,7 +94,7 @@ describe("buildTaskInstructionsFromStepDefinition", () => {
     ).toBeNull();
   });
 
-  concurrentTest("rejects an agent-kind step definition with no prompt", () => {
+  test("rejects an agent-kind step definition with no prompt", () => {
     const source = stepDefinition({ kind: "built_in" });
 
     try {
@@ -113,39 +109,33 @@ describe("buildTaskInstructionsFromStepDefinition", () => {
     throw new Error("Expected STEP_DEFINITION_PROMPT_REQUIRED_FOR_TASK");
   });
 
-  concurrentTest(
-    "rejects a code-kind step definition with no entrypoint",
-    () => {
-      const source = stepDefinition({ kind: "code" });
+  test("rejects a code-kind step definition with no entrypoint", () => {
+    const source = stepDefinition({ kind: "code" });
 
-      try {
-        buildTaskInstructionsFromStepDefinition(source);
-      } catch (error) {
-        expect(error).toBeInstanceOf(CoreValidationError);
-        expect((error as CoreValidationError).code).toBe(
-          "STEP_DEFINITION_ENTRYPOINT_REQUIRED_FOR_TASK",
-        );
-        return;
-      }
-      throw new Error("Expected STEP_DEFINITION_ENTRYPOINT_REQUIRED_FOR_TASK");
-    },
-  );
+    try {
+      buildTaskInstructionsFromStepDefinition(source);
+    } catch (error) {
+      expect(error).toBeInstanceOf(CoreValidationError);
+      expect((error as CoreValidationError).code).toBe(
+        "STEP_DEFINITION_ENTRYPOINT_REQUIRED_FOR_TASK",
+      );
+      return;
+    }
+    throw new Error("Expected STEP_DEFINITION_ENTRYPOINT_REQUIRED_FOR_TASK");
+  });
 
-  concurrentTest(
-    "rejects an mcp_tool-kind step definition with no tool call",
-    () => {
-      const source = stepDefinition({ kind: "mcp_tool" });
+  test("rejects an mcp_tool-kind step definition with no tool call", () => {
+    const source = stepDefinition({ kind: "mcp_tool" });
 
-      try {
-        buildTaskInstructionsFromStepDefinition(source);
-      } catch (error) {
-        expect(error).toBeInstanceOf(CoreValidationError);
-        expect((error as CoreValidationError).code).toBe(
-          "STEP_DEFINITION_TOOL_CALL_REQUIRED_FOR_TASK",
-        );
-        return;
-      }
-      throw new Error("Expected STEP_DEFINITION_TOOL_CALL_REQUIRED_FOR_TASK");
-    },
-  );
+    try {
+      buildTaskInstructionsFromStepDefinition(source);
+    } catch (error) {
+      expect(error).toBeInstanceOf(CoreValidationError);
+      expect((error as CoreValidationError).code).toBe(
+        "STEP_DEFINITION_TOOL_CALL_REQUIRED_FOR_TASK",
+      );
+      return;
+    }
+    throw new Error("Expected STEP_DEFINITION_TOOL_CALL_REQUIRED_FOR_TASK");
+  });
 });

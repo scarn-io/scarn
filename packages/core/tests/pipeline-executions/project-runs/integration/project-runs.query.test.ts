@@ -1,11 +1,10 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { ListProjectRunsQueryInput } from "@scarn/core/pipeline-executions/project-runs/contracts/project-runs-contracts";
 import { identityUsers } from "@scarn/core/organizations/organization/infra/identity-org-read-model";
 import { getDb } from "@/lib/db";
 import { automations } from "@/lib/db/schema";
-import { concurrentTest } from "tests/utils";
 import {
   createOutsider,
   createRunsProject,
@@ -128,7 +127,7 @@ describe("project runs: query", () => {
   const rows = async (query: string, extra?: ListProjectRunsQueryInput) =>
     (await run(query, extra)).rows;
 
-  concurrentTest("pipeline: and step: match by name or id", async () => {
+  test("pipeline: and step: match by name or id", async () => {
     expect(await rows("pipeline:Review")).toEqual(["a", "e"]);
     expect(await rows("pipeline:review")).toEqual(["a", "e"]);
     expect(await rows(`pipeline:${review.id}`)).toEqual(["a", "e"]);
@@ -137,7 +136,7 @@ describe("project runs: query", () => {
     expect(await rows("step:Triage")).toEqual(["d"]);
   });
 
-  concurrentTest("an id matches under pipeline: or step: alike", async () => {
+  test("an id matches under pipeline: or step: alike", async () => {
     expect(await run(`pipeline:${triage}`)).toEqual({
       rows: ["d"],
       problems: [],
@@ -149,7 +148,7 @@ describe("project runs: query", () => {
     expect(await rows("pipeline:Triage")).toEqual([]);
   });
 
-  concurrentTest("kind:, outcome: and status buckets", async () => {
+  test("kind:, outcome: and status buckets", async () => {
     expect(await rows("kind:task")).toEqual(["c"]);
     expect(await rows("kind:pipeline,step")).toEqual(["a", "b", "d", "e"]);
     expect(await rows("-kind:pipeline")).toEqual(["c", "d"]);
@@ -161,56 +160,50 @@ describe("project runs: query", () => {
     expect(await rows("is:in-progress status:done")).toEqual([]);
   });
 
-  concurrentTest(
-    "by: takes @me, usernames, automations and scheduled",
-    async () => {
-      expect(await rows("by:@me")).toEqual(["a"]);
-      expect(await rows(`by:${memberName}`)).toEqual(["c", "d"]);
-      expect(await rows(`by:${memberName.toUpperCase()}`)).toEqual(["c", "d"]);
-      expect(await rows("by:Nightly")).toEqual(["b"]);
-      expect(await rows(`by:${automationKey}`)).toEqual(["b"]);
-      expect(await rows(`by:@me,${memberName}`)).toEqual(["a", "c", "d"]);
-      expect(await rows("-by:@me")).toEqual(["b", "c", "d", "e"]);
-      expect(await rows("by:scheduled")).toEqual([]);
-    },
-  );
+  test("by: takes @me, usernames, automations and scheduled", async () => {
+    expect(await rows("by:@me")).toEqual(["a"]);
+    expect(await rows(`by:${memberName}`)).toEqual(["c", "d"]);
+    expect(await rows(`by:${memberName.toUpperCase()}`)).toEqual(["c", "d"]);
+    expect(await rows("by:Nightly")).toEqual(["b"]);
+    expect(await rows(`by:${automationKey}`)).toEqual(["b"]);
+    expect(await rows(`by:@me,${memberName}`)).toEqual(["a", "c", "d"]);
+    expect(await rows("-by:@me")).toEqual(["b", "c", "d", "e"]);
+    expect(await rows("by:scheduled")).toEqual([]);
+  });
 
-  concurrentTest("item: includes children; no:item", async () => {
+  test("item: includes children; no:item", async () => {
     expect(await rows(`item:${parentKey}`)).toEqual(["a", "c"]);
     expect(await rows(`-item:${parentKey}`)).toEqual(["b", "d", "e"]);
     expect(await rows("no:item")).toEqual(["b", "e"]);
     expect(await rows("-no:item")).toEqual(["a", "c", "d"]);
   });
 
-  concurrentTest("created: and updated: ranges", async () => {
+  test("created: and updated: ranges", async () => {
     expect(await rows("created:2026-05-01")).toEqual(["a", "b", "c", "d", "e"]);
     expect(await rows("created:>2026-05-01")).toEqual([]);
     expect(await rows("updated:<2026-05-01")).toEqual([]);
     expect(await rows("-created:>2026-05-01")).toHaveLength(5);
   });
 
-  concurrentTest("free text is the search; negated words exclude", async () => {
+  test("free text is the search; negated words exclude", async () => {
     expect(await rows("Unrelated")).toEqual(["d"]);
     expect(await rows("review -epic")).toEqual(["e"]);
   });
 
-  concurrentTest("node: with one pipeline", async () => {
+  test("node: with one pipeline", async () => {
     expect(await run("pipeline:Review node:build")).toEqual({
       rows: ["a"],
       problems: [],
     });
   });
 
-  concurrentTest(
-    "node: without exactly one pipeline is a problem, not a 422",
-    async () => {
-      const { rows: listed, problems } = await run("node:build");
-      expect(listed).toHaveLength(5);
-      expect(problems).toEqual(["“node:” needs exactly one pipeline:"]);
-    },
-  );
+  test("node: without exactly one pipeline is a problem, not a 422", async () => {
+    const { rows: listed, problems } = await run("node:build");
+    expect(listed).toHaveLength(5);
+    expect(problems).toEqual(["“node:” needs exactly one pipeline:"]);
+  });
 
-  concurrentTest("names that match nothing are problems", async () => {
+  test("names that match nothing are problems", async () => {
     expect(await run("pipeline:Shipit")).toEqual({
       rows: [],
       problems: ["No pipeline named “Shipit”"],
@@ -234,7 +227,7 @@ describe("project runs: query", () => {
     ]);
   });
 
-  concurrentTest("query ANDs with the structured parameters", async () => {
+  test("query ANDs with the structured parameters", async () => {
     expect(await rows("pipeline:Review", { whatRan: deploy.id })).toEqual([]);
     expect(await rows("pipeline:Review", { whatRan: review.id })).toEqual([
       "a",
@@ -248,7 +241,7 @@ describe("project runs: query", () => {
     expect(await rows("-by:@me", { startedBy: "me" })).toEqual([]);
   });
 
-  concurrentTest("sort: orders and pages the list", async () => {
+  test("sort: orders and pages the list", async () => {
     const first = await list({ query: "sort:created-asc", limit: 2 });
     expect(first.runs.map((row) => row.id)).toEqual([ids.a, ids.b]);
     const second = await list({

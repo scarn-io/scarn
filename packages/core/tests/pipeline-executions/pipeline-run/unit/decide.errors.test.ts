@@ -23,89 +23,77 @@ function toFix(document: object = bugPipeline()) {
 }
 
 describe("decide: catch and retry", () => {
-  test.concurrent(
-    "catch with Scarn.All routes a failed step to its target",
-    () => {
-      const run = new RunSimulator(bugPipeline(), bugSteps).start();
-      run.succeed("evaluate", evaluation);
-      run.fail("reproduce-from-logs", {
-        name: "LogsUnavailable",
-        message: "no logs",
-      });
-      expect(run.trail()).toEqual([
-        "evaluate:succeeded",
-        "reproduce-from-logs:failed",
-        "not-reproduced:failed",
-      ]);
-      expect(run.visits("reproduce-from-logs")[0]?.error).toEqual({
-        name: "LogsUnavailable",
-        message: "no logs",
-      });
-      expect(run.state.run).toMatchObject({
-        status: "failed",
-        endNodeId: "not-reproduced",
-      });
-    },
-  );
+  test("catch with Scarn.All routes a failed step to its target", () => {
+    const run = new RunSimulator(bugPipeline(), bugSteps).start();
+    run.succeed("evaluate", evaluation);
+    run.fail("reproduce-from-logs", {
+      name: "LogsUnavailable",
+      message: "no logs",
+    });
+    expect(run.trail()).toEqual([
+      "evaluate:succeeded",
+      "reproduce-from-logs:failed",
+      "not-reproduced:failed",
+    ]);
+    expect(run.visits("reproduce-from-logs")[0]?.error).toEqual({
+      name: "LogsUnavailable",
+      message: "no logs",
+    });
+    expect(run.state.run).toMatchObject({
+      status: "failed",
+      endNodeId: "not-reproduced",
+    });
+  });
 
-  test.concurrent(
-    "an unnamed failure is Scarn.StepFailed, and uncaught it fails the run",
-    () => {
-      const run = new RunSimulator(bugPipeline(), bugSteps).start();
-      run.fail("evaluate");
-      expect(run.state.run).toMatchObject({
-        status: "failed",
-        endNodeId: null,
-        error: { name: "Scarn.StepFailed", message: "boom" },
-      });
-    },
-  );
+  test("an unnamed failure is Scarn.StepFailed, and uncaught it fails the run", () => {
+    const run = new RunSimulator(bugPipeline(), bugSteps).start();
+    run.fail("evaluate");
+    expect(run.state.run).toMatchObject({
+      status: "failed",
+      endNodeId: null,
+      error: { name: "Scarn.StepFailed", message: "boom" },
+    });
+  });
 
-  test.concurrent(
-    "the Task retries a matching failure on the same visit, out of the engine's sight, until maxAttempts",
-    () => {
-      const run = toFix();
-      const fix = run.open("fix");
-      run.abandon("fix");
-      expect(run.last.commands).toEqual([]);
-      expect(run.retried).toHaveLength(1);
-      expect(run.retried[0]).toMatchObject({
-        visitId: fix.id,
-        attemptNumber: 2,
-      });
-      expect(run.open("fix").id).toBe(fix.id);
-      run.abandon("fix");
-      expect(run.retried[0]?.attemptNumber).toBe(3);
-      run.abandon("fix");
-      expect(run.retried).toEqual([]);
-      expect(run.queued()).toEqual([]);
-      expect(run.visits("fix")[0]).toMatchObject({
-        status: "failed",
-        error: { name: "Scarn.HeartbeatTimeout" },
-      });
-      expect(run.state.run.status).toBe("failed");
-    },
-  );
+  test("the Task retries a matching failure on the same visit, out of the engine's sight, until maxAttempts", () => {
+    const run = toFix();
+    const fix = run.open("fix");
+    run.abandon("fix");
+    expect(run.last.commands).toEqual([]);
+    expect(run.retried).toHaveLength(1);
+    expect(run.retried[0]).toMatchObject({
+      visitId: fix.id,
+      attemptNumber: 2,
+    });
+    expect(run.open("fix").id).toBe(fix.id);
+    run.abandon("fix");
+    expect(run.retried[0]?.attemptNumber).toBe(3);
+    run.abandon("fix");
+    expect(run.retried).toEqual([]);
+    expect(run.queued()).toEqual([]);
+    expect(run.visits("fix")[0]).toMatchObject({
+      status: "failed",
+      error: { name: "Scarn.HeartbeatTimeout" },
+    });
+    expect(run.state.run.status).toBe("failed");
+  });
 
-  test.concurrent(
-    "retry only applies to matching errors; timeouts are Scarn.Timeout",
-    () => {
-      const run = toFix();
-      const taskId = run.latestTaskId(run.open("fix").id);
-      run.send({
-        type: "task_failed",
-        ...run.taskIds(taskId),
-        error: { name: "Scarn.Timeout", message: "The step timed out" },
-      });
-      expect(run.queued()).toEqual([]);
-      expect(run.state.run.error).toEqual({
-        name: "Scarn.Timeout",
-        message: "The step timed out",
-      });
-    },
-  );
+  test("retry only applies to matching errors; timeouts are Scarn.Timeout", () => {
+    const run = toFix();
+    const taskId = run.latestTaskId(run.open("fix").id);
+    run.send({
+      type: "task_failed",
+      ...run.taskIds(taskId),
+      error: { name: "Scarn.Timeout", message: "The step timed out" },
+    });
+    expect(run.queued()).toEqual([]);
+    expect(run.state.run.error).toEqual({
+      name: "Scarn.Timeout",
+      message: "The step timed out",
+    });
+  });
 
-  test.concurrent("catch is tried once retries are used up", () => {
+  test("catch is tried once retries are used up", () => {
     const document = clone(bugPipeline());
     document.nodes["fix"] = {
       ...document.nodes["fix"],
@@ -123,7 +111,7 @@ describe("decide: catch and retry", () => {
     ]);
   });
 
-  test.concurrent("a result from an earlier attempt is ignored", () => {
+  test("a result from an earlier attempt is ignored", () => {
     const run = toFix();
     const first = run.latestTaskId(run.open("fix").id);
     run.abandon("fix");
@@ -132,7 +120,7 @@ describe("decide: catch and retry", () => {
     expect(late.commands).toEqual([]);
   });
 
-  test.concurrent("a ConditionError from a when goes through catch", () => {
+  test("a ConditionError from a when goes through catch", () => {
     const document = clone(bugPipeline());
     const logs = document.nodes["reproduce-from-logs"] as {
       next: { routes: { when?: unknown }[] };
@@ -165,7 +153,7 @@ describe("decide: decisions", () => {
     return run;
   }
 
-  test.concurrent("a wait visit makes the run waiting", () => {
+  test("a wait visit makes the run waiting", () => {
     const run = toDecision();
     const wait = run.open("approve-fix");
     expect(wait).toMatchObject({ status: "waiting", nodeKind: "wait" });
@@ -176,25 +164,22 @@ describe("decide: decisions", () => {
     expect(run.state.run.status).toBe("waiting");
   });
 
-  test.concurrent(
-    "approving stores the result and continues with reach-back args",
-    () => {
-      const run = toDecision();
-      run.decide("approve-fix", "approve", "go");
-      expect(run.visits("approve-fix")[0]).toMatchObject({
-        status: "succeeded",
-        result: { action: "approve", body: "go" },
-        resolvedByUserId: "reviewer",
-      });
-      expect(run.open("fix").input).toMatchObject({
-        plan: { requiresHumanApproval: true, summary: "p" },
-        failingTest: { testPath: "a.test.ts" },
-      });
-      expect(run.state.run.status).toBe("active");
-    },
-  );
+  test("approving stores the result and continues with reach-back args", () => {
+    const run = toDecision();
+    run.decide("approve-fix", "approve", "go");
+    expect(run.visits("approve-fix")[0]).toMatchObject({
+      status: "succeeded",
+      result: { action: "approve", body: "go" },
+      resolvedByUserId: "reviewer",
+    });
+    expect(run.open("fix").input).toMatchObject({
+      plan: { requiresHumanApproval: true, summary: "p" },
+      failingTest: { testPath: "a.test.ts" },
+    });
+    expect(run.state.run.status).toBe("active");
+  });
 
-  test.concurrent("rejecting takes the otherwise branch", () => {
+  test("rejecting takes the otherwise branch", () => {
     const run = toDecision();
     run.decide("approve-fix", "reject", "no");
     expect(run.state.run).toMatchObject({
@@ -204,7 +189,7 @@ describe("decide: decisions", () => {
     });
   });
 
-  test.concurrent("deciding twice is ignored", () => {
+  test("deciding twice is ignored", () => {
     const run = toDecision();
     const visitId = run.open("approve-fix").id;
     run.decide("approve-fix", "reject");

@@ -1,7 +1,7 @@
-import { describe, expect, vi } from "bun:test";
+import { describe, expect, vi, test } from "bun:test";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { ResourceNotFoundError, ResourceOwnershipError } from "@/lib/errors";
-import { concurrentTest, fixedTimeProvider } from "tests/utils";
+import { fixedTimeProvider } from "tests/utils";
 import { noopAnalytics } from "@/lib/analytics/analytics-port";
 import { createArtifactUploadUrl } from "@/tasks/task-artifact/application/create-artifact-upload-url";
 import { getArtifactDownloadUrl } from "@/tasks/task-artifact/application/get-artifact-download-url";
@@ -162,7 +162,7 @@ const callListArtifacts = (f: Fakes) =>
   });
 
 describe("task-artifact use case guards", () => {
-  concurrentTest.each([
+  test.each([
     ["createArtifactUploadUrl", callCreateUploadUrl],
     ["recordTaskArtifact", callRecordArtifact],
     ["getArtifactDownloadUrl", callGetDownloadUrl],
@@ -185,7 +185,7 @@ describe("task-artifact use case guards", () => {
     },
   );
 
-  concurrentTest.each([
+  test.each([
     ["createArtifactUploadUrl", callCreateUploadUrl],
     ["recordTaskArtifact", callRecordArtifact],
   ] as const)(

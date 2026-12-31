@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import {
   BUILT_IN_CHAT_CONFIG,
   chatGrantRefusals,
@@ -11,7 +11,6 @@ import {
   type ChatConfigLayer,
 } from "@/conversations/chat-config/contracts/chat-config";
 import type { Grant } from "@/tasks/task/contracts/grants";
-import { concurrentTest } from "tests/utils";
 
 const readProject: Grant = {
   resource: "workItem",
@@ -32,7 +31,7 @@ const fullLayer = (label: string): ChatConfig => ({
 });
 
 describe("resolveChatConfig", () => {
-  concurrentTest("is the built-in config with no layers", () => {
+  test("is the built-in config with no layers", () => {
     expect(resolveChatConfig({})).toEqual(BUILT_IN_CHAT_CONFIG);
     expect(BUILT_IN_CHAT_CONFIG).toEqual({
       instructions: null,
@@ -44,28 +43,25 @@ describe("resolveChatConfig", () => {
     });
   });
 
-  concurrentTest("takes every field from the project's chat defaults", () => {
+  test("takes every field from the project's chat defaults", () => {
     expect(resolveChatConfig({ project: fullLayer("project") })).toEqual(
       fullLayer("project"),
     );
   });
 
-  concurrentTest(
-    "a surface's override wins over the project, field by field",
-    () => {
-      const resolved = resolveChatConfig({
-        surface: { instructions: "surface prompt", timeoutSeconds: null },
-        project: fullLayer("project"),
-      });
-      expect(resolved).toEqual({
-        ...fullLayer("project"),
-        instructions: "surface prompt",
-        timeoutSeconds: null,
-      });
-    },
-  );
+  test("a surface's override wins over the project, field by field", () => {
+    const resolved = resolveChatConfig({
+      surface: { instructions: "surface prompt", timeoutSeconds: null },
+      project: fullLayer("project"),
+    });
+    expect(resolved).toEqual({
+      ...fullLayer("project"),
+      instructions: "surface prompt",
+      timeoutSeconds: null,
+    });
+  });
 
-  concurrentTest("an explicit null is set: it doesn't inherit", () => {
+  test("an explicit null is set: it doesn't inherit", () => {
     const resolved = resolveChatConfig({
       surface: { environment: null, concurrency: null },
       project: fullLayer("project"),
@@ -74,7 +70,7 @@ describe("resolveChatConfig", () => {
     expect(resolved.concurrency).toBeNull();
   });
 
-  concurrentTest("the person's choice wins for environment and git", () => {
+  test("the person's choice wins for environment and git", () => {
     const resolved = resolveChatConfig({
       person: {
         environment: { name: "person-env" },
@@ -90,7 +86,7 @@ describe("resolveChatConfig", () => {
     });
   });
 
-  concurrentTest("ignores anything else a person's choice carries", () => {
+  test("ignores anything else a person's choice carries", () => {
     const resolved = resolveChatConfig({
       person: { instructions: "sneaky", timeoutSeconds: 5 } as ChatConfigLayer,
       project: fullLayer("project"),
@@ -99,22 +95,19 @@ describe("resolveChatConfig", () => {
     expect(resolved.timeoutSeconds).toBe(fullLayer("project").timeoutSeconds);
   });
 
-  concurrentTest(
-    "resolves git's base branch and credentials separately",
-    () => {
-      const resolved = resolveChatConfig({
-        person: { git: { gitCredentials: "none" } },
-        surface: { git: { gitCredentials: "auto" } },
-        project: { git: { baseBranch: "develop" } },
-      });
-      expect(resolved.git).toEqual({
-        baseBranch: "develop",
-        gitCredentials: "none",
-      });
-    },
-  );
+  test("resolves git's base branch and credentials separately", () => {
+    const resolved = resolveChatConfig({
+      person: { git: { gitCredentials: "none" } },
+      surface: { git: { gitCredentials: "auto" } },
+      project: { git: { baseBranch: "develop" } },
+    });
+    expect(resolved.git).toEqual({
+      baseBranch: "develop",
+      gitCredentials: "none",
+    });
+  });
 
-  concurrentTest("falls back to built-in per field", () => {
+  test("falls back to built-in per field", () => {
     const resolved = resolveChatConfig({
       surface: { git: { baseBranch: "main" } },
       project: { timeoutSeconds: 60 },
@@ -126,7 +119,7 @@ describe("resolveChatConfig", () => {
     });
   });
 
-  concurrentTest("copies what it returns", () => {
+  test("copies what it returns", () => {
     const project = fullLayer("project");
     const resolved = resolveChatConfig({ project });
     resolved.features.workItems.push(readProject);
@@ -138,27 +131,24 @@ describe("resolveChatConfig", () => {
 });
 
 describe("chat config input schemas", () => {
-  concurrentTest("accepts a complete config", () => {
+  test("accepts a complete config", () => {
     const parsed = chatConfigInputSchema.parse(fullLayer("project"));
     expect(parsed).toEqual(fullLayer("project"));
   });
 
-  concurrentTest("reads empty instructions as the built-in prompt", () => {
+  test("reads empty instructions as the built-in prompt", () => {
     const parsed = chatConfigLayerInputSchema.parse({ instructions: "   " });
     expect(parsed.instructions).toBeNull();
   });
 
-  concurrentTest(
-    "accepts a partial layer and keeps absent fields absent",
-    () => {
-      const parsed = chatConfigLayerInputSchema.parse({
-        git: { gitCredentials: "auto" },
-      });
-      expect(parsed).toEqual({ git: { gitCredentials: "auto" } });
-    },
-  );
+  test("accepts a partial layer and keeps absent fields absent", () => {
+    const parsed = chatConfigLayerInputSchema.parse({
+      git: { gitCredentials: "auto" },
+    });
+    expect(parsed).toEqual({ git: { gitCredentials: "auto" } });
+  });
 
-  concurrentTest.each([
+  test.each([
     ["an unknown key", { colour: "blue" }],
     [
       "a concurrency with neither limit nor group",
@@ -186,7 +176,7 @@ describe("chat config input schemas", () => {
     expect(chatConfigLayerInputSchema.safeParse(layer).success).toBe(false);
   });
 
-  concurrentTest("accepts an {{env.X}} base branch", () => {
+  test("accepts an {{env.X}} base branch", () => {
     expect(
       chatConfigLayerInputSchema.safeParse({
         git: { baseBranch: "release/{{env.TRAIN}}" },
@@ -196,7 +186,7 @@ describe("chat config input schemas", () => {
 });
 
 describe("chatGrantRefusals", () => {
-  concurrentTest("allows project grants", () => {
+  test("allows project grants", () => {
     expect(
       chatGrantRefusals([
         readProject,
@@ -210,7 +200,7 @@ describe("chatGrantRefusals", () => {
     ).toEqual([]);
   });
 
-  concurrentTest("refuses self and children grants", () => {
+  test("refuses self and children grants", () => {
     expect(
       chatGrantRefusals([
         { resource: "workItem", action: "read", scope: "self" },
@@ -222,7 +212,7 @@ describe("chatGrantRefusals", () => {
     ]);
   });
 
-  concurrentTest("refuses update on project, which only code steps use", () => {
+  test("refuses update on project, which only code steps use", () => {
     expect(
       chatGrantRefusals([
         { resource: "workItem", action: "update", scope: "project" },

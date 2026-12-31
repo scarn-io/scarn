@@ -1,6 +1,6 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import type { AnyJsonObject } from "@/common/contracts/json";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import {
   chainedPipelineDocument,
   buildAgentStepDefinitionPayload,
@@ -72,11 +72,11 @@ describe("POST /projects/:projectId/definitions/validate", () => {
     ),
   });
 
-  concurrentTest("an empty batch is valid", async () => {
+  test("an empty batch is valid", async () => {
     expect(await validate({})).toEqual({ valid: true, issues: [] });
   });
 
-  concurrentTest("an environment with invalid content", async () => {
+  test("an environment with invalid content", async () => {
     expect(
       await issuesOf({
         environments: [{ name: "box", content: { inputsSchemaJson: 3 } }],
@@ -91,7 +91,7 @@ describe("POST /projects/:projectId/definitions/validate", () => {
     ]);
   });
 
-  concurrentTest("an environment with an invalid name", async () => {
+  test("an environment with an invalid name", async () => {
     expect(
       await issuesOf({ environments: [{ name: "Bad_Name", content: {} }] }),
     ).toEqual([
@@ -104,7 +104,7 @@ describe("POST /projects/:projectId/definitions/validate", () => {
     ]);
   });
 
-  concurrentTest.each([
+  test.each([
     [
       "an invalid image ref",
       { runtime: { kind: "image", ref: "Bad Ref" } },
@@ -140,7 +140,7 @@ describe("POST /projects/:projectId/definitions/validate", () => {
     ]);
   });
 
-  concurrentTest("a step with an inline invalid runtime", async () => {
+  test("a step with an inline invalid runtime", async () => {
     const key = uniqueKey("step");
     const issues = await distinctIssuesOf({
       steps: [
@@ -163,7 +163,7 @@ describe("POST /projects/:projectId/definitions/validate", () => {
     ]);
   });
 
-  concurrentTest("a step with an invalid health check", async () => {
+  test("a step with an invalid health check", async () => {
     const key = uniqueKey("step");
     const issues = await distinctIssuesOf({
       steps: [
@@ -192,7 +192,7 @@ describe("POST /projects/:projectId/definitions/validate", () => {
     ]);
   });
 
-  concurrentTest("a step with an invalid repo", async () => {
+  test("a step with an invalid repo", async () => {
     const key = uniqueKey("step");
     expect(
       await distinctIssuesOf({
@@ -208,7 +208,7 @@ describe("POST /projects/:projectId/definitions/validate", () => {
     ]);
   });
 
-  concurrentTest("a step with a plaintext MCP header", async () => {
+  test("a step with a plaintext MCP header", async () => {
     const key = uniqueKey("step");
     expect(
       await distinctIssuesOf({
@@ -235,7 +235,7 @@ describe("POST /projects/:projectId/definitions/validate", () => {
     ]);
   });
 
-  concurrentTest.each([
+  test.each([
     ["an invalid max", "lane", { max: 0, waiting: 1 }, "/content/max"],
     ["a fractional max", "lane", { max: 1.5, waiting: 1 }, "/content/max"],
     ["a negative waiting", "lane", { max: 1, waiting: -1 }, "/content/waiting"],
@@ -257,7 +257,7 @@ describe("POST /projects/:projectId/definitions/validate", () => {
     ]);
   });
 
-  concurrentTest("a connector with an invalid health check", async () => {
+  test("a connector with an invalid health check", async () => {
     const { issues } = await validate({
       connectors: [
         {
@@ -279,7 +279,7 @@ describe("POST /projects/:projectId/definitions/validate", () => {
     expect(issues[0]?.message).toMatch(/^healthChecks\.ping\.timeoutSeconds: /);
   });
 
-  concurrentTest("a connector missing its fields", async () => {
+  test("a connector missing its fields", async () => {
     const issues = await issuesOf({ connectors: [{ id: "my-tracker" }] });
     expect(issues.length).toBeGreaterThan(0);
     for (const issue of issues) {
@@ -292,7 +292,7 @@ describe("POST /projects/:projectId/definitions/validate", () => {
     }
   });
 
-  concurrentTest("a step missing its name", async () => {
+  test("a step missing its name", async () => {
     const key = uniqueKey("step");
     const { name, ...payload } = stepPayload(key);
     void name;
@@ -301,7 +301,7 @@ describe("POST /projects/:projectId/definitions/validate", () => {
     ]);
   });
 
-  concurrentTest("a pipeline without a start", async () => {
+  test("a pipeline without a start", async () => {
     const key = uniqueKey("flow");
     const { start, ...document } = pipelineOver(
       key,
@@ -318,7 +318,7 @@ describe("POST /projects/:projectId/definitions/validate", () => {
     ]);
   });
 
-  concurrentTest("an automation of the wrong kind", async () => {
+  test("an automation of the wrong kind", async () => {
     const key = uniqueKey("auto");
     const document = asJson({
       ...startOnLabel(key, "bug", fixture.pipelineKey),
@@ -334,92 +334,80 @@ describe("POST /projects/:projectId/definitions/validate", () => {
     ]);
   });
 
-  concurrentTest(
-    "a pipeline using a step added in the same batch is valid, and an automation using that pipeline",
-    async () => {
-      const stepKey = uniqueKey("triage");
-      const pipelineKey = uniqueKey("triage-flow");
-      const automationKey = uniqueKey("auto");
-      expect(
-        await validate({
-          steps: [stepPayload(stepKey)],
-          pipelines: [pipelineOver(pipelineKey, stepKey)],
-          automations: [
-            {
-              key: automationKey,
-              document: asJson(startOnLabel(automationKey, "bug", pipelineKey)),
-            },
-          ],
-        }),
-      ).toEqual({ valid: true, issues: [] });
-    },
-  );
+  test("a pipeline using a step added in the same batch is valid, and an automation using that pipeline", async () => {
+    const stepKey = uniqueKey("triage");
+    const pipelineKey = uniqueKey("triage-flow");
+    const automationKey = uniqueKey("auto");
+    expect(
+      await validate({
+        steps: [stepPayload(stepKey)],
+        pipelines: [pipelineOver(pipelineKey, stepKey)],
+        automations: [
+          {
+            key: automationKey,
+            document: asJson(startOnLabel(automationKey, "bug", pipelineKey)),
+          },
+        ],
+      }),
+    ).toEqual({ valid: true, issues: [] });
+  });
 
-  concurrentTest(
-    "a pipeline naming a step neither stored nor in the batch",
-    async () => {
-      const pipelineKey = uniqueKey("flow");
-      expect(
-        await issuesOf({
-          pipelines: [pipelineOver(pipelineKey, uniqueKey("missing"))],
-        }),
-      ).toEqual([
-        {
-          kind: "pipeline",
-          key: pipelineKey,
-          path: "/document/nodes/only/step",
-          code: "PIPELINE_DOCUMENT_INVALID",
-        },
-      ]);
-    },
-  );
+  test("a pipeline naming a step neither stored nor in the batch", async () => {
+    const pipelineKey = uniqueKey("flow");
+    expect(
+      await issuesOf({
+        pipelines: [pipelineOver(pipelineKey, uniqueKey("missing"))],
+      }),
+    ).toEqual([
+      {
+        kind: "pipeline",
+        key: pipelineKey,
+        path: "/document/nodes/only/step",
+        code: "PIPELINE_DOCUMENT_INVALID",
+      },
+    ]);
+  });
 
-  concurrentTest(
-    "a step that names a concurrency group the batch defines",
-    async () => {
-      const group = uniqueKey("lane");
-      const stepKey = uniqueKey("step");
-      const step = { ...stepPayload(stepKey), concurrencyGroups: [group] };
-      expect(await issuesOf({ steps: [step] })).toEqual([
-        {
-          kind: "step",
-          key: stepKey,
-          path: "",
-          code: "CONCURRENCY_GROUP_NOT_FOUND",
-        },
-      ]);
-      expect(
-        await validate({
-          steps: [step],
-          concurrencyGroups: [{ key: group, content: { max: 1, waiting: 0 } }],
-        }),
-      ).toEqual({ valid: true, issues: [] });
-    },
-  );
+  test("a step that names a concurrency group the batch defines", async () => {
+    const group = uniqueKey("lane");
+    const stepKey = uniqueKey("step");
+    const step = { ...stepPayload(stepKey), concurrencyGroups: [group] };
+    expect(await issuesOf({ steps: [step] })).toEqual([
+      {
+        kind: "step",
+        key: stepKey,
+        path: "",
+        code: "CONCURRENCY_GROUP_NOT_FOUND",
+      },
+    ]);
+    expect(
+      await validate({
+        steps: [step],
+        concurrencyGroups: [{ key: group, content: { max: 1, waiting: 0 } }],
+      }),
+    ).toEqual({ valid: true, issues: [] });
+  });
 
-  concurrentTest(
-    "a stored definition the batch replaces is ignored",
-    async () => {
-      const pipeline = pipelineOver(uniqueKey("flow"), fixture.researchStepKey);
-      expect(await issuesOf({ pipelines: [pipeline] })).toEqual([
-        {
-          kind: "pipeline",
-          key: pipeline.key,
-          path: "/document/start/args/question",
-          code: "PIPELINE_DOCUMENT_INVALID",
-        },
-      ]);
+  test("a stored definition the batch replaces is ignored", async () => {
+    const pipeline = pipelineOver(uniqueKey("flow"), fixture.researchStepKey);
+    expect(await issuesOf({ pipelines: [pipeline] })).toEqual([
+      {
+        kind: "pipeline",
+        key: pipeline.key,
+        path: "/document/start/args/question",
+        code: "PIPELINE_DOCUMENT_INVALID",
+      },
+    ]);
 
-      expect(
-        await validate({
-          steps: [stepPayload(fixture.researchStepKey)],
-          pipelines: [pipeline],
-        }),
-      ).toEqual({ valid: true, issues: [] });
-    },
-  );
+    expect(
+      await validate({
+        steps: [stepPayload(fixture.researchStepKey)],
+        pipelines: [pipeline],
+      }),
+    ).toEqual({ valid: true, issues: [] });
+  });
 
-  concurrentTest("a malformed envelope is a 422", async () => {
+  test("a malformed envelope is a 422", async () => {
     const response = await request({
       pipelines: [
         { key: "flow" } as unknown as { key: string; document: AnyJsonObject },

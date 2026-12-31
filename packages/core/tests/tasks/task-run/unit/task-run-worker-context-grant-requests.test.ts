@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import {
   buildGrantRequestDecisionText,
   buildGrantsAddedPromptLines,
@@ -13,7 +13,6 @@ import {
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import { REPO_WRITE_GRANT } from "@/tasks/task/domain/grants";
 import { type Grant } from "@/tasks/task/contracts/grants";
-import { concurrentTest } from "tests/utils";
 import { grant } from "tests/tasks/task/grants-test-support";
 
 const decided = (
@@ -26,7 +25,7 @@ const CLOSE_SECTION =
   "## Work Items: Close Your Work Item\n\nYou may close your work item. Use the `scarn-close-work-item` tool.";
 
 describe("buildGrantRequestDecisionText", () => {
-  concurrentTest("approving all lists each grant's prompt section", () => {
+  test("approving all lists each grant's prompt section", () => {
     expect(
       buildGrantRequestDecisionText(
         decided([grant("close", "self")], [grant("close", "self")]),
@@ -37,7 +36,7 @@ describe("buildGrantRequestDecisionText", () => {
     );
   });
 
-  concurrentTest("approving some labels names the labels not granted", () => {
+  test("approving some labels names the labels not granted", () => {
     const text = buildGrantRequestDecisionText(
       decided(
         [grant("label", "self", ["b", "c"]), grant("close", "self")],
@@ -56,7 +55,7 @@ describe("buildGrantRequestDecisionText", () => {
     );
   });
 
-  concurrentTest("the repo grant is named whether granted or not", () => {
+  test("the repo grant is named whether granted or not", () => {
     expect(
       buildGrantRequestDecisionText(
         decided([REPO_WRITE_GRANT], [REPO_WRITE_GRANT]),
@@ -72,7 +71,7 @@ describe("buildGrantRequestDecisionText", () => {
     );
   });
 
-  concurrentTest("files grants are named whether granted or not", () => {
+  test("files grants are named whether granted or not", () => {
     const readInputs: Grant = {
       resource: "files",
       action: "read",
@@ -97,7 +96,7 @@ describe("buildGrantRequestDecisionText", () => {
     );
   });
 
-  concurrentTest("denying shows no Granted section", () => {
+  test("denying shows no Granted section", () => {
     expect(
       buildGrantRequestDecisionText(
         decided([grant("close", "self")], [], "Not this time."),
@@ -108,7 +107,7 @@ describe("buildGrantRequestDecisionText", () => {
     );
   });
 
-  concurrentTest("omits the note line when there is no note", () => {
+  test("omits the note line when there is no note", () => {
     expect(
       buildGrantRequestDecisionText(
         decided([grant("close", "self")], []),
@@ -117,7 +116,7 @@ describe("buildGrantRequestDecisionText", () => {
     ).not.toContain("Note from");
   });
 
-  concurrentTest("an unanswered request says nothing was granted", () => {
+  test("an unanswered request says nothing was granted", () => {
     expect(
       buildGrantRequestDecisionText(
         {
@@ -131,7 +130,7 @@ describe("buildGrantRequestDecisionText", () => {
     ).toBe(UNANSWERED_GRANT_REQUEST_TEXT);
   });
 
-  concurrentTest("a pending or withdrawn request has no text", () => {
+  test("a pending or withdrawn request has no text", () => {
     for (const status of ["pending", "withdrawn"] as const) {
       expect(
         buildGrantRequestDecisionText(
@@ -144,11 +143,11 @@ describe("buildGrantRequestDecisionText", () => {
 });
 
 describe("buildGrantsAddedPromptLines", () => {
-  concurrentTest("is empty with no decided request", () => {
+  test("is empty with no decided request", () => {
     expect(buildGrantsAddedPromptLines([])).toEqual([]);
   });
 
-  concurrentTest("lists each decision under the heading", () => {
+  test("lists each decision under the heading", () => {
     expect(buildGrantsAddedPromptLines(["first", "second"])).toEqual([
       GRANTS_ADDED_HEADING,
       "",
@@ -168,16 +167,13 @@ describe("buildRestoredSessionMessage with a grant decision", () => {
     grantRequestId: createUuidV7(),
   };
 
-  concurrentTest(
-    "sends the decision and skips its linked system message",
-    () => {
-      expect(
-        buildRestoredSessionMessage([decisionMessage], "Decision text"),
-      ).toBe("Decision text");
-    },
-  );
+  test("sends the decision and skips its linked system message", () => {
+    expect(
+      buildRestoredSessionMessage([decisionMessage], "Decision text"),
+    ).toBe("Decision text");
+  });
 
-  concurrentTest("puts the decision before any replies", () => {
+  test("puts the decision before any replies", () => {
     expect(
       buildRestoredSessionMessage(
         [
@@ -189,15 +185,12 @@ describe("buildRestoredSessionMessage with a grant decision", () => {
     ).toBe("Decision text\n\nReply from alex: Go on.");
   });
 
-  concurrentTest(
-    "a continue without a reply still adds the no-answer text",
-    () => {
-      expect(
-        buildRestoredSessionMessage(
-          [{ authorKind: "system", author: "alex", body: "continued" }],
-          UNANSWERED_GRANT_REQUEST_TEXT,
-        ),
-      ).toBe(`${UNANSWERED_GRANT_REQUEST_TEXT}\n\n${NO_ANSWER_TEXT}`);
-    },
-  );
+  test("a continue without a reply still adds the no-answer text", () => {
+    expect(
+      buildRestoredSessionMessage(
+        [{ authorKind: "system", author: "alex", body: "continued" }],
+        UNANSWERED_GRANT_REQUEST_TEXT,
+      ),
+    ).toBe(`${UNANSWERED_GRANT_REQUEST_TEXT}\n\n${NO_ANSWER_TEXT}`);
+  });
 });

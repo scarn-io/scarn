@@ -19,7 +19,7 @@ async function workspace(): Promise<string> {
 }
 
 describe("appendWorkItemChange", () => {
-  test.concurrent("keeps every change appended in parallel", async () => {
+  test("keeps every change appended in parallel", async () => {
     const workspacePath = await workspace();
     const changes = Array.from({ length: 20 }, (_, index) => comment(index));
 
@@ -39,28 +39,25 @@ describe("appendWorkItemChange", () => {
     expect(await readFile(filePath, "utf8")).not.toContain("\u0000");
   });
 
-  test.concurrent(
-    "never lets a parallel reader see a partial file",
-    async () => {
-      const workspacePath = await workspace();
-      const appends = Array.from({ length: 20 }, (_, index) =>
-        withWorkItemChangesLock(workspacePath, () =>
-          appendWorkItemChange(workspacePath, comment(index)),
-        ),
-      );
-      const reads = Array.from({ length: 50 }, () =>
-        readWorkItemChanges(workspacePath),
-      );
+  test("never lets a parallel reader see a partial file", async () => {
+    const workspacePath = await workspace();
+    const appends = Array.from({ length: 20 }, (_, index) =>
+      withWorkItemChangesLock(workspacePath, () =>
+        appendWorkItemChange(workspacePath, comment(index)),
+      ),
+    );
+    const reads = Array.from({ length: 50 }, () =>
+      readWorkItemChanges(workspacePath),
+    );
 
-      await Promise.all([...appends, ...reads]);
+    await Promise.all([...appends, ...reads]);
 
-      expect(await readWorkItemChanges(workspacePath)).toHaveLength(20);
-    },
-  );
+    expect(await readWorkItemChanges(workspacePath)).toHaveLength(20);
+  });
 });
 
 describe("withWorkItemChangesLock", () => {
-  test.concurrent("runs one holder at a time per workspace", async () => {
+  test("runs one holder at a time per workspace", async () => {
     const workspacePath = await workspace();
     let active = 0;
     let maxActive = 0;
@@ -79,7 +76,7 @@ describe("withWorkItemChangesLock", () => {
     expect(maxActive).toBe(1);
   });
 
-  test.concurrent("releases the lock when the holder throws", async () => {
+  test("releases the lock when the holder throws", async () => {
     const workspacePath = await workspace();
 
     const failing = withWorkItemChangesLock(workspacePath, () =>

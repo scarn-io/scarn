@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import {
   ManagedConnectionEntity,
@@ -16,7 +16,6 @@ import {
   ManagedLaunchConnectionEntity,
 } from "@/connections/managed-mcp-connection/domain/managed-launch-connection-entity";
 import { InvariantViolationError, type CoreError } from "@/lib/errors";
-import { concurrentTest } from "tests/utils";
 import { managedConnectionDefinitionFromPreset } from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
 
 const NOTION_CONNECTION = managedConnectionDefinitionFromPreset("notion");
@@ -104,7 +103,7 @@ const connectionInEachState = () => {
 };
 
 describe("ManagedLaunchConnectionEntity.create", () => {
-  concurrentTest(
+  test(
     "pins the serving connection's generation and grant, open with no session",
     () => {
       const connection = asServing(ready());
@@ -120,7 +119,7 @@ describe("ManagedLaunchConnectionEntity.create", () => {
 });
 
 describe("ManagedLaunchConnectionEntity.isAuthorizedBy", () => {
-  concurrentTest("only the two serving states authorize a launch", () => {
+  test("only the two serving states authorize a launch", () => {
     const { launch, states } = connectionInEachState();
     const authorized = Object.fromEntries(
       Object.entries(states).map(([state, connection]) => [
@@ -138,7 +137,7 @@ describe("ManagedLaunchConnectionEntity.isAuthorizedBy", () => {
     });
   });
 
-  concurrentTest("names the reason for each non-serving state", () => {
+  test("names the reason for each non-serving state", () => {
     const { launch, states } = connectionInEachState();
     expect(launch.authorityLossReason(states.reconnect_required)).toBe(
       "reconnect_required",
@@ -154,7 +153,7 @@ describe("ManagedLaunchConnectionEntity.isAuthorizedBy", () => {
     );
   });
 
-  concurrentTest(
+  test(
     "a generation bump fails it even while the grant still matches",
     () => {
       const connection = asServing(ready());
@@ -168,7 +167,7 @@ describe("ManagedLaunchConnectionEntity.isAuthorizedBy", () => {
     },
   );
 
-  concurrentTest("a disconnect bumps the generation and fails it", () => {
+  test("a disconnect bumps the generation and fails it", () => {
     const connection = asServing(ready());
     const launch = launchFor(connection);
     const disconnected = connection.disconnect(T1);
@@ -177,7 +176,7 @@ describe("ManagedLaunchConnectionEntity.isAuthorizedBy", () => {
     expect(launch.authorityLossReason(disconnected)).toBe("disconnected");
   });
 
-  concurrentTest("requireReconnect without a generation bump fails it", () => {
+  test("requireReconnect without a generation bump fails it", () => {
     const connection = asServing(ready());
     const launch = launchFor(connection);
     const required = connection.requireReconnect("refresh_failed", T1);
@@ -187,7 +186,7 @@ describe("ManagedLaunchConnectionEntity.isAuthorizedBy", () => {
     expect(launch.authorityLossReason(required)).toBe("reconnect_required");
   });
 
-  concurrentTest("a confirmed reconnect fails it", () => {
+  test("a confirmed reconnect fails it", () => {
     const connection = asServing(ready());
     const launch = launchFor(connection);
     const candidateId = createUuidV7();
@@ -201,7 +200,7 @@ describe("ManagedLaunchConnectionEntity.isAuthorizedBy", () => {
     expect(launch.authorityLossReason(replaced)).toBe("replaced");
   });
 
-  concurrentTest(
+  test(
     "a different serving grant at the same generation fails it",
     () => {
       const connection = asServing(ready());
@@ -215,7 +214,7 @@ describe("ManagedLaunchConnectionEntity.isAuthorizedBy", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "a pending reconnect that is cancelled keeps the launch authorized",
     () => {
       const connection = asServing(ready());
@@ -229,14 +228,14 @@ describe("ManagedLaunchConnectionEntity.isAuthorizedBy", () => {
     },
   );
 
-  concurrentTest("a closed launch is never authorized", () => {
+  test("a closed launch is never authorized", () => {
     const connection = asServing(ready());
     const launch = launchFor(connection).close(T1);
     expect(launch.isAuthorizedBy(connection)).toBe(false);
     expect(launch.authorityLossReason(connection)).toBeNull();
   });
 
-  concurrentTest("checking against another connection is a bug", () => {
+  test("checking against another connection is a bug", () => {
     const launch = launchFor(asServing(ready()));
     expect(() => launch.isAuthorizedBy(ready())).toThrow(
       InvariantViolationError,
@@ -245,14 +244,14 @@ describe("ManagedLaunchConnectionEntity.isAuthorizedBy", () => {
 });
 
 describe("ManagedLaunchConnectionEntity lifecycle", () => {
-  concurrentTest("close records the time once and is idempotent", () => {
+  test("close records the time once and is idempotent", () => {
     const closed = launchFor(asServing(ready())).close(T1);
     expect(closed.state).toBe("closed");
     expect(closed.closedAt).toEqual(T1);
     expect(closed.close(T2).closedAt).toEqual(T1);
   });
 
-  concurrentTest("bindSession replaces an earlier session", () => {
+  test("bindSession replaces an earlier session", () => {
     const second = mcpSessionIdDigest("session-2");
     const bound = launchFor(asServing(ready()))
       .bindSession(mcpSessionIdDigest("session-1"))
@@ -260,7 +259,7 @@ describe("ManagedLaunchConnectionEntity lifecycle", () => {
     expect(bound.mcpSessionIdDigest).toEqual(second);
   });
 
-  concurrentTest("bindSession on a closed launch is a conflict", () => {
+  test("bindSession on a closed launch is a conflict", () => {
     const closed = launchFor(asServing(ready())).close(T1);
     try {
       closed.bindSession(mcpSessionIdDigest("session-1"));
@@ -271,7 +270,7 @@ describe("ManagedLaunchConnectionEntity lifecycle", () => {
     throw new Error("Expected MANAGED_LAUNCH_CLOSED");
   });
 
-  concurrentTest("rehydrate rejects a closed row without closedAt", () => {
+  test("rehydrate rejects a closed row without closedAt", () => {
     const launch = launchFor(asServing(ready()));
     expect(() =>
       ManagedLaunchConnectionEntity.rehydrate({
@@ -283,7 +282,7 @@ describe("ManagedLaunchConnectionEntity lifecycle", () => {
 });
 
 describe("launch digests and operations", () => {
-  concurrentTest("digests are 32 bytes and separated by role", () => {
+  test("digests are 32 bytes and separated by role", () => {
     const value = randomRelayCapability();
     expect(value).toHaveLength(43);
     expect(relayCapabilityDigest(value)).toHaveLength(32);
@@ -294,7 +293,7 @@ describe("launch digests and operations", () => {
     expect(relayCapabilityDigest(value)).not.toEqual(mcpSessionIdDigest(value));
   });
 
-  concurrentTest("an operation's deadline must follow its start", () => {
+  test("an operation's deadline must follow its start", () => {
     expect(() =>
       createManagedOperation({
         launchConnectionId: createUuidV7(),
@@ -316,7 +315,7 @@ describe("ManagedLaunchConnectionEntity.createAppServed", () => {
       now: T0,
     });
 
-  concurrentTest("pins no connection, generation or grant, open with no session", () => {
+  test("pins no connection, generation or grant, open with no session", () => {
     expect(appServed().toJSON()).toMatchObject({
       entryKey: "gh",
       servedBy: "github_app",
@@ -330,12 +329,12 @@ describe("ManagedLaunchConnectionEntity.createAppServed", () => {
     });
   });
 
-  concurrentTest("a connection-served launch records servedBy connection", () => {
+  test("a connection-served launch records servedBy connection", () => {
     const connection = asServing(ready());
     expect(launchFor(connection).servedBy).toBe("connection");
   });
 
-  concurrentTest("closes and binds a session like any launch", () => {
+  test("closes and binds a session like any launch", () => {
     const launch = appServed();
     const bound = launch.bindSession(mcpSessionIdDigest("session"));
     expect(bound.servedBy).toBe("github_app");
@@ -347,14 +346,14 @@ describe("ManagedLaunchConnectionEntity.createAppServed", () => {
     });
   });
 
-  concurrentTest("checking an App-served launch against a connection is a bug", () => {
+  test("checking an App-served launch against a connection is a bug", () => {
     const connection = asServing(ready());
     expect(() => appServed().authorityLossReason(connection)).toThrow(
       InvariantViolationError,
     );
   });
 
-  concurrentTest("rehydrate refuses a served-by that disagrees with the connection", () => {
+  test("rehydrate refuses a served-by that disagrees with the connection", () => {
     const connection = asServing(ready());
     const invalidCode = (fn: () => unknown) => {
       try {

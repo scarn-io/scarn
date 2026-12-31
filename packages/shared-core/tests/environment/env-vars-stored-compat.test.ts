@@ -93,7 +93,7 @@ const V1_ROWS: readonly {
 
 describe("storedEnvVarsSchema v1 compatibility", () => {
   for (const row of V1_ROWS) {
-    test.concurrent(`reads v1 row: ${row.label}`, () => {
+    test(`reads v1 row: ${row.label}`, () => {
       const result = storedEnvVarsSchema.safeParse(JSON.parse(row.json));
 
       expect(result.success).toBe(true);
@@ -101,13 +101,13 @@ describe("storedEnvVarsSchema v1 compatibility", () => {
     });
   }
 
-  test.concurrent("reads all v1 shapes together in one list", () => {
+  test("reads all v1 shapes together in one list", () => {
     const merged = V1_ROWS.flatMap((row) => row.expected);
 
     expect(storedEnvVarsSchema.safeParse(merged).success).toBe(true);
   });
 
-  test.concurrent("reads an inherit entry's mcp owner", () => {
+  test("reads an inherit entry's mcp owner", () => {
     const entry = {
       name: "DATADOG_API_KEY",
       source: "inherit",
@@ -122,7 +122,7 @@ describe("storedEnvVarsSchema v1 compatibility", () => {
     expect(result.data).toEqual([{ ...entry, applies: "agent" }]);
   });
 
-  test.concurrent("ignores keys added by a newer writer", () => {
+  test("ignores keys added by a newer writer", () => {
     const result = storedEnvVarsSchema.safeParse([
       {
         name: "LOG_LEVEL",
@@ -147,38 +147,35 @@ describe("storedEnvVarsSchema v1 compatibility", () => {
     ]);
   });
 
-  test.concurrent(
-    "reads a missing applies as agent and keeps a stored one",
-    () => {
-      const result = storedEnvVarsSchema.safeParse([
-        { name: "A_VAR", source: "value", value: "a", secret: false },
-        {
-          name: "B_VAR",
-          source: "value",
-          value: "b",
-          secret: false,
-          applies: "setup",
-        },
-        {
-          name: "C_VAR",
-          source: "inherit",
-          from: "C_VAR",
-          secret: false,
-          optional: false,
-          applies: "both",
-        },
-      ]);
+  test("reads a missing applies as agent and keeps a stored one", () => {
+    const result = storedEnvVarsSchema.safeParse([
+      { name: "A_VAR", source: "value", value: "a", secret: false },
+      {
+        name: "B_VAR",
+        source: "value",
+        value: "b",
+        secret: false,
+        applies: "setup",
+      },
+      {
+        name: "C_VAR",
+        source: "inherit",
+        from: "C_VAR",
+        secret: false,
+        optional: false,
+        applies: "both",
+      },
+    ]);
 
-      expect(result.success).toBe(true);
-      expect(result.data?.map((entry) => entry.applies)).toEqual([
-        "agent",
-        "setup",
-        "both",
-      ]);
-    },
-  );
+    expect(result.success).toBe(true);
+    expect(result.data?.map((entry) => entry.applies)).toEqual([
+      "agent",
+      "setup",
+      "both",
+    ]);
+  });
 
-  test.concurrent("reads a project secret entry", () => {
+  test("reads a project secret entry", () => {
     const result = storedEnvVarsSchema.safeParse(
       JSON.parse(
         '[{"name":"GITHUB_TOKEN","source":"secret","secretName":"GH_BOT_TOKEN"},' +
@@ -203,19 +200,16 @@ describe("storedEnvVarsSchema v1 compatibility", () => {
     ]);
   });
 
-  test.concurrent(
-    "does not re-apply write-time rules, so stricter rules never orphan old rows",
-    () => {
-      const result = storedEnvVarsSchema.safeParse([
-        {
-          name: "HOME",
-          source: "value",
-          value: "x",
-          secret: false,
-        },
-      ]);
+  test("does not re-apply write-time rules, so stricter rules never orphan old rows", () => {
+    const result = storedEnvVarsSchema.safeParse([
+      {
+        name: "HOME",
+        source: "value",
+        value: "x",
+        secret: false,
+      },
+    ]);
 
-      expect(result.success).toBe(true);
-    },
-  );
+    expect(result.success).toBe(true);
+  });
 });

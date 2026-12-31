@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { createScarnTreaty } from "tests/treaty";
@@ -7,7 +7,7 @@ import { getDb } from "@/lib/db";
 import { projectMemberships } from "@/lib/db/schema";
 import type { Grant } from "@/tasks/task/contracts/grants";
 import { DrizzleWorkItemRepo } from "@/work-items/work-item/infra/drizzle-work-item-repo";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import { RecordingWorkItemEvents } from "tests/work-items/work-item/integration/work-item-events-test-support";
 import {
@@ -100,101 +100,92 @@ describe("task run code-step work items", () => {
     return userId;
   };
 
-  concurrentTest(
-    "creates new keys and updates existing ones, as the claiming user, spawned by the Task",
-    async () => {
-      const { projectId, ownerUserId } = requireSetup();
-      const p = prefix();
-      const claim = await startClaimedRun(importGrants(p));
-      await unwrapAsync(
-        upsert(claim, [item(`${p}1`, "2026-10-01T00:00:00.000Z")]),
-      );
+  test("creates new keys and updates existing ones, as the claiming user, spawned by the Task", async () => {
+    const { projectId, ownerUserId } = requireSetup();
+    const p = prefix();
+    const claim = await startClaimedRun(importGrants(p));
+    await unwrapAsync(
+      upsert(claim, [item(`${p}1`, "2026-10-01T00:00:00.000Z")]),
+    );
 
-      const response = await upsert(claim, [
-        item(`${p}1`, "2026-10-02T00:00:00.000Z", { title: "Renamed" }),
-        item(`${p}2`, "2026-10-02T00:00:00.000Z", { labels: ["imported"] }),
-      ]);
+    const response = await upsert(claim, [
+      item(`${p}1`, "2026-10-02T00:00:00.000Z", { title: "Renamed" }),
+      item(`${p}2`, "2026-10-02T00:00:00.000Z", { labels: ["imported"] }),
+    ]);
 
-      expect(response.status).toBe(200);
-      expect(response.data?.counts).toEqual({
-        created: 1,
-        updated: 1,
-        unchanged: 0,
-      });
-      expect(response.data?.items.map((each) => each.outcome)).toEqual([
-        "updated",
-        "created",
-      ]);
-      expect(await load("custom", `${p}1`)).toMatchObject({
-        title: "Renamed",
-      });
-      expect(await load("custom", `${p}2`)).toMatchObject({
-        projectId,
-        platform: "custom",
-        labels: ["imported"],
-        createdByUserId: ownerUserId,
-        spawnedByTaskId: claim.taskId,
-        parentWorkItemId: null,
-      });
-    },
-  );
+    expect(response.status).toBe(200);
+    expect(response.data?.counts).toEqual({
+      created: 1,
+      updated: 1,
+      unchanged: 0,
+    });
+    expect(response.data?.items.map((each) => each.outcome)).toEqual([
+      "updated",
+      "created",
+    ]);
+    expect(await load("custom", `${p}1`)).toMatchObject({
+      title: "Renamed",
+    });
+    expect(await load("custom", `${p}2`)).toMatchObject({
+      projectId,
+      platform: "custom",
+      labels: ["imported"],
+      createdByUserId: ownerUserId,
+      spawnedByTaskId: claim.taskId,
+      parentWorkItemId: null,
+    });
+  });
 
-  concurrentTest(
-    "an older item doesn't overwrite a newer one and counts as unchanged",
-    async () => {
-      const p = prefix();
-      const claim = await startClaimedRun(importGrants(p));
-      await unwrapAsync(
-        upsert(claim, [
-          item(`${p}1`, "2026-10-05T00:00:00.000Z", { title: "Newer" }),
-        ]),
-      );
+  test("an older item doesn't overwrite a newer one and counts as unchanged", async () => {
+    const p = prefix();
+    const claim = await startClaimedRun(importGrants(p));
+    await unwrapAsync(
+      upsert(claim, [
+        item(`${p}1`, "2026-10-05T00:00:00.000Z", { title: "Newer" }),
+      ]),
+    );
 
-      const response = await upsert(claim, [
-        item(`${p}1`, "2026-10-01T00:00:00.000Z", { title: "Older" }),
-      ]);
+    const response = await upsert(claim, [
+      item(`${p}1`, "2026-10-01T00:00:00.000Z", { title: "Older" }),
+    ]);
 
-      expect(response.status).toBe(200);
-      expect(response.data).toEqual({
-        items: [],
-        counts: { created: 0, updated: 0, unchanged: 1 },
-      });
-      expect((await load("custom", `${p}1`))?.title).toBe("Newer");
-    },
-  );
+    expect(response.status).toBe(200);
+    expect(response.data).toEqual({
+      items: [],
+      counts: { created: 0, updated: 0, unchanged: 1 },
+    });
+    expect((await load("custom", `${p}1`))?.title).toBe("Newer");
+  });
 
-  concurrentTest(
-    "a closed source item closes its item, and a reopened one reopens it",
-    async () => {
-      const p = prefix();
-      const claim = await startClaimedRun(importGrants(p));
-      await unwrapAsync(
-        upsert(claim, [item(`${p}1`, "2026-10-01T00:00:00.000Z")]),
-      );
+  test("a closed source item closes its item, and a reopened one reopens it", async () => {
+    const p = prefix();
+    const claim = await startClaimedRun(importGrants(p));
+    await unwrapAsync(
+      upsert(claim, [item(`${p}1`, "2026-10-01T00:00:00.000Z")]),
+    );
 
-      await unwrapAsync(
-        upsert(claim, [
-          item(`${p}1`, "2026-10-02T00:00:00.000Z", { state: "closed" }),
-        ]),
-      );
-      expect(await load("custom", `${p}1`)).toMatchObject({
-        state: "closed",
-        closure: { reason: "completed" },
-      });
+    await unwrapAsync(
+      upsert(claim, [
+        item(`${p}1`, "2026-10-02T00:00:00.000Z", { state: "closed" }),
+      ]),
+    );
+    expect(await load("custom", `${p}1`)).toMatchObject({
+      state: "closed",
+      closure: { reason: "completed" },
+    });
 
-      await unwrapAsync(
-        upsert(claim, [
-          item(`${p}1`, "2026-10-03T00:00:00.000Z", { state: "open" }),
-        ]),
-      );
-      expect(await load("custom", `${p}1`)).toMatchObject({
-        state: "open",
-        closure: null,
-      });
-    },
-  );
+    await unwrapAsync(
+      upsert(claim, [
+        item(`${p}1`, "2026-10-03T00:00:00.000Z", { state: "open" }),
+      ]),
+    );
+    expect(await load("custom", `${p}1`)).toMatchObject({
+      state: "open",
+      closure: null,
+    });
+  });
 
-  concurrentTest("workItem.created fires once per key", async () => {
+  test("workItem.created fires once per key", async () => {
     const p = prefix();
     const claim = await startClaimedRun(importGrants(p));
     const first = await unwrapAsync(
@@ -215,7 +206,7 @@ describe("task run code-step work items", () => {
     ).toHaveLength(1);
   });
 
-  concurrentTest("jira and github items keep their platform", async () => {
+  test("jira and github items keep their platform", async () => {
     const p = prefix();
     const claim = await startClaimedRun(importGrants(p));
 
@@ -235,53 +226,47 @@ describe("task run code-step work items", () => {
   });
 
   describe("refusals write nothing", () => {
-    concurrentTest(
-      "a new key without create fails the whole call",
-      async () => {
-        const p = prefix();
-        const owners = await startClaimedRun(importGrants(p));
-        await unwrapAsync(
-          upsert(owners, [item(`${p}1`, "2026-10-01T00:00:00.000Z")]),
-        );
-        const claim = await startClaimedRun([
-          projectGrant("update", { keyPrefix: p }),
-        ]);
+    test("a new key without create fails the whole call", async () => {
+      const p = prefix();
+      const owners = await startClaimedRun(importGrants(p));
+      await unwrapAsync(
+        upsert(owners, [item(`${p}1`, "2026-10-01T00:00:00.000Z")]),
+      );
+      const claim = await startClaimedRun([
+        projectGrant("update", { keyPrefix: p }),
+      ]);
 
-        const response = await upsert(claim, [
-          item(`${p}1`, "2026-10-02T00:00:00.000Z", { title: "Changed" }),
-          item(`${p}2`, "2026-10-02T00:00:00.000Z"),
-        ]);
+      const response = await upsert(claim, [
+        item(`${p}1`, "2026-10-02T00:00:00.000Z", { title: "Changed" }),
+        item(`${p}2`, "2026-10-02T00:00:00.000Z"),
+      ]);
 
-        expectGrantMissing(response, "no create grant on project");
-        expect((await load("custom", `${p}1`))?.title).toBe(`Ticket ${p}1`);
-        expect(await load("custom", `${p}2`)).toBeNull();
-      },
-    );
+      expectGrantMissing(response, "no create grant on project");
+      expect((await load("custom", `${p}1`))?.title).toBe(`Ticket ${p}1`);
+      expect(await load("custom", `${p}2`)).toBeNull();
+    });
 
-    concurrentTest(
-      "an existing key without update fails the whole call",
-      async () => {
-        const p = prefix();
-        const owners = await startClaimedRun(importGrants(p));
-        await unwrapAsync(
-          upsert(owners, [item(`${p}1`, "2026-10-01T00:00:00.000Z")]),
-        );
-        const claim = await startClaimedRun([
-          projectGrant("create", { labels: ["imported"], keyPrefix: p }),
-        ]);
+    test("an existing key without update fails the whole call", async () => {
+      const p = prefix();
+      const owners = await startClaimedRun(importGrants(p));
+      await unwrapAsync(
+        upsert(owners, [item(`${p}1`, "2026-10-01T00:00:00.000Z")]),
+      );
+      const claim = await startClaimedRun([
+        projectGrant("create", { labels: ["imported"], keyPrefix: p }),
+      ]);
 
-        const response = await upsert(claim, [
-          item(`${p}2`, "2026-10-02T00:00:00.000Z"),
-          item(`${p}1`, "2026-10-02T00:00:00.000Z", { title: "Changed" }),
-        ]);
+      const response = await upsert(claim, [
+        item(`${p}2`, "2026-10-02T00:00:00.000Z"),
+        item(`${p}1`, "2026-10-02T00:00:00.000Z", { title: "Changed" }),
+      ]);
 
-        expectGrantMissing(response, "no update grant on project");
-        expect(await load("custom", `${p}2`)).toBeNull();
-        expect((await load("custom", `${p}1`))?.title).toBe(`Ticket ${p}1`);
-      },
-    );
+      expectGrantMissing(response, "no update grant on project");
+      expect(await load("custom", `${p}2`)).toBeNull();
+      expect((await load("custom", `${p}1`))?.title).toBe(`Ticket ${p}1`);
+    });
 
-    concurrentTest("a key outside keyPrefix fails the whole call", async () => {
+    test("a key outside keyPrefix fails the whole call", async () => {
       const p = prefix();
       const claim = await startClaimedRun(importGrants(p));
 
@@ -294,22 +279,19 @@ describe("task run code-step work items", () => {
       expect(await load("custom", `${p}1`)).toBeNull();
     });
 
-    concurrentTest(
-      "a label outside the grant fails the whole call",
-      async () => {
-        const p = prefix();
-        const claim = await startClaimedRun(importGrants(p));
+    test("a label outside the grant fails the whole call", async () => {
+      const p = prefix();
+      const claim = await startClaimedRun(importGrants(p));
 
-        const response = await upsert(claim, [
-          item(`${p}1`, "2026-10-01T00:00:00.000Z", { labels: ["bug"] }),
-        ]);
+      const response = await upsert(claim, [
+        item(`${p}1`, "2026-10-01T00:00:00.000Z", { labels: ["bug"] }),
+      ]);
 
-        expectGrantMissing(response, "labels bug");
-        expect(await load("custom", `${p}1`)).toBeNull();
-      },
-    );
+      expectGrantMissing(response, "labels bug");
+      expect(await load("custom", `${p}1`)).toBeNull();
+    });
 
-    concurrentTest("an agent step's run may not upsert", async () => {
+    test("an agent step's run may not upsert", async () => {
       const p = prefix();
       const claim = await startClaimedRun(importGrants(p), undefined, "agent");
 
@@ -320,51 +302,42 @@ describe("task run code-step work items", () => {
       expect(await load("custom", `${p}1`)).toBeNull();
     });
 
-    concurrentTest(
-      "a claiming user with only read is denied, whatever the grants",
-      async () => {
-        const p = prefix();
-        const claim = await startClaimedRun(
-          importGrants(p),
-          await readMember(),
-        );
+    test("a claiming user with only read is denied, whatever the grants", async () => {
+      const p = prefix();
+      const claim = await startClaimedRun(importGrants(p), await readMember());
 
-        const response = await upsert(claim, [
-          item(`${p}1`, "2026-10-01T00:00:00.000Z"),
-        ]);
+      const response = await upsert(claim, [
+        item(`${p}1`, "2026-10-01T00:00:00.000Z"),
+      ]);
 
-        expect(response.error?.status).toBe(403);
-        expect(response.error?.value).toMatchObject({
-          code: "PROJECT_FORBIDDEN",
-        });
-        expect(await load("custom", `${p}1`)).toBeNull();
-      },
-    );
+      expect(response.error?.status).toBe(403);
+      expect(response.error?.value).toMatchObject({
+        code: "PROJECT_FORBIDDEN",
+      });
+      expect(await load("custom", `${p}1`)).toBeNull();
+    });
 
-    concurrentTest(
-      "more than 100 items or a repeated key is invalid",
-      async () => {
-        const p = prefix();
-        const claim = await startClaimedRun(importGrants(p));
+    test("more than 100 items or a repeated key is invalid", async () => {
+      const p = prefix();
+      const claim = await startClaimedRun(importGrants(p));
 
-        const tooMany = await upsert(
-          claim,
-          Array.from({ length: 101 }, (_, index) =>
-            item(`${p}${String(index)}`, "2026-10-01T00:00:00.000Z"),
-          ),
-        );
-        const repeated = await upsert(claim, [
-          item(`${p}1`, "2026-10-01T00:00:00.000Z"),
-          item(`${p}1`, "2026-10-02T00:00:00.000Z"),
-        ]);
+      const tooMany = await upsert(
+        claim,
+        Array.from({ length: 101 }, (_, index) =>
+          item(`${p}${String(index)}`, "2026-10-01T00:00:00.000Z"),
+        ),
+      );
+      const repeated = await upsert(claim, [
+        item(`${p}1`, "2026-10-01T00:00:00.000Z"),
+        item(`${p}1`, "2026-10-02T00:00:00.000Z"),
+      ]);
 
-        expect(tooMany.error?.status).toBe(422);
-        expect(repeated.error?.status).toBe(422);
-        expect(await load("custom", `${p}1`)).toBeNull();
-      },
-    );
+      expect(tooMany.error?.status).toBe(422);
+      expect(repeated.error?.status).toBe(422);
+      expect(await load("custom", `${p}1`)).toBeNull();
+    });
 
-    concurrentTest("a body over 5 MiB is refused with 413", async () => {
+    test("a body over 5 MiB is refused with 413", async () => {
       const claim = await startClaimedRun(importGrants());
       const response = await createApp(appContext).handle(
         new Request(

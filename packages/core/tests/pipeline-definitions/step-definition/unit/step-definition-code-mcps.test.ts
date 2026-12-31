@@ -1,9 +1,8 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import type { HealthCheck } from "@scarn/shared-core/steps";
 import { CoreValidationError } from "@/lib/errors";
 import { createStepDefinitionInputSchema } from "@/pipeline-definitions/step-definition/contracts/step-definition-contracts";
 import { assertHealthChecksFitStepKind } from "@/pipeline-definitions/step-definition/domain/step-definition-entity";
-import { concurrentTest } from "tests/utils";
 
 const projectId = "019a0000-0000-7000-8000-000000000000";
 
@@ -65,7 +64,7 @@ const expectCoreValidationCode = (fn: () => void, code: string) => {
 };
 
 describe("createStepDefinitionInputSchema: kind 'code' with MCP servers", () => {
-  concurrentTest("accepts servers and tool checks on them", () => {
+  test("accepts servers and tool checks on them", () => {
     const parsed = createStepDefinitionInputSchema.parse(
       codeInput({ healthChecksJson: [notionSearchCheck] }),
     );
@@ -76,7 +75,7 @@ describe("createStepDefinitionInputSchema: kind 'code' with MCP servers", () => 
     }).toEqual({ servers: ["notion"], checks: [notionSearchCheck] });
   });
 
-  concurrentTest.each([
+  test.each([
     ["a cli check", cliCheck],
     ["a tool check with no MCP server", flatToolCheck],
   ])("rejects %s", (_label, check) => {
@@ -85,7 +84,7 @@ describe("createStepDefinitionInputSchema: kind 'code' with MCP servers", () => 
     ).toEqual(["healthChecksJson.1"]);
   });
 
-  concurrentTest("leaves other kinds' health checks alone", () => {
+  test("leaves other kinds' health checks alone", () => {
     expect(
       createStepDefinitionInputSchema.safeParse(
         codeInput({
@@ -100,13 +99,13 @@ describe("createStepDefinitionInputSchema: kind 'code' with MCP servers", () => 
 });
 
 describe("assertHealthChecksFitStepKind", () => {
-  concurrentTest("accepts a code step's tool checks on MCP servers", () => {
+  test("accepts a code step's tool checks on MCP servers", () => {
     expect(() => {
       assertHealthChecksFitStepKind("code", [notionSearchCheck]);
     }).not.toThrow();
   });
 
-  concurrentTest.each([
+  test.each([
     ["a cli check", cliCheck],
     ["a tool check with no MCP server", flatToolCheck],
   ])("rejects %s on a code step", (_label, check) => {
@@ -115,7 +114,7 @@ describe("assertHealthChecksFitStepKind", () => {
     }, "STEP_DEFINITION_HEALTH_CHECK_NOT_ALLOWED");
   });
 
-  concurrentTest("ignores other kinds", () => {
+  test("ignores other kinds", () => {
     expect(() => {
       assertHealthChecksFitStepKind("user_defined", [cliCheck, flatToolCheck]);
     }).not.toThrow();

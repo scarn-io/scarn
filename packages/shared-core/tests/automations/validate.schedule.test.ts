@@ -46,7 +46,7 @@ describe("validateAutomation", () => {
     };
     const at = "/rules/0/next/routes/0/args";
 
-    test.concurrent("accepts event.schedule refs in args and when", () => {
+    test("accepts event.schedule refs in args and when", () => {
       const result = validateAutomation(
         schedule(
           {
@@ -63,7 +63,7 @@ describe("validateAutomation", () => {
       expect(result.ok).toBe(true);
     });
 
-    test.concurrent("types event.schedule refs", () => {
+    test("types event.schedule refs", () => {
       const result = validateAutomation(
         schedule({ until: "event.schedule.previousScheduledFor" }),
         scheduleCatalog,
@@ -74,7 +74,7 @@ describe("validateAutomation", () => {
       });
     });
 
-    test.concurrent("reports unknown and work-item refs", () => {
+    test("reports unknown and work-item refs", () => {
       const unknown = validateAutomation(
         schedule({ until: "event.schedule.scheduledFro" }),
         scheduleCatalog,
@@ -94,7 +94,7 @@ describe("validateAutomation", () => {
       });
     });
 
-    test.concurrent("accepts a pipeline bound from event.schedule refs", () => {
+    test("accepts a pipeline bound from event.schedule refs", () => {
       const result = validateAutomation(
         project([
           {
@@ -120,7 +120,7 @@ describe("validateAutomation", () => {
       expect(result.errors).toEqual([]);
     });
 
-    test.concurrent("event.schedule refs only exist on schedule rules", () => {
+    test("event.schedule refs only exist on schedule rules", () => {
       const result = validateAutomation(
         wayfinder([research({ question: "event.schedule.key" })]),
         catalog,
@@ -131,22 +131,19 @@ describe("validateAutomation", () => {
       });
     });
 
-    test.concurrent(
-      "reports a schedule rule's bad cron as a schema error",
-      () => {
-        const result = validateAutomation(
-          project([
-            {
-              key: "poll",
-              event: "schedule",
-              cron: "0 0 L * *",
-              next: { routes: [{ kind: "skip" }] },
-            },
-          ]),
-          scheduleCatalog,
-        );
-        expectError(result.errors, { path: "/rules/0/cron", code: "schema" });
-      },
-    );
+    test("reports a schedule rule's bad cron as a schema error", () => {
+      const result = validateAutomation(
+        project([
+          {
+            key: "poll",
+            event: "schedule",
+            cron: "0 0 L * *",
+            next: { routes: [{ kind: "skip" }] },
+          },
+        ]),
+        scheduleCatalog,
+      );
+      expectError(result.errors, { path: "/rules/0/cron", code: "schema" });
+    });
   });
 });

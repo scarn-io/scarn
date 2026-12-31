@@ -1,6 +1,6 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import { seedWorkItem } from "tests/lib/db/seed-task-prerequisites";
 import {
   addProjectMember,
@@ -31,41 +31,38 @@ describe("GET /projects/:projectId/environment-overview", () => {
     await addProjectMember(apiClient, projectId, owner, reader, "read");
   });
 
-  concurrentTest(
-    "a reader gets each environment with its content, steps and stats",
-    async () => {
-      const name = uniqueEnvironmentName();
-      const content = environmentContent({ description: "Overview env" });
-      await unwrapAsync(
-        apiClient.api
-          .projects({ projectId })
-          .environments({ name })
-          .put({ content }, { headers: owner.authHeaders }),
-      );
-      const stepKey = `step-${crypto.randomUUID().slice(0, 8)}`;
-      await putStepUsingEnvironment(
-        apiClient,
-        owner.authHeaders,
-        projectId,
-        stepKey,
-        name,
-      );
+  test("a reader gets each environment with its content, steps and stats", async () => {
+    const name = uniqueEnvironmentName();
+    const content = environmentContent({ description: "Overview env" });
+    await unwrapAsync(
+      apiClient.api
+        .projects({ projectId })
+        .environments({ name })
+        .put({ content }, { headers: owner.authHeaders }),
+    );
+    const stepKey = `step-${crypto.randomUUID().slice(0, 8)}`;
+    await putStepUsingEnvironment(
+      apiClient,
+      owner.authHeaders,
+      projectId,
+      stepKey,
+      name,
+    );
 
-      const entries = await unwrapAsync(
-        overviewOf(projectId).get({ headers: reader.authHeaders }),
-      );
+    const entries = await unwrapAsync(
+      overviewOf(projectId).get({ headers: reader.authHeaders }),
+    );
 
-      const entry = entries.find((environment) => environment.name === name);
-      expect(entry).toMatchObject({
-        name,
-        latestVersion: 1,
-        content: { description: "Overview env" },
-        chatDefaults: false,
-        stats: { runningNow: 0, runs7d: 0, p50StartMs: null, startSamples: 0 },
-      });
-      expect(entry?.assignedTo.map((step) => step.stepKey)).toEqual([stepKey]);
-    },
-  );
+    const entry = entries.find((environment) => environment.name === name);
+    expect(entry).toMatchObject({
+      name,
+      latestVersion: 1,
+      content: { description: "Overview env" },
+      chatDefaults: false,
+      stats: { runningNow: 0, runs7d: 0, p50StartMs: null, startSamples: 0 },
+    });
+    expect(entry?.assignedTo.map((step) => step.stepKey)).toEqual([stepKey]);
+  });
 
   const runToCompletion = async (step: { id: string; version: number }) => {
     const workItemId = await seedWorkItem(projectId);
@@ -124,45 +121,42 @@ describe("GET /projects/:projectId/environment-overview", () => {
     );
   };
 
-  concurrentTest(
-    "runs that reported ready and then finished count toward start time",
-    async () => {
-      const name = uniqueEnvironmentName();
-      await unwrapAsync(
-        apiClient.api
-          .projects({ projectId })
-          .environments({ name })
-          .put(
-            { content: environmentContent({ description: "Timed env" }) },
-            { headers: owner.authHeaders },
-          ),
-      );
-      const step = await putStepUsingEnvironment(
-        apiClient,
-        owner.authHeaders,
-        projectId,
-        `timed-${crypto.randomUUID().slice(0, 8)}`,
-        name,
-      );
-      for (let run = 0; run < 5; run += 1) {
-        await runToCompletion(step);
-      }
+  test("runs that reported ready and then finished count toward start time", async () => {
+    const name = uniqueEnvironmentName();
+    await unwrapAsync(
+      apiClient.api
+        .projects({ projectId })
+        .environments({ name })
+        .put(
+          { content: environmentContent({ description: "Timed env" }) },
+          { headers: owner.authHeaders },
+        ),
+    );
+    const step = await putStepUsingEnvironment(
+      apiClient,
+      owner.authHeaders,
+      projectId,
+      `timed-${crypto.randomUUID().slice(0, 8)}`,
+      name,
+    );
+    for (let run = 0; run < 5; run += 1) {
+      await runToCompletion(step);
+    }
 
-      const entries = await unwrapAsync(
-        overviewOf(projectId).get({ headers: owner.authHeaders }),
-      );
+    const entries = await unwrapAsync(
+      overviewOf(projectId).get({ headers: owner.authHeaders }),
+    );
 
-      const stats = entries.find((entry) => entry.name === name)?.stats;
-      expect(stats).toMatchObject({
-        runningNow: 0,
-        runs7d: 5,
-        startSamples: 5,
-      });
-      expect(stats?.p50StartMs).not.toBeNull();
-    },
-  );
+    const stats = entries.find((entry) => entry.name === name)?.stats;
+    expect(stats).toMatchObject({
+      runningNow: 0,
+      runs7d: 5,
+      startSamples: 5,
+    });
+    expect(stats?.p50StartMs).not.toBeNull();
+  });
 
-  concurrentTest("a non-member cannot read the overview", async () => {
+  test("a non-member cannot read the overview", async () => {
     const attempt = await overviewOf(projectId).get({
       headers: outsider.authHeaders,
     });

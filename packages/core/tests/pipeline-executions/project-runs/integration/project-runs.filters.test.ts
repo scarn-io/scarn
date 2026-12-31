@@ -1,6 +1,5 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
-import { concurrentTest } from "tests/utils";
 import {
   createRunsProject,
   listRuns,
@@ -117,7 +116,7 @@ describe("project runs: filters, search and paging", () => {
       (run) => run.id,
     );
 
-  concurrentTest("workItemId matches the item and its children", async () => {
+  test("workItemId matches the item and its children", async () => {
     expect(await listIds({ workItemId: parentId })).toEqual([
       ids.childTask,
       ids.childRun,
@@ -125,7 +124,7 @@ describe("project runs: filters, search and paging", () => {
     ]);
   });
 
-  concurrentTest("whatRan narrows to a pipeline, step or task", async () => {
+  test("whatRan narrows to a pipeline, step or task", async () => {
     expect(await listIds({ whatRan: review.id })).toEqual([
       ids.childRun,
       ids.parentRun,
@@ -139,32 +138,26 @@ describe("project runs: filters, search and paging", () => {
     ]);
   });
 
-  concurrentTest(
-    "startedBy narrows to an automation or the viewer",
-    async () => {
-      expect(await listIds({ startedBy: automationId })).toEqual([
-        ids.childTask,
-        ids.childRun,
-      ]);
-      expect(await listIds({ startedBy: "me" })).toEqual([
-        ids.chat,
-        ids.otherTask,
-        ids.parentRun,
-      ]);
-    },
-  );
+  test("startedBy narrows to an automation or the viewer", async () => {
+    expect(await listIds({ startedBy: automationId })).toEqual([
+      ids.childTask,
+      ids.childRun,
+    ]);
+    expect(await listIds({ startedBy: "me" })).toEqual([
+      ids.chat,
+      ids.otherTask,
+      ids.parentRun,
+    ]);
+  });
 
-  concurrentTest(
-    "atNode keeps a pipeline's runs open at the node",
-    async () => {
-      expect(await listIds({ whatRan: review.id, atNode: "build" })).toEqual([
-        ids.parentRun,
-      ]);
-      expect(await listIds({ whatRan: review.id, atNode: "lint" })).toEqual([]);
-    },
-  );
+  test("atNode keeps a pipeline's runs open at the node", async () => {
+    expect(await listIds({ whatRan: review.id, atNode: "build" })).toEqual([
+      ids.parentRun,
+    ]);
+    expect(await listIds({ whatRan: review.id, atNode: "lint" })).toEqual([]);
+  });
 
-  concurrentTest("status narrows to a tab or one status", async () => {
+  test("status narrows to a tab or one status", async () => {
     expect(await listIds({ status: "finished" })).toEqual([
       ids.childTask,
       ids.childRun,
@@ -173,24 +166,21 @@ describe("project runs: filters, search and paging", () => {
     expect(await listIds({ status: "needs-you" })).toEqual([]);
   });
 
-  concurrentTest(
-    "q matches titles, keys, names, prompts, errors, node ids and messages",
-    async () => {
-      expect(await listIds({ q: "child STORY" })).toEqual([
-        ids.childTask,
-        ids.childRun,
-      ]);
-      expect(await listIds({ q: "deploy" })).toEqual([ids.otherRun]);
-      expect(await listIds({ q: "triage" })).toEqual([ids.childTask]);
-      expect(await listIds({ q: "walrus" })).toEqual([ids.otherTask]);
-      expect(await listIds({ q: "zebra-unicorn" })).toEqual([ids.childRun]);
-      expect(await listIds({ q: "build" })).toEqual([ids.parentRun]);
-      expect(await listIds({ q: "narwhal" })).toEqual([ids.chat]);
-      expect(await listIds({ q: "100%_" })).toEqual([]);
-    },
-  );
+  test("q matches titles, keys, names, prompts, errors, node ids and messages", async () => {
+    expect(await listIds({ q: "child STORY" })).toEqual([
+      ids.childTask,
+      ids.childRun,
+    ]);
+    expect(await listIds({ q: "deploy" })).toEqual([ids.otherRun]);
+    expect(await listIds({ q: "triage" })).toEqual([ids.childTask]);
+    expect(await listIds({ q: "walrus" })).toEqual([ids.otherTask]);
+    expect(await listIds({ q: "zebra-unicorn" })).toEqual([ids.childRun]);
+    expect(await listIds({ q: "build" })).toEqual([ids.parentRun]);
+    expect(await listIds({ q: "narwhal" })).toEqual([ids.chat]);
+    expect(await listIds({ q: "100%_" })).toEqual([]);
+  });
 
-  concurrentTest("pages by updatedAt with an opaque cursor", async () => {
+  test("pages by updatedAt with an opaque cursor", async () => {
     const first = await listRuns(project.owner, project.projectId, {
       limit: 4,
     });

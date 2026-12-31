@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
@@ -9,7 +9,6 @@ import {
 } from "@/tasks/grant-request/domain/grant-request";
 import { DrizzleGrantRequestRepo } from "@/tasks/grant-request/infra/drizzle-grant-request-repo";
 import type { Grant } from "@/tasks/task/contracts/grants";
-import { concurrentTest } from "tests/utils";
 import v1Decided from "../fixtures/v1-decided.json";
 import {
   insertStoredTask,
@@ -79,16 +78,15 @@ const rejectionOf = async <T>(promise: Promise<T>) => {
 describe("DrizzleGrantRequestRepo", () => {
   const repo = new DrizzleGrantRequestRepo();
 
-  concurrentTest("inserts a request and loads it by id", () =>
+  test("inserts a request and loads it by id", () =>
     withYieldedTask(async (seeded) => {
       const request = pendingFor(seeded);
       expect(await repo.insert(request)).toEqual(request);
       expect(await repo.load(request.id)).toEqual(request);
       expect(await repo.load(createUuidV7())).toBeNull();
-    }),
-  );
+    }));
 
-  concurrentTest("finds a Task's pending request", () =>
+  test("finds a Task's pending request", () =>
     withYieldedTask(async (seeded) => {
       const request = await repo.insert(pendingFor(seeded));
       const found = await getDb().transaction((tx) =>
@@ -101,10 +99,9 @@ describe("DrizzleGrantRequestRepo", () => {
         repo.findPendingByTaskId(seeded.taskId, tx),
       );
       expect(none).toBeNull();
-    }),
-  );
+    }));
 
-  concurrentTest("saves a decision", () =>
+  test("saves a decision", () =>
     withYieldedTask(async (seeded) => {
       const request = await repo.insert(pendingFor(seeded));
       const deciderId = createUuidV7();
@@ -121,10 +118,9 @@ describe("DrizzleGrantRequestRepo", () => {
 
       const denied: GrantRequest = { ...decided, approved: [] };
       expect((await repo.save(denied)).approved).toEqual([]);
-    }),
-  );
+    }));
 
-  concurrentTest("refuses a second pending request for the same Task", () =>
+  test("refuses a second pending request for the same Task", () =>
     withYieldedTask(async (seeded) => {
       const first = await repo.insert(pendingFor(seeded));
       expect(await rejectionOf(repo.insert(pendingFor(seeded)))).toMatchObject({
@@ -135,10 +131,9 @@ describe("DrizzleGrantRequestRepo", () => {
       await repo.save({ ...first, status: "withdrawn" });
       const second = await repo.insert(pendingFor(seeded));
       expect(second.status).toBe("pending");
-    }),
-  );
+    }));
 
-  concurrentTest("reads the v1 decided fixture through the repo", () =>
+  test("reads the v1 decided fixture through the repo", () =>
     withYieldedTask(async (seeded) => {
       const id = createUuidV7();
       await getDb().insert(taskGrantRequests).values({
@@ -159,10 +154,9 @@ describe("DrizzleGrantRequestRepo", () => {
       const read = await repo.load(id);
       expect(read?.requested as unknown).toEqual(v1Decided.requestedJson);
       expect(read?.approved as unknown).toEqual(v1Decided.approvedJson);
-    }),
-  );
+    }));
 
-  concurrentTest("an unreadable row throws on load", () =>
+  test("an unreadable row throws on load", () =>
     withYieldedTask(async (seeded) => {
       const id = createUuidV7();
       await getDb().insert(taskGrantRequests).values({
@@ -180,6 +174,5 @@ describe("DrizzleGrantRequestRepo", () => {
       expect(await rejectionOf(repo.load(id))).toMatchObject({
         code: "TASK_GRANT_REQUEST_ROW_UNREADABLE",
       });
-    }),
-  );
+    }));
 });

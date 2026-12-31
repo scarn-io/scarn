@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { sql } from "drizzle-orm";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import {
@@ -7,7 +7,6 @@ import {
   relayCapabilityDigest,
 } from "@/connections/managed-mcp-connection/domain/managed-launch-digests";
 import { getDb } from "@/lib/db";
-import { concurrentTest } from "tests/utils";
 import {
   connectionRepo,
   insertOperation,
@@ -26,7 +25,7 @@ describe("DrizzleManagedLaunchRepo", () => {
   const countOpenRuns = (seeded: Seeded) =>
     repo.countOpenRunsForConnection(seeded.projectId, seeded.connection.id);
 
-  concurrentTest(
+  test(
     "an upserted launch loads by capability digest and lists as open",
     async () => {
       const seeded = await seed();
@@ -52,7 +51,7 @@ describe("DrizzleManagedLaunchRepo", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "counts distinct open runs per connection across entries and claims",
     async () => {
       const seeded = await seed();
@@ -83,7 +82,7 @@ describe("DrizzleManagedLaunchRepo", () => {
     },
   );
 
-  concurrentTest("closed launch rows do not count as open runs", async () => {
+  test("closed launch rows do not count as open runs", async () => {
     const seeded = await seed();
     const secondRun = {
       ...seeded,
@@ -98,7 +97,7 @@ describe("DrizzleManagedLaunchRepo", () => {
     expect(await countOpenRuns(seeded)).toBe(0);
   });
 
-  concurrentTest(
+  test(
     "open run counts are scoped to both project and connection",
     async () => {
       const seeded = await seed();
@@ -123,7 +122,7 @@ describe("DrizzleManagedLaunchRepo", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "re-registering under the same claim rotates the capability and keeps the row",
     async () => {
       const seeded = await seed();
@@ -147,7 +146,7 @@ describe("DrizzleManagedLaunchRepo", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "a later session binding replaces the earlier one, and only while open",
     async () => {
       const seeded = await seed();
@@ -175,7 +174,7 @@ describe("DrizzleManagedLaunchRepo", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "closeAllForRun closes every open row and blocks new operations",
     async () => {
       const seeded = await seed();
@@ -199,7 +198,7 @@ describe("DrizzleManagedLaunchRepo", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "loadForShare reads the connection inside a transaction",
     async () => {
       const seeded = await seed();
@@ -216,7 +215,7 @@ describe("DrizzleManagedLaunchRepo", () => {
   );
 
   describe("App-served launches", () => {
-    concurrentTest(
+    test(
       "round-trips with no connection, and admission finds it with none",
       async () => {
         const seeded = await seed();
@@ -238,7 +237,7 @@ describe("DrizzleManagedLaunchRepo", () => {
       },
     );
 
-    concurrentTest(
+    test(
       "admission of a connection-served launch still reads its connection",
       async () => {
         const seeded = await seed();
@@ -252,7 +251,7 @@ describe("DrizzleManagedLaunchRepo", () => {
       },
     );
 
-    concurrentTest(
+    test(
       "its operations list with no connection, beside a pinned launch's",
       async () => {
         const seeded = await seed();
@@ -287,7 +286,7 @@ describe("DrizzleManagedLaunchRepo", () => {
       },
     );
 
-    concurrentTest(
+    test(
       "a row written without served_by reads as connection-served",
       async () => {
         const seeded = await seed();
@@ -309,7 +308,7 @@ describe("DrizzleManagedLaunchRepo", () => {
       },
     );
 
-    concurrentTest(
+    test(
       "the database refuses a connection-served row with no connection",
       async () => {
         const seeded = await seed();

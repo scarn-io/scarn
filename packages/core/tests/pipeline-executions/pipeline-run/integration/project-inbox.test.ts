@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { createApp } from "@scarn/api/app";
 import {
   createUuidV7,
@@ -10,7 +10,7 @@ import { createAppContext } from "@/lib/di";
 import { getDb } from "@/lib/db";
 import { conversations, tasks } from "@/lib/db/schema";
 import type { TaskStatus } from "@/tasks/task/contracts/task-status";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import {
   at,
@@ -145,53 +145,50 @@ describe("project inbox", () => {
   const inbox = (projectId: UuidV7) =>
     apiClient.api.projects({ projectId }).inbox;
 
-  concurrentTest(
-    "lists the open questions and decision waits on me, newest first",
-    async () => {
-      const { userId } = requireOwner();
-      const seeded = await seedProject();
+  test("lists the open questions and decision waits on me, newest first", async () => {
+    const { userId } = requireOwner();
+    const seeded = await seedProject();
 
-      const { waits } = await unwrapAsync(
-        inbox(seeded.projectId).waits.get({
-          headers: { ...requireOwner().authHeaders },
-        }),
-      );
+    const { waits } = await unwrapAsync(
+      inbox(seeded.projectId).waits.get({
+        headers: { ...requireOwner().authHeaders },
+      }),
+    );
 
-      expect(waits.map((wait) => [wait.kind, wait.visitId])).toEqual([
-        ["reply", seeded.question.visitId],
-        ["decision", seeded.decisionVisitId],
-        ["decision", seeded.authoredDecisionId],
-      ]);
-      const [reply, decision, authored] = waits;
-      expect(reply).toMatchObject({
-        kind: "reply",
-        questionId: seeded.question.questionId,
-        commentId: seeded.question.commentId,
-        body: "Which database?",
-        pipelineExecutionId: seeded.mine.runId,
-        nodeId: "ask",
-        pipelineName: "Review",
-        workItem: { id: seeded.mine.workItemId },
-        askedAt: at(3).toISOString(),
-      });
-      expect(decision).toMatchObject({
-        kind: "decision",
-        title: "Ship it?",
-        actions: [
-          { key: "approve", label: "Approve", body: "optional" },
-          { key: "reject", label: "Reject", body: "required" },
-        ],
-      });
-      expect(decision?.waitingOn.map((person) => person.userId)).toEqual([
-        parseUuidV7(userId),
-      ]);
-      expect(authored?.waitingOn.map((person) => person.userId).sort()).toEqual(
-        [parseUuidV7(userId), parseUuidV7(seeded.member.userId)].sort(),
-      );
-    },
-  );
+    expect(waits.map((wait) => [wait.kind, wait.visitId])).toEqual([
+      ["reply", seeded.question.visitId],
+      ["decision", seeded.decisionVisitId],
+      ["decision", seeded.authoredDecisionId],
+    ]);
+    const [reply, decision, authored] = waits;
+    expect(reply).toMatchObject({
+      kind: "reply",
+      questionId: seeded.question.questionId,
+      commentId: seeded.question.commentId,
+      body: "Which database?",
+      pipelineExecutionId: seeded.mine.runId,
+      nodeId: "ask",
+      pipelineName: "Review",
+      workItem: { id: seeded.mine.workItemId },
+      askedAt: at(3).toISOString(),
+    });
+    expect(decision).toMatchObject({
+      kind: "decision",
+      title: "Ship it?",
+      actions: [
+        { key: "approve", label: "Approve", body: "optional" },
+        { key: "reject", label: "Reject", body: "required" },
+      ],
+    });
+    expect(decision?.waitingOn.map((person) => person.userId)).toEqual([
+      parseUuidV7(userId),
+    ]);
+    expect(authored?.waitingOn.map((person) => person.userId).sort()).toEqual(
+      [parseUuidV7(userId), parseUuidV7(seeded.member.userId)].sort(),
+    );
+  });
 
-  concurrentTest("another member sees only the waits on them", async () => {
+  test("another member sees only the waits on them", async () => {
     const seeded = await seedProject();
 
     const { waits } = await unwrapAsync(
@@ -211,104 +208,94 @@ describe("project inbox", () => {
     );
   });
 
-  concurrentTest(
-    "summarises the badge from Task and pipeline waits and the work items with no Task",
-    async () => {
-      const { userId } = requireOwner();
-      const seeded = await seedProject();
-      const { projectId, member } = seeded;
-      const workItemId = seeded.mine.workItemId;
-      if (workItemId === null) throw new Error("Expected a work item");
-      await seedTask({
-        projectId,
-        workItemId,
-        status: "waiting_for_person",
-        startedByUserId: userId,
-      });
-      await seedTask({
-        projectId,
-        workItemId,
-        status: "waiting_for_person",
-        startedByUserId: member.userId,
-      });
-      await seedTask({
-        projectId,
-        workItemId,
-        status: "failed",
-        startedByUserId: userId,
-      });
-      await seedTask({
-        projectId,
-        workItemId,
-        status: "failed",
-        startedByUserId: member.userId,
-      });
+  test("summarises the badge from Task and pipeline waits and the work items with no Task", async () => {
+    const { userId } = requireOwner();
+    const seeded = await seedProject();
+    const { projectId, member } = seeded;
+    const workItemId = seeded.mine.workItemId;
+    if (workItemId === null) throw new Error("Expected a work item");
+    await seedTask({
+      projectId,
+      workItemId,
+      status: "waiting_for_person",
+      startedByUserId: userId,
+    });
+    await seedTask({
+      projectId,
+      workItemId,
+      status: "waiting_for_person",
+      startedByUserId: member.userId,
+    });
+    await seedTask({
+      projectId,
+      workItemId,
+      status: "failed",
+      startedByUserId: userId,
+    });
+    await seedTask({
+      projectId,
+      workItemId,
+      status: "failed",
+      startedByUserId: member.userId,
+    });
 
-      const summary = await unwrapAsync(
-        inbox(projectId).summary.get({
-          headers: { ...requireOwner().authHeaders },
-        }),
+    const summary = await unwrapAsync(
+      inbox(projectId).summary.get({
+        headers: { ...requireOwner().authHeaders },
+      }),
+    );
+
+    // The authored and finished runs' work items: created by me, never given a Task.
+    expect(summary).toEqual({
+      waitingOnMe: 1,
+      failedStartedByMe: 1,
+      pipelineWaitsOnMe: 3,
+      workItemsWaitingOnMe: 2,
+      badgeCount: 7,
+      waitingOnOthers: 1,
+    });
+  });
+
+  test("an automation's run waits on whoever enabled the automation", async () => {
+    const { userId } = requireOwner();
+    const { projectId, member } = await createProject();
+    const automationId = await seedAutomation(projectId, member.userId);
+    const automated = await seedRun({
+      projectId,
+      createdByUserId: userId,
+      triggeredByUserId: null,
+      startedByAutomationId: automationId,
+    });
+    const decisionVisitId = await seedWaitVisit(automated.runId, "approve", 1);
+    const question = await seedQuestion({
+      projectId,
+      workItemId: automated.workItemId,
+      runId: automated.runId,
+      minute: 2,
+    });
+    const personStarted = await seedRun({
+      projectId,
+      createdByUserId: userId,
+      triggeredByUserId: userId,
+    });
+    await seedWaitVisit(personStarted.runId, "approve", 3);
+
+    const { waits } = await unwrapAsync(
+      inbox(projectId).waits.get({ headers: { ...member.authHeaders } }),
+    );
+
+    expect(waits.map((wait) => [wait.kind, wait.visitId])).toEqual([
+      ["reply", question.visitId],
+      ["decision", decisionVisitId],
+    ]);
+    for (const wait of waits) {
+      expect(wait.waitingOn.map((person) => person.userId).sort()).toEqual(
+        [parseUuidV7(userId), parseUuidV7(member.userId)].sort(),
       );
+    }
+  });
 
-      // The authored and finished runs' work items: created by me, never given a Task.
-      expect(summary).toEqual({
-        waitingOnMe: 1,
-        failedStartedByMe: 1,
-        pipelineWaitsOnMe: 3,
-        workItemsWaitingOnMe: 2,
-        badgeCount: 7,
-        waitingOnOthers: 1,
-      });
-    },
-  );
-
-  concurrentTest(
-    "an automation's run waits on whoever enabled the automation",
-    async () => {
-      const { userId } = requireOwner();
-      const { projectId, member } = await createProject();
-      const automationId = await seedAutomation(projectId, member.userId);
-      const automated = await seedRun({
-        projectId,
-        createdByUserId: userId,
-        triggeredByUserId: null,
-        startedByAutomationId: automationId,
-      });
-      const decisionVisitId = await seedWaitVisit(
-        automated.runId,
-        "approve",
-        1,
-      );
-      const question = await seedQuestion({
-        projectId,
-        workItemId: automated.workItemId,
-        runId: automated.runId,
-        minute: 2,
-      });
-      const personStarted = await seedRun({
-        projectId,
-        createdByUserId: userId,
-        triggeredByUserId: userId,
-      });
-      await seedWaitVisit(personStarted.runId, "approve", 3);
-
-      const { waits } = await unwrapAsync(
-        inbox(projectId).waits.get({ headers: { ...member.authHeaders } }),
-      );
-
-      expect(waits.map((wait) => [wait.kind, wait.visitId])).toEqual([
-        ["reply", question.visitId],
-        ["decision", decisionVisitId],
-      ]);
-      for (const wait of waits) {
-        expect(wait.waitingOn.map((person) => person.userId).sort()).toEqual(
-          [parseUuidV7(userId), parseUuidV7(member.userId)].sort(),
-        );
-      }
-    },
-  );
-
-  concurrentTest("rejects a caller outside the project", async () => {
+  test("rejects a caller outside the project", async () => {
     const { projectId } = await createProject();
     const outsider = await createTestUserAndSession({
       email: `project-inbox-outsider-${crypto.randomUUID()}@example.com`,

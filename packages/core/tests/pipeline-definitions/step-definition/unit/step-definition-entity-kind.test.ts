@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import { CoreValidationError } from "@/lib/errors";
 import { assertStepKindFitsRuntime } from "@/pipeline-definitions/step-definition/domain/assert-step-kind-fits-runtime";
@@ -6,7 +6,6 @@ import {
   StepDefinitionEntity,
   type CreateStepDefinitionEntityProps,
 } from "@/pipeline-definitions/step-definition/domain/step-definition-entity";
-import { concurrentTest } from "tests/utils";
 
 const expectCoreValidationCode = (fn: () => void, code: string) => {
   expect(fn).toThrow(CoreValidationError);
@@ -34,7 +33,7 @@ function baseProps(): CreateStepDefinitionEntityProps {
 }
 
 describe("step definition entity: kind 'code'", () => {
-  concurrentTest("creates successfully with a valid entrypointJson", () => {
+  test("creates successfully with a valid entrypointJson", () => {
     const entity = StepDefinitionEntity.create({
       ...baseProps(),
       kind: "code",
@@ -51,7 +50,7 @@ describe("step definition entity: kind 'code'", () => {
     });
   });
 
-  concurrentTest("throws when entrypointJson is missing", () => {
+  test("throws when entrypointJson is missing", () => {
     expectCoreValidationCode(
       () =>
         StepDefinitionEntity.create({
@@ -63,23 +62,20 @@ describe("step definition entity: kind 'code'", () => {
     );
   });
 
-  concurrentTest(
-    "throws when entrypointJson.sourceFile is empty/whitespace",
-    () => {
-      expectCoreValidationCode(
-        () =>
-          StepDefinitionEntity.create({
-            ...baseProps(),
-            kind: "code",
-            prompt: null,
-            entrypointJson: { sourceFile: "  " },
-          }),
-        "STEP_DEFINITION_ENTRYPOINT_REQUIRED",
-      );
-    },
-  );
+  test("throws when entrypointJson.sourceFile is empty/whitespace", () => {
+    expectCoreValidationCode(
+      () =>
+        StepDefinitionEntity.create({
+          ...baseProps(),
+          kind: "code",
+          prompt: null,
+          entrypointJson: { sourceFile: "  " },
+        }),
+      "STEP_DEFINITION_ENTRYPOINT_REQUIRED",
+    );
+  });
 
-  concurrentTest("requires a result schema", () => {
+  test("requires a result schema", () => {
     expectCoreValidationCode(
       () =>
         StepDefinitionEntity.create({
@@ -93,7 +89,7 @@ describe("step definition entity: kind 'code'", () => {
     );
   });
 
-  concurrentTest("throws when a 'code' step is given a prompt", () => {
+  test("throws when a 'code' step is given a prompt", () => {
     expectCoreValidationCode(
       () =>
         StepDefinitionEntity.create({
@@ -108,13 +104,13 @@ describe("step definition entity: kind 'code'", () => {
 });
 
 describe("assertStepKindFitsRuntime", () => {
-  concurrentTest("rejects a 'code' step on a no-workspace runtime", () => {
+  test("rejects a 'code' step on a no-workspace runtime", () => {
     expectCoreValidationCode(() => {
       assertStepKindFitsRuntime("code", { kind: "host" });
     }, "STEP_DEFINITION_CODE_RUNTIME_KIND_NOT_ALLOWED");
   });
 
-  concurrentTest("rejects a 'code' step on an image runtime", () => {
+  test("rejects a 'code' step on an image runtime", () => {
     expectCoreValidationCode(() => {
       assertStepKindFitsRuntime("code", {
         kind: "image",
@@ -123,7 +119,7 @@ describe("assertStepKindFitsRuntime", () => {
     }, "STEP_DEFINITION_CODE_RUNTIME_KIND_NOT_ALLOWED");
   });
 
-  concurrentTest.each(["user_defined", "built_in", "mcp_tool"] as const)(
+  test.each(["user_defined", "built_in", "mcp_tool"] as const)(
     "allows a '%s' step on an image runtime",
     (kind) => {
       expect(() => {
@@ -135,13 +131,13 @@ describe("assertStepKindFitsRuntime", () => {
     },
   );
 
-  concurrentTest("accepts a 'code' step on a workspace runtime", () => {
+  test("accepts a 'code' step on a workspace runtime", () => {
     expect(() => {
       assertStepKindFitsRuntime("code", { kind: "managed", id: "bun1" });
     }).not.toThrow();
   });
 
-  concurrentTest.each(["user_defined", "built_in"] as const)(
+  test.each(["user_defined", "built_in"] as const)(
     "allows a '%s' step on a no-workspace runtime",
     (kind) => {
       expect(() => {
@@ -150,7 +146,7 @@ describe("assertStepKindFitsRuntime", () => {
     },
   );
 
-  concurrentTest.each(["user_defined", "built_in"] as const)(
+  test.each(["user_defined", "built_in"] as const)(
     "allows a managed runtime on a '%s' step",
     (kind) => {
       expect(() => {
@@ -161,7 +157,7 @@ describe("assertStepKindFitsRuntime", () => {
 });
 
 describe("step definition entity: kind 'user_defined'", () => {
-  concurrentTest("requires a prompt", () => {
+  test("requires a prompt", () => {
     expectCoreValidationCode(
       () =>
         StepDefinitionEntity.create({
@@ -173,7 +169,7 @@ describe("step definition entity: kind 'user_defined'", () => {
     );
   });
 
-  concurrentTest("may have no result schema: a conversation step", () => {
+  test("may have no result schema: a conversation step", () => {
     const entity = StepDefinitionEntity.create({
       ...baseProps(),
       kind: "user_defined",
@@ -182,7 +178,7 @@ describe("step definition entity: kind 'user_defined'", () => {
     expect(entity.resultSchemaJson).toBeNull();
   });
 
-  concurrentTest("throws when a whitespace-only prompt is given", () => {
+  test("throws when a whitespace-only prompt is given", () => {
     expectCoreValidationCode(
       () =>
         StepDefinitionEntity.create({
@@ -194,48 +190,39 @@ describe("step definition entity: kind 'user_defined'", () => {
     );
   });
 
-  concurrentTest(
-    "throws when a non-'code' step is given entrypointJson",
-    () => {
-      expectCoreValidationCode(
-        () =>
-          StepDefinitionEntity.create({
-            ...baseProps(),
-            kind: "user_defined",
-            entrypointJson: { sourceFile: "step.ts" },
-          }),
-        "STEP_DEFINITION_ENTRYPOINT_NOT_ALLOWED",
-      );
-    },
-  );
+  test("throws when a non-'code' step is given entrypointJson", () => {
+    expectCoreValidationCode(
+      () =>
+        StepDefinitionEntity.create({
+          ...baseProps(),
+          kind: "user_defined",
+          entrypointJson: { sourceFile: "step.ts" },
+        }),
+      "STEP_DEFINITION_ENTRYPOINT_NOT_ALLOWED",
+    );
+  });
 });
 
 describe("step definition entity: kind 'built_in'", () => {
-  concurrentTest(
-    "is not kind-specifically validated (no prompt/entrypointJson required)",
-    () => {
-      const entity = StepDefinitionEntity.create({
-        ...baseProps(),
-        kind: "built_in",
-        prompt: null,
-      });
-      expect(entity.kind).toBe("built_in");
-      expect(entity.entrypointJson).toBeNull();
-    },
-  );
+  test("is not kind-specifically validated (no prompt/entrypointJson required)", () => {
+    const entity = StepDefinitionEntity.create({
+      ...baseProps(),
+      kind: "built_in",
+      prompt: null,
+    });
+    expect(entity.kind).toBe("built_in");
+    expect(entity.entrypointJson).toBeNull();
+  });
 
-  concurrentTest(
-    "throws when a 'built_in' step is given entrypointJson",
-    () => {
-      expectCoreValidationCode(
-        () =>
-          StepDefinitionEntity.create({
-            ...baseProps(),
-            kind: "built_in",
-            entrypointJson: { sourceFile: "step.ts" },
-          }),
-        "STEP_DEFINITION_ENTRYPOINT_NOT_ALLOWED",
-      );
-    },
-  );
+  test("throws when a 'built_in' step is given entrypointJson", () => {
+    expectCoreValidationCode(
+      () =>
+        StepDefinitionEntity.create({
+          ...baseProps(),
+          kind: "built_in",
+          entrypointJson: { sourceFile: "step.ts" },
+        }),
+      "STEP_DEFINITION_ENTRYPOINT_NOT_ALLOWED",
+    );
+  });
 });

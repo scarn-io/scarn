@@ -3,14 +3,13 @@
  * evolve. Rows are written directly, bypassing the entity, to stand in for
  * integrations created by older code. See `docs/persistence/json-columns.md`.
  */
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import type { Logger } from "@scarn/observability/logging";
 import { getDb } from "@/lib/db";
 import { projectIntegrations, projects } from "@/lib/db/schema";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { DrizzleProjectIntegrationRepo } from "@/integrations/project-integration/infra/drizzle-project-integration-repo";
-import { concurrentTest } from "tests/utils";
 import { seedSlackInstallation } from "tests/integrations/support/slack-installation-fixture";
 import v1GitHubFixture from "../fixtures/v1-github.json";
 import v1BitbucketFixture from "../fixtures/v1-bitbucket.json";
@@ -86,7 +85,7 @@ describe("project integration stored scope compatibility", () => {
     ["bitbucket", v1BitbucketFixture],
     ["jira", v1JiraFixture],
   ] as const) {
-    concurrentTest(
+    test(
       `reads the v1 ${name} fixture through the repo`,
       async () => {
         const projectId = await seedProject();
@@ -105,7 +104,7 @@ describe("project integration stored scope compatibility", () => {
     );
   }
 
-  concurrentTest(
+  test(
     "reads the v1 slack fixture through the repo",
     async () => {
       const projectId = await seedProject();
@@ -125,7 +124,7 @@ describe("project integration stored scope compatibility", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "an unreadable integration is logged with its id and skipped by list reads, and throws on single reads",
     async () => {
       const projectId = await seedProject();

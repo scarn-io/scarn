@@ -40,151 +40,133 @@ function handedOver() {
 }
 
 describe("decide: step visits that hand over", () => {
-  test.concurrent(
-    "a hand-off makes the visit wait; the Task posts the message itself",
-    () => {
-      const run = atProposeFix();
-      const result = run.yield("propose-fix", `  ${MESSAGE}\n`);
-      expect(result.ignored).toBeUndefined();
-      expect(result.commands.map((command) => command.type)).toEqual([
-        "updateVisit",
-        "updateRun",
-      ]);
-      expect(run.open("propose-fix")).toMatchObject({
-        status: "waiting",
-        routing: null,
+  test("a hand-off makes the visit wait; the Task posts the message itself", () => {
+    const run = atProposeFix();
+    const result = run.yield("propose-fix", `  ${MESSAGE}\n`);
+    expect(result.ignored).toBeUndefined();
+    expect(result.commands.map((command) => command.type)).toEqual([
+      "updateVisit",
+      "updateRun",
+    ]);
+    expect(run.open("propose-fix")).toMatchObject({
+      status: "waiting",
+      routing: null,
+    });
+    expect(run.state.questions).toEqual([]);
+    expect(run.state.run.status).toBe("waiting");
+    expect(run.queued()).toEqual([]);
+  });
+
+  test("a reply resumes the visit on the continuation its Task queued; the engine queues nothing", () => {
+    const run = handedOver();
+    const visit = run.open("propose-fix");
+    const result = run.reply("propose-fix");
+    expect(result.ignored).toBeUndefined();
+    expect(result.commands.map((command) => command.type)).toEqual([
+      "updateVisit",
+      "updateRun",
+    ]);
+    expect(run.queued()).toEqual([]);
+    expect(run.open("propose-fix")).toMatchObject({
+      id: visit.id,
+      status: "active",
+      result: null,
+    });
+    expect(run.state.run.status).toBe("active");
+
+    run.succeed("propose-fix", plan, { workBranch: "propose-2" });
+    expect(run.trail().slice(-2)).toEqual([
+      "propose-fix:succeeded",
+      "fix:active",
+    ]);
+    expect(run.queued()[0]?.baseBranch).toBe("propose-2");
+  });
+
+  test("task_resumed on a run that isn't the visit's latest is ignored", () => {
+    const run = handedOver();
+    const yielded = run.latestTaskId(run.open("propose-fix").id);
+    run.reply("propose-fix");
+    run.yield("propose-fix", "again?");
+    const late = run.send({ type: "task_resumed", ...run.taskIds(yielded) });
+    expect(late.commands).toEqual([]);
+    expect(late.ignored?.message).toContain("latest attempt");
+  });
+
+  test("continuations are more runs of the visit's Task, and a rerun starts a new one", () => {
+    const run = atProposeFix();
+    const taskId = run.queued()[0]?.taskId;
+    run.yield("propose-fix", "first?");
+    run.reply("propose-fix");
+    run.yield("propose-fix", "second?");
+    run.reply("propose-fix");
+    expect(run.continued?.attemptNumber).toBe(3);
+    expect(run.open("propose-fix").taskId).toBe(taskId ?? "");
+
+    run.rerun(run.open("propose-fix").id);
+    expect(run.queued()).toHaveLength(1);
+    expect(run.queued()[0]?.taskId).not.toBe(taskId);
+    expect(run.open("propose-fix").conversationId).toBeNull();
+  });
+
+  test("a Task that hands over with no turns left fails the visit with Scarn.MaxTurnsExceeded", () => {
+    const run = atProposeFix((document) => {
+      Object.assign(document.nodes["propose-fix"] as object, {
+        maxTurns: 1,
+        retry: [{ on: ["Scarn.All"], maxAttempts: 3 }],
       });
-      expect(run.state.questions).toEqual([]);
-      expect(run.state.run.status).toBe("waiting");
-      expect(run.queued()).toEqual([]);
-    },
-  );
+    });
+    run.yield("propose-fix", "first?");
+    run.reply("propose-fix");
+    const result = run.exceedTurns(
+      "propose-fix",
+      '"Propose fix" can\'t hand over more than 1 times',
+    );
+    expect(run.retried).toEqual([]);
+    expect(result.commands.map((command) => command.type)).not.toContain(
+      "queueTask",
+    );
+    expect(run.visits("propose-fix")[0]).toMatchObject({
+      status: "failed",
+      error: {
+        name: "Scarn.MaxTurnsExceeded",
+        message: '"propose-fix" can\'t hand over more than 1 times',
+      },
+    });
+    expect(run.state.run).toMatchObject({
+      status: "failed",
+      error: { name: "Scarn.MaxTurnsExceeded" },
+    });
+  });
 
-  test.concurrent(
-    "a reply resumes the visit on the continuation its Task queued; the engine queues nothing",
-    () => {
-      const run = handedOver();
-      const visit = run.open("propose-fix");
-      const result = run.reply("propose-fix");
-      expect(result.ignored).toBeUndefined();
-      expect(result.commands.map((command) => command.type)).toEqual([
-        "updateVisit",
-        "updateRun",
-      ]);
-      expect(run.queued()).toEqual([]);
-      expect(run.open("propose-fix")).toMatchObject({
-        id: visit.id,
-        status: "active",
-        result: null,
+  test("a catch takes Scarn.MaxTurnsExceeded, without a retry", () => {
+    const run = atProposeFix((document) => {
+      Object.assign(document.nodes["propose-fix"] as object, {
+        maxTurns: 0,
+        retry: [{ on: ["Scarn.All"], maxAttempts: 3 }],
+        catch: [{ on: ["Scarn.MaxTurnsExceeded"], to: "fix-rejected" }],
       });
-      expect(run.state.run.status).toBe("active");
+    });
+    run.exceedTurns("propose-fix");
+    expect(run.retried).toEqual([]);
+    expect(run.queued()).toEqual([]);
+    expect(run.trail().slice(-2)).toEqual([
+      "propose-fix:failed",
+      "fix-rejected:failed",
+    ]);
+    expect(run.state.run).toMatchObject({
+      status: "failed",
+      endNodeId: "fix-rejected",
+    });
+  });
 
-      run.succeed("propose-fix", plan, { workBranch: "propose-2" });
-      expect(run.trail().slice(-2)).toEqual([
-        "propose-fix:succeeded",
-        "fix:active",
-      ]);
-      expect(run.queued()[0]?.baseBranch).toBe("propose-2");
-    },
-  );
-
-  test.concurrent(
-    "task_resumed on a run that isn't the visit's latest is ignored",
-    () => {
-      const run = handedOver();
-      const yielded = run.latestTaskId(run.open("propose-fix").id);
-      run.reply("propose-fix");
-      run.yield("propose-fix", "again?");
-      const late = run.send({ type: "task_resumed", ...run.taskIds(yielded) });
-      expect(late.commands).toEqual([]);
-      expect(late.ignored?.message).toContain("latest attempt");
-    },
-  );
-
-  test.concurrent(
-    "continuations are more runs of the visit's Task, and a rerun starts a new one",
-    () => {
-      const run = atProposeFix();
-      const taskId = run.queued()[0]?.taskId;
-      run.yield("propose-fix", "first?");
-      run.reply("propose-fix");
-      run.yield("propose-fix", "second?");
-      run.reply("propose-fix");
-      expect(run.continued?.attemptNumber).toBe(3);
-      expect(run.open("propose-fix").taskId).toBe(taskId ?? "");
-
-      run.rerun(run.open("propose-fix").id);
-      expect(run.queued()).toHaveLength(1);
-      expect(run.queued()[0]?.taskId).not.toBe(taskId);
-      expect(run.open("propose-fix").conversationId).toBeNull();
-    },
-  );
-
-  test.concurrent(
-    "a Task that hands over with no turns left fails the visit with Scarn.MaxTurnsExceeded",
-    () => {
-      const run = atProposeFix((document) => {
-        Object.assign(document.nodes["propose-fix"] as object, {
-          maxTurns: 1,
-          retry: [{ on: ["Scarn.All"], maxAttempts: 3 }],
-        });
-      });
-      run.yield("propose-fix", "first?");
-      run.reply("propose-fix");
-      const result = run.exceedTurns(
-        "propose-fix",
-        '"Propose fix" can\'t hand over more than 1 times',
-      );
-      expect(run.retried).toEqual([]);
-      expect(result.commands.map((command) => command.type)).not.toContain(
-        "queueTask",
-      );
-      expect(run.visits("propose-fix")[0]).toMatchObject({
-        status: "failed",
-        error: {
-          name: "Scarn.MaxTurnsExceeded",
-          message: '"propose-fix" can\'t hand over more than 1 times',
-        },
-      });
-      expect(run.state.run).toMatchObject({
-        status: "failed",
-        error: { name: "Scarn.MaxTurnsExceeded" },
-      });
-    },
-  );
-
-  test.concurrent(
-    "a catch takes Scarn.MaxTurnsExceeded, without a retry",
-    () => {
-      const run = atProposeFix((document) => {
-        Object.assign(document.nodes["propose-fix"] as object, {
-          maxTurns: 0,
-          retry: [{ on: ["Scarn.All"], maxAttempts: 3 }],
-          catch: [{ on: ["Scarn.MaxTurnsExceeded"], to: "fix-rejected" }],
-        });
-      });
-      run.exceedTurns("propose-fix");
-      expect(run.retried).toEqual([]);
-      expect(run.queued()).toEqual([]);
-      expect(run.trail().slice(-2)).toEqual([
-        "propose-fix:failed",
-        "fix-rejected:failed",
-      ]);
-      expect(run.state.run).toMatchObject({
-        status: "failed",
-        endNodeId: "fix-rejected",
-      });
-    },
-  );
-
-  test.concurrent("a resume of a visit that isn't waiting is ignored", () => {
+  test("a resume of a visit that isn't waiting is ignored", () => {
     const run = atProposeFix();
     const active = run.reply("propose-fix");
     expect(active.commands).toEqual([]);
     expect(active.ignored?.message).toContain("active");
   });
 
-  test.concurrent("question_answered no longer touches step visits", () => {
+  test("question_answered no longer touches step visits", () => {
     const run = handedOver();
     const visit = run.open("propose-fix");
     run.state.questions.push({
@@ -210,7 +192,7 @@ describe("decide: step visits that hand over", () => {
     expect(run.open("propose-fix").status).toBe("waiting");
   });
 
-  test.concurrent("a stale yield is ignored", () => {
+  test("a stale yield is ignored", () => {
     const run = handedOver();
     const first = run.latestTaskId(run.open("propose-fix").id);
     run.reply("propose-fix");
@@ -229,26 +211,23 @@ describe("decide: step visits that hand over", () => {
     expect(late.ignored?.message).toContain("succeeded");
   });
 
-  test.concurrent(
-    "a late Task event on a waiting step visit is ignored",
-    () => {
-      const run = handedOver();
-      const visit = run.open("propose-fix");
-      const ids = run.taskIds(run.latestTaskId(visit.id));
-      for (const event of [
-        { type: "task_succeeded", ...ids },
-        { type: "task_failed", ...ids },
-        { type: "task_waiting", ...ids, message: "again?" },
-      ] as const) {
-        const result = run.send(event);
-        expect(result.commands).toEqual([]);
-        expect(result.ignored?.message).toContain("waiting");
-      }
-      expect(run.open("propose-fix").status).toBe("waiting");
-    },
-  );
+  test("a late Task event on a waiting step visit is ignored", () => {
+    const run = handedOver();
+    const visit = run.open("propose-fix");
+    const ids = run.taskIds(run.latestTaskId(visit.id));
+    for (const event of [
+      { type: "task_succeeded", ...ids },
+      { type: "task_failed", ...ids },
+      { type: "task_waiting", ...ids, message: "again?" },
+    ] as const) {
+      const result = run.send(event);
+      expect(result.commands).toEqual([]);
+      expect(result.ignored?.message).toContain("waiting");
+    }
+    expect(run.open("propose-fix").status).toBe("waiting");
+  });
 
-  test.concurrent("a rerun while waiting cancels no Task", () => {
+  test("a rerun while waiting cancels no Task", () => {
     const run = handedOver();
     const visit = run.open("propose-fix");
     const yieldedTaskId = run.latestTaskId(visit.id);
@@ -263,25 +242,22 @@ describe("decide: step visits that hand over", () => {
     ]);
   });
 
-  test.concurrent(
-    "a cancel while waiting cancels no Task, and a late reply is ignored",
-    () => {
-      const run = handedOver();
-      const visitId = run.open("propose-fix").id;
-      run.send({ type: "cancel", userId: "admin" });
-      expect(run.cancelledTasks()).toEqual([]);
-      expect(run.visits("propose-fix")[0]?.status).toBe("cancelled");
-      expect(run.state.run.status).toBe("cancelled");
-      const late = run.send({
-        type: "task_resumed",
-        ...run.taskIds(run.latestTaskId(visitId)),
-      });
-      expect(late.commands).toEqual([]);
-      expect(late.ignored?.message).toContain("cancelled");
-    },
-  );
+  test("a cancel while waiting cancels no Task, and a late reply is ignored", () => {
+    const run = handedOver();
+    const visitId = run.open("propose-fix").id;
+    run.send({ type: "cancel", userId: "admin" });
+    expect(run.cancelledTasks()).toEqual([]);
+    expect(run.visits("propose-fix")[0]?.status).toBe("cancelled");
+    expect(run.state.run.status).toBe("cancelled");
+    const late = run.send({
+      type: "task_resumed",
+      ...run.taskIds(run.latestTaskId(visitId)),
+    });
+    expect(late.commands).toEqual([]);
+    expect(late.ignored?.message).toContain("cancelled");
+  });
 
-  test.concurrent("yields don't use up retries", () => {
+  test("yields don't use up retries", () => {
     const run = atProposeFix();
     run.succeed("propose-fix", plan);
     for (const message of ["one?", "two?"]) {
@@ -300,7 +276,7 @@ describe("decide: step visits that hand over", () => {
     });
   });
 
-  test.concurrent("in a lane, only that lane waits", () => {
+  test("in a lane, only that lane waits", () => {
     const run = new RunSimulator(clone(itemsPipeline()), itemSteps).start();
     run.succeed(
       "plan-changes",
@@ -330,7 +306,7 @@ describe("decide: step visits that hand over", () => {
     expect(run.open("approve-reviews").status).toBe("waiting");
   });
 
-  test.concurrent("a long message leaves a cut note on the visit", () => {
+  test("a long message leaves a cut note on the visit", () => {
     const run = atProposeFix();
     const long = "q".repeat(12_000);
     run.yield("propose-fix", long);

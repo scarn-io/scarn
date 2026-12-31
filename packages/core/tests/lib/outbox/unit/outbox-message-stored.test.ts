@@ -1,10 +1,9 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import {
   readStoredOutboxMessage,
   type OutboxMessageRow,
 } from "@/lib/outbox/outbox-message-stored";
-import { concurrentTest } from "tests/utils";
 import {
   createTestOutboxRegistry,
   readStoredTestEchoPayload,
@@ -38,21 +37,18 @@ const rowFrom = (
 });
 
 describe("outbox message stored read", () => {
-  concurrentTest(
-    "reads the test.echo v1 fixture through the topic's readers",
-    () => {
-      expect(readStoredTestEchoPayload(1, testEchoV1)).toEqual({
-        success: true,
-        value: { text: "hello from the outbox" },
-      });
-      expect(readStoredTestEchoResult(1, testEchoV1)).toEqual({
-        success: true,
-        value: { echoed: "hello from the outbox" },
-      });
-    },
-  );
+  test("reads the test.echo v1 fixture through the topic's readers", () => {
+    expect(readStoredTestEchoPayload(1, testEchoV1)).toEqual({
+      success: true,
+      value: { text: "hello from the outbox" },
+    });
+    expect(readStoredTestEchoResult(1, testEchoV1)).toEqual({
+      success: true,
+      value: { echoed: "hello from the outbox" },
+    });
+  });
 
-  concurrentTest("reads a row through the row mapper", () => {
+  test("reads a row through the row mapper", () => {
     const { registry } = createTestOutboxRegistry();
     const read = readStoredOutboxMessage(rowFrom(), registry);
     if (!read.success) throw new Error(read.reason);
@@ -61,7 +57,7 @@ describe("outbox message stored read", () => {
     expect(read.value.status).toBe("sent");
   });
 
-  concurrentTest("reads a row with no result yet", () => {
+  test("reads a row with no result yet", () => {
     const { registry } = createTestOutboxRegistry();
     const read = readStoredOutboxMessage(
       rowFrom({ status: "pending", resultJson: null, sentAt: null }),
@@ -77,7 +73,7 @@ describe("outbox message stored read", () => {
     ["a broken payload", { payloadJson: { text: 42 } }],
     ["a broken result", { resultJson: ["nope"] }],
   ] as const) {
-    concurrentTest(`reports ${name} as unreadable`, () => {
+    test(`reports ${name} as unreadable`, () => {
       const { registry } = createTestOutboxRegistry();
       const read = readStoredOutboxMessage(rowFrom(overrides), registry);
       expect(read.success).toBe(false);

@@ -29,28 +29,25 @@ const failedRun = (
     });
 
 describe("latestEnvironmentVersion", () => {
-  test.concurrent("is null when no run has pinned a version", () => {
+  test("is null when no run has pinned a version", () => {
     const task = buildTask("failed");
     expect(latestEnvironmentVersion([failedRun(task, 1, null)])).toBeNull();
   });
 
-  test.concurrent(
-    "is the latest pinned run's version, skipping later unpinned runs, in any order",
-    () => {
-      const task = buildTask("failed");
-      expect(
-        latestEnvironmentVersion([
-          failedRun(task, 3, null),
-          failedRun(task, 1, PINNED),
-          failedRun(task, 2, REPINNED),
-        ]),
-      ).toBe(REPINNED);
-    },
-  );
+  test("is the latest pinned run's version, skipping later unpinned runs, in any order", () => {
+    const task = buildTask("failed");
+    expect(
+      latestEnvironmentVersion([
+        failedRun(task, 3, null),
+        failedRun(task, 1, PINNED),
+        failedRun(task, 2, REPINNED),
+      ]),
+    ).toBe(REPINNED);
+  });
 });
 
 describe("a retry keeps the environment version", () => {
-  test.concurrent("a person's retry copies the latest pinned version", () => {
+  test("a person's retry copies the latest pinned version", () => {
     const task = buildTask("failed");
     const first = failedRun(task, 1, PINNED);
     const latest = failedRun(task, 2, null);
@@ -66,18 +63,15 @@ describe("a retry keeps the environment version", () => {
     expect(retried.run?.environmentVersionId).toBe(PINNED);
   });
 
-  test.concurrent(
-    "an automatic retry copies the failed run's version",
-    async () => {
-      const task = buildTask("running", null, [
-        { on: ["MergeConflict"], maxAttempts: 2 },
-      ]);
-      const run = failedRun(task, 1, PINNED);
-      const { deps, created } = setup(task, [run]);
+  test("an automatic retry copies the failed run's version", async () => {
+    const task = buildTask("running", null, [
+      { on: ["MergeConflict"], maxAttempts: 2 },
+    ]);
+    const run = failedRun(task, 1, PINNED);
+    const { deps, created } = setup(task, [run]);
 
-      await onRunEnded(run, deps, tx);
+    await onRunEnded(run, deps, tx);
 
-      expect(created[0]?.environmentVersionId).toBe(PINNED);
-    },
-  );
+    expect(created[0]?.environmentVersionId).toBe(PINNED);
+  });
 });

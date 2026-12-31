@@ -1,9 +1,8 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { identityUsers } from "@scarn/core/organizations/organization/infra/identity-org-read-model";
 import { runsQueryVocabularyOf } from "@scarn/core/pipeline-executions/project-runs/contracts/project-runs-query-vocabulary";
 import { getDb } from "@/lib/db";
-import { concurrentTest } from "tests/utils";
 import {
   createRunsProject,
   listRuns,
@@ -98,7 +97,7 @@ describe("project runs: facet counts", () => {
   const pairs = (entries: readonly { label: string; count: number }[]) =>
     entries.map((entry) => [entry.label, entry.count]);
 
-  concurrentTest("buckets ignore is: and status:", async () => {
+  test("buckets ignore is: and status:", async () => {
     const counts = await countsOf("is:finished");
     expect(counts.buckets).toEqual({
       "needs-you": 0,
@@ -110,7 +109,7 @@ describe("project runs: facet counts", () => {
     expect((await countsOf("status:failed")).buckets.finished).toBe(3);
   });
 
-  concurrentTest("kind: counts ignore kind: but not is:", async () => {
+  test("kind: counts ignore kind: but not is:", async () => {
     const counts = await countsOf("kind:pipeline is:finished");
     expect(pairs(counts.kinds)).toEqual([
       ["pipeline", 2],
@@ -128,7 +127,7 @@ describe("project runs: facet counts", () => {
     });
   });
 
-  concurrentTest("pipeline: counts ignore pipeline:", async () => {
+  test("pipeline: counts ignore pipeline:", async () => {
     const counts = await countsOf("pipeline:Review");
     expect(
       counts.whatRan.map((entry) => [entry.whatRan.name, entry.count]),
@@ -146,7 +145,7 @@ describe("project runs: facet counts", () => {
     expect(counts.total).toBe(2);
   });
 
-  concurrentTest("by: people are labelled by username", async () => {
+  test("by: people are labelled by username", async () => {
     const counts = await countsOf(`by:${memberName}`);
     expect(
       pairs(counts.startedByUsers).sort(([left], [right]) =>
@@ -168,7 +167,7 @@ describe("project runs: facet counts", () => {
     ).toBe(1);
   });
 
-  concurrentTest("outcome: counts ignore outcome:", async () => {
+  test("outcome: counts ignore outcome:", async () => {
     const counts = await countsOf("outcome:Boom kind:pipeline");
     expect(pairs(counts.outcomes)).toEqual([["Boom", 1]]);
     expect(pairs(counts.kinds)).toEqual([
@@ -179,7 +178,7 @@ describe("project runs: facet counts", () => {
     expect(counts.total).toBe(1);
   });
 
-  concurrentTest("no:item narrows every count", async () => {
+  test("no:item narrows every count", async () => {
     const counts = await countsOf("no:item");
     expect(counts.buckets).toEqual({
       "needs-you": 0,
@@ -194,7 +193,7 @@ describe("project runs: facet counts", () => {
     expect(counts.startedByUsers).toEqual([]);
   });
 
-  concurrentTest("the counts give the suggestion vocabulary", async () => {
+  test("the counts give the suggestion vocabulary", async () => {
     const vocabulary = runsQueryVocabularyOf(await countsOf(""));
     expect(vocabulary.pipelines?.map((option) => option)).toEqual([
       { value: "Deploy", hint: "1 run" },

@@ -1,6 +1,5 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import type { UuidV7 } from "@/common/contracts/uuid-v7";
-import { concurrentTest } from "tests/utils";
 import {
   createRunsProject,
   listRuns,
@@ -53,30 +52,27 @@ describe("project runs: a run with no work item", () => {
     });
   });
 
-  concurrentTest(
-    "is a row titled by its pipeline, waiting on its starter",
-    async () => {
-      const rows = byId(await listRuns(project.member, project.projectId));
-      expect(rows.get(waitingId)).toMatchObject({
-        type: "pipeline",
-        title: "Nightly sweep",
-        workItem: null,
-        status: "needs-you",
-        statusLine: "Which shard should go first?",
-        waitingOnYou: true,
-      });
-      expect(
-        rows.get(waitingId)?.waitingOn.map((person) => person.userId),
-      ).toEqual([project.member.userId as never]);
-      expect(rows.get(doneId)).toMatchObject({
-        title: "Nightly sweep",
-        workItem: null,
-        status: "done",
-      });
-    },
-  );
+  test("is a row titled by its pipeline, waiting on its starter", async () => {
+    const rows = byId(await listRuns(project.member, project.projectId));
+    expect(rows.get(waitingId)).toMatchObject({
+      type: "pipeline",
+      title: "Nightly sweep",
+      workItem: null,
+      status: "needs-you",
+      statusLine: "Which shard should go first?",
+      waitingOnYou: true,
+    });
+    expect(
+      rows.get(waitingId)?.waitingOn.map((person) => person.userId),
+    ).toEqual([project.member.userId as never]);
+    expect(rows.get(doneId)).toMatchObject({
+      title: "Nightly sweep",
+      workItem: null,
+      status: "done",
+    });
+  });
 
-  concurrentTest("waits on no one else", async () => {
+  test("waits on no one else", async () => {
     const rows = byId(await listRuns(project.owner, project.projectId));
     expect(rows.get(waitingId)).toMatchObject({
       status: "waiting",
@@ -84,7 +80,7 @@ describe("project runs: a run with no work item", () => {
     });
   });
 
-  concurrentTest("search matches the pipeline and the question", async () => {
+  test("search matches the pipeline and the question", async () => {
     const byPipeline = await listRuns(project.owner, project.projectId, {
       q: "nightly",
     });

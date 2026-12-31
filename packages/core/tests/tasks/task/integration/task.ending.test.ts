@@ -1,9 +1,9 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { conversations, taskRuns, workItemComments } from "@/lib/db/schema";
 import { parseUuidV7, type UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import {
   createHandOverHarness,
   trackingObjectStore,
@@ -103,162 +103,144 @@ describe("ending a Task", () => {
     return { run, claimToken: await claim(workItemId, run.id) };
   };
 
-  concurrentTest(
-    "Finish ends the Task, leaves the conversation idle and keeps the conversation's latest session",
-    async () => {
-      const { taskId, sessionKey, conversationId } =
-        await handedOverWithSession("conversation");
-      expect(objectStore.deletedKeys).not.toContain(sessionKey);
+  test("Finish ends the Task, leaves the conversation idle and keeps the conversation's latest session", async () => {
+    const { taskId, sessionKey, conversationId } =
+      await handedOverWithSession("conversation");
+    expect(objectStore.deletedKeys).not.toContain(sessionKey);
 
-      const ended = await unwrapAsync(
-        taskRoutes(taskId).finish.post(undefined, {
-          headers: requireSetup().headers,
-        }),
-      );
+    const ended = await unwrapAsync(
+      taskRoutes(taskId).finish.post(undefined, {
+        headers: requireSetup().headers,
+      }),
+    );
 
-      expect(ended.status).toBe("idle");
-      expect((await loadTask(taskId))?.status).toBe("succeeded");
-      expect(await conversationStatusOf(conversationId)).toBe("idle");
-      expect(objectStore.deletedKeys).not.toContain(sessionKey);
-    },
-  );
+    expect(ended.status).toBe("idle");
+    expect((await loadTask(taskId))?.status).toBe("succeeded");
+    expect(await conversationStatusOf(conversationId)).toBe("idle");
+    expect(objectStore.deletedKeys).not.toContain(sessionKey);
+  });
 
-  concurrentTest(
-    "a continuation after a reply restores the session, and its success leaves the conversation idle",
-    async () => {
-      const { workItemId, taskId, sessionKey, conversationId } =
-        await handedOverWithSession("findings");
-      await reply(conversationId, "v2, please.");
-      const { run, claimToken } = await claimLatest(workItemId, taskId);
-      expect([run.turn, run.attempt]).toEqual([2, 1]);
+  test("a continuation after a reply restores the session, and its success leaves the conversation idle", async () => {
+    const { workItemId, taskId, sessionKey, conversationId } =
+      await handedOverWithSession("findings");
+    await reply(conversationId, "v2, please.");
+    const { run, claimToken } = await claimLatest(workItemId, taskId);
+    expect([run.turn, run.attempt]).toEqual([2, 1]);
 
-      const context = await workerContext(run.id, claimToken);
-      expect(context.restoreSession?.downloadUrl).toBe(
-        `https://store.test/get/${sessionKey}`,
-      );
-      expect(await conversationStatusOf(conversationId)).toBe("working");
+    const context = await workerContext(run.id, claimToken);
+    expect(context.restoreSession?.downloadUrl).toBe(
+      `https://store.test/get/${sessionKey}`,
+    );
+    expect(await conversationStatusOf(conversationId)).toBe("working");
 
-      await completeRun(run.id, claimToken, {
-        status: "succeeded",
-        resultJson: { fix: "v2" },
-      });
+    await completeRun(run.id, claimToken, {
+      status: "succeeded",
+      resultJson: { fix: "v2" },
+    });
 
-      expect(await loadTask(taskId)).toMatchObject({
-        status: "succeeded",
-        resultJson: { fix: "v2" },
-      });
-      expect(await conversationStatusOf(conversationId)).toBe("idle");
-      expect(objectStore.deletedKeys).not.toContain(sessionKey);
-    },
-  );
+    expect(await loadTask(taskId)).toMatchObject({
+      status: "succeeded",
+      resultJson: { fix: "v2" },
+    });
+    expect(await conversationStatusOf(conversationId)).toBe("idle");
+    expect(objectStore.deletedKeys).not.toContain(sessionKey);
+  });
 
-  concurrentTest(
-    "a retry of turn 2 restores turn 1's session, and a failure with no retries left leaves the conversation idle",
-    async () => {
-      const { workItemId, taskId, sessionKey, conversationId } =
-        await handedOverWithSession("retrying");
-      await reply(conversationId, "v2, please.");
-      const continuation = await claimLatest(workItemId, taskId);
-      await completeRun(continuation.run.id, continuation.claimToken, {
-        status: "failed",
-        errorJson: failure,
-      });
-      expect(await conversationStatusOf(conversationId)).toBe("queued");
-      expect(objectStore.deletedKeys).not.toContain(sessionKey);
+  test("a retry of turn 2 restores turn 1's session, and a failure with no retries left leaves the conversation idle", async () => {
+    const { workItemId, taskId, sessionKey, conversationId } =
+      await handedOverWithSession("retrying");
+    await reply(conversationId, "v2, please.");
+    const continuation = await claimLatest(workItemId, taskId);
+    await completeRun(continuation.run.id, continuation.claimToken, {
+      status: "failed",
+      errorJson: failure,
+    });
+    expect(await conversationStatusOf(conversationId)).toBe("queued");
+    expect(objectStore.deletedKeys).not.toContain(sessionKey);
 
-      const retry = await claimLatest(workItemId, taskId);
-      expect(retry.run).toMatchObject({ turn: 2, attempt: 2 });
-      const context = await workerContext(retry.run.id, retry.claimToken);
-      expect(context.restoreSession?.downloadUrl).toBe(
-        `https://store.test/get/${sessionKey}`,
-      );
-      expect(context.restoreSession?.message).toContain("v2, please.");
-      expect(context.previousRun?.status).toBe("yielded");
+    const retry = await claimLatest(workItemId, taskId);
+    expect(retry.run).toMatchObject({ turn: 2, attempt: 2 });
+    const context = await workerContext(retry.run.id, retry.claimToken);
+    expect(context.restoreSession?.downloadUrl).toBe(
+      `https://store.test/get/${sessionKey}`,
+    );
+    expect(context.restoreSession?.message).toContain("v2, please.");
+    expect(context.previousRun?.status).toBe("yielded");
 
-      await completeRun(retry.run.id, retry.claimToken, {
-        status: "failed",
-        errorJson: failure,
-      });
+    await completeRun(retry.run.id, retry.claimToken, {
+      status: "failed",
+      errorJson: failure,
+    });
 
-      expect((await loadTask(taskId))?.status).toBe("failed");
-      expect(await conversationStatusOf(conversationId)).toBe("idle");
-      expect(objectStore.deletedKeys).not.toContain(sessionKey);
-    },
-  );
+    expect((await loadTask(taskId))?.status).toBe("failed");
+    expect(await conversationStatusOf(conversationId)).toBe("idle");
+    expect(objectStore.deletedKeys).not.toContain(sessionKey);
+  });
 
-  concurrentTest(
-    "a Task with no result schema that succeeds without handing over stores { conversationId, summary } and posts the summary",
-    async () => {
-      const workItemId = await seedItem();
-      const { taskId, taskRunId } = await startTask(workItemId, "conversation");
-      const claimToken = await claim(workItemId, taskRunId);
+  test("a Task with no result schema that succeeds without handing over stores { conversationId, summary } and posts the summary", async () => {
+    const workItemId = await seedItem();
+    const { taskId, taskRunId } = await startTask(workItemId, "conversation");
+    const claimToken = await claim(workItemId, taskRunId);
 
-      await completeRun(taskRunId, claimToken, {
-        status: "succeeded",
-        resultJson: { summary: "  Shipped v2 behind a flag.  " },
-      });
+    await completeRun(taskRunId, claimToken, {
+      status: "succeeded",
+      resultJson: { summary: "  Shipped v2 behind a flag.  " },
+    });
 
-      const task = await loadTask(taskId);
-      const conversationId = task?.conversationId;
-      if (!conversationId) {
-        throw new Error("Expected the Task's conversation");
-      }
-      expect(task).toMatchObject({
-        status: "succeeded",
-        resultJson: { conversationId, summary: "Shipped v2 behind a flag." },
-      });
-      expect((await latestRunOf(taskId)).resultJson).toEqual({
-        conversationId,
-        summary: "Shipped v2 behind a flag.",
-      });
-      expect(
-        (await messagesOf(conversationId)).map((each) => [
-          each.authorKind,
-          each.body,
-        ]),
-      ).toEqual([["agent", "Shipped v2 behind a flag."]]);
-      expect(await conversationStatusOf(conversationId)).toBe("idle");
-      expect(await commentsOf(workItemId)).toEqual([]);
-    },
-  );
+    const task = await loadTask(taskId);
+    const conversationId = task?.conversationId;
+    if (!conversationId) {
+      throw new Error("Expected the Task's conversation");
+    }
+    expect(task).toMatchObject({
+      status: "succeeded",
+      resultJson: { conversationId, summary: "Shipped v2 behind a flag." },
+    });
+    expect((await latestRunOf(taskId)).resultJson).toEqual({
+      conversationId,
+      summary: "Shipped v2 behind a flag.",
+    });
+    expect(
+      (await messagesOf(conversationId)).map((each) => [
+        each.authorKind,
+        each.body,
+      ]),
+    ).toEqual([["agent", "Shipped v2 behind a flag."]]);
+    expect(await conversationStatusOf(conversationId)).toBe("idle");
+    expect(await commentsOf(workItemId)).toEqual([]);
+  });
 
-  concurrentTest(
-    "Finish after talking to a person posts no summary comment",
-    async () => {
-      const { workItemId, taskId, conversationId } =
-        await handedOver("conversation");
-      await reply(conversationId, "v2, please.");
-      const continuation = await latestRunOf(taskId);
-      await yieldRun(workItemId, continuation.id, {
-        message: "Decided on v2 with you; the fix is on the branch.",
-        workBranch: "scarn/summary-1",
-      });
+  test("Finish after talking to a person posts no summary comment", async () => {
+    const { workItemId, taskId, conversationId } =
+      await handedOver("conversation");
+    await reply(conversationId, "v2, please.");
+    const continuation = await latestRunOf(taskId);
+    await yieldRun(workItemId, continuation.id, {
+      message: "Decided on v2 with you; the fix is on the branch.",
+      workBranch: "scarn/summary-1",
+    });
 
-      await unwrapAsync(
-        taskRoutes(taskId).finish.post(undefined, {
-          headers: requireSetup().headers,
-        }),
-      );
+    await unwrapAsync(
+      taskRoutes(taskId).finish.post(undefined, {
+        headers: requireSetup().headers,
+      }),
+    );
 
-      expect((await loadTask(taskId))?.status).toBe("succeeded");
-      expect(await commentsOf(workItemId)).toEqual([]);
-    },
-  );
+    expect((await loadTask(taskId))?.status).toBe("succeeded");
+    expect(await commentsOf(workItemId)).toEqual([]);
+  });
 
-  concurrentTest(
-    "Finish without a person ever replying posts no summary comment",
-    async () => {
-      const { workItemId, taskId, conversationId } =
-        await handedOver("conversation");
+  test("Finish without a person ever replying posts no summary comment", async () => {
+    const { workItemId, taskId, conversationId } =
+      await handedOver("conversation");
 
-      await unwrapAsync(
-        taskRoutes(taskId).finish.post(undefined, {
-          headers: requireSetup().headers,
-        }),
-      );
+    await unwrapAsync(
+      taskRoutes(taskId).finish.post(undefined, {
+        headers: requireSetup().headers,
+      }),
+    );
 
-      expect(await conversationStatusOf(conversationId)).toBe("idle");
-      expect(await commentsOf(workItemId)).toEqual([]);
-    },
-  );
+    expect(await conversationStatusOf(conversationId)).toBe("idle");
+    expect(await commentsOf(workItemId)).toEqual([]);
+  });
 });

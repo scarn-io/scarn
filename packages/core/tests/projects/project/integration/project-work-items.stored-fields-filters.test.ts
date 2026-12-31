@@ -1,8 +1,8 @@
 import { createAppContext } from "@/lib/di";
 import { createApp } from "@scarn/api/app";
 import { createScarnTreaty } from "tests/treaty";
-import { beforeAll, describe, expect } from "bun:test";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { beforeAll, describe, expect, test } from "bun:test";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { anyJsonObjectSchema } from "@scarn/core/common/contracts/json";
 import fieldsFixtureJson from "tests/work-items/work-item/fixtures/fields.json";
 import {
@@ -63,19 +63,19 @@ describe("project work items field filters on the stored fields fixture", () => 
     return page.items.map((item) => item.title).sort();
   };
 
-  concurrentTest("filters on a string field", async () => {
+  test("filters on a string field", async () => {
     expect(await filterTitles("state", "open")).toEqual([
       "fixture github issue",
     ]);
   });
 
-  concurrentTest("filters on a field several sources write", async () => {
+  test("filters on a field several sources write", async () => {
     expect(await filterTitles("reporter", "Example Reporter")).toEqual(
       ["fixture bitbucket issue", "fixture jira issue"].sort(),
     );
   });
 
-  concurrentTest("filters on number and boolean fields as text", async () => {
+  test("filters on number and boolean fields as text", async () => {
     expect(await filterTitles("number", "42")).toEqual([
       "fixture github issue",
     ]);
@@ -87,14 +87,14 @@ describe("project work items field filters on the stored fields fixture", () => 
     ]);
   });
 
-  concurrentTest("does not match object or array fields", async () => {
+  test("does not match object or array fields", async () => {
     expect(await filterTitles("customfield_10010", "Example option")).toEqual(
       [],
     );
     expect(await filterTitles("customfield_10020", "one")).toEqual([]);
   });
 
-  concurrentTest("reads every fixture's fields back unchanged", async () => {
+  test("reads every fixture's fields back unchanged", async () => {
     const response = await app.handle(
       new Request(
         `http://localhost/api/projects/${seeded().projectId}/work-items`,
@@ -112,7 +112,7 @@ describe("project work items field filters on the stored fields fixture", () => 
     }
   });
 
-  concurrentTest("lists the fixture's scalar fields as options", async () => {
+  test("lists the fixture's scalar fields as options", async () => {
     const options = await unwrapAsync(
       apiClient.api
         .projects({ projectId: seeded().projectId })

@@ -1,5 +1,4 @@
-import { describe, expect } from "bun:test";
-import { concurrentTest } from "tests/utils";
+import { describe, expect, test } from "bun:test";
 import { parseArtifactMarkers } from "@/notifications/comment-artifacts/domain/parse-artifact-markers";
 import { applyResolution } from "@/notifications/comment-artifacts/domain/apply-artifact-resolution";
 import { matchesArtifactGlob } from "@/notifications/comment-artifacts/domain/match-artifact-glob";
@@ -35,7 +34,7 @@ const resolveWith = (
   }));
 
 describe("parseArtifactMarkers", () => {
-  concurrentTest("parses standalone signal and path markers", () => {
+  test("parses standalone signal and path markers", () => {
     const body = [
       "Here is the repro.",
       "",
@@ -68,7 +67,7 @@ describe("parseArtifactMarkers", () => {
     );
   });
 
-  concurrentTest("warns about a marker that shares its paragraph", () => {
+  test("warns about a marker that shares its paragraph", () => {
     const { markers, warnings } = parseArtifactMarkers(
       "See [the log](artifact:run.log) for details.",
     );
@@ -81,7 +80,7 @@ describe("parseArtifactMarkers", () => {
     });
   });
 
-  concurrentTest("unescapes captions and angle-bracketed refs", () => {
+  test("unescapes captions and angle-bracketed refs", () => {
     const { markers } = parseArtifactMarkers(
       "![a \\[b\\] c](<artifact:my shots/home (1).png>)",
     );
@@ -92,7 +91,7 @@ describe("parseArtifactMarkers", () => {
     });
   });
 
-  concurrentTest("ignores ordinary links and images", () => {
+  test("ignores ordinary links and images", () => {
     const { markers } = parseArtifactMarkers(
       "![x](https://example.test/x.png) and [y](https://example.test)",
     );
@@ -102,7 +101,7 @@ describe("parseArtifactMarkers", () => {
 });
 
 describe("matchesArtifactGlob", () => {
-  concurrentTest("matches exact names, segment wildcards and **", () => {
+  test("matches exact names, segment wildcards and **", () => {
     expect(matchesArtifactGlob("home.png", "home.png")).toBe(true);
     expect(matchesArtifactGlob("home.png", "shots/home.png")).toBe(false);
     expect(matchesArtifactGlob("shots/*.png", "shots/home.png")).toBe(true);
@@ -115,45 +114,42 @@ describe("matchesArtifactGlob", () => {
 });
 
 describe("applyResolution", () => {
-  concurrentTest(
-    "removes the paragraph of an unavailable optional marker",
-    () => {
-      const body = [
+  test("removes the paragraph of an unavailable optional marker", () => {
+    const body = [
+      "Intro.",
+      "",
+      "![Screenshot](artifact:shots/*.png)",
+      "",
+      "![Video](artifact:signal/record/reproVideo)",
+      "",
+      "Outro.",
+    ].join("\n");
+
+    const applied = applyResolution(
+      body,
+      resolveWith(body, [unavailable(false), resolved]),
+    );
+
+    expect(applied.body).toBe(
+      [
         "Intro.",
-        "",
-        "![Screenshot](artifact:shots/*.png)",
         "",
         "![Video](artifact:signal/record/reproVideo)",
         "",
         "Outro.",
-      ].join("\n");
+      ].join("\n"),
+    );
+    expect(applied.leftOut).toEqual([
+      {
+        markerIndex: 0,
+        ref: { type: "path", pattern: "shots/*.png" },
+        caption: "Screenshot",
+        reason: "no_match",
+      },
+    ]);
+  });
 
-      const applied = applyResolution(
-        body,
-        resolveWith(body, [unavailable(false), resolved]),
-      );
-
-      expect(applied.body).toBe(
-        [
-          "Intro.",
-          "",
-          "![Video](artifact:signal/record/reproVideo)",
-          "",
-          "Outro.",
-        ].join("\n"),
-      );
-      expect(applied.leftOut).toEqual([
-        {
-          markerIndex: 0,
-          ref: { type: "path", pattern: "shots/*.png" },
-          caption: "Screenshot",
-          reason: "no_match",
-        },
-      ]);
-    },
-  );
-
-  concurrentTest("re-indexes the kept markers against the new body", () => {
+  test("re-indexes the kept markers against the new body", () => {
     const body = "![A](artifact:a.png)\n\n[B](artifact:b.txt)";
 
     const applied = applyResolution(
@@ -170,7 +166,7 @@ describe("applyResolution", () => {
     });
   });
 
-  concurrentTest("removes a trailing marker and the space before it", () => {
+  test("removes a trailing marker and the space before it", () => {
     const body = "Intro.\n\n![Gone](artifact:gone.png)\n";
 
     const applied = applyResolution(
@@ -181,7 +177,7 @@ describe("applyResolution", () => {
     expect(applied.body).toBe("Intro.");
   });
 
-  concurrentTest("removes only the marker text of an inline marker", () => {
+  test("removes only the marker text of an inline marker", () => {
     const body = "See [the log](artifact:run.log) for details.";
 
     const applied = applyResolution(
@@ -193,7 +189,7 @@ describe("applyResolution", () => {
     expect(applied.leftOut).toHaveLength(1);
   });
 
-  concurrentTest("keeps unavailable required markers", () => {
+  test("keeps unavailable required markers", () => {
     const body = "![Video](artifact:signal/record/reproVideo)";
 
     const applied = applyResolution(

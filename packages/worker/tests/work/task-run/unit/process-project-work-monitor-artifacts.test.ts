@@ -18,274 +18,163 @@ import {
 } from "./helpers/process-project-work-monitor-artifacts-fixtures";
 
 describe("monitorStartedClaimedTaskRun artifacts", () => {
-  test.concurrent(
-    "collects artifacts and flushes logs BEFORE completing the step (success)",
-    async () => {
-      const workspacePath = await mkdtemp(
-        path.join(os.tmpdir(), "scarn-monitor-artifact-order-"),
-      );
-      const startedTask = createStartedTask(workspacePath);
-      const tracker = createTracker();
-      const input = createInput(startedTask);
+  test("collects artifacts and flushes logs BEFORE completing the step (success)", async () => {
+    const workspacePath = await mkdtemp(
+      path.join(os.tmpdir(), "scarn-monitor-artifact-order-"),
+    );
+    const startedTask = createStartedTask(workspacePath);
+    const tracker = createTracker();
+    const input = createInput(startedTask);
 
-      await writeCurrentExecutionInfoFile(workspacePath, {
-        taskRunId: startedTask.taskRunId,
-        resultSchemaJson: resultSchema,
-        turnsRemaining: null,
-      });
+    await writeCurrentExecutionInfoFile(workspacePath, {
+      taskRunId: startedTask.taskRunId,
+      resultSchemaJson: resultSchema,
+      turnsRemaining: null,
+    });
 
-      const stepArtifactsDir = path.join(
-        workspacePath,
-        ".scarn",
-        "step-artifacts",
-      );
+    const stepArtifactsDir = path.join(
+      workspacePath,
+      ".scarn",
+      "step-artifacts",
+    );
 
-      const callOrder: string[] = [];
-      const saveArtifact = vi.fn(() => {
-        callOrder.push("saveArtifact");
-        return Promise.resolve({ storeRef: "store-ref", sizeBytes: 1 });
-      });
-      const flush = vi.fn(() => {
-        callOrder.push("flush");
-        return Promise.resolve();
-      });
-      const completeTaskRun = vi.fn(() => {
-        callOrder.push("completeTaskRun");
-        return Promise.resolve(undefined);
-      });
+    const callOrder: string[] = [];
+    const saveArtifact = vi.fn(() => {
+      callOrder.push("saveArtifact");
+      return Promise.resolve({ storeRef: "store-ref", sizeBytes: 1 });
+    });
+    const flush = vi.fn(() => {
+      callOrder.push("flush");
+      return Promise.resolve();
+    });
+    const completeTaskRun = vi.fn(() => {
+      callOrder.push("completeTaskRun");
+      return Promise.resolve(undefined);
+    });
 
-      let statusCall = 0;
-      const deps = createDeps({
-        callOrder,
-        saveArtifact,
-        completeTaskRun,
-        finalStepStatus: "succeeded",
-        getSessionStatus: vi.fn(async () => {
-          statusCall += 1;
-          if (statusCall === 1) {
-            return { running: true };
-          }
-          if (statusCall === 2) {
-            return { running: false };
-          }
-          await mkdir(stepArtifactsDir, { recursive: true });
-          await writeFile(
-            path.join(stepArtifactsDir, "trace.zip"),
-            buildTestZip(["trace.trace", "trace.network"]),
-          );
-          await writeFile(
-            buildFindingsSubmissionPath(workspacePath),
-            `${JSON.stringify({ findingsJson: { summary: "done" } }, null, 2)}\n`,
-            "utf8",
-          );
+    let statusCall = 0;
+    const deps = createDeps({
+      callOrder,
+      saveArtifact,
+      completeTaskRun,
+      finalStepStatus: "succeeded",
+      getSessionStatus: vi.fn(async () => {
+        statusCall += 1;
+        if (statusCall === 1) {
+          return { running: true };
+        }
+        if (statusCall === 2) {
           return { running: false };
-        }),
-      });
-
-      await monitorStartedClaimedTaskRun(
-        input,
-        deps,
-        tracker,
-        startedTask,
-        stopStub(),
-        { flush, mask: (text: string) => text },
-      );
-
-      // Core regression guard: artifacts are collected and logs flushed while
-      // the step is still "running", i.e. before completeTaskRun.
-      expect(callOrder).toEqual(["saveArtifact", "flush", "completeTaskRun"]);
-      // Idempotency: the artifact is collected exactly once.
-      expect(saveArtifact).toHaveBeenCalledTimes(1);
-      expect(saveArtifact).toHaveBeenCalledWith({
-        taskRunId: startedTask.taskRunId,
-        claimToken: startedTask.claimToken,
-        sourcePath: path.join(stepArtifactsDir, "trace.zip"),
-        relativeStorePath: "trace.zip",
-        kind: "playwright-trace",
-      });
-      // eslint-disable-next-line @typescript-eslint/unbound-method
-      expect(tracker.markSucceeded).toHaveBeenCalledTimes(1);
-    },
-  );
-
-  test.concurrent(
-    "collects artifacts and flushes logs on the failure path, propagating the error",
-    async () => {
-      const workspacePath = await mkdtemp(
-        path.join(os.tmpdir(), "scarn-monitor-artifact-fail-"),
-      );
-      const startedTask = createStartedTask(workspacePath);
-      const tracker = createTracker();
-      const input = createInput(startedTask);
-
-      await writeCurrentExecutionInfoFile(workspacePath, {
-        taskRunId: startedTask.taskRunId,
-        resultSchemaJson: resultSchema,
-        turnsRemaining: null,
-      });
-
-      const stepArtifactsDir = path.join(
-        workspacePath,
-        ".scarn",
-        "step-artifacts",
-      );
-
-      const callOrder: string[] = [];
-      const saveArtifact = vi.fn(() => {
-        callOrder.push("saveArtifact");
-        return Promise.resolve({ storeRef: "store-ref", sizeBytes: 1 });
-      });
-      const flush = vi.fn(() => {
-        callOrder.push("flush");
-        return Promise.resolve();
-      });
-      const completeTaskRun = vi.fn(() => {
-        callOrder.push("completeTaskRun");
-        return Promise.resolve(undefined);
-      });
-
-      let statusCall = 0;
-      const deps = createDeps({
-        callOrder,
-        saveArtifact,
-        completeTaskRun,
-        // Never reached: findings validation throws before completion.
-        finalStepStatus: "running",
-        getSessionStatus: vi.fn(async () => {
-          statusCall += 1;
-          if (statusCall === 1) {
-            return { running: true };
-          }
-          if (statusCall === 2) {
-            return { running: false };
-          }
-          // The agent wrote an artifact AND a findings file, but the findings
-          // do NOT match the result schema, so tryPersistAgentFindings throws
-          // before onBeforeComplete runs — driving the catch-block failure path.
-          await mkdir(stepArtifactsDir, { recursive: true });
-          await writeFile(
-            path.join(stepArtifactsDir, "trace.zip"),
-            buildTestZip(["trace.trace", "trace.network"]),
-          );
-          await writeFile(
-            buildFindingsSubmissionPath(workspacePath),
-            `${JSON.stringify({ findingsJson: { unexpected: true } }, null, 2)}\n`,
-            "utf8",
-          );
-          return { running: false };
-        }),
-      });
-
-      // The findings validation failure must propagate unchanged (the failure
-      // path's best-effort artifact collection must not swallow/replace it).
-      let thrown: unknown;
-      try {
-        await monitorStartedClaimedTaskRun(
-          input,
-          deps,
-          tracker,
-          startedTask,
-          stopStub(),
-          { flush, mask: (text: string) => text },
+        }
+        await mkdir(stepArtifactsDir, { recursive: true });
+        await writeFile(
+          path.join(stepArtifactsDir, "trace.zip"),
+          buildTestZip(["trace.trace", "trace.network"]),
         );
-      } catch (error) {
-        thrown = error;
-      }
-      expect(thrown).toBeInstanceOf(Error);
-      expect((thrown as Error).message).toMatch(
-        /findingsJson does not match resultSchemaJson/,
-      );
+        await writeFile(
+          buildFindingsSubmissionPath(workspacePath),
+          `${JSON.stringify({ findingsJson: { summary: "done" } }, null, 2)}\n`,
+          "utf8",
+        );
+        return { running: false };
+      }),
+    });
 
-      // Artifacts are still collected on the failure path...
-      expect(saveArtifact).toHaveBeenCalledTimes(1);
-      expect(saveArtifact).toHaveBeenCalledWith({
-        taskRunId: startedTask.taskRunId,
-        claimToken: startedTask.claimToken,
-        sourcePath: path.join(stepArtifactsDir, "trace.zip"),
-        relativeStorePath: "trace.zip",
-        kind: "playwright-trace",
-      });
-      // ...and the log stream is flushed on the failure path too.
-      expect(flush).toHaveBeenCalledTimes(1);
-      // The failure path never completes the step.
-      expect(completeTaskRun).not.toHaveBeenCalled();
-      // The step is marked failed, not succeeded.
-      // eslint-disable-next-line @typescript-eslint/unbound-method
-      expect(tracker.markFailed).toHaveBeenCalledTimes(1);
-      // eslint-disable-next-line @typescript-eslint/unbound-method
-      expect(tracker.markSucceeded).not.toHaveBeenCalled();
-    },
-  );
+    await monitorStartedClaimedTaskRun(
+      input,
+      deps,
+      tracker,
+      startedTask,
+      stopStub(),
+      { flush, mask: (text: string) => text },
+    );
 
-  test.concurrent(
-    "prunes local artifacts once after saving, and a prune() rejection doesn't fail the step or block completion",
-    async () => {
-      const workspacePath = await mkdtemp(
-        path.join(os.tmpdir(), "scarn-monitor-artifact-prune-"),
-      );
-      const startedTask = createStartedTask(workspacePath);
-      const tracker = createTracker();
-      const input = createInput(startedTask);
+    // Core regression guard: artifacts are collected and logs flushed while
+    // the step is still "running", i.e. before completeTaskRun.
+    expect(callOrder).toEqual(["saveArtifact", "flush", "completeTaskRun"]);
+    // Idempotency: the artifact is collected exactly once.
+    expect(saveArtifact).toHaveBeenCalledTimes(1);
+    expect(saveArtifact).toHaveBeenCalledWith({
+      taskRunId: startedTask.taskRunId,
+      claimToken: startedTask.claimToken,
+      sourcePath: path.join(stepArtifactsDir, "trace.zip"),
+      relativeStorePath: "trace.zip",
+      kind: "playwright-trace",
+    });
+    // eslint-disable-next-line @typescript-eslint/unbound-method
+    expect(tracker.markSucceeded).toHaveBeenCalledTimes(1);
+  });
 
-      await writeCurrentExecutionInfoFile(workspacePath, {
-        taskRunId: startedTask.taskRunId,
-        resultSchemaJson: resultSchema,
-        turnsRemaining: null,
-      });
+  test("collects artifacts and flushes logs on the failure path, propagating the error", async () => {
+    const workspacePath = await mkdtemp(
+      path.join(os.tmpdir(), "scarn-monitor-artifact-fail-"),
+    );
+    const startedTask = createStartedTask(workspacePath);
+    const tracker = createTracker();
+    const input = createInput(startedTask);
 
-      const stepArtifactsDir = path.join(
-        workspacePath,
-        ".scarn",
-        "step-artifacts",
-      );
+    await writeCurrentExecutionInfoFile(workspacePath, {
+      taskRunId: startedTask.taskRunId,
+      resultSchemaJson: resultSchema,
+      turnsRemaining: null,
+    });
 
-      const callOrder: string[] = [];
-      const saveArtifact = vi.fn(() => {
-        callOrder.push("saveArtifact");
-        return Promise.resolve({ storeRef: "store-ref", sizeBytes: 1 });
-      });
-      const prune = vi.fn(() => {
-        callOrder.push("prune");
-        return Promise.reject(new Error("prune failed"));
-      });
-      const flush = vi.fn(() => {
-        callOrder.push("flush");
-        return Promise.resolve();
-      });
-      const completeTaskRun = vi.fn(() => {
-        callOrder.push("completeTaskRun");
-        return Promise.resolve(undefined);
-      });
+    const stepArtifactsDir = path.join(
+      workspacePath,
+      ".scarn",
+      "step-artifacts",
+    );
 
-      let statusCall = 0;
-      const deps = createDeps({
-        callOrder,
-        saveArtifact,
-        completeTaskRun,
-        finalStepStatus: "succeeded",
-        prune,
-        getSessionStatus: vi.fn(async () => {
-          statusCall += 1;
-          if (statusCall === 1) {
-            return { running: true };
-          }
-          if (statusCall === 2) {
-            return { running: false };
-          }
-          await mkdir(stepArtifactsDir, { recursive: true });
-          await writeFile(
-            path.join(stepArtifactsDir, "trace.zip"),
-            buildTestZip(["trace.trace", "trace.network"]),
-          );
-          await writeFile(
-            buildFindingsSubmissionPath(workspacePath),
-            `${JSON.stringify({ findingsJson: { summary: "done" } }, null, 2)}\n`,
-            "utf8",
-          );
+    const callOrder: string[] = [];
+    const saveArtifact = vi.fn(() => {
+      callOrder.push("saveArtifact");
+      return Promise.resolve({ storeRef: "store-ref", sizeBytes: 1 });
+    });
+    const flush = vi.fn(() => {
+      callOrder.push("flush");
+      return Promise.resolve();
+    });
+    const completeTaskRun = vi.fn(() => {
+      callOrder.push("completeTaskRun");
+      return Promise.resolve(undefined);
+    });
+
+    let statusCall = 0;
+    const deps = createDeps({
+      callOrder,
+      saveArtifact,
+      completeTaskRun,
+      // Never reached: findings validation throws before completion.
+      finalStepStatus: "running",
+      getSessionStatus: vi.fn(async () => {
+        statusCall += 1;
+        if (statusCall === 1) {
+          return { running: true };
+        }
+        if (statusCall === 2) {
           return { running: false };
-        }),
-      });
+        }
+        // The agent wrote an artifact AND a findings file, but the findings
+        // do NOT match the result schema, so tryPersistAgentFindings throws
+        // before onBeforeComplete runs — driving the catch-block failure path.
+        await mkdir(stepArtifactsDir, { recursive: true });
+        await writeFile(
+          path.join(stepArtifactsDir, "trace.zip"),
+          buildTestZip(["trace.trace", "trace.network"]),
+        );
+        await writeFile(
+          buildFindingsSubmissionPath(workspacePath),
+          `${JSON.stringify({ findingsJson: { unexpected: true } }, null, 2)}\n`,
+          "utf8",
+        );
+        return { running: false };
+      }),
+    });
 
+    // The findings validation failure must propagate unchanged (the failure
+    // path's best-effort artifact collection must not swallow/replace it).
+    let thrown: unknown;
+    try {
       await monitorStartedClaimedTaskRun(
         input,
         deps,
@@ -294,21 +183,123 @@ describe("monitorStartedClaimedTaskRun artifacts", () => {
         stopStub(),
         { flush, mask: (text: string) => text },
       );
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(Error);
+    expect((thrown as Error).message).toMatch(
+      /findingsJson does not match resultSchemaJson/,
+    );
 
-      // Runs exactly once, after the artifact save, and a rejection doesn't
-      // stop completeTaskRun from running afterward.
-      expect(callOrder).toEqual([
-        "saveArtifact",
-        "prune",
-        "flush",
-        "completeTaskRun",
-      ]);
-      expect(prune).toHaveBeenCalledTimes(1);
-      expect(completeTaskRun).toHaveBeenCalledTimes(1);
-      // eslint-disable-next-line @typescript-eslint/unbound-method
-      expect(tracker.markSucceeded).toHaveBeenCalledTimes(1);
-      // eslint-disable-next-line @typescript-eslint/unbound-method
-      expect(tracker.markFailed).not.toHaveBeenCalled();
-    },
-  );
+    // Artifacts are still collected on the failure path...
+    expect(saveArtifact).toHaveBeenCalledTimes(1);
+    expect(saveArtifact).toHaveBeenCalledWith({
+      taskRunId: startedTask.taskRunId,
+      claimToken: startedTask.claimToken,
+      sourcePath: path.join(stepArtifactsDir, "trace.zip"),
+      relativeStorePath: "trace.zip",
+      kind: "playwright-trace",
+    });
+    // ...and the log stream is flushed on the failure path too.
+    expect(flush).toHaveBeenCalledTimes(1);
+    // The failure path never completes the step.
+    expect(completeTaskRun).not.toHaveBeenCalled();
+    // The step is marked failed, not succeeded.
+    // eslint-disable-next-line @typescript-eslint/unbound-method
+    expect(tracker.markFailed).toHaveBeenCalledTimes(1);
+    // eslint-disable-next-line @typescript-eslint/unbound-method
+    expect(tracker.markSucceeded).not.toHaveBeenCalled();
+  });
+
+  test("prunes local artifacts once after saving, and a prune() rejection doesn't fail the step or block completion", async () => {
+    const workspacePath = await mkdtemp(
+      path.join(os.tmpdir(), "scarn-monitor-artifact-prune-"),
+    );
+    const startedTask = createStartedTask(workspacePath);
+    const tracker = createTracker();
+    const input = createInput(startedTask);
+
+    await writeCurrentExecutionInfoFile(workspacePath, {
+      taskRunId: startedTask.taskRunId,
+      resultSchemaJson: resultSchema,
+      turnsRemaining: null,
+    });
+
+    const stepArtifactsDir = path.join(
+      workspacePath,
+      ".scarn",
+      "step-artifacts",
+    );
+
+    const callOrder: string[] = [];
+    const saveArtifact = vi.fn(() => {
+      callOrder.push("saveArtifact");
+      return Promise.resolve({ storeRef: "store-ref", sizeBytes: 1 });
+    });
+    const prune = vi.fn(() => {
+      callOrder.push("prune");
+      return Promise.reject(new Error("prune failed"));
+    });
+    const flush = vi.fn(() => {
+      callOrder.push("flush");
+      return Promise.resolve();
+    });
+    const completeTaskRun = vi.fn(() => {
+      callOrder.push("completeTaskRun");
+      return Promise.resolve(undefined);
+    });
+
+    let statusCall = 0;
+    const deps = createDeps({
+      callOrder,
+      saveArtifact,
+      completeTaskRun,
+      finalStepStatus: "succeeded",
+      prune,
+      getSessionStatus: vi.fn(async () => {
+        statusCall += 1;
+        if (statusCall === 1) {
+          return { running: true };
+        }
+        if (statusCall === 2) {
+          return { running: false };
+        }
+        await mkdir(stepArtifactsDir, { recursive: true });
+        await writeFile(
+          path.join(stepArtifactsDir, "trace.zip"),
+          buildTestZip(["trace.trace", "trace.network"]),
+        );
+        await writeFile(
+          buildFindingsSubmissionPath(workspacePath),
+          `${JSON.stringify({ findingsJson: { summary: "done" } }, null, 2)}\n`,
+          "utf8",
+        );
+        return { running: false };
+      }),
+    });
+
+    await monitorStartedClaimedTaskRun(
+      input,
+      deps,
+      tracker,
+      startedTask,
+      stopStub(),
+      { flush, mask: (text: string) => text },
+    );
+
+    // Runs exactly once, after the artifact save, and a rejection doesn't
+    // stop completeTaskRun from running afterward.
+    expect(callOrder).toEqual([
+      "saveArtifact",
+      "prune",
+      "flush",
+      "completeTaskRun",
+    ]);
+    expect(prune).toHaveBeenCalledTimes(1);
+    expect(completeTaskRun).toHaveBeenCalledTimes(1);
+    // eslint-disable-next-line @typescript-eslint/unbound-method
+    expect(tracker.markSucceeded).toHaveBeenCalledTimes(1);
+    // eslint-disable-next-line @typescript-eslint/unbound-method
+    expect(tracker.markFailed).not.toHaveBeenCalled();
+  });
 });

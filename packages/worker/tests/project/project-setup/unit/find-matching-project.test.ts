@@ -9,7 +9,6 @@ import { writeProjectConfig } from "../../../../src/project/project-config/appli
 import { findMatchingProject } from "../../../../src/project/project-setup/application/find-matching-project";
 import { localConfigSetup } from "../../../../src/project/project-setup/application/local-config-setup";
 import { git } from "../../../runtime/runtime-service/unit/git-test-fixtures";
-import { concurrentTest } from "../../../utils";
 
 const LOCAL_SSH_REMOTE = "git@github.com:Acme/My-Repo.git";
 
@@ -42,99 +41,87 @@ function fakeClient(projects: ProjectRow[]) {
 }
 
 describe("findMatchingProject", () => {
-  concurrentTest(
-    "returns the project whose gitUrl matches exactly",
-    async () => {
-      const theProject = project({
-        id: "the-project",
-        gitUrl: "git@github.com:acme/my-repo.git",
-      });
-      const client = fakeClient([
-        project({
-          id: "other-project",
-          gitUrl: "git@github.com:acme/other.git",
-        }),
-        theProject,
-      ]);
+  test("returns the project whose gitUrl matches exactly", async () => {
+    const theProject = project({
+      id: "the-project",
+      gitUrl: "git@github.com:acme/my-repo.git",
+    });
+    const client = fakeClient([
+      project({
+        id: "other-project",
+        gitUrl: "git@github.com:acme/other.git",
+      }),
+      theProject,
+    ]);
 
-      const result = await findMatchingProject({
-        client,
-        gitUrl: "git@github.com:acme/my-repo.git",
-      });
+    const result = await findMatchingProject({
+      client,
+      gitUrl: "git@github.com:acme/my-repo.git",
+    });
 
-      expect(result).toEqual({ project: theProject, matchCount: 1 });
-    },
-  );
+    expect(result).toEqual({ project: theProject, matchCount: 1 });
+  });
 
-  concurrentTest(
-    "matches a local SSH remote against the HTTPS URL the GitHub picker stores",
-    async () => {
-      const stored = project({
-        id: "github-project",
+  test("matches a local SSH remote against the HTTPS URL the GitHub picker stores", async () => {
+    const stored = project({
+      id: "github-project",
+      gitUrl: "https://github.com/acme/my-repo.git",
+    });
+    const client = fakeClient([stored]);
+
+    const result = await findMatchingProject({
+      client,
+      gitUrl: LOCAL_SSH_REMOTE,
+    });
+
+    expect(result?.project).toEqual(stored);
+  });
+
+  test("picks the oldest project, then the lowest id, and reports how many matched", async () => {
+    const client = fakeClient([
+      project({
+        id: "c-newest",
+        gitUrl: "https://github.com/acme/my-repo",
+        createdAt: "2026-03-01T00:00:00.000Z",
+      }),
+      project({
+        id: "b-oldest",
+        gitUrl: "ssh://git@github.com/acme/my-repo.git",
+        createdAt: "2026-01-01T00:00:00.000Z",
+      }),
+      project({
+        id: "a-oldest",
         gitUrl: "https://github.com/acme/my-repo.git",
-      });
-      const client = fakeClient([stored]);
+        createdAt: "2026-01-01T00:00:00.000Z",
+      }),
+      project({ id: "unrelated" }),
+    ]);
 
-      const result = await findMatchingProject({
-        client,
-        gitUrl: LOCAL_SSH_REMOTE,
-      });
+    const result = await findMatchingProject({
+      client,
+      gitUrl: LOCAL_SSH_REMOTE,
+    });
 
-      expect(result?.project).toEqual(stored);
-    },
-  );
+    expect(result?.project.id).toBe("a-oldest");
+    expect(result?.matchCount).toBe(3);
+  });
 
-  concurrentTest(
-    "picks the oldest project, then the lowest id, and reports how many matched",
-    async () => {
-      const client = fakeClient([
-        project({
-          id: "c-newest",
-          gitUrl: "https://github.com/acme/my-repo",
-          createdAt: "2026-03-01T00:00:00.000Z",
-        }),
-        project({
-          id: "b-oldest",
-          gitUrl: "ssh://git@github.com/acme/my-repo.git",
-          createdAt: "2026-01-01T00:00:00.000Z",
-        }),
-        project({
-          id: "a-oldest",
-          gitUrl: "https://github.com/acme/my-repo.git",
-          createdAt: "2026-01-01T00:00:00.000Z",
-        }),
-        project({ id: "unrelated" }),
-      ]);
+  test("falls back to exact equality for remotes with no identity key", async () => {
+    const local = project({ id: "local", gitUrl: "/srv/git/my-repo.git" });
+    const client = fakeClient([
+      project({ id: "near-miss", gitUrl: "/srv/git/my-repo" }),
+      local,
+    ]);
 
-      const result = await findMatchingProject({
-        client,
-        gitUrl: LOCAL_SSH_REMOTE,
-      });
+    const result = await findMatchingProject({
+      client,
+      gitUrl: "/srv/git/my-repo.git",
+    });
 
-      expect(result?.project.id).toBe("a-oldest");
-      expect(result?.matchCount).toBe(3);
-    },
-  );
+    expect(result).toEqual({ project: local, matchCount: 1 });
+  });
 
-  concurrentTest(
-    "falls back to exact equality for remotes with no identity key",
-    async () => {
-      const local = project({ id: "local", gitUrl: "/srv/git/my-repo.git" });
-      const client = fakeClient([
-        project({ id: "near-miss", gitUrl: "/srv/git/my-repo" }),
-        local,
-      ]);
-
-      const result = await findMatchingProject({
-        client,
-        gitUrl: "/srv/git/my-repo.git",
-      });
-
-      expect(result).toEqual({ project: local, matchCount: 1 });
-    },
-  );
-
-  concurrentTest("returns undefined when no project matches", async () => {
+  test("returns undefined when no project matches", async () => {
     const client = fakeClient([
       project({ id: "other-project", gitUrl: "git@github.com:acme/other.git" }),
     ]);
@@ -147,7 +134,7 @@ describe("findMatchingProject", () => {
     expect(result).toBeUndefined();
   });
 
-  concurrentTest("treats a null/missing data list as no projects", async () => {
+  test("treats a null/missing data list as no projects", async () => {
     const client = {
       projects: { listProjects: () => Promise.resolve({ data: null }) },
     } as unknown as ReturnType<typeof createScarnClient>;
@@ -160,34 +147,31 @@ describe("findMatchingProject", () => {
     expect(result).toBeUndefined();
   });
 
-  concurrentTest(
-    "throws instead of reporting no match when the list request fails",
-    async () => {
-      const client = {
-        projects: {
-          listProjects: () =>
-            Promise.resolve({
-              data: undefined,
-              error: { status: 401, title: "Unauthorized" },
-              response: { status: 401 },
-            }),
-        },
-      } as unknown as ReturnType<typeof createScarnClient>;
+  test("throws instead of reporting no match when the list request fails", async () => {
+    const client = {
+      projects: {
+        listProjects: () =>
+          Promise.resolve({
+            data: undefined,
+            error: { status: 401, title: "Unauthorized" },
+            response: { status: 401 },
+          }),
+      },
+    } as unknown as ReturnType<typeof createScarnClient>;
 
-      let caught: unknown;
-      try {
-        await findMatchingProject({
-          client,
-          gitUrl: LOCAL_SSH_REMOTE,
-        });
-      } catch (error) {
-        caught = error;
-      }
+    let caught: unknown;
+    try {
+      await findMatchingProject({
+        client,
+        gitUrl: LOCAL_SSH_REMOTE,
+      });
+    } catch (error) {
+      caught = error;
+    }
 
-      expect(caught).toBeInstanceOf(ConfigurationError);
-      expect((caught as Error).message).toContain("HTTP 401");
-    },
-  );
+    expect(caught).toBeInstanceOf(ConfigurationError);
+    expect((caught as Error).message).toContain("HTTP 401");
+  });
 });
 
 describe("localConfigSetup", () => {

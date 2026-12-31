@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import {
@@ -15,7 +15,6 @@ import { managedConnectionDefinitionFromPreset } from "@/connections/managed-mcp
 import { getDb } from "@/lib/db";
 import { managedOAuthAttempts, projects } from "@/lib/db/schema";
 import { expectPgError } from "tests/lib/db/orchestration-schema-test-support";
-import { concurrentTest } from "tests/utils";
 
 const NOW = new Date("2026-11-17T12:00:00.000Z");
 
@@ -69,80 +68,74 @@ describe("drizzle managed OAuth attempt repo: bindings", () => {
       now: NOW,
     });
 
-  concurrentTest(
-    "browser and loopback attempts round-trip their binding",
-    async () => {
-      const { connection } = await startConnecting();
-      const attemptRepo = new DrizzleManagedOAuthAttemptRepo();
-      const browser = newAttempt(connection, {
-        kind: "browser",
-        sessionDigest: crypto.randomUUID(),
-      });
-      const loopback = newAttempt(connection, {
-        kind: "loopback",
-        secretDigest: crypto.randomUUID(),
-      });
-      await attemptRepo.insert(browser);
-      await attemptRepo.insert(loopback);
+  test("browser and loopback attempts round-trip their binding", async () => {
+    const { connection } = await startConnecting();
+    const attemptRepo = new DrizzleManagedOAuthAttemptRepo();
+    const browser = newAttempt(connection, {
+      kind: "browser",
+      sessionDigest: crypto.randomUUID(),
+    });
+    const loopback = newAttempt(connection, {
+      kind: "loopback",
+      secretDigest: crypto.randomUUID(),
+    });
+    await attemptRepo.insert(browser);
+    await attemptRepo.insert(loopback);
 
-      for (const attempt of [browser, loopback]) {
-        const stored = await attemptRepo.findByStateDigest(attempt.stateDigest);
-        expect(stored?.binding).toEqual(attempt.binding);
-        expect(stored?.redirectUri).toBe(attempt.redirectUri);
-      }
-      const [row] = await getDb()
-        .select()
-        .from(managedOAuthAttempts)
-        .where(eq(managedOAuthAttempts.id, loopback.id));
-      expect(row?.completion).toBe("loopback");
-      expect(row?.browserSessionDigest).toBeNull();
-    },
-  );
+    for (const attempt of [browser, loopback]) {
+      const stored = await attemptRepo.findByStateDigest(attempt.stateDigest);
+      expect(stored?.binding).toEqual(attempt.binding);
+      expect(stored?.redirectUri).toBe(attempt.redirectUri);
+    }
+    const [row] = await getDb()
+      .select()
+      .from(managedOAuthAttempts)
+      .where(eq(managedOAuthAttempts.id, loopback.id));
+    expect(row?.completion).toBe("loopback");
+    expect(row?.browserSessionDigest).toBeNull();
+  });
 
-  concurrentTest(
-    "the database rejects an attempt whose binding digest doesn't match its completion",
-    async () => {
-      const { connection } = await startConnecting();
-      const attempt = newAttempt(connection, {
-        kind: "browser",
-        sessionDigest: crypto.randomUUID(),
-      });
-      await new DrizzleManagedOAuthAttemptRepo().insert(attempt);
-      const update = (
-        values: Partial<typeof managedOAuthAttempts.$inferInsert>,
-      ) =>
-        getDb()
-          .update(managedOAuthAttempts)
-          .set(values)
-          .where(eq(managedOAuthAttempts.id, attempt.id));
-      const constraint = {
-        code: "23514",
-        constraint: "managed_oauth_attempts_completion_check",
-      };
+  test("the database rejects an attempt whose binding digest doesn't match its completion", async () => {
+    const { connection } = await startConnecting();
+    const attempt = newAttempt(connection, {
+      kind: "browser",
+      sessionDigest: crypto.randomUUID(),
+    });
+    await new DrizzleManagedOAuthAttemptRepo().insert(attempt);
+    const update = (
+      values: Partial<typeof managedOAuthAttempts.$inferInsert>,
+    ) =>
+      getDb()
+        .update(managedOAuthAttempts)
+        .set(values)
+        .where(eq(managedOAuthAttempts.id, attempt.id));
+    const constraint = {
+      code: "23514",
+      constraint: "managed_oauth_attempts_completion_check",
+    };
 
-      await expectPgError(() => update({ completion: "loopback" }), constraint);
-      await expectPgError(
-        () => update({ completionSecretDigest: "secret-digest" }),
-        constraint,
-      );
-      await expectPgError(
-        () => update({ browserSessionDigest: null }),
-        constraint,
-      );
-      await expectPgError(
-        () =>
-          update({
-            completion: "elsewhere",
-            browserSessionDigest: null,
-            completionSecretDigest: "secret-digest",
-          }),
-        constraint,
-      );
-      await update({
-        completion: "loopback",
-        browserSessionDigest: null,
-        completionSecretDigest: "secret-digest",
-      });
-    },
-  );
+    await expectPgError(() => update({ completion: "loopback" }), constraint);
+    await expectPgError(
+      () => update({ completionSecretDigest: "secret-digest" }),
+      constraint,
+    );
+    await expectPgError(
+      () => update({ browserSessionDigest: null }),
+      constraint,
+    );
+    await expectPgError(
+      () =>
+        update({
+          completion: "elsewhere",
+          browserSessionDigest: null,
+          completionSecretDigest: "secret-digest",
+        }),
+      constraint,
+    );
+    await update({
+      completion: "loopback",
+      browserSessionDigest: null,
+      completionSecretDigest: "secret-digest",
+    });
+  });
 });

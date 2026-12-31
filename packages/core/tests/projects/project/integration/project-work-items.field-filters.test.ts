@@ -1,8 +1,8 @@
 import { createAppContext } from "@/lib/di";
 import { createApp } from "@scarn/api/app";
 import { createScarnTreaty } from "tests/treaty";
-import { beforeAll, describe, expect } from "bun:test";
-import { concurrentTest, fixedTimeProvider } from "tests/utils";
+import { beforeAll, describe, expect, test } from "bun:test";
+import { fixedTimeProvider } from "tests/utils";
 import type { PaginatedWorkItemsContract } from "@/work-items/work-item/contracts/work-item-contracts";
 import {
   createListingProject,
@@ -85,7 +85,7 @@ describe("project work items field filters", () => {
     return page.items.map((item) => item.title).sort();
   };
 
-  concurrentTest("ANDs two filters together", async () => {
+  test("ANDs two filters together", async () => {
     expect(
       await filterTitles([
         { key: "env", value: "prod" },
@@ -94,68 +94,62 @@ describe("project work items field filters", () => {
     ).toEqual(["prod gold"]);
   });
 
-  concurrentTest("a single filter matches across values", async () => {
+  test("a single filter matches across values", async () => {
     expect(await filterTitles([{ key: "tier", value: "gold" }])).toEqual([
       "dev gold",
       "prod gold",
     ]);
   });
 
-  concurrentTest("excludes rows missing the filtered key", async () => {
+  test("excludes rows missing the filtered key", async () => {
     const titles = await filterTitles([{ key: "tier", value: "gold" }]);
     expect(titles).not.toContain("prod no tier");
     expect(titles).not.toContain("scalar coercions");
   });
 
-  concurrentTest(
-    "excludes rows whose value is an array, object, or JSON null",
-    async () => {
-      const titles = await filterTitles([{ key: "tier", value: "gold" }]);
-      expect(titles).not.toContain("prod array tier");
-      expect(titles).not.toContain("prod object tier");
-      expect(titles).not.toContain("prod null tier");
-    },
-  );
+  test("excludes rows whose value is an array, object, or JSON null", async () => {
+    const titles = await filterTitles([{ key: "tier", value: "gold" }]);
+    expect(titles).not.toContain("prod array tier");
+    expect(titles).not.toContain("prod object tier");
+    expect(titles).not.toContain("prod null tier");
+  });
 
-  concurrentTest("matches a JSONB number against its text form", async () => {
+  test("matches a JSONB number against its text form", async () => {
     expect(await filterTitles([{ key: "count", value: "5" }])).toEqual([
       "scalar coercions",
     ]);
   });
 
-  concurrentTest("matches a JSONB boolean against its text form", async () => {
+  test("matches a JSONB boolean against its text form", async () => {
     expect(await filterTitles([{ key: "flag", value: "true" }])).toEqual([
       "scalar coercions",
     ]);
     expect(await filterTitles([{ key: "flag", value: "false" }])).toEqual([]);
   });
 
-  concurrentTest(
-    "handles a key containing quotes and apostrophes",
-    async () => {
-      expect(await filterTitles([{ key: QUOTED_KEY, value: "yes" }])).toEqual([
-        "scalar coercions",
-      ]);
-    },
-  );
+  test("handles a key containing quotes and apostrophes", async () => {
+    expect(await filterTitles([{ key: QUOTED_KEY, value: "yes" }])).toEqual([
+      "scalar coercions",
+    ]);
+  });
 
-  concurrentTest("skips a filter whose key is not valid encoding", async () => {
+  test("skips a filter whose key is not valid encoding", async () => {
     // `%ZZ` cannot be decoded; the filter is dropped rather than 422-ing.
     const page = await listWithRawQuery("f.%ZZ=prod");
     expect(page.pagination.total).toBe(8);
   });
 
-  concurrentTest("skips a filter with a blank value", async () => {
+  test("skips a filter with a blank value", async () => {
     const page = await listWithRawQuery("f.env=");
     expect(page.pagination.total).toBe(8);
   });
 
-  concurrentTest("skips a filter with a blank key", async () => {
+  test("skips a filter with a blank key", async () => {
     const page = await listWithRawQuery("f.=prod");
     expect(page.pagination.total).toBe(8);
   });
 
-  concurrentTest("a non-matching filter yields an empty page", async () => {
+  test("a non-matching filter yields an empty page", async () => {
     const page = await listWithRawQuery("f.env=staging");
     expect(page.items).toEqual([]);
     expect(page.pagination).toEqual({ page: 1, pageSize: 25, total: 0 });

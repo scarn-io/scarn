@@ -1,34 +1,30 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { gunzipSync } from "node:zlib";
-import { concurrentTest } from "tests/utils";
 import { InMemoryObjectStore } from "@/artifacts/infra/in-memory-object-store";
 
 describe("InMemoryObjectStore compression", () => {
-  concurrentTest(
-    "stores compressed bytes but returns the original body on read",
-    async () => {
-      const store = new InMemoryObjectStore();
-      // Highly compressible payload so the stored size is clearly smaller.
-      const body = "a".repeat(10_000);
+  test("stores compressed bytes but returns the original body on read", async () => {
+    const store = new InMemoryObjectStore();
+    // Highly compressible payload so the stored size is clearly smaller.
+    const body = "a".repeat(10_000);
 
-      const { sizeBytes } = await store.putObject({
-        key: "k",
-        body,
-        compress: true,
-      });
+    const { sizeBytes } = await store.putObject({
+      key: "k",
+      body,
+      compress: true,
+    });
 
-      // putObject reports the post-compression size (what lands at rest).
-      expect(sizeBytes).toBeLessThan(body.length);
+    // putObject reports the post-compression size (what lands at rest).
+    expect(sizeBytes).toBeLessThan(body.length);
 
-      const got = await store.getObject("k");
-      expect(got).not.toBeNull();
-      // Callers always see the original decompressed bytes.
-      expect(new TextDecoder().decode(got?.body)).toBe(body);
-      expect(got?.sizeBytes).toBe(body.length);
-    },
-  );
+    const got = await store.getObject("k");
+    expect(got).not.toBeNull();
+    // Callers always see the original decompressed bytes.
+    expect(new TextDecoder().decode(got?.body)).toBe(body);
+    expect(got?.sizeBytes).toBe(body.length);
+  });
 
-  concurrentTest("stores raw bytes when compression is disabled", async () => {
+  test("stores raw bytes when compression is disabled", async () => {
     const store = new InMemoryObjectStore();
     const body = "hello";
 
@@ -45,7 +41,7 @@ describe("InMemoryObjectStore compression", () => {
 });
 
 describe("InMemoryObjectStore deletePrefix", () => {
-  concurrentTest("deletes only the keys under the prefix", async () => {
+  test("deletes only the keys under the prefix", async () => {
     const store = new InMemoryObjectStore();
     await store.putObject({ key: "tasks/run-1/session.json", body: "a" });
     await store.putObject({ key: "tasks/run-1/nested/x", body: "b" });
@@ -59,7 +55,7 @@ describe("InMemoryObjectStore deletePrefix", () => {
     expect(await store.getObject("tasks/run-10/session.json")).not.toBeNull();
   });
 
-  concurrentTest("is a no-op for an empty prefix range", async () => {
+  test("is a no-op for an empty prefix range", async () => {
     const store = new InMemoryObjectStore();
     expect(await store.deletePrefix("tasks/missing/")).toEqual({
       deletedCount: 0,

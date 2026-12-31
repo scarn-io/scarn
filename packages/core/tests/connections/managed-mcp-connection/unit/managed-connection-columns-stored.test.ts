@@ -1,11 +1,10 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import { readStoredManagedConnectionColumns } from "@/connections/managed-mcp-connection/contracts/managed-connection-columns-stored";
 import { isHttpConnectionServer } from "@/connections/managed-mcp-connection/domain/managed-connection-server";
 import { managedConnectionFromRow } from "@/connections/managed-mcp-connection/infra/drizzle-managed-connection-repo";
 import type { managedMcpConnections } from "@/lib/db/schema";
 import { noopLogger } from "@scarn/observability/logging";
-import { concurrentTest } from "tests/utils";
 import v2DatadogKey from "../fixtures/key-fields/v2-datadog-key.json";
 import v2OAuth from "../fixtures/key-fields/v2-oauth.json";
 import v4HttpKey from "../fixtures/http-definition/v4-http-key.json";
@@ -118,7 +117,7 @@ const row = (
 
 describe("managed connection versioned columns stored read", () => {
   for (const [name, fixture] of fixtures) {
-    concurrentTest(`reads the ${name} fixture`, () => {
+    test(`reads the ${name} fixture`, () => {
       const read = readStoredManagedConnectionColumns(
         fixture.schemaVersion,
         fixture,
@@ -127,7 +126,7 @@ describe("managed connection versioned columns stored read", () => {
       expect<object>(read.value).toEqual(fixture.expected);
     });
 
-    concurrentTest(`maps the ${name} fixture through the row mapper`, () => {
+    test(`maps the ${name} fixture through the row mapper`, () => {
       const connection = managedConnectionFromRow(
         row(fixture.schemaVersion, fixture),
         noopLogger,
@@ -146,45 +145,39 @@ describe("managed connection versioned columns stored read", () => {
   }
 
   for (const preset of ["github-mcp", "github"]) {
-    concurrentTest(
-      `maps a confidential ${preset} row to GitHub's client key`,
-      () => {
-        const connection = managedConnectionFromRow(
-          {
-            ...row(4, { optionChoices: {}, preset }),
-            resource: "https://api.githubcopilot.com/mcp",
-            issuerOrigin: "https://github.com",
-            clientRegistration: "confidential",
-          },
-          noopLogger,
-        );
-        expect(connection.server).toMatchObject({
-          clientRegistration: "confidential",
-          confidentialConnector: "github",
-        });
-      },
-    );
-  }
-
-  concurrentTest(
-    "maps a confidential row's client key to its preset when it has no override",
-    () => {
+    test(`maps a confidential ${preset} row to GitHub's client key`, () => {
       const connection = managedConnectionFromRow(
         {
-          ...row(4, { optionChoices: {}, preset: "gitlab" }),
-          resource: "https://gitlab.com/api/v4/mcp",
-          issuerOrigin: "https://gitlab.com",
+          ...row(4, { optionChoices: {}, preset }),
+          resource: "https://api.githubcopilot.com/mcp",
+          issuerOrigin: "https://github.com",
           clientRegistration: "confidential",
         },
         noopLogger,
       );
       expect(connection.server).toMatchObject({
-        confidentialConnector: "gitlab",
+        clientRegistration: "confidential",
+        confidentialConnector: "github",
       });
-    },
-  );
+    });
+  }
 
-  concurrentTest("maps the v4 HTTP fixture to an HTTP server", () => {
+  test("maps a confidential row's client key to its preset when it has no override", () => {
+    const connection = managedConnectionFromRow(
+      {
+        ...row(4, { optionChoices: {}, preset: "gitlab" }),
+        resource: "https://gitlab.com/api/v4/mcp",
+        issuerOrigin: "https://gitlab.com",
+        clientRegistration: "confidential",
+      },
+      noopLogger,
+    );
+    expect(connection.server).toMatchObject({
+      confidentialConnector: "gitlab",
+    });
+  });
+
+  test("maps the v4 HTTP fixture to an HTTP server", () => {
     const connection = managedConnectionFromRow(
       row(4, { ...(v4HttpKey as Fixture), preset: null }),
       noopLogger,
@@ -196,27 +189,24 @@ describe("managed connection versioned columns stored read", () => {
     });
   });
 
-  concurrentTest(
-    "reads a v4 definition's optional query-string key templates",
-    () => {
-      const read = readStoredManagedConnectionColumns(4, {
-        optionChoices: {},
-        keyFields: { token: { project: "ACME_API_TOKEN" } },
-        keyHeaders: {},
-        httpDefinition: {
-          ...v4HttpKey.httpDefinition,
-          authQuery: { api_key: "{token}" },
-        },
-      });
-      if (!read.success) throw new Error(read.reason);
-      expect(read.value.httpDefinition?.authQuery).toEqual({
-        api_key: "{token}",
-      });
-      expect(read.value.keyHeaders).toEqual({});
-    },
-  );
+  test("reads a v4 definition's optional query-string key templates", () => {
+    const read = readStoredManagedConnectionColumns(4, {
+      optionChoices: {},
+      keyFields: { token: { project: "ACME_API_TOKEN" } },
+      keyHeaders: {},
+      httpDefinition: {
+        ...v4HttpKey.httpDefinition,
+        authQuery: { api_key: "{token}" },
+      },
+    });
+    if (!read.success) throw new Error(read.reason);
+    expect(read.value.httpDefinition?.authQuery).toEqual({
+      api_key: "{token}",
+    });
+    expect(read.value.keyHeaders).toEqual({});
+  });
 
-  concurrentTest("reads a v3 row's http_definition as null even if set", () => {
+  test("reads a v3 row's http_definition as null even if set", () => {
     const read = readStoredManagedConnectionColumns(3, {
       optionChoices: {},
       httpDefinition: v4HttpKey.httpDefinition,
@@ -232,38 +222,35 @@ describe("managed connection versioned columns stored read", () => {
     });
   });
 
-  concurrentTest(
-    "reads a v4 definition the write rules refuse (no operations, bad names, unknown keys)",
-    () => {
-      const read = readStoredManagedConnectionColumns(4, {
-        optionChoices: {},
-        keyFields: { token: { project: "X" } },
-        httpDefinition: {
-          baseUrl: "http://localhost:8080",
-          operations: [
-            {
-              name: "Not Snake",
-              description: "",
-              method: "GET",
-              path: "no-leading-slash",
-              params: { header: { Authorization: { type: "string" } } },
-              futureField: true,
-            },
-          ],
-          requestTool: true,
-          readOnly: false,
-        },
-      });
-      if (!read.success) throw new Error(read.reason);
-      expect(read.value.httpDefinition?.operations[0]).toEqual({
-        name: "Not Snake",
-        description: "",
-        method: "GET",
-        path: "no-leading-slash",
-        params: { header: { Authorization: { type: "string" } } },
-      });
-    },
-  );
+  test("reads a v4 definition the write rules refuse (no operations, bad names, unknown keys)", () => {
+    const read = readStoredManagedConnectionColumns(4, {
+      optionChoices: {},
+      keyFields: { token: { project: "X" } },
+      httpDefinition: {
+        baseUrl: "http://localhost:8080",
+        operations: [
+          {
+            name: "Not Snake",
+            description: "",
+            method: "GET",
+            path: "no-leading-slash",
+            params: { header: { Authorization: { type: "string" } } },
+            futureField: true,
+          },
+        ],
+        requestTool: true,
+        readOnly: false,
+      },
+    });
+    if (!read.success) throw new Error(read.reason);
+    expect(read.value.httpDefinition?.operations[0]).toEqual({
+      name: "Not Snake",
+      description: "",
+      method: "GET",
+      path: "no-leading-slash",
+      params: { header: { Authorization: { type: "string" } } },
+    });
+  });
 
   for (const [name, httpDefinition] of [
     ["an array", []],
@@ -280,7 +267,7 @@ describe("managed connection versioned columns stored read", () => {
       },
     ],
   ] as const) {
-    concurrentTest(`reports ${name} http definition as unreadable`, () => {
+    test(`reports ${name} http definition as unreadable`, () => {
       const read = readStoredManagedConnectionColumns(4, {
         optionChoices: {},
         httpDefinition,
@@ -289,19 +276,16 @@ describe("managed connection versioned columns stored read", () => {
     });
   }
 
-  concurrentTest(
-    "an http row without a definition throws instead of reading as MCP",
-    () => {
-      expect(() =>
-        managedConnectionFromRow(
-          row(4, { optionChoices: {}, kind: "http" }),
-          noopLogger,
-        ),
-      ).toThrow(/HTTP connection but has no definition/);
-    },
-  );
+  test("an http row without a definition throws instead of reading as MCP", () => {
+    expect(() =>
+      managedConnectionFromRow(
+        row(4, { optionChoices: {}, kind: "http" }),
+        noopLogger,
+      ),
+    ).toThrow(/HTTP connection but has no definition/);
+  });
 
-  concurrentTest("reads a v1 row's key_fields as null even if set", () => {
+  test("reads a v1 row's key_fields as null even if set", () => {
     const read = readStoredManagedConnectionColumns(1, {
       optionChoices: {},
       keyFields: { token: { project: "X" } },
@@ -317,7 +301,7 @@ describe("managed connection versioned columns stored read", () => {
     });
   });
 
-  concurrentTest("reads a v2 row's key_headers as null even if set", () => {
+  test("reads a v2 row's key_headers as null even if set", () => {
     const read = readStoredManagedConnectionColumns(2, {
       optionChoices: {},
       keyFields: { token: { project: "X" } },
@@ -334,7 +318,7 @@ describe("managed connection versioned columns stored read", () => {
     });
   });
 
-  concurrentTest("reports an unknown schema_version as unreadable", () => {
+  test("reports an unknown schema_version as unreadable", () => {
     const read = readStoredManagedConnectionColumns(5, {
       optionChoices: {},
     });
@@ -350,7 +334,7 @@ describe("managed connection versioned columns stored read", () => {
     ["a string", "us5.datadoghq.com"],
     ["a non-string choice", { site: 5 }],
   ] as const) {
-    concurrentTest(`reports ${name} choices as unreadable`, () => {
+    test(`reports ${name} choices as unreadable`, () => {
       const read = readStoredManagedConnectionColumns(1, { optionChoices });
       expect(read.success).toBe(false);
     });
@@ -361,7 +345,7 @@ describe("managed connection versioned columns stored read", () => {
     ["a bare value", { token: "secret-value" }],
     ["a reference with no project", { token: { user: 5 } }],
   ] as const) {
-    concurrentTest(`reports ${name} key fields as unreadable`, () => {
+    test(`reports ${name} key fields as unreadable`, () => {
       const read = readStoredManagedConnectionColumns(2, {
         optionChoices: {},
         keyFields,
@@ -374,7 +358,7 @@ describe("managed connection versioned columns stored read", () => {
     ["an array", []],
     ["a non-string template", { Authorization: 5 }],
   ] as const) {
-    concurrentTest(`reports ${name} key headers as unreadable`, () => {
+    test(`reports ${name} key headers as unreadable`, () => {
       const read = readStoredManagedConnectionColumns(3, {
         optionChoices: {},
         keyFields: { token: { project: "X" } },
@@ -384,19 +368,16 @@ describe("managed connection versioned columns stored read", () => {
     });
   }
 
-  concurrentTest(
-    "a single read of an unreadable row throws MANAGED_MCP_CONNECTIONS_ROW_UNREADABLE",
-    () => {
-      expect(() =>
-        managedConnectionFromRow(
-          row(1, { optionChoices: { site: 5 } }),
-          noopLogger,
-        ),
-      ).toThrow(
-        expect.objectContaining({
-          code: "MANAGED_MCP_CONNECTIONS_ROW_UNREADABLE",
-        }),
-      );
-    },
-  );
+  test("a single read of an unreadable row throws MANAGED_MCP_CONNECTIONS_ROW_UNREADABLE", () => {
+    expect(() =>
+      managedConnectionFromRow(
+        row(1, { optionChoices: { site: 5 } }),
+        noopLogger,
+      ),
+    ).toThrow(
+      expect.objectContaining({
+        code: "MANAGED_MCP_CONNECTIONS_ROW_UNREADABLE",
+      }),
+    );
+  });
 });

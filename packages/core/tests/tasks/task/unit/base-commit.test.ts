@@ -38,124 +38,109 @@ const failedRun = (
     });
 
 describe("latestBaseCommit", () => {
-  test.concurrent("is null when no run has pinned a commit", () => {
+  test("is null when no run has pinned a commit", () => {
     const task = buildTask("failed");
     expect(latestBaseCommit([failedRun(task, 1, null)])).toBeNull();
   });
 
-  test.concurrent(
-    "is the latest pinned run's commit, skipping later unpinned runs, in any order",
-    () => {
-      const task = buildTask("failed");
-      const runs = [
-        failedRun(task, 3, null),
-        failedRun(task, 1, PINNED),
-        failedRun(task, 2, REPINNED),
-      ];
-      expect(latestBaseCommit(runs)).toBe(REPINNED);
-    },
-  );
+  test("is the latest pinned run's commit, skipping later unpinned runs, in any order", () => {
+    const task = buildTask("failed");
+    const runs = [
+      failedRun(task, 3, null),
+      failedRun(task, 1, PINNED),
+      failedRun(task, 2, REPINNED),
+    ];
+    expect(latestBaseCommit(runs)).toBe(REPINNED);
+  });
 });
 
 describe("a new run copies the latest pinned base commit", () => {
-  test.concurrent(
-    "a person's retry pins a later run's commit when the first run never pinned",
-    () => {
-      const task = buildTask("failed");
-      const first = failedRun(task, 1, null);
-      const latest = failedRun(task, 2, PINNED);
+  test("a person's retry pins a later run's commit when the first run never pinned", () => {
+    const task = buildTask("failed");
+    const first = failedRun(task, 1, null);
+    const latest = failedRun(task, 2, PINNED);
 
-      const retried = retryTaskAttempt(
-        task,
-        [latest, first],
-        latest.id,
-        false,
-        LATER,
-      );
+    const retried = retryTaskAttempt(
+      task,
+      [latest, first],
+      latest.id,
+      false,
+      LATER,
+    );
 
-      expect(retried.run).toMatchObject({
-        attempt: 3,
-        baseBranch: "main",
-        baseCommit: PINNED,
-      });
-    },
-  );
+    expect(retried.run).toMatchObject({
+      attempt: 3,
+      baseBranch: "main",
+      baseCommit: PINNED,
+    });
+  });
 
-  test.concurrent(
-    "an automatic retry keeps the commit of an earlier run when the failed run never pinned",
-    async () => {
-      const task = buildTask("running", null, [
-        { on: ["MergeConflict"], maxAttempts: 3 },
-      ]);
-      const first = failedRun(task, 1, PINNED);
-      const run = failedRun(task, 2, null);
-      const { deps, created } = setup(task, [first, run]);
+  test("an automatic retry keeps the commit of an earlier run when the failed run never pinned", async () => {
+    const task = buildTask("running", null, [
+      { on: ["MergeConflict"], maxAttempts: 3 },
+    ]);
+    const first = failedRun(task, 1, PINNED);
+    const run = failedRun(task, 2, null);
+    const { deps, created } = setup(task, [first, run]);
 
-      await onRunEnded(run, deps, tx);
+    await onRunEnded(run, deps, tx);
 
-      expect(created).toHaveLength(1);
-      expect(created[0]).toMatchObject({
-        turn: 1,
-        attempt: 3,
-        baseCommit: PINNED,
-      });
-    },
-  );
+    expect(created).toHaveLength(1);
+    expect(created[0]).toMatchObject({
+      turn: 1,
+      attempt: 3,
+      baseCommit: PINNED,
+    });
+  });
 
-  test.concurrent(
-    "an automatic retry of a first run that pinned before failing keeps its commit",
-    async () => {
-      const task = buildTask("running", null, [
-        { on: ["MergeConflict"], maxAttempts: 2 },
-      ]);
-      const run = failedRun(task, 1, PINNED);
-      const { deps, created } = setup(task, [run]);
+  test("an automatic retry of a first run that pinned before failing keeps its commit", async () => {
+    const task = buildTask("running", null, [
+      { on: ["MergeConflict"], maxAttempts: 2 },
+    ]);
+    const run = failedRun(task, 1, PINNED);
+    const { deps, created } = setup(task, [run]);
 
-      await onRunEnded(run, deps, tx);
+    await onRunEnded(run, deps, tx);
 
-      expect(created[0]).toMatchObject({ attempt: 2, baseCommit: PINNED });
-    },
-  );
+    expect(created[0]).toMatchObject({ attempt: 2, baseCommit: PINNED });
+  });
 
-  test.concurrent(
-    "a Task waiting for work that already has runs is refused, since it waits only before its first run",
-    async () => {
-      const task = buildTask("waiting_for_work");
-      const runs = [failedRun(task, 1, null), failedRun(task, 2, PINNED)];
-      const { workNotifier } = recordingWorkNotifier();
-      const created: TaskRunEntity[] = [];
-      const deps: StartReadyWorkDeps = {
-        taskRepo: {
-          lockWaitingForWorkByWorkItemIds: vi.fn(() => Promise.resolve([task])),
-          save: vi.fn((next: TaskEntity) => Promise.resolve(next)),
-        } as unknown as TaskRepo,
-        taskRunRepo: {
-          listByTaskId: vi.fn(() => Promise.resolve(runs)),
-          create: vi.fn((run: TaskRunEntity) => {
-            created.push(run);
-            return Promise.resolve(run);
-          }),
-        } as unknown as TaskRunRepo,
-        workItemBlockRepo: {
-          listIdsWithOpenBlockers: vi.fn(() => Promise.resolve([])),
-        } as unknown as WorkItemBlockRepo,
-        timeProvider: fixedTimeProvider(NOW),
-        workNotifier,
-      };
-      const { workItemId } = task;
-      if (workItemId === null) {
-        throw new Error("Expected a work item Task");
-      }
+  test("a Task waiting for work that already has runs is refused, since it waits only before its first run", async () => {
+    const task = buildTask("waiting_for_work");
+    const runs = [failedRun(task, 1, null), failedRun(task, 2, PINNED)];
+    const { workNotifier } = recordingWorkNotifier();
+    const created: TaskRunEntity[] = [];
+    const deps: StartReadyWorkDeps = {
+      taskRepo: {
+        lockWaitingForWorkByWorkItemIds: vi.fn(() => Promise.resolve([task])),
+        save: vi.fn((next: TaskEntity) => Promise.resolve(next)),
+      } as unknown as TaskRepo,
+      taskRunRepo: {
+        listByTaskId: vi.fn(() => Promise.resolve(runs)),
+        create: vi.fn((run: TaskRunEntity) => {
+          created.push(run);
+          return Promise.resolve(run);
+        }),
+      } as unknown as TaskRunRepo,
+      workItemBlockRepo: {
+        listIdsWithOpenBlockers: vi.fn(() => Promise.resolve([])),
+      } as unknown as WorkItemBlockRepo,
+      timeProvider: fixedTimeProvider(NOW),
+      workNotifier,
+    };
+    const { workItemId } = task;
+    if (workItemId === null) {
+      throw new Error("Expected a work item Task");
+    }
 
-      let refused: Error | null = null;
-      try {
-        await startReadyWork([workItemId], deps, tx);
-      } catch (error) {
-        refused = error as Error;
-      }
+    let refused: Error | null = null;
+    try {
+      await startReadyWork([workItemId], deps, tx);
+    } catch (error) {
+      refused = error as Error;
+    }
 
-      expect(refused).toMatchObject({ code: "TASK_WAITING_FOR_WORK_HAS_RUNS" });
-      expect(created).toEqual([]);
-    },
-  );
+    expect(refused).toMatchObject({ code: "TASK_WAITING_FOR_WORK_HAS_RUNS" });
+    expect(created).toEqual([]);
+  });
 });

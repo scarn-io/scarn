@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import {
   saveOutputsFixedPrefix,
@@ -11,7 +11,6 @@ import {
   type CreateStepDefinitionEntityProps,
 } from "@/pipeline-definitions/step-definition/domain/step-definition-entity";
 import type { Grant } from "@/tasks/task/contracts/grants";
-import { concurrentTest } from "tests/utils";
 
 const codeStep = (
   grants: Grant[],
@@ -43,7 +42,7 @@ const codeOf = (run: () => unknown): string | null => {
 };
 
 describe("saveOutputs rules", () => {
-  concurrentTest.each([
+  test.each([
     ["report/**", "report/"],
     ["report/*.html", "report/"],
     ["a/b/**/*.csv", "a/b/"],
@@ -55,28 +54,25 @@ describe("saveOutputs rules", () => {
     expect(saveOutputsFixedPrefix(from)).toBe(prefix);
   });
 
-  concurrentTest(
-    "a matched output keeps its path below the glob's fixed prefix",
-    () => {
-      const rule = { from: "report/**", to: "/reports/weekly" };
-      expect(saveOutputsPath(rule, "report/index.html")).toBe(
-        "/reports/weekly/index.html" as never,
-      );
-      expect(saveOutputsPath(rule, "report/assets/app.css")).toBe(
-        "/reports/weekly/assets/app.css" as never,
-      );
-      expect(saveOutputsPath(rule, "reports/index.html")).toBeNull();
-      expect(saveOutputsPath(rule, "notes.txt")).toBeNull();
-    },
-  );
+  test("a matched output keeps its path below the glob's fixed prefix", () => {
+    const rule = { from: "report/**", to: "/reports/weekly" };
+    expect(saveOutputsPath(rule, "report/index.html")).toBe(
+      "/reports/weekly/index.html" as never,
+    );
+    expect(saveOutputsPath(rule, "report/assets/app.css")).toBe(
+      "/reports/weekly/assets/app.css" as never,
+    );
+    expect(saveOutputsPath(rule, "reports/index.html")).toBeNull();
+    expect(saveOutputsPath(rule, "notes.txt")).toBeNull();
+  });
 
-  concurrentTest("'*' matches within one segment, into the root folder", () => {
+  test("'*' matches within one segment, into the root folder", () => {
     const rule = { from: "*.html", to: "/" };
     expect(saveOutputsPath(rule, "a.html")).toBe("/a.html" as never);
     expect(saveOutputsPath(rule, "dir/a.html")).toBeNull();
   });
 
-  concurrentTest("a pattern without wildcards saves that one output", () => {
+  test("a pattern without wildcards saves that one output", () => {
     const rule = { from: "out/summary.md", to: "/reports" };
     expect(saveOutputsPath(rule, "out/summary.md")).toBe(
       "/reports/summary.md" as never,
@@ -84,7 +80,7 @@ describe("saveOutputs rules", () => {
     expect(saveOutputsPath(rule, "out/other.md")).toBeNull();
   });
 
-  concurrentTest.each([
+  test.each([
     ["an absolute from", { from: "/report/**", to: "/reports" }],
     ["an empty from", { from: "", to: "/reports" }],
     ["a '..' segment", { from: "../x/**", to: "/reports" }],
@@ -103,7 +99,7 @@ describe("saveOutputs on a step definition", () => {
     ...(overwrite === undefined ? {} : { overwrite }),
   });
 
-  concurrentTest("keeps rules a write or delete grant covers", () => {
+  test("keeps rules a write or delete grant covers", () => {
     const rules = [
       { from: "report/**", to: "/reports/weekly" },
       { from: "*.csv", to: "/scratch/data" },
@@ -121,7 +117,7 @@ describe("saveOutputs on a step definition", () => {
     expect(step.toJSON().saveOutputs).toEqual(rules);
   });
 
-  concurrentTest("defaults to no rules", () => {
+  test("defaults to no rules", () => {
     expect(
       StepDefinitionEntity.create({
         ...codeStep([], []),
@@ -130,7 +126,7 @@ describe("saveOutputs on a step definition", () => {
     ).toEqual([]);
   });
 
-  concurrentTest("refuses a to no write grant covers", () => {
+  test("refuses a to no write grant covers", () => {
     expect(
       codeOf(() =>
         StepDefinitionEntity.create(
@@ -143,7 +139,7 @@ describe("saveOutputs on a step definition", () => {
     ).toBe("STEP_DEFINITION_SAVE_OUTPUTS_UNGRANTED");
   });
 
-  concurrentTest("refuses a malformed rule", () => {
+  test("refuses a malformed rule", () => {
     expect(
       codeOf(() =>
         StepDefinitionEntity.create(

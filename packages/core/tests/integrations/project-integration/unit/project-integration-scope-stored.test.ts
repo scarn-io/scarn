@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import type { z } from "zod";
 import type { AnyJsonValue } from "@/common/contracts/json";
 import {
@@ -12,7 +12,6 @@ import {
 } from "@/integrations/project-integration/contracts/project-integration-scope-stored";
 import { projectIntegrationFromRow } from "@/integrations/project-integration/infra/drizzle-project-integration-repo";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
-import { concurrentTest } from "tests/utils";
 import v1GitHubFixture from "../fixtures/v1-github.json";
 import v1BitbucketFixture from "../fixtures/v1-bitbucket.json";
 import v1JiraFixture from "../fixtures/v1-jira.json";
@@ -58,7 +57,7 @@ const integrationRow = (fixture: Fixture) => ({
 
 describe("project integration stored scope read", () => {
   for (const [name, fixture, writeSchema] of fixtures) {
-    concurrentTest(`reads the v1 ${name} fixture as stored`, () => {
+    test(`reads the v1 ${name} fixture as stored`, () => {
       const read = readStoredProjectIntegrationScope(
         fixture.schemaVersion,
         fixture,
@@ -70,28 +69,22 @@ describe("project integration stored scope read", () => {
       });
     });
 
-    concurrentTest(
-      `the v1 ${name} fixture still passes the write schema`,
-      () => {
-        expect(writeSchema.safeParse(fixture.externalScopeJson).success).toBe(
-          true,
-        );
-      },
-    );
+    test(`the v1 ${name} fixture still passes the write schema`, () => {
+      expect(writeSchema.safeParse(fixture.externalScopeJson).success).toBe(
+        true,
+      );
+    });
 
-    concurrentTest(
-      `reads the v1 ${name} fixture through the row mapper`,
-      () => {
-        const integration = projectIntegrationFromRow(integrationRow(fixture));
-        expect(integration.kind).toBe(fixture.kind);
-        expect(integration.toJSON().externalScopeJson).toEqual(
-          fixture.externalScopeJson,
-        );
-      },
-    );
+    test(`reads the v1 ${name} fixture through the row mapper`, () => {
+      const integration = projectIntegrationFromRow(integrationRow(fixture));
+      expect(integration.kind).toBe(fixture.kind);
+      expect(integration.toJSON().externalScopeJson).toEqual(
+        fixture.externalScopeJson,
+      );
+    });
   }
 
-  concurrentTest("reads the GitHub scope for a token integration", () => {
+  test("reads the GitHub scope for a token integration", () => {
     const integration = projectIntegrationFromRow(
       integrationRow({
         ...(v1GitHubFixture as Fixture),
@@ -105,7 +98,7 @@ describe("project integration stored scope read", () => {
     );
   });
 
-  concurrentTest("strips unknown scope keys instead of rejecting them", () => {
+  test("strips unknown scope keys instead of rejecting them", () => {
     const read = readStoredProjectIntegrationScope(1, {
       kind: "jira",
       externalScopeJson: {
@@ -124,45 +117,42 @@ describe("project integration stored scope read", () => {
     });
   });
 
-  concurrentTest(
-    "does not reapply write rules (URL, non-empty, at least one entry, duplicates)",
-    () => {
-      const jira = projectIntegrationFromRow(
-        integrationRow({
-          schemaVersion: 1,
-          kind: "jira",
-          installationId: null,
-          externalScopeJson: { baseUrl: "not a url", projectKeys: [] },
-        }),
-      );
-      expect(jira.toJSON().externalScopeJson).toEqual({
-        baseUrl: "not a url",
-        projectKeys: [],
-      });
+  test("does not reapply write rules (URL, non-empty, at least one entry, duplicates)", () => {
+    const jira = projectIntegrationFromRow(
+      integrationRow({
+        schemaVersion: 1,
+        kind: "jira",
+        installationId: null,
+        externalScopeJson: { baseUrl: "not a url", projectKeys: [] },
+      }),
+    );
+    expect(jira.toJSON().externalScopeJson).toEqual({
+      baseUrl: "not a url",
+      projectKeys: [],
+    });
 
-      const github = projectIntegrationFromRow(
-        integrationRow({
-          schemaVersion: 1,
-          kind: "github_app",
-          installationId: "10000001",
-          externalScopeJson: {
-            repos: [
-              { id: 1, fullName: "" },
-              { id: 1, fullName: "" },
-            ],
-          },
-        }),
-      );
-      expect(github.toJSON().externalScopeJson).toEqual({
-        repos: [
-          { id: 1, fullName: "" },
-          { id: 1, fullName: "" },
-        ],
-      });
-    },
-  );
+    const github = projectIntegrationFromRow(
+      integrationRow({
+        schemaVersion: 1,
+        kind: "github_app",
+        installationId: "10000001",
+        externalScopeJson: {
+          repos: [
+            { id: 1, fullName: "" },
+            { id: 1, fullName: "" },
+          ],
+        },
+      }),
+    );
+    expect(github.toJSON().externalScopeJson).toEqual({
+      repos: [
+        { id: 1, fullName: "" },
+        { id: 1, fullName: "" },
+      ],
+    });
+  });
 
-  concurrentTest("a scope that does not fit its kind is unreadable", () => {
+  test("a scope that does not fit its kind is unreadable", () => {
     const read = readStoredProjectIntegrationScope(1, {
       kind: "jira",
       externalScopeJson: v1GitHubFixture.externalScopeJson,
@@ -181,7 +171,7 @@ describe("project integration stored scope read", () => {
     ).toMatchObject({ code: "PROJECT_INTEGRATION_ROW_UNREADABLE" });
   });
 
-  concurrentTest("reads the v1 slack fixture as stored", () => {
+  test("reads the v1 slack fixture as stored", () => {
     const read = readStoredProjectIntegrationScope(
       v1SlackFixture.schemaVersion,
       v1SlackFixture,
@@ -193,7 +183,7 @@ describe("project integration stored scope read", () => {
     });
   });
 
-  concurrentTest("reads the v1 slack fixture through the row mapper", () => {
+  test("reads the v1 slack fixture through the row mapper", () => {
     const integration = projectIntegrationFromRow({
       ...integrationRow({
         ...(v1SlackFixture as unknown as Fixture),
@@ -206,7 +196,7 @@ describe("project integration stored scope read", () => {
     expect(row.externalScopeJson).toEqual(v1SlackFixture.externalScopeJson);
   });
 
-  concurrentTest("a Slack scope read as another kind is unreadable", () => {
+  test("a Slack scope read as another kind is unreadable", () => {
     const read = readStoredProjectIntegrationScope(1, {
       kind: "github_app",
       externalScopeJson: v1SlackFixture.externalScopeJson,
@@ -214,7 +204,7 @@ describe("project integration stored scope read", () => {
     expect(read.success).toBe(false);
   });
 
-  concurrentTest("an unknown schema version is unreadable", () => {
+  test("an unknown schema version is unreadable", () => {
     const read = readStoredProjectIntegrationScope(
       CURRENT_PROJECT_INTEGRATION_SCHEMA_VERSION + 1,
       v1JiraFixture,

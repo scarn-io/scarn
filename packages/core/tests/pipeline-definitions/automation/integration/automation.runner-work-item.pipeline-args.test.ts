@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import type { AnyJsonObject } from "@scarn/core/common/contracts/json";
 import { parseUuidV7 } from "@scarn/core/common/contracts/uuid-v7";
@@ -6,7 +6,7 @@ import { getDb } from "@/lib/db";
 import { pipelineRuns } from "@/lib/db/schema";
 import { createPipelineFromDocument } from "tests/pipeline-definitions/pipeline-test-support";
 import type { PipelineDocument } from "@scarn/shared-core/pipelines";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import {
   childCreate,
   createRunnerHarness,
@@ -99,69 +99,63 @@ describe("work-item automations: pipeline args", () => {
     },
   });
 
-  concurrentTest(
-    "a pipeline target's args bind event values into the run's input",
-    async () => {
-      const { h } = requireSetup();
-      const pipeline = await createInputPipeline();
-      const { key, parent } = await parentWith([
-        pipelineOnChildCreated(pipeline.key),
-      ]);
-      const child = childCreate("Bound title");
+  test("a pipeline target's args bind event values into the run's input", async () => {
+    const { h } = requireSetup();
+    const pipeline = await createInputPipeline();
+    const { key, parent } = await parentWith([
+      pipelineOnChildCreated(pipeline.key),
+    ]);
+    const child = childCreate("Bound title");
 
-      await h.runCreatingChildren(parent, [child]);
+    await h.runCreatingChildren(parent, [child]);
 
-      expect(await h.activityOf(parent)).toEqual([
-        `Automation ${key} · child.created · rule 1: started pipeline ${pipeline.key}`,
-      ]);
-      expect(
-        await getDb()
-          .select({
-            workItemId: pipelineRuns.workItemId,
-            inputJson: pipelineRuns.inputJson,
-          })
-          .from(pipelineRuns)
-          .where(eq(pipelineRuns.pipelineGraphId, parseUuidV7(pipeline.id))),
-      ).toEqual([
+    expect(await h.activityOf(parent)).toEqual([
+      `Automation ${key} · child.created · rule 1: started pipeline ${pipeline.key}`,
+    ]);
+    expect(
+      await getDb()
+        .select({
+          workItemId: pipelineRuns.workItemId,
+          inputJson: pipelineRuns.inputJson,
+        })
+        .from(pipelineRuns)
+        .where(eq(pipelineRuns.pipelineGraphId, parseUuidV7(pipeline.id))),
+    ).toEqual([
+      {
+        workItemId: child.workItemId,
+        inputJson: { title: "Bound title", source: "automation" },
+      },
+    ]);
+  });
+
+  test("a pipeline target whose bound input no longer fits fails its line and starts nothing", async () => {
+    const { h } = requireSetup();
+    const pipeline = await createInputPipeline();
+    const { key, parent } = await parentWith([
+      pipelineOnChildCreated(pipeline.key),
+    ]);
+    await unwrapAsync(
+      h.apiClient.api["pipeline-definitions"]({
+        pipelineDefinitionId: pipeline.id,
+      }).versions.post(
         {
-          workItemId: child.workItemId,
-          inputJson: { title: "Bound title", source: "automation" },
+          document: inputPipelineDocument(pipeline.key, { type: "integer" }),
         },
-      ]);
-    },
-  );
+        { headers: h.headers },
+      ),
+    );
 
-  concurrentTest(
-    "a pipeline target whose bound input no longer fits fails its line and starts nothing",
-    async () => {
-      const { h } = requireSetup();
-      const pipeline = await createInputPipeline();
-      const { key, parent } = await parentWith([
-        pipelineOnChildCreated(pipeline.key),
-      ]);
-      await unwrapAsync(
-        h.apiClient.api["pipeline-definitions"]({
-          pipelineDefinitionId: pipeline.id,
-        }).versions.post(
-          {
-            document: inputPipelineDocument(pipeline.key, { type: "integer" }),
-          },
-          { headers: h.headers },
-        ),
-      );
+    await h.runCreatingChildren(parent, [childCreate("Not a number")]);
 
-      await h.runCreatingChildren(parent, [childCreate("Not a number")]);
-
-      const [line] = await h.activityOf(parent);
-      expect(line).toStartWith(
-        `Automation ${key} · child.created · rule 1: failed: The input doesn't fit pipeline "${pipeline.key}"`,
-      );
-      expect(
-        await getDb()
-          .select({ id: pipelineRuns.id })
-          .from(pipelineRuns)
-          .where(eq(pipelineRuns.pipelineGraphId, parseUuidV7(pipeline.id))),
-      ).toEqual([]);
-    },
-  );
+    const [line] = await h.activityOf(parent);
+    expect(line).toStartWith(
+      `Automation ${key} · child.created · rule 1: failed: The input doesn't fit pipeline "${pipeline.key}"`,
+    );
+    expect(
+      await getDb()
+        .select({ id: pipelineRuns.id })
+        .from(pipelineRuns)
+        .where(eq(pipelineRuns.pipelineGraphId, parseUuidV7(pipeline.id))),
+    ).toEqual([]);
+  });
 });

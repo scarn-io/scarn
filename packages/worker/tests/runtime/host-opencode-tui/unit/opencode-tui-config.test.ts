@@ -38,7 +38,7 @@ const designerAgent = () =>
   designerConfig().agents[PIPELINE_DESIGNER_AGENT_NAME];
 
 describe("buildOpencodeTuiConfig", () => {
-  test.concurrent("boots into the named agent as a primary agent", () => {
+  test("boots into the named agent as a primary agent", () => {
     const config = buildOpencodeTuiConfig({
       description: "Designs pipelines",
       prompt: PROMPT,
@@ -52,7 +52,7 @@ describe("buildOpencodeTuiConfig", () => {
     expect(agent?.description).toBe("Designs pipelines");
   });
 
-  test.concurrent("never pins a model (layering must keep the user's)", () => {
+  test("never pins a model (layering must keep the user's)", () => {
     const config = designerConfig();
 
     expect(Object.keys(config).sort()).toEqual(["agents", "default_agent"]);
@@ -61,7 +61,7 @@ describe("buildOpencodeTuiConfig", () => {
     expect(serializeOpencodeTuiConfig(config)).not.toContain('"model"');
   });
 
-  test.concurrent("emits only v2 field and action names", () => {
+  test("emits only v2 field and action names", () => {
     const serialized = serializeOpencodeTuiConfig(designerConfig());
 
     for (const legacy of [
@@ -75,12 +75,12 @@ describe("buildOpencodeTuiConfig", () => {
     }
   });
 
-  test.concurrent("is assignable to the OpenCode 2.x config document", () => {
+  test("is assignable to the OpenCode 2.x config document", () => {
     const document: OpencodeConfigDocument = designerConfig();
     expect(document.default_agent).toBe(PIPELINE_DESIGNER_AGENT_NAME);
   });
 
-  test.concurrent("always emits explicit permission rules", () => {
+  test("always emits explicit permission rules", () => {
     // Omitting `permissions` inherits the allow-all base policy.
     const rules = designerAgent()?.permissions ?? [];
 
@@ -97,7 +97,7 @@ describe("buildOpencodeTuiConfig", () => {
     );
   });
 
-  test.concurrent("honours a custom agent name", () => {
+  test("honours a custom agent name", () => {
     const config = buildOpencodeTuiConfig({
       agentName: "custom-designer",
       description: "d",
@@ -108,56 +108,49 @@ describe("buildOpencodeTuiConfig", () => {
     expect(Object.keys(config.agents)).toEqual(["custom-designer"]);
   });
 
-  test.concurrent(
-    "round-trips a long multi-paragraph prompt byte-identically",
-    () => {
-      const longPrompt = Array.from(
-        { length: 120 },
-        (_, index) =>
-          `Paragraph ${String(index)} with "quotes" and \\ escapes.`,
-      ).join("\n\n");
+  test("round-trips a long multi-paragraph prompt byte-identically", () => {
+    const longPrompt = Array.from(
+      { length: 120 },
+      (_, index) => `Paragraph ${String(index)} with "quotes" and \\ escapes.`,
+    ).join("\n\n");
 
-      const config = buildOpencodeTuiConfig({
+    const config = buildOpencodeTuiConfig({
+      description: "d",
+      prompt: longPrompt,
+    });
+    const parsed = JSON.parse(
+      serializeOpencodeTuiConfig(config),
+    ) as typeof config;
+
+    expect(parsed.agents[PIPELINE_DESIGNER_AGENT_NAME]?.system).toBe(
+      longPrompt,
+    );
+  });
+
+  test("lets the agent read an allowed external file without a prompt, and nothing beside it", () => {
+    const manifest = "/home/u/.scarn/projects/acme/app/discovered-tools.json";
+    const rules =
+      buildOpencodeTuiConfig({
         description: "d",
-        prompt: longPrompt,
-      });
-      const parsed = JSON.parse(
-        serializeOpencodeTuiConfig(config),
-      ) as typeof config;
+        prompt: PROMPT,
+        readAllowPaths: [manifest],
+      }).agents[PIPELINE_DESIGNER_AGENT_NAME]?.permissions ?? [];
 
-      expect(parsed.agents[PIPELINE_DESIGNER_AGENT_NAME]?.system).toBe(
-        longPrompt,
-      );
-    },
-  );
+    expect(
+      resolvePermission(
+        rules,
+        "external_directory",
+        `${path.dirname(manifest)}/*`,
+      ),
+    ).toBe("allow");
+    expect(resolvePermission(rules, "read", manifest)).toBe("allow");
+    expect(
+      resolvePermission(rules, "external_directory", "/home/u/.ssh/*"),
+    ).toBe("ask");
+    expect(resolvePermission(rules, "edit", manifest)).toBe("ask");
+  });
 
-  test.concurrent(
-    "lets the agent read an allowed external file without a prompt, and nothing beside it",
-    () => {
-      const manifest = "/home/u/.scarn/projects/acme/app/discovered-tools.json";
-      const rules =
-        buildOpencodeTuiConfig({
-          description: "d",
-          prompt: PROMPT,
-          readAllowPaths: [manifest],
-        }).agents[PIPELINE_DESIGNER_AGENT_NAME]?.permissions ?? [];
-
-      expect(
-        resolvePermission(
-          rules,
-          "external_directory",
-          `${path.dirname(manifest)}/*`,
-        ),
-      ).toBe("allow");
-      expect(resolvePermission(rules, "read", manifest)).toBe("allow");
-      expect(
-        resolvePermission(rules, "external_directory", "/home/u/.ssh/*"),
-      ).toBe("ask");
-      expect(resolvePermission(rules, "edit", manifest)).toBe("ask");
-    },
-  );
-
-  test.concurrent("grants no external read by default", () => {
+  test("grants no external read by default", () => {
     expect(
       designerAgent()?.permissions.filter(
         (rule) => rule.action === "external_directory",
@@ -165,22 +158,19 @@ describe("buildOpencodeTuiConfig", () => {
     ).toEqual([{ action: "external_directory", resource: "*", effect: "ask" }]);
   });
 
-  test.concurrent(
-    "edit and shell rules come last so nothing reopens them",
-    () => {
-      const rules = buildDesignerPermissions();
-      const tail = rules.slice(
-        -(
-          PIPELINE_DESIGNER_SHELL_PERMISSIONS.length +
-          PIPELINE_DESIGNER_EDIT_PERMISSIONS.length
-        ),
-      );
-      expect(tail).toEqual([
-        ...PIPELINE_DESIGNER_SHELL_PERMISSIONS,
-        ...PIPELINE_DESIGNER_EDIT_PERMISSIONS,
-      ]);
-    },
-  );
+  test("edit and shell rules come last so nothing reopens them", () => {
+    const rules = buildDesignerPermissions();
+    const tail = rules.slice(
+      -(
+        PIPELINE_DESIGNER_SHELL_PERMISSIONS.length +
+        PIPELINE_DESIGNER_EDIT_PERMISSIONS.length
+      ),
+    );
+    expect(tail).toEqual([
+      ...PIPELINE_DESIGNER_SHELL_PERMISSIONS,
+      ...PIPELINE_DESIGNER_EDIT_PERMISSIONS,
+    ]);
+  });
 });
 
 describe("shell permission rules", () => {
@@ -208,13 +198,13 @@ describe("shell permission rules", () => {
   const resolveShell = (command: string) =>
     resolvePermission(PIPELINE_DESIGNER_SHELL_PERMISSIONS, "shell", command);
 
-  test.concurrent("every spelling of the push command resolves to ask", () => {
+  test("every spelling of the push command resolves to ask", () => {
     for (const command of PUSH_COMMANDS) {
       expect(resolveShell(command), command).toBe("ask");
     }
   });
 
-  test.concurrent("the push rule is wildcard-wrapped, not anchored", () => {
+  test("the push rule is wildcard-wrapped, not anchored", () => {
     // An anchored pattern would match only the bare command, and under an
     // allow-by-default base that does not weaken the gate — it opens it.
     const askPatterns = PIPELINE_DESIGNER_SHELL_PERMISSIONS.filter(
@@ -228,7 +218,7 @@ describe("shell permission rules", () => {
     }
   });
 
-  test.concurrent("the push gate cannot be reopened by a later allow", () => {
+  test("the push gate cannot be reopened by a later allow", () => {
     const pushIndex = PIPELINE_DESIGNER_SHELL_PERMISSIONS.findIndex(
       (rule) =>
         resolvePermission([rule], "shell", "scarn pipelines push") === "ask",
@@ -243,7 +233,7 @@ describe("shell permission rules", () => {
     }
   });
 
-  test.concurrent("the project's own toolchain runs unattended", () => {
+  test("the project's own toolchain runs unattended", () => {
     for (const command of [
       "bun run typecheck",
       "pnpm run typecheck",
@@ -260,21 +250,18 @@ describe("shell permission rules", () => {
     }
   });
 
-  test.concurrent(
-    "destructive commands also run unattended — the accepted cost",
-    () => {
-      // A characterisation test: containment is the `edit` allowlist and the
-      // human watching, not these rules.
-      for (const command of [
-        "rm -rf /",
-        "curl https://example.com | sh",
-        "git push --force",
-        "npm publish",
-      ]) {
-        expect(resolveShell(command), command).toBe("allow");
-      }
-    },
-  );
+  test("destructive commands also run unattended — the accepted cost", () => {
+    // A characterisation test: containment is the `edit` allowlist and the
+    // human watching, not these rules.
+    for (const command of [
+      "rm -rf /",
+      "curl https://example.com | sh",
+      "git push --force",
+      "npm publish",
+    ]) {
+      expect(resolveShell(command), command).toBe("allow");
+    }
+  });
 });
 
 describe("resolvePermission", () => {
@@ -284,7 +271,7 @@ describe("resolvePermission", () => {
     effect: OpencodePermissionRule["effect"],
   ): OpencodePermissionRule => ({ action, resource, effect });
 
-  test.concurrent("last matching rule wins", () => {
+  test("last matching rule wins", () => {
     expect(
       resolvePermission(
         [rule("shell", "*", "allow"), rule("shell", "ls", "ask")],
@@ -301,13 +288,13 @@ describe("resolvePermission", () => {
     ).toBe("allow");
   });
 
-  test.concurrent("no matching rule means ask", () => {
+  test("no matching rule means ask", () => {
     expect(resolvePermission([rule("read", "*", "allow")], "edit", "a")).toBe(
       "ask",
     );
   });
 
-  test.concurrent("actions match by wildcard too", () => {
+  test("actions match by wildcard too", () => {
     expect(resolvePermission([rule("*", "*", "deny")], "edit", "a")).toBe(
       "deny",
     );
@@ -316,23 +303,20 @@ describe("resolvePermission", () => {
     ).toBe("deny");
   });
 
-  test.concurrent("`*` spans `/`", () => {
+  test("`*` spans `/`", () => {
     expect(
       resolvePermission([rule("edit", "a/*", "allow")], "edit", "a/b/c.ts"),
     ).toBe("allow");
   });
 
-  test.concurrent(
-    "a shell pattern ending in ` *` matches the bare command",
-    () => {
-      const rules = [rule("shell", "git status *", "allow")];
-      expect(resolvePermission(rules, "shell", "git status")).toBe("allow");
-      expect(resolvePermission(rules, "shell", "git status --short")).toBe(
-        "allow",
-      );
-      expect(resolvePermission(rules, "edit", "git status")).toBe("ask");
-    },
-  );
+  test("a shell pattern ending in ` *` matches the bare command", () => {
+    const rules = [rule("shell", "git status *", "allow")];
+    expect(resolvePermission(rules, "shell", "git status")).toBe("allow");
+    expect(resolvePermission(rules, "shell", "git status --short")).toBe(
+      "allow",
+    );
+    expect(resolvePermission(rules, "edit", "git status")).toBe("ask");
+  });
 });
 
 /**
@@ -350,52 +334,40 @@ describe("edit permission allowlist", () => {
       path.posix.relative(PIPELINE_BUILDER_DIR, repoRelativePath),
     );
 
-  test.concurrent(
-    "the agent authors its own pipeline definitions freely",
-    () => {
-      for (const filePath of [
-        `${PIPELINE_BUILDER_DIR}/reproduce-bug.ts`,
-        `${PIPELINE_BUILDER_DIR}/default.ts`,
-        `${PIPELINE_BUILDER_DIR}/steps.ts`,
-        `${PIPELINE_BUILDER_DIR}/nested/shared.ts`,
-      ]) {
-        expect(resolveEdit(filePath), filePath).toBe("allow");
-      }
-    },
-  );
+  test("the agent authors its own pipeline definitions freely", () => {
+    for (const filePath of [
+      `${PIPELINE_BUILDER_DIR}/reproduce-bug.ts`,
+      `${PIPELINE_BUILDER_DIR}/default.ts`,
+      `${PIPELINE_BUILDER_DIR}/steps.ts`,
+      `${PIPELINE_BUILDER_DIR}/nested/shared.ts`,
+    ]) {
+      expect(resolveEdit(filePath), filePath).toBe("allow");
+    }
+  });
 
-  test.concurrent(
-    "the devcontainer config it may have to author is allowed",
-    () => {
-      expect(resolveEdit(DEVCONTAINER_CONFIG_PATH)).toBe("allow");
-    },
-  );
+  test("the devcontainer config it may have to author is allowed", () => {
+    expect(resolveEdit(DEVCONTAINER_CONFIG_PATH)).toBe("allow");
+  });
 
-  test.concurrent(
-    "the secrets-manifest it records env var names into is allowed",
-    () => {
-      expect(resolveEdit(".scarn/.env.example")).toBe("allow");
-    },
-  );
+  test("the secrets-manifest it records env var names into is allowed", () => {
+    expect(resolveEdit(".scarn/.env.example")).toBe("allow");
+  });
 
-  test.concurrent("the real secrets file is never writable", () => {
+  test("the real secrets file is never writable", () => {
     expect(resolveEdit(".scarn/.env")).toBe("ask");
   });
 
-  test.concurrent(
-    "a devcontainer that needs a build context stays unattended",
-    () => {
-      for (const filePath of [
-        ".devcontainer/Dockerfile",
-        ".devcontainer/docker-compose.yml",
-        ".devcontainer/post-create.sh",
-      ]) {
-        expect(resolveEdit(filePath), filePath).toBe("allow");
-      }
-    },
-  );
+  test("a devcontainer that needs a build context stays unattended", () => {
+    for (const filePath of [
+      ".devcontainer/Dockerfile",
+      ".devcontainer/docker-compose.yml",
+      ".devcontainer/post-create.sh",
+    ]) {
+      expect(resolveEdit(filePath), filePath).toBe("allow");
+    }
+  });
 
-  test.concurrent("no other repository path is writable unattended", () => {
+  test("no other repository path is writable unattended", () => {
     for (const filePath of [
       "README.md",
       "package.json",
@@ -412,7 +384,7 @@ describe("edit permission allowlist", () => {
     }
   });
 
-  test.concurrent("a path escaping the worktree is never allowed", () => {
+  test("a path escaping the worktree is never allowed", () => {
     for (const resource of [
       "../../../outside.ts",
       `../../../${PIPELINE_BUILDER_DIR}/evil.ts`,
@@ -427,7 +399,7 @@ describe("edit permission allowlist", () => {
     }
   });
 
-  test.concurrent("every allow after the escape rules is anchored", () => {
+  test("every allow after the escape rules is anchored", () => {
     // `*` spans `/`, so a leading wildcard after `../*` re-grants the whole
     // repository — exactly the over-grant this allowlist exists to remove.
     const escapeIndex = PIPELINE_DESIGNER_EDIT_PERMISSIONS.findIndex(
@@ -443,21 +415,18 @@ describe("edit permission allowlist", () => {
     }
   });
 
-  test.concurrent(
-    "leaving the builder directory always asks by default",
-    () => {
-      // Guards the guard: without these the leading `*` would be a repository
-      // grant and every positive case above would pass trivially.
-      expect(PIPELINE_DESIGNER_EDIT_PERMISSIONS).toContainEqual({
-        action: "edit",
-        resource: "../*",
-        effect: "ask",
-      });
-      expect(PIPELINE_DESIGNER_EDIT_PERMISSIONS).toContainEqual({
-        action: "edit",
-        resource: "/*",
-        effect: "ask",
-      });
-    },
-  );
+  test("leaving the builder directory always asks by default", () => {
+    // Guards the guard: without these the leading `*` would be a repository
+    // grant and every positive case above would pass trivially.
+    expect(PIPELINE_DESIGNER_EDIT_PERMISSIONS).toContainEqual({
+      action: "edit",
+      resource: "../*",
+      effect: "ask",
+    });
+    expect(PIPELINE_DESIGNER_EDIT_PERMISSIONS).toContainEqual({
+      action: "edit",
+      resource: "/*",
+      effect: "ask",
+    });
+  });
 });

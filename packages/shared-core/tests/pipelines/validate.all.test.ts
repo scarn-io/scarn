@@ -17,11 +17,11 @@ function analyze(document: object) {
 }
 
 describe("analyzeSplits with match: all", () => {
-  test.concurrent("the example is valid", () => {
+  test("the example is valid", () => {
     expect(errorsOf(triagePipeline(), triageSteps)).toEqual([]);
   });
 
-  test.concurrent("an all split has a route per route plus otherwise", () => {
+  test("an all split has a route per route plus otherwise", () => {
     const analysis = analyze(triagePipeline());
     const split = analysis.splits.get(TRIAGE);
     expect(split?.kind).toBe("all");
@@ -36,92 +36,75 @@ describe("analyzeSplits with match: all", () => {
     expect(analysis.splits.get(SCREENSHOTS)?.parent).toBe(TRIAGE);
   });
 
-  test.concurrent(
-    "origins follow routes, and a merge's origin is the union",
-    () => {
-      const analysis = analyze(triagePipeline());
-      expect(analysis.origins.get("reproduce-in-browser")).toEqual([
-        "classify-issue:route:0",
-      ]);
-      expect(analysis.origins.get("security-sign-off")).toEqual([
-        "classify-issue:route:1",
-      ]);
-      expect(analysis.origins.get("write-failing-test")).toEqual([
-        "classify-issue:route:0",
-        "classify-issue:route:1",
-      ]);
-      expect(analysis.scopes.get("write-failing-test")).toEqual([TRIAGE]);
-    },
-  );
+  test("origins follow routes, and a merge's origin is the union", () => {
+    const analysis = analyze(triagePipeline());
+    expect(analysis.origins.get("reproduce-in-browser")).toEqual([
+      "classify-issue:route:0",
+    ]);
+    expect(analysis.origins.get("security-sign-off")).toEqual([
+      "classify-issue:route:1",
+    ]);
+    expect(analysis.origins.get("write-failing-test")).toEqual([
+      "classify-issue:route:0",
+      "classify-issue:route:1",
+    ]);
+    expect(analysis.scopes.get("write-failing-test")).toEqual([TRIAGE]);
+  });
 
-  test.concurrent(
-    "a partial merge stays in the split; a closing merge cascades",
-    () => {
-      const analysis = analyze(triagePipeline());
-      expect(analysis.merges.get("write-failing-test")).toMatchObject({
-        closes: [],
-        partialOf: TRIAGE,
-      });
-      expect(analysis.merges.get("summarise")).toMatchObject({
-        closes: [SCREENSHOTS, TRIAGE],
-        partialOf: null,
-      });
-      expect(analysis.scopes.get("summarise")).toEqual([]);
-      expect(analysis.scopes.get("open-pr")).toEqual([
-        allSplitIdOf("summarise"),
-      ]);
-    },
-  );
+  test("a partial merge stays in the split; a closing merge cascades", () => {
+    const analysis = analyze(triagePipeline());
+    expect(analysis.merges.get("write-failing-test")).toMatchObject({
+      closes: [],
+      partialOf: TRIAGE,
+    });
+    expect(analysis.merges.get("summarise")).toMatchObject({
+      closes: [SCREENSHOTS, TRIAGE],
+      partialOf: null,
+    });
+    expect(analysis.scopes.get("summarise")).toEqual([]);
+    expect(analysis.scopes.get("open-pr")).toEqual([allSplitIdOf("summarise")]);
+  });
 
-  test.concurrent(
-    "a field is guaranteed despite a path to fail; item fields always are",
-    () => {
-      const fields = analyze(triagePipeline()).merges.get("summarise")?.fields;
-      expect(fields?.get("failingTest")?.guaranteed).toBe(true);
-      expect(fields?.get("screenshots")).toMatchObject({
-        fromEach: true,
-        guaranteed: true,
-      });
-    },
-  );
+  test("a field is guaranteed despite a path to fail; item fields always are", () => {
+    const fields = analyze(triagePipeline()).merges.get("summarise")?.fields;
+    expect(fields?.get("failingTest")?.guaranteed).toBe(true);
+    expect(fields?.get("screenshots")).toMatchObject({
+      fromEach: true,
+      guaranteed: true,
+    });
+  });
 
-  test.concurrent(
-    "a field supplied only by a conditional route isn't guaranteed",
-    () => {
-      const fields =
-        analyze(triagePipeline()).merges.get("write-failing-test")?.fields;
-      expect(fields?.get("securityNotes")?.guaranteed).toBe(false);
-    },
-  );
+  test("a field supplied only by a conditional route isn't guaranteed", () => {
+    const fields =
+      analyze(triagePipeline()).merges.get("write-failing-test")?.fields;
+    expect(fields?.get("securityNotes")?.guaranteed).toBe(false);
+  });
 
-  test.concurrent(
-    "a field isn't guaranteed when a path ends quietly before supplying it",
-    () => {
-      const document = triagePipeline();
-      delete nextOf(document, "reproduce-in-browser", 1)["args"];
-      nextOf(document, "reproduce-in-browser", 1)["to"] = "link-duplicates";
-      nextOf(document, "reproduce-in-browser", 1)["args"] = {
-        ids: { value: [] },
-      };
-      const merge = analyze(document).merges.get("summarise");
-      expect(merge?.fields.get("failingTest")?.guaranteed).toBe(false);
-      expect(
-        analyze(document)
-          .merges.get("write-failing-test")
-          ?.fields.get("observedBehavior")?.guaranteed,
-      ).toBe(false);
-      expectError(errorsOf(document, triageSteps), {
-        code: "missing_arg",
-        path: "/nodes/reproduce-in-browser/next/routes/0/args/observedBehavior",
-        messageIncludes: "might not arrive",
-        hint: 'Make "observedBehavior" optional, or supply it on every path',
-      });
-    },
-  );
+  test("a field isn't guaranteed when a path ends quietly before supplying it", () => {
+    const document = triagePipeline();
+    delete nextOf(document, "reproduce-in-browser", 1)["args"];
+    nextOf(document, "reproduce-in-browser", 1)["to"] = "link-duplicates";
+    nextOf(document, "reproduce-in-browser", 1)["args"] = {
+      ids: { value: [] },
+    };
+    const merge = analyze(document).merges.get("summarise");
+    expect(merge?.fields.get("failingTest")?.guaranteed).toBe(false);
+    expect(
+      analyze(document)
+        .merges.get("write-failing-test")
+        ?.fields.get("observedBehavior")?.guaranteed,
+    ).toBe(false);
+    expectError(errorsOf(document, triageSteps), {
+      code: "missing_arg",
+      path: "/nodes/reproduce-in-browser/next/routes/0/args/observedBehavior",
+      messageIncludes: "might not arrive",
+      hint: 'Make "observedBehavior" optional, or supply it on every path',
+    });
+  });
 });
 
 describe("match: all build errors", () => {
-  test.concurrent("routes with no when are allowed in all mode", () => {
+  test("routes with no when are allowed in all mode", () => {
     const document = triagePipeline();
     const routes = (
       document.nodes["summarise"]?.["next"] as {
@@ -132,7 +115,7 @@ describe("match: all build errors", () => {
     expect(errorsOf(document, triageSteps)).toEqual([]);
   });
 
-  test.concurrent("in first mode, a route with no when beside others", () => {
+  test("in first mode, a route with no when beside others", () => {
     const document = triagePipeline();
     delete (document.nodes["summarise"]?.["next"] as Record<string, unknown>)[
       "match"
@@ -143,7 +126,7 @@ describe("match: all build errors", () => {
     });
   });
 
-  test.concurrent("lanes from two routes meeting without partial", () => {
+  test("lanes from two routes meeting without partial", () => {
     const document = triagePipeline();
     nextOf(document, "notify-security", 0)["to"] = "reproduce-in-browser";
     nextOf(document, "notify-security", 0)["args"] = {
@@ -157,7 +140,7 @@ describe("match: all build errors", () => {
     });
   });
 
-  test.concurrent("a field supplied by two different routes", () => {
+  test("a field supplied by two different routes", () => {
     const document = triagePipeline();
     nextOf(document, "security-sign-off", 0)["args"] = {
       observedBehavior: "result.body",
@@ -169,7 +152,7 @@ describe("match: all build errors", () => {
     });
   });
 
-  test.concurrent("a required field no route supplies", () => {
+  test("a required field no route supplies", () => {
     const document = triagePipeline();
     nextOf(document, "capture-screenshot", 0)["args"] = {};
     expectError(errorsOf(document, triageSteps), {
@@ -179,7 +162,7 @@ describe("match: all build errors", () => {
     });
   });
 
-  test.concurrent("a partial route outside any split", () => {
+  test("a partial route outside any split", () => {
     const document = triagePipeline();
     delete (
       document.nodes["classify-issue"]?.["next"] as Record<string, unknown>
@@ -190,7 +173,7 @@ describe("match: all build errors", () => {
     });
   });
 
-  test.concurrent("a merge with a plain incoming route", () => {
+  test("a merge with a plain incoming route", () => {
     const document = triagePipeline();
     delete nextOf(document, "security-sign-off", 0)["partial"];
     expectError(errorsOf(document, triageSteps), {
@@ -200,7 +183,7 @@ describe("match: all build errors", () => {
     });
   });
 
-  test.concurrent("a field from item lanes that isn't an array", () => {
+  test("a field from item lanes that isn't an array", () => {
     const document = triagePipeline();
     nextOf(document, "capture-screenshot", 0)["args"] = {
       failingTest: "result.url",
@@ -211,7 +194,7 @@ describe("match: all build errors", () => {
     });
   });
 
-  test.concurrent("a node reached inside and outside a split", () => {
+  test("a node reached inside and outside a split", () => {
     const document = triagePipeline();
     document.nodes["link-duplicates"] = {
       ...document.nodes["link-duplicates"],
@@ -226,7 +209,7 @@ describe("match: all build errors", () => {
     });
   });
 
-  test.concurrent("reaching into lane nodes after the closing merge", () => {
+  test("reaching into lane nodes after the closing merge", () => {
     const document = triagePipeline();
     const classify = document.nodes["classify-issue"]?.["next"] as {
       routes: unknown[];
@@ -269,21 +252,18 @@ describe("match: all build errors", () => {
     });
   });
 
-  test.concurrent(
-    "a shared succeed node is exempt from the origin rules",
-    () => {
-      const document = triagePipeline();
-      document.nodes["done"] = { kind: "succeed" };
-      (document.nodes["link-duplicates"] as Record<string, unknown>)["next"] = {
-        routes: [{ to: "done" }],
-      };
-      (document.nodes["add-to-backlog"] as Record<string, unknown>)["next"] = {
-        routes: [{ to: "done" }],
-      };
-      (document.nodes["open-pr"] as Record<string, unknown>)["next"] = {
-        routes: [{ to: "done" }],
-      };
-      expect(errorsOf(document, triageSteps)).toEqual([]);
-    },
-  );
+  test("a shared succeed node is exempt from the origin rules", () => {
+    const document = triagePipeline();
+    document.nodes["done"] = { kind: "succeed" };
+    (document.nodes["link-duplicates"] as Record<string, unknown>)["next"] = {
+      routes: [{ to: "done" }],
+    };
+    (document.nodes["add-to-backlog"] as Record<string, unknown>)["next"] = {
+      routes: [{ to: "done" }],
+    };
+    (document.nodes["open-pr"] as Record<string, unknown>)["next"] = {
+      routes: [{ to: "done" }],
+    };
+    expect(errorsOf(document, triageSteps)).toEqual([]);
+  });
 });

@@ -1,6 +1,6 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import type { Grant } from "@/tasks/task/contracts/grants";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import { grant } from "tests/tasks/task/grants-test-support";
 import { buildAgentStepDefinitionPayload } from "../../pipeline-test-support";
 import {
@@ -66,44 +66,41 @@ describe("publishing automations", () => {
       },
     ]);
 
-  concurrentTest(
-    "publishes version 1, then nothing for an unchanged document",
-    async () => {
-      const document = wayfinder();
-      const first = await unwrapAsync(
-        publishAutomationRequest(fixture, document, fixture.headers),
-      );
-      expect(first.published).toBe(true);
-      expect(first.automation).toMatchObject({
-        key: document["key"],
-        title: document["title"],
-        scope: "workItem",
-        enabled: false,
-        latestVersion: { version: 1, document },
-      });
+  test("publishes version 1, then nothing for an unchanged document", async () => {
+    const document = wayfinder();
+    const first = await unwrapAsync(
+      publishAutomationRequest(fixture, document, fixture.headers),
+    );
+    expect(first.published).toBe(true);
+    expect(first.automation).toMatchObject({
+      key: document["key"],
+      title: document["title"],
+      scope: "workItem",
+      enabled: false,
+      latestVersion: { version: 1, document },
+    });
 
-      const again = await unwrapAsync(
-        publishAutomationRequest(fixture, document, fixture.headers),
-      );
-      expect(again.published).toBe(false);
-      expect(again.automation.latestVersion?.id).toBe(
-        first.automation.latestVersion?.id,
-      );
+    const again = await unwrapAsync(
+      publishAutomationRequest(fixture, document, fixture.headers),
+    );
+    expect(again.published).toBe(false);
+    expect(again.automation.latestVersion?.id).toBe(
+      first.automation.latestVersion?.id,
+    );
 
-      const changed = await unwrapAsync(
-        publishAutomationRequest(
-          fixture,
-          { ...document, title: "Renamed" },
-          fixture.headers,
-        ),
-      );
-      expect(changed.published).toBe(true);
-      expect(changed.automation.title).toBe("Renamed");
-      expect(changed.automation.latestVersion?.version).toBe(2);
-    },
-  );
+    const changed = await unwrapAsync(
+      publishAutomationRequest(
+        fixture,
+        { ...document, title: "Renamed" },
+        fixture.headers,
+      ),
+    );
+    expect(changed.published).toBe(true);
+    expect(changed.automation.title).toBe("Renamed");
+    expect(changed.automation.latestVersion?.version).toBe(2);
+  });
 
-  concurrentTest("rejects routes that don't fit the catalog", async () => {
+  test("rejects routes that don't fit the catalog", async () => {
     const document = workItemAutomationDocument(
       `broken-${crypto.randomUUID()}`,
       [
@@ -158,7 +155,7 @@ describe("publishing automations", () => {
     ).toEqual([]);
   });
 
-  concurrentTest("rejects `on: child` on an event without one", async () => {
+  test("rejects `on: child` on an event without one", async () => {
     const { error } = await publishAutomationRequest(
       fixture,
       workItemAutomationDocument(`on-${crypto.randomUUID()}`, [
@@ -179,7 +176,7 @@ describe("publishing automations", () => {
 
   const skipRule = { next: { routes: [{ kind: "skip" }] } };
 
-  concurrentTest("rejects a rule without a key", async () => {
+  test("rejects a rule without a key", async () => {
     const { error } = await publishAutomationRequest(
       fixture,
       workItemAutomationDocument(`rule-keys-${crypto.randomUUID()}`, [
@@ -193,7 +190,7 @@ describe("publishing automations", () => {
     expect(errorPaths(error)).toEqual(["document.rules.1.key"]);
   });
 
-  concurrentTest("rejects two rules with the same key", async () => {
+  test("rejects two rules with the same key", async () => {
     const { error } = await publishAutomationRequest(
       fixture,
       workItemAutomationDocument(`rule-keys-${crypto.randomUUID()}`, [
@@ -207,7 +204,7 @@ describe("publishing automations", () => {
     expect(errorPaths(error)).toEqual(["document.rules.1.key"]);
   });
 
-  concurrentTest("attach must name a work-item automation", async () => {
+  test("attach must name a work-item automation", async () => {
     const target = wayfinder();
     await unwrapAsync(
       publishAutomationRequest(fixture, target, fixture.headers),
@@ -287,30 +284,27 @@ describe("publishing automations", () => {
         },
       ]);
 
-    concurrentTest(
-      "is rejected when it has grants on self or children",
-      async () => {
-        const stepKey = await stepWith([
-          grant("create", "project", ["intake"]),
-          grant("comment", "self"),
-          grant("create", "children", ["intake"]),
-        ]);
+    test("is rejected when it has grants on self or children", async () => {
+      const stepKey = await stepWith([
+        grant("create", "project", ["intake"]),
+        grant("comment", "self"),
+        grant("create", "children", ["intake"]),
+      ]);
 
-        const { error } = await publishAutomationRequest(
-          fixture,
-          scheduleStarting(stepKey),
-          fixture.headers,
-        );
+      const { error } = await publishAutomationRequest(
+        fixture,
+        scheduleStarting(stepKey),
+        fixture.headers,
+      );
 
-        expect(error?.status).toBe(422);
-        expect(error?.value).toMatchObject({
-          code: "AUTOMATION_DOCUMENT_INVALID",
-        });
-        expect(errorPaths(error)).toEqual(["/rules/0/next/routes/0/to"]);
-      },
-    );
+      expect(error?.status).toBe(422);
+      expect(error?.value).toMatchObject({
+        code: "AUTOMATION_DOCUMENT_INVALID",
+      });
+      expect(errorPaths(error)).toEqual(["/rules/0/next/routes/0/to"]);
+    });
 
-    concurrentTest("is accepted with only project grants", async () => {
+    test("is accepted with only project grants", async () => {
       const stepKey = await stepWith([grant("create", "project", ["intake"])]);
 
       const published = await unwrapAsync(
@@ -324,47 +318,44 @@ describe("publishing automations", () => {
       expect(published.published).toBe(true);
     });
 
-    concurrentTest(
-      "is accepted for a code step with read, create and update on project",
-      async () => {
-        const stepKey = await stepWith(
-          [
-            grant("read", "project"),
-            {
-              resource: "workItem",
-              action: "create",
-              scope: "project",
-              labels: ["acme"],
-              keyPrefix: "acme:",
-            },
-            {
-              resource: "workItem",
-              action: "update",
-              scope: "project",
-              keyPrefix: "acme:",
-            },
-          ],
+    test("is accepted for a code step with read, create and update on project", async () => {
+      const stepKey = await stepWith(
+        [
+          grant("read", "project"),
           {
-            kind: "code",
-            prompt: null,
-            entrypointJson: { sourceFile: ".scarn/import.ts" },
+            resource: "workItem",
+            action: "create",
+            scope: "project",
+            labels: ["acme"],
+            keyPrefix: "acme:",
           },
-        );
+          {
+            resource: "workItem",
+            action: "update",
+            scope: "project",
+            keyPrefix: "acme:",
+          },
+        ],
+        {
+          kind: "code",
+          prompt: null,
+          entrypointJson: { sourceFile: ".scarn/import.ts" },
+        },
+      );
 
-        const published = await unwrapAsync(
-          publishAutomationRequest(
-            fixture,
-            scheduleStarting(stepKey),
-            fixture.headers,
-          ),
-        );
+      const published = await unwrapAsync(
+        publishAutomationRequest(
+          fixture,
+          scheduleStarting(stepKey),
+          fixture.headers,
+        ),
+      );
 
-        expect(published.published).toBe(true);
-      },
-    );
+      expect(published.published).toBe(true);
+    });
   });
 
-  concurrentTest("the document key must match the route key", async () => {
+  test("the document key must match the route key", async () => {
     const { error } = await publishAutomationRequest(
       fixture,
       wayfinder(),
@@ -377,7 +368,7 @@ describe("publishing automations", () => {
     });
   });
 
-  concurrentTest("a published automation can't change scope", async () => {
+  test("a published automation can't change scope", async () => {
     const key = `scoped-${crypto.randomUUID()}`;
     await unwrapAsync(
       publishAutomationRequest(fixture, wayfinder(key), fixture.headers),
@@ -391,33 +382,30 @@ describe("publishing automations", () => {
     expect(error?.value).toMatchObject({ code: "AUTOMATION_SCOPE_CHANGED" });
   });
 
-  concurrentTest(
-    "lists automations in key order with their latest version",
-    async () => {
-      const keys = ["b", "a"].map(
-        (prefix) => `${prefix}-list-${crypto.randomUUID()}`,
+  test("lists automations in key order with their latest version", async () => {
+    const keys = ["b", "a"].map(
+      (prefix) => `${prefix}-list-${crypto.randomUUID()}`,
+    );
+    for (const key of keys) {
+      await unwrapAsync(
+        publishAutomationRequest(fixture, wayfinder(key), fixture.headers),
       );
-      for (const key of keys) {
-        await unwrapAsync(
-          publishAutomationRequest(fixture, wayfinder(key), fixture.headers),
-        );
-      }
-      const listed = await unwrapAsync(
-        fixture.apiClient.api
-          .projects({ projectId: fixture.projectId })
-          .automations.get({ headers: { ...fixture.headers } }),
-      );
-      const listedKeys = listed.map((automation) => automation.key);
-      expect(listedKeys).toEqual([...listedKeys].sort());
-      expect(missingFrom(listedKeys, keys)).toEqual([]);
-      expect(
-        listed.find((automation) => automation.key === keys[0])?.latestVersion
-          ?.version,
-      ).toBe(1);
-    },
-  );
+    }
+    const listed = await unwrapAsync(
+      fixture.apiClient.api
+        .projects({ projectId: fixture.projectId })
+        .automations.get({ headers: { ...fixture.headers } }),
+    );
+    const listedKeys = listed.map((automation) => automation.key);
+    expect(listedKeys).toEqual([...listedKeys].sort());
+    expect(missingFrom(listedKeys, keys)).toEqual([]);
+    expect(
+      listed.find((automation) => automation.key === keys[0])?.latestVersion
+        ?.version,
+    ).toBe(1);
+  });
 
-  concurrentTest("publishing needs executions:write", async () => {
+  test("publishing needs executions:write", async () => {
     const reader = await createMember(fixture, "read");
     const { error } = await publishAutomationRequest(
       fixture,

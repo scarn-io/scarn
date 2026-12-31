@@ -1,6 +1,6 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import type { UuidV7 } from "@/common/contracts/uuid-v7";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import {
   addProjectMember,
   createEnvironmentsTestClient,
@@ -48,7 +48,7 @@ describe("pipeline definition access", () => {
     stepKey = stepDefinition.key;
   });
 
-  concurrentTest("a write member cannot push a pipeline", async () => {
+  test("a write member cannot push a pipeline", async () => {
     const { data, error } = await pushPipeline(writer);
 
     expect(data).toBeNull();
@@ -59,7 +59,7 @@ describe("pipeline definition access", () => {
     });
   });
 
-  concurrentTest("a write member cannot create a step definition", async () => {
+  test("a write member cannot create a step definition", async () => {
     const { error } = await apiClient.api["step-definitions"].post(
       buildAgentStepDefinitionPayload(projectId),
       { headers: writer.authHeaders },
@@ -68,7 +68,7 @@ describe("pipeline definition access", () => {
     expect(error?.status).toBe(403);
   });
 
-  concurrentTest("an admin can push a pipeline", async () => {
+  test("an admin can push a pipeline", async () => {
     const created = await unwrapAsync(pushPipeline(admin));
 
     expect(created.name).toBe("Access pipeline");

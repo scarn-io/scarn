@@ -1,5 +1,5 @@
-import { describe, expect, vi } from "bun:test";
-import { concurrentTest, fixedTimeProvider } from "tests/utils";
+import { describe, expect, vi, test } from "bun:test";
+import { fixedTimeProvider } from "tests/utils";
 import { createUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import type { UserAuthorizationService } from "@/access/authorization/application/user-authorization-service";
 import type { TaskRunRepo } from "@/tasks/task-run/application/task-run-repo";
@@ -107,117 +107,108 @@ const fakeHandlers = () => {
 };
 
 describe("claimTaskRuns", () => {
-  concurrentTest(
-    "passes the just-claimed entity straight through without reloading it",
-    async () => {
-      const projectId = createUuidV7();
-      const claimed = claimedCandidate(projectId);
-      const loadSpy = vi.fn(() => Promise.resolve(null));
-      const taskRunRepo = {
-        listExpiredRunningIds: vi.fn(() => Promise.resolve([])),
-        claimBatch: vi.fn(() => Promise.resolve([claimed])),
-        hasLaterRun: vi.fn(() => Promise.resolve(false)),
-        load: loadSpy,
-      } as unknown as TaskRunRepo;
+  test("passes the just-claimed entity straight through without reloading it", async () => {
+    const projectId = createUuidV7();
+    const claimed = claimedCandidate(projectId);
+    const loadSpy = vi.fn(() => Promise.resolve(null));
+    const taskRunRepo = {
+      listExpiredRunningIds: vi.fn(() => Promise.resolve([])),
+      claimBatch: vi.fn(() => Promise.resolve([claimed])),
+      hasLaterRun: vi.fn(() => Promise.resolve(false)),
+      load: loadSpy,
+    } as unknown as TaskRunRepo;
 
-      const claims = await claimTaskRuns(claimInput(projectId), {
-        userAuthz: fakeAuthz(),
+    const claims = await claimTaskRuns(claimInput(projectId), {
+      userAuthz: fakeAuthz(),
+      taskRunRepo,
+      taskRepo: fakeTaskRepo(),
+      timeProvider: fixedTimeProvider(NOW),
+      terminalTaskHandlers: fakeHandlers().handlers,
+      logFeedConnection: null,
+      dbExecutor: fakeDb(),
+    });
+
+    expect(claims).toHaveLength(1);
+    expect(claims[0]?.task.id).toBe(claimed.id);
+    expect(claims[0]?.claimToken).toBe(claimed.claimToken ?? "");
+    expect(claims[0]?.logFeed).toBeNull();
+    expect(loadSpy).not.toHaveBeenCalled();
+  });
+
+  test("attaches a write token for the run's live log feed when it is configured", async () => {
+    const projectId = createUuidV7();
+    const orgId = createUuidV7();
+    const claimed = claimedCandidate(projectId);
+    const batch = [claimed, claimedCandidate(projectId)];
+    const taskRunRepo = {
+      listExpiredRunningIds: vi.fn(() => Promise.resolve([])),
+      claimBatch: vi.fn(() => Promise.resolve(batch)),
+      hasLaterRun: vi.fn(() => Promise.resolve(false)),
+    } as unknown as TaskRunRepo;
+
+    const claims = await claimTaskRuns(
+      { ...claimInput(projectId), batchSize: 2 },
+      {
+        userAuthz: fakeAuthz(orgId),
         taskRunRepo,
         taskRepo: fakeTaskRepo(),
         timeProvider: fixedTimeProvider(NOW),
         terminalTaskHandlers: fakeHandlers().handlers,
-        logFeedConnection: null,
+        logFeedConnection: LOG_FEED,
         dbExecutor: fakeDb(),
-      });
+      },
+    );
+    const [claim] = claims;
 
-      expect(claims).toHaveLength(1);
-      expect(claims[0]?.task.id).toBe(claimed.id);
-      expect(claims[0]?.claimToken).toBe(claimed.claimToken ?? "");
-      expect(claims[0]?.logFeed).toBeNull();
-      expect(loadSpy).not.toHaveBeenCalled();
-    },
-  );
+    const exp = NOW.getTime() / 1000 + 15 * 60;
+    expect(claim?.logFeed).toMatchObject({
+      url: `wss://feed.example.com/task-runs/${claimed.id}/ws`,
+      expiresAt: new Date(exp * 1000).toISOString(),
+    });
+    const payload = claim?.logFeed?.token.split(".")[1] ?? "";
+    expect(
+      JSON.parse(Buffer.from(payload, "base64url").toString("utf8")),
+    ).toEqual({
+      tid: claimed.id,
+      pid: projectId,
+      oid: orgId,
+      scope: "write",
+      exp,
+    });
+    expect(claims[1]?.logFeed).not.toBeNull();
+  });
 
-  concurrentTest(
-    "attaches a write token for the run's live log feed when it is configured",
-    async () => {
-      const projectId = createUuidV7();
-      const orgId = createUuidV7();
-      const claimed = claimedCandidate(projectId);
-      const batch = [claimed, claimedCandidate(projectId)];
-      const taskRunRepo = {
-        listExpiredRunningIds: vi.fn(() => Promise.resolve([])),
-        claimBatch: vi.fn(() => Promise.resolve(batch)),
-        hasLaterRun: vi.fn(() => Promise.resolve(false)),
-      } as unknown as TaskRunRepo;
+  test("routes timed-out and abandoned candidates to the terminal handlers before claiming", async () => {
+    const projectId = createUuidV7();
+    const timedOut = createUuidV7();
+    const abandoned = createUuidV7();
+    const claimBatch = vi.fn(() => Promise.resolve([]));
+    const taskRunRepo = {
+      listExpiredRunningIds: vi.fn(() =>
+        Promise.resolve([
+          { id: timedOut, status: "timeout" },
+          { id: abandoned, status: "abandoned" },
+        ]),
+      ),
+      claimBatch,
+    } as unknown as TaskRunRepo;
+    const fakes = fakeHandlers();
+    const db = fakeDb();
 
-      const claims = await claimTaskRuns(
-        { ...claimInput(projectId), batchSize: 2 },
-        {
-          userAuthz: fakeAuthz(orgId),
-          taskRunRepo,
-          taskRepo: fakeTaskRepo(),
-          timeProvider: fixedTimeProvider(NOW),
-          terminalTaskHandlers: fakeHandlers().handlers,
-          logFeedConnection: LOG_FEED,
-          dbExecutor: fakeDb(),
-        },
-      );
-      const [claim] = claims;
+    await claimTaskRuns(claimInput(projectId), {
+      userAuthz: fakeAuthz(),
+      taskRunRepo,
+      taskRepo: fakeTaskRepo(),
+      timeProvider: fixedTimeProvider(NOW),
+      terminalTaskHandlers: fakes.handlers,
+      logFeedConnection: null,
+      dbExecutor: db,
+    });
 
-      const exp = NOW.getTime() / 1000 + 15 * 60;
-      expect(claim?.logFeed).toMatchObject({
-        url: `wss://feed.example.com/task-runs/${claimed.id}/ws`,
-        expiresAt: new Date(exp * 1000).toISOString(),
-      });
-      const payload = claim?.logFeed?.token.split(".")[1] ?? "";
-      expect(
-        JSON.parse(Buffer.from(payload, "base64url").toString("utf8")),
-      ).toEqual({
-        tid: claimed.id,
-        pid: projectId,
-        oid: orgId,
-        scope: "write",
-        exp,
-      });
-      expect(claims[1]?.logFeed).not.toBeNull();
-    },
-  );
-
-  concurrentTest(
-    "routes timed-out and abandoned candidates to the terminal handlers before claiming",
-    async () => {
-      const projectId = createUuidV7();
-      const timedOut = createUuidV7();
-      const abandoned = createUuidV7();
-      const claimBatch = vi.fn(() => Promise.resolve([]));
-      const taskRunRepo = {
-        listExpiredRunningIds: vi.fn(() =>
-          Promise.resolve([
-            { id: timedOut, status: "timeout" },
-            { id: abandoned, status: "abandoned" },
-          ]),
-        ),
-        claimBatch,
-      } as unknown as TaskRunRepo;
-      const fakes = fakeHandlers();
-      const db = fakeDb();
-
-      await claimTaskRuns(claimInput(projectId), {
-        userAuthz: fakeAuthz(),
-        taskRunRepo,
-        taskRepo: fakeTaskRepo(),
-        timeProvider: fixedTimeProvider(NOW),
-        terminalTaskHandlers: fakes.handlers,
-        logFeedConnection: null,
-        dbExecutor: db,
-      });
-
-      expect(fakes.failTimedOut).toHaveBeenCalledWith(timedOut, db);
-      expect(fakes.failAbandoned).toHaveBeenCalledWith(abandoned, db);
-      expect(claimBatch).toHaveBeenCalledTimes(1);
-    },
-  );
+    expect(fakes.failTimedOut).toHaveBeenCalledWith(timedOut, db);
+    expect(fakes.failAbandoned).toHaveBeenCalledWith(abandoned, db);
+    expect(claimBatch).toHaveBeenCalledTimes(1);
+  });
 
   const emptyTaskRunRepo = () =>
     ({
@@ -225,48 +216,15 @@ describe("claimTaskRuns", () => {
       claimBatch: vi.fn(() => Promise.resolve([])),
     }) as unknown as TaskRunRepo;
 
-  concurrentTest(
-    "records the machine's poll even when it claims nothing",
-    async () => {
-      const projectId = createUuidV7();
-      const userAuthz = fakeAuthz();
-      const recordProjectPoll = vi.fn(() => Promise.resolve(true));
+  test("records the machine's poll even when it claims nothing", async () => {
+    const projectId = createUuidV7();
+    const userAuthz = fakeAuthz();
+    const recordProjectPoll = vi.fn(() => Promise.resolve(true));
 
-      const claims = await claimTaskRuns(
-        { ...claimInput(projectId), machineId: "m-0f3c9a" },
-        {
-          userAuthz,
-          taskRunRepo: emptyTaskRunRepo(),
-          taskRepo: fakeTaskRepo(),
-          timeProvider: fixedTimeProvider(NOW),
-          terminalTaskHandlers: fakeHandlers().handlers,
-          logFeedConnection: null,
-          machineRepo: { recordProjectPoll },
-          dbExecutor: fakeDb(),
-        },
-      );
-
-      expect(claims).toEqual([]);
-      expect(recordProjectPoll).toHaveBeenCalledTimes(1);
-      expect(recordProjectPoll).toHaveBeenCalledWith(
-        {
-          userId: userAuthz.actorId,
-          machineId: "m-0f3c9a",
-          projectId,
-          now: NOW,
-        },
-        expect.anything(),
-      );
-    },
-  );
-
-  concurrentTest(
-    "an old claim body without a machine id records no poll",
-    async () => {
-      const recordProjectPoll = vi.fn(() => Promise.resolve(true));
-
-      const claims = await claimTaskRuns(claimInput(createUuidV7()), {
-        userAuthz: fakeAuthz(),
+    const claims = await claimTaskRuns(
+      { ...claimInput(projectId), machineId: "m-0f3c9a" },
+      {
+        userAuthz,
         taskRunRepo: emptyTaskRunRepo(),
         taskRepo: fakeTaskRepo(),
         timeProvider: fixedTimeProvider(NOW),
@@ -274,14 +232,41 @@ describe("claimTaskRuns", () => {
         logFeedConnection: null,
         machineRepo: { recordProjectPoll },
         dbExecutor: fakeDb(),
-      });
+      },
+    );
 
-      expect(claims).toEqual([]);
-      expect(recordProjectPoll).not.toHaveBeenCalled();
-    },
-  );
+    expect(claims).toEqual([]);
+    expect(recordProjectPoll).toHaveBeenCalledTimes(1);
+    expect(recordProjectPoll).toHaveBeenCalledWith(
+      {
+        userId: userAuthz.actorId,
+        machineId: "m-0f3c9a",
+        projectId,
+        now: NOW,
+      },
+      expect.anything(),
+    );
+  });
 
-  concurrentTest("a failed poll write does not fail the claim", async () => {
+  test("an old claim body without a machine id records no poll", async () => {
+    const recordProjectPoll = vi.fn(() => Promise.resolve(true));
+
+    const claims = await claimTaskRuns(claimInput(createUuidV7()), {
+      userAuthz: fakeAuthz(),
+      taskRunRepo: emptyTaskRunRepo(),
+      taskRepo: fakeTaskRepo(),
+      timeProvider: fixedTimeProvider(NOW),
+      terminalTaskHandlers: fakeHandlers().handlers,
+      logFeedConnection: null,
+      machineRepo: { recordProjectPoll },
+      dbExecutor: fakeDb(),
+    });
+
+    expect(claims).toEqual([]);
+    expect(recordProjectPoll).not.toHaveBeenCalled();
+  });
+
+  test("a failed poll write does not fail the claim", async () => {
     const warn = vi.fn();
     const claims = await claimTaskRuns(
       { ...claimInput(createUuidV7()), machineId: "m-1" },

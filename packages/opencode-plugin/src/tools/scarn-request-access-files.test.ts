@@ -46,33 +46,30 @@ describe("requestAccess for files grants", () => {
     overwrite: true,
   };
 
-  test.concurrent(
-    "a Task may ask for files grants alongside work item grants",
-    async () => {
-      const workspacePath = await workspace();
+  test("a Task may ask for files grants alongside work item grants", async () => {
+    const workspacePath = await workspace();
 
-      expect(
-        await requestAccess(workspacePath, {
-          reason: "To read the inputs and save the report.",
-          grants: [
-            readInputs,
-            writeReports,
-            { action: "comment", scope: "self" },
-          ],
-        }),
-      ).toBe(REQUEST_RECORDED_MESSAGE);
-      expect(await readRequest(workspacePath)).toEqual({
+    expect(
+      await requestAccess(workspacePath, {
         reason: "To read the inputs and save the report.",
         grants: [
           readInputs,
           writeReports,
-          { resource: "workItem", action: "comment", scope: "self" },
+          { action: "comment", scope: "self" },
         ],
-      });
-    },
-  );
+      }),
+    ).toBe(REQUEST_RECORDED_MESSAGE);
+    expect(await readRequest(workspacePath)).toEqual({
+      reason: "To read the inputs and save the report.",
+      grants: [
+        readInputs,
+        writeReports,
+        { resource: "workItem", action: "comment", scope: "self" },
+      ],
+    });
+  });
 
-  test.concurrent("may ask to overwrite where it may only create", async () => {
+  test("may ask to overwrite where it may only create", async () => {
     const workspacePath = await workspace({
       grants: [
         grant("read", "self"),
@@ -134,7 +131,7 @@ describe("requestAccess for files grants", () => {
   ];
 
   for (const { name, workspace: make, grants, message } of REFUSED) {
-    test.concurrent(`refuses ${name} without writing`, async () => {
+    test(`refuses ${name} without writing`, async () => {
       const workspacePath = await make();
 
       expect(

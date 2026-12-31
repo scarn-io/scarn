@@ -120,117 +120,102 @@ async function abortWhileSleeping(reason: ExternalRunAbortReason) {
 }
 
 describe("run registry abort", () => {
-  test.concurrent(
-    "an abort while the monitor sleeps ends the run without waiting for the poll interval",
-    async () => {
-      const { failure, sleeps, runs } = await abortWhileSleeping("cancelled");
+  test("an abort while the monitor sleeps ends the run without waiting for the poll interval", async () => {
+    const { failure, sleeps, runs } = await abortWhileSleeping("cancelled");
 
-      expect(failure).toBeInstanceOf(TaskRunCancelledError);
-      expect(sleeps).toEqual([input.pollIntervalMs]);
-      expect(runs.count()).toBe(0);
-    },
-  );
+    expect(failure).toBeInstanceOf(TaskRunCancelledError);
+    expect(sleeps).toEqual([input.pollIntervalMs]);
+    expect(runs.count()).toBe(0);
+  });
 
-  test.concurrent(
-    "aborting with cancelled reports nothing to the server",
-    async () => {
-      const { failure, workerClient, abort } =
-        await abortWhileSleeping("cancelled");
+  test("aborting with cancelled reports nothing to the server", async () => {
+    const { failure, workerClient, abort } =
+      await abortWhileSleeping("cancelled");
 
-      expect(failure).toBeInstanceOf(TaskRunCancelledError);
-      expect(workerClient.failTaskRun).not.toHaveBeenCalled();
-      expect(workerClient.completeTaskRun.mock.calls).toEqual([]);
-      expect(abort).toHaveBeenCalledWith(
-        expect.objectContaining({ sessionId: "agent-session-id" }),
-      );
-    },
-  );
+    expect(failure).toBeInstanceOf(TaskRunCancelledError);
+    expect(workerClient.failTaskRun).not.toHaveBeenCalled();
+    expect(workerClient.completeTaskRun.mock.calls).toEqual([]);
+    expect(abort).toHaveBeenCalledWith(
+      expect.objectContaining({ sessionId: "agent-session-id" }),
+    );
+  });
 
-  test.concurrent(
-    "aborting with worker_stopped reports WORKER_STOPPED after the log flush",
-    async () => {
-      const { failure, workerClient, order, abort } =
-        await abortWhileSleeping("worker_stopped");
+  test("aborting with worker_stopped reports WORKER_STOPPED after the log flush", async () => {
+    const { failure, workerClient, order, abort } =
+      await abortWhileSleeping("worker_stopped");
 
-      expect(failure).toBeInstanceOf(WorkerStoppedError);
-      expect(abort).toHaveBeenCalledTimes(1);
-      const [report] = workerClient.failTaskRun.mock.calls as unknown as [
-        { taskRunId: string; claimToken: string; errorJson: { code: string } },
-      ][];
-      expect(report?.[0]).toMatchObject({
-        taskRunId,
-        claimToken: "claim-token",
-        errorJson: { code: "WORKER_STOPPED" },
-      });
-      expect(order).toContain("appendTaskLogs");
-      expect(order.at(-1)).toBe("failTaskRun");
-    },
-  );
+    expect(failure).toBeInstanceOf(WorkerStoppedError);
+    expect(abort).toHaveBeenCalledTimes(1);
+    const [report] = workerClient.failTaskRun.mock.calls as unknown as [
+      { taskRunId: string; claimToken: string; errorJson: { code: string } },
+    ][];
+    expect(report?.[0]).toMatchObject({
+      taskRunId,
+      claimToken: "claim-token",
+      errorJson: { code: "WORKER_STOPPED" },
+    });
+    expect(order).toContain("appendTaskLogs");
+    expect(order.at(-1)).toBe("failTaskRun");
+  });
 
-  test.concurrent(
-    "a heartbeat reporting lost managed authority fails the run with ManagedConnectionAuthorityLost, never a quiet cancel",
-    async () => {
-      const setUp = await setUpRunningAgent();
-      setUp.workerClient.heartbeatTaskRun = vi.fn(() =>
-        Promise.resolve({
-          status: "running" as const,
-          managedAuthority: { lost: "disconnected" as const },
-        }),
-      );
-      const runs = new RunRegistry();
-      const job = scheduleClaimedTaskRunJob(
-        { ...input, leaseDurationSeconds: 2 },
-        setUp.deps,
-        claim,
-        createRunTracker(),
-        { claimedCount: 1, processedCount: 0, skippedCount: 0 },
-        runs,
-      );
+  test("a heartbeat reporting lost managed authority fails the run with ManagedConnectionAuthorityLost, never a quiet cancel", async () => {
+    const setUp = await setUpRunningAgent();
+    setUp.workerClient.heartbeatTaskRun = vi.fn(() =>
+      Promise.resolve({
+        status: "running" as const,
+        managedAuthority: { lost: "disconnected" as const },
+      }),
+    );
+    const runs = new RunRegistry();
+    const job = scheduleClaimedTaskRunJob(
+      { ...input, leaseDurationSeconds: 2 },
+      setUp.deps,
+      claim,
+      createRunTracker(),
+      { claimedCount: 1, processedCount: 0, skippedCount: 0 },
+      runs,
+    );
 
-      const failure = await captureRejection(job);
+    const failure = await captureRejection(job);
 
-      expect(failure).toBeInstanceOf(ManagedAuthorityLostError);
-      expect(setUp.abort).toHaveBeenCalledTimes(1);
-      const [report] = setUp.workerClient.failTaskRun.mock.calls as unknown as [
-        { errorJson: { name: string; code: string; cause: unknown } },
-      ][];
-      expect(report?.[0].errorJson).toMatchObject({
-        name: "ManagedConnectionAuthorityLost",
-        code: "MANAGED_CONNECTION_AUTHORITY_LOST",
-        cause: { reason: "disconnected" },
-      });
-      expect(setUp.order.at(-1)).toBe("failTaskRun");
-    },
-  );
+    expect(failure).toBeInstanceOf(ManagedAuthorityLostError);
+    expect(setUp.abort).toHaveBeenCalledTimes(1);
+    const [report] = setUp.workerClient.failTaskRun.mock.calls as unknown as [
+      { errorJson: { name: string; code: string; cause: unknown } },
+    ][];
+    expect(report?.[0].errorJson).toMatchObject({
+      name: "ManagedConnectionAuthorityLost",
+      code: "MANAGED_CONNECTION_AUTHORITY_LOST",
+      cause: { reason: "disconnected" },
+    });
+    expect(setUp.order.at(-1)).toBe("failTaskRun");
+  });
 
-  test.concurrent(
-    "a heartbeat finding the claim revoked aborts the run signal, ending it quietly mid-sleep",
-    async () => {
-      const setUp = await setUpRunningAgent();
-      setUp.workerClient.heartbeatTaskRun = vi.fn(() =>
-        Promise.reject(
-          new Error(
-            JSON.stringify({ title: "Conflict", status: 409, code: "X" }),
-          ),
+  test("a heartbeat finding the claim revoked aborts the run signal, ending it quietly mid-sleep", async () => {
+    const setUp = await setUpRunningAgent();
+    setUp.workerClient.heartbeatTaskRun = vi.fn(() =>
+      Promise.reject(
+        new Error(
+          JSON.stringify({ title: "Conflict", status: 409, code: "X" }),
         ),
-      );
-      const runs = new RunRegistry();
-      const job = scheduleClaimedTaskRunJob(
-        { ...input, leaseDurationSeconds: 2 },
-        setUp.deps,
-        claim,
-        createRunTracker(),
-        { claimedCount: 1, processedCount: 0, skippedCount: 0 },
-        runs,
-      );
+      ),
+    );
+    const runs = new RunRegistry();
+    const job = scheduleClaimedTaskRunJob(
+      { ...input, leaseDurationSeconds: 2 },
+      setUp.deps,
+      claim,
+      createRunTracker(),
+      { claimedCount: 1, processedCount: 0, skippedCount: 0 },
+      runs,
+    );
 
-      const failure = await captureRejection(job);
+    const failure = await captureRejection(job);
 
-      expect(failure).toBeInstanceOf(TaskRunCancelledError);
-      expect(setUp.abort).toHaveBeenCalledTimes(1);
-      expect(setUp.workerClient.failTaskRun).not.toHaveBeenCalled();
-    },
-  );
+    expect(failure).toBeInstanceOf(TaskRunCancelledError);
+    expect(setUp.abort).toHaveBeenCalledTimes(1);
+    expect(setUp.workerClient.failTaskRun).not.toHaveBeenCalled();
+  });
 
   test("the first abort reason wins over a later managed authority loss, and the other way round", async () => {
     const runs = new RunRegistry();
@@ -283,75 +268,72 @@ describe("run registry abort", () => {
 });
 
 describe("draining the polling loop", () => {
-  test.concurrent(
-    "stops claiming and cuts the idle sleep short, but lets active jobs finish",
-    async () => {
-      let releaseLaunch = () => {};
-      const launchGate = new Promise<void>((resolve) => {
-        releaseLaunch = resolve;
-      });
-      const launch = vi.fn(async () => {
-        await launchGate;
-        throw new Error("launch released");
-      });
-      const claimTaskRuns = vi.fn(() =>
-        Promise.resolve(claimTaskRuns.mock.calls.length === 1 ? [claim] : []),
-      );
-      const deps = {
-        workerClient: {
-          ...createWorkerClient(),
-          claimTaskRuns,
-          getTaskRun: vi.fn(() =>
-            Promise.resolve({ status: "running" as const }),
-          ),
-          failTaskRun: vi.fn(() => Promise.resolve(undefined)),
-        },
-        createRunTracker,
-        runtimeEnvironmentOrchestrator: { launch },
-        agentRunner: {
-          promptAsync: vi.fn(),
-          getSessionStatus: vi.fn(),
-          abort: vi.fn(() => Promise.resolve(undefined)),
-          sendRetryPrompt: vi.fn(),
-        },
-        artifactStore: { saveArtifact: vi.fn() },
-        sleep: () => never(),
-        logger: { debug: vi.fn(), log: vi.fn(), error: vi.fn() },
-      } satisfies ProcessProjectWorkDeps;
-      const drain = new AbortController();
-      const runs = new RunRegistry();
-      let settled = false;
+  test("stops claiming and cuts the idle sleep short, but lets active jobs finish", async () => {
+    let releaseLaunch = () => {};
+    const launchGate = new Promise<void>((resolve) => {
+      releaseLaunch = resolve;
+    });
+    const launch = vi.fn(async () => {
+      await launchGate;
+      throw new Error("launch released");
+    });
+    const claimTaskRuns = vi.fn(() =>
+      Promise.resolve(claimTaskRuns.mock.calls.length === 1 ? [claim] : []),
+    );
+    const deps = {
+      workerClient: {
+        ...createWorkerClient(),
+        claimTaskRuns,
+        getTaskRun: vi.fn(() =>
+          Promise.resolve({ status: "running" as const }),
+        ),
+        failTaskRun: vi.fn(() => Promise.resolve(undefined)),
+      },
+      createRunTracker,
+      runtimeEnvironmentOrchestrator: { launch },
+      agentRunner: {
+        promptAsync: vi.fn(),
+        getSessionStatus: vi.fn(),
+        abort: vi.fn(() => Promise.resolve(undefined)),
+        sendRetryPrompt: vi.fn(),
+      },
+      artifactStore: { saveArtifact: vi.fn() },
+      sleep: () => never(),
+      logger: { debug: vi.fn(), log: vi.fn(), error: vi.fn() },
+    } satisfies ProcessProjectWorkDeps;
+    const drain = new AbortController();
+    const runs = new RunRegistry();
+    let settled = false;
 
-      const work = processProjectWork(
-        {
-          ...input,
-          concurrency: 2,
-          drainSignal: drain.signal,
-          runRegistry: runs,
-        },
-        deps,
-      ).finally(() => {
-        settled = true;
-      });
+    const work = processProjectWork(
+      {
+        ...input,
+        concurrency: 2,
+        drainSignal: drain.signal,
+        runRegistry: runs,
+      },
+      deps,
+    ).finally(() => {
+      settled = true;
+    });
 
-      await waitUntil(() => launch.mock.calls.length === 1);
-      drain.abort();
-      await new Promise((resolve) => setTimeout(resolve, 20));
+    await waitUntil(() => launch.mock.calls.length === 1);
+    drain.abort();
+    await new Promise((resolve) => setTimeout(resolve, 20));
 
-      expect(settled).toBe(false);
-      expect(claimTaskRuns).toHaveBeenCalledTimes(1);
-      expect(runs.count({ projectId })).toBe(1);
+    expect(settled).toBe(false);
+    expect(claimTaskRuns).toHaveBeenCalledTimes(1);
+    expect(runs.count({ projectId })).toBe(1);
 
-      releaseLaunch();
-      const result = await work;
+    releaseLaunch();
+    const result = await work;
 
-      expect(claimTaskRuns).toHaveBeenCalledTimes(1);
-      expect(result).toEqual({
-        claimedCount: 1,
-        processedCount: 0,
-        skippedCount: 1,
-      });
-      expect(runs.count()).toBe(0);
-    },
-  );
+    expect(claimTaskRuns).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({
+      claimedCount: 1,
+      processedCount: 0,
+      skippedCount: 1,
+    });
+    expect(runs.count()).toBe(0);
+  });
 });

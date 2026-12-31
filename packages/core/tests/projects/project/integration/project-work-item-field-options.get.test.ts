@@ -3,8 +3,8 @@ import { createApp } from "@scarn/api/app";
 import { createScarnTreaty } from "tests/treaty";
 import { getDb } from "@/lib/db";
 import { projectMemberships } from "@/lib/db/schema";
-import { describe, expect } from "bun:test";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { describe, expect, test } from "bun:test";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { v7 as uuidv7 } from "uuid";
 import type { AnyJsonObject } from "@scarn/core/common/contracts/json";
 import {
@@ -41,7 +41,7 @@ describe("project work item field options get endpoint", () => {
         }),
     );
 
-  concurrentTest(
+  test(
     "returns distinct sorted scalar values and skips non-scalars",
     async () => {
       const project = await createListingProject(apiClient, "field-options");
@@ -75,7 +75,7 @@ describe("project work item field options get endpoint", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "returns an empty list for a project with no work items",
     async () => {
       const project = await createListingProject(
@@ -87,7 +87,7 @@ describe("project work item field options get endpoint", () => {
     },
   );
 
-  concurrentTest("is scoped to the requested project", async () => {
+  test("is scoped to the requested project", async () => {
     const project = await createListingProject(
       apiClient,
       "field-options-scope",
@@ -107,7 +107,7 @@ describe("project work item field options get endpoint", () => {
     ]);
   });
 
-  concurrentTest(
+  test(
     "caps the values per key and flags the key as truncated",
     async () => {
       const project = await createListingProject(
@@ -143,7 +143,7 @@ describe("project work item field options get endpoint", () => {
     },
   );
 
-  concurrentTest("caps the number of keys returned", async () => {
+  test("caps the number of keys returned", async () => {
     const project = await createListingProject(
       apiClient,
       "field-options-key-cap",
@@ -164,7 +164,7 @@ describe("project work item field options get endpoint", () => {
     );
   });
 
-  concurrentTest(
+  test(
     "returns 404 when the request is unauthenticated and the project does not exist",
     async () => {
       // With no session at all, the request never learns the project's
@@ -180,7 +180,7 @@ describe("project work item field options get endpoint", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "returns 401 when the request is unauthenticated and the project is private",
     async () => {
       const project = await createListingProject(apiClient, "field-options-anon");
@@ -194,7 +194,7 @@ describe("project work item field options get endpoint", () => {
     },
   );
 
-  concurrentTest("returns 404 when the project does not exist", async () => {
+  test("returns 404 when the project does not exist", async () => {
     const user = await createTestUserAndSession({
       email: `field-options-missing-${crypto.randomUUID()}@example.com`,
     });
@@ -209,7 +209,7 @@ describe("project work item field options get endpoint", () => {
     expect(error?.status).toBe(404);
   });
 
-  concurrentTest(
+  test(
     "returns 403 when the member cannot read work items",
     async () => {
       const project = await createListingProject(

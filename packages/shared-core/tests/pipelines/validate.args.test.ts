@@ -12,24 +12,21 @@ import {
 } from "./helpers";
 
 describe("args against step inputs", () => {
-  test.concurrent(
-    "reports a missing arg with the spec's message and a did-you-mean hint",
-    () => {
-      const document = clone(bugPipeline());
-      delete argsOf(document, "fix", 1)["plan"];
-      const errors = errorsOf(document, bugSteps);
-      expect(errors).toEqual([
-        {
-          code: "missing_arg",
-          path: "/nodes/fix/next/otherwise/args/plan",
-          message: 'missing; "fix" requires plan (ProposeFixResult)',
-          hint: 'Did you mean "input.plan"?',
-        },
-      ]);
-    },
-  );
+  test("reports a missing arg with the spec's message and a did-you-mean hint", () => {
+    const document = clone(bugPipeline());
+    delete argsOf(document, "fix", 1)["plan"];
+    const errors = errorsOf(document, bugSteps);
+    expect(errors).toEqual([
+      {
+        code: "missing_arg",
+        path: "/nodes/fix/next/otherwise/args/plan",
+        message: 'missing; "fix" requires plan (ProposeFixResult)',
+        hint: 'Did you mean "input.plan"?',
+      },
+    ]);
+  });
 
-  test.concurrent("suggests a reach-back when nothing local fits", () => {
+  test("suggests a reach-back when nothing local fits", () => {
     const document = clone(itemsPipeline());
     delete argsOf(document, "approve-reviews", 0)["request"];
     const error = findError(
@@ -41,7 +38,7 @@ describe("args against step inputs", () => {
     );
   });
 
-  test.concurrent("optional inputs may be left out", () => {
+  test("optional inputs may be left out", () => {
     const document = clone(bugPipeline());
     expect(
       argsOf(document, "propose-fix", 1)["previousAttempt"],
@@ -49,7 +46,7 @@ describe("args against step inputs", () => {
     expect(errorsOf(document, bugSteps)).toEqual([]);
   });
 
-  test.concurrent("reports extra args with a spelling hint", () => {
+  test("reports extra args with a spelling hint", () => {
     const document = clone(bugPipeline());
     argsOf(document, "evaluate", 1)["evalution"] = "result";
     argsOf(document, "evaluate", 1)["unrelated"] = "result";
@@ -65,7 +62,7 @@ describe("args against step inputs", () => {
     ).toBe('Its inputs are "companyNames", "employeeEmails", "evaluation"');
   });
 
-  test.concurrent("args to succeed and fail nodes are extras", () => {
+  test("args to succeed and fail nodes are extras", () => {
     const document = clone(bugPipeline());
     (
       document.nodes["reproduce-from-session"] as {
@@ -83,7 +80,7 @@ describe("args against step inputs", () => {
     ]);
   });
 
-  test.concurrent("reports a type mismatch with a hint", () => {
+  test("reports a type mismatch with a hint", () => {
     const document = clone(bugPipeline());
     argsOf(document, "fix", 1)["plan"] = "input.failingTest";
     expect(errorsOf(document, bugSteps)).toEqual([
@@ -97,7 +94,7 @@ describe("args against step inputs", () => {
     ]);
   });
 
-  test.concurrent("reports scalar type mismatches", () => {
+  test("reports scalar type mismatches", () => {
     const document = clone(bugPipeline());
     argsOf(document, "evaluate", 1)["companyNames"] =
       "nodes.evaluate.result.quality";
@@ -111,7 +108,7 @@ describe("args against step inputs", () => {
     ]);
   });
 
-  test.concurrent("rejects workItem references with a run.input hint", () => {
+  test("rejects workItem references with a run.input hint", () => {
     for (const text of [
       "workItem.title",
       "workItem.description",
@@ -132,7 +129,7 @@ describe("args against step inputs", () => {
     }
   });
 
-  test.concurrent("checks literal args against the input schema", () => {
+  test("checks literal args against the input schema", () => {
     const document = clone(bugPipeline());
     (document["start"] as { args: Record<string, unknown> }).args[
       "companyNames"
@@ -149,74 +146,65 @@ describe("args against step inputs", () => {
     ]);
   });
 
-  test.concurrent(
-    "an enum result field fits a string input, but not the reverse",
-    () => {
-      const steps = {
-        ...bugSteps,
-        "failing-test": {
-          ...stepOf(bugSteps, "failing-test"),
-          inputSchema: {
-            type: "object",
-            properties: {
-              evaluation: true,
-              investigation: true,
-              verdict: { enum: ["reproduced"] },
-            },
-            required: ["evaluation", "investigation"],
-            additionalProperties: false,
+  test("an enum result field fits a string input, but not the reverse", () => {
+    const steps = {
+      ...bugSteps,
+      "failing-test": {
+        ...stepOf(bugSteps, "failing-test"),
+        inputSchema: {
+          type: "object",
+          properties: {
+            evaluation: true,
+            investigation: true,
+            verdict: { enum: ["reproduced"] },
           },
+          required: ["evaluation", "investigation"],
+          additionalProperties: false,
         },
-      };
-      const document = clone(bugPipeline());
-      argsOf(document, "reproduce-from-session", 0)["verdict"] =
-        "result.evidenceVerdict";
-      expect(errorsOf(document, steps)).toMatchObject([
-        {
-          code: "type_mismatch",
-          path: "/nodes/reproduce-from-session/next/routes/0/args/verdict",
-        },
-      ]);
-    },
-  );
-
-  test.concurrent(
-    "a list of results fits an array-of-results input; a single result doesn't",
-    () => {
-      const document = clone(itemsPipeline());
-      nextOf(document, "review-edit", 0)["to"] = "open-pr";
-      argsOf(document, "review-edit", 0)["request"] = { list: ["input.path"] };
-      delete (document.nodes as Record<string, unknown>)["approve-reviews"];
-      delete (document.nodes as Record<string, unknown>)["changes-rejected"];
-      expect(
-        errorsOf(document, itemSteps).filter(
-          (error) => !error.path.endsWith("/args/request"),
-        ),
-      ).toEqual([]);
-      argsOf(document, "review-edit", 0)["reviews"] = "result";
-      expectError(errorsOf(document, itemSteps), {
+      },
+    };
+    const document = clone(bugPipeline());
+    argsOf(document, "reproduce-from-session", 0)["verdict"] =
+      "result.evidenceVerdict";
+    expect(errorsOf(document, steps)).toMatchObject([
+      {
         code: "type_mismatch",
-        path: "/nodes/review-edit/next/routes/0/args/reviews",
-      });
-    },
-  );
+        path: "/nodes/reproduce-from-session/next/routes/0/args/verdict",
+      },
+    ]);
+  });
 
-  test.concurrent(
-    "wait inputs are what every incoming transition passes",
-    () => {
-      const document = clone(itemsPipeline());
-      argsOf(document, "approve-reviews", 0)["request"] = "input.request";
-      const errors = errorsOf(document, itemSteps);
-      expect(errors).toHaveLength(1);
-      expectError(errors, {
-        code: "unknown_path",
-        path: "/nodes/approve-reviews/next/routes/0/args/request",
-        messageIncludes: '"input.request" doesn\'t exist',
-      });
-    },
-  );
+  test("a list of results fits an array-of-results input; a single result doesn't", () => {
+    const document = clone(itemsPipeline());
+    nextOf(document, "review-edit", 0)["to"] = "open-pr";
+    argsOf(document, "review-edit", 0)["request"] = { list: ["input.path"] };
+    delete (document.nodes as Record<string, unknown>)["approve-reviews"];
+    delete (document.nodes as Record<string, unknown>)["changes-rejected"];
+    expect(
+      errorsOf(document, itemSteps).filter(
+        (error) => !error.path.endsWith("/args/request"),
+      ),
+    ).toEqual([]);
+    argsOf(document, "review-edit", 0)["reviews"] = "result";
+    expectError(errorsOf(document, itemSteps), {
+      code: "type_mismatch",
+      path: "/nodes/review-edit/next/routes/0/args/reviews",
+    });
+  });
 
-  test.concurrent("$ref-based step schemas are followed", () => {
+  test("wait inputs are what every incoming transition passes", () => {
+    const document = clone(itemsPipeline());
+    argsOf(document, "approve-reviews", 0)["request"] = "input.request";
+    const errors = errorsOf(document, itemSteps);
+    expect(errors).toHaveLength(1);
+    expectError(errors, {
+      code: "unknown_path",
+      path: "/nodes/approve-reviews/next/routes/0/args/request",
+      messageIncludes: '"input.request" doesn\'t exist',
+    });
+  });
+
+  test("$ref-based step schemas are followed", () => {
     const steps = {
       ...itemSteps,
       "edit-file": {
@@ -249,7 +237,7 @@ describe("args against step inputs", () => {
     ]);
   });
 
-  test.concurrent("reports an unknown step key", () => {
+  test("reports an unknown step key", () => {
     const document = clone(bugPipeline());
     (document.nodes["fix"] as Record<string, unknown>)["step"] = "fixx";
     expect(errorsOf(document, bugSteps)).toEqual([
@@ -316,7 +304,7 @@ describe("succeed args against the pipeline's outputSchema", () => {
     },
   });
 
-  test.concurrent("accepts refs and literals that fit the output", () => {
+  test("accepts refs and literals that fit the output", () => {
     expect(errorsOf(document({ reply: "result.summary" }), steps)).toEqual([]);
     expect(errorsOf(document({ reply: "run.input.request" }), steps)).toEqual(
       [],
@@ -324,7 +312,7 @@ describe("succeed args against the pipeline's outputSchema", () => {
     expect(errorsOf(document({ reply: { value: "hi" } }), steps)).toEqual([]);
   });
 
-  test.concurrent("reports a ref of the wrong type", () => {
+  test("reports a ref of the wrong type", () => {
     expect(errorsOf(document({ reply: "result.count" }), steps)).toEqual([
       {
         code: "type_mismatch",
@@ -335,7 +323,7 @@ describe("succeed args against the pipeline's outputSchema", () => {
     ]);
   });
 
-  test.concurrent("reports unknown refs, extras and missing fields", () => {
+  test("reports unknown refs, extras and missing fields", () => {
     expectError(errorsOf(document({ reply: "result.nope" }), steps), {
       path: "/nodes/answer/next/routes/0/args/reply",
       code: "unknown_path",
@@ -361,22 +349,19 @@ describe("succeed args against the pipeline's outputSchema", () => {
     ]);
   });
 
-  test.concurrent(
-    "a succeed without args is rejected when output is declared",
-    () => {
-      expect(errorsOf(document(undefined), steps)).toEqual([
-        {
-          code: "missing_output",
-          path: "/nodes/answer/next/routes/0",
-          message:
-            '"answered" is a succeed node and the pipeline declares an output, so every transition into it needs args: the run\'s output',
-          hint: 'Pass args matching "outputSchema"',
-        },
-      ]);
-    },
-  );
+  test("a succeed without args is rejected when output is declared", () => {
+    expect(errorsOf(document(undefined), steps)).toEqual([
+      {
+        code: "missing_output",
+        path: "/nodes/answer/next/routes/0",
+        message:
+          '"answered" is a succeed node and the pipeline declares an output, so every transition into it needs args: the run\'s output',
+        hint: 'Pass args matching "outputSchema"',
+      },
+    ]);
+  });
 
-  test.concurrent("succeed takes no args without an outputSchema", () => {
+  test("succeed takes no args without an outputSchema", () => {
     expect(errorsOf(document(undefined, false), steps)).toEqual([]);
     expect(
       errorsOf(document({ reply: "result.summary" }, false), steps),
@@ -389,7 +374,7 @@ describe("succeed args against the pipeline's outputSchema", () => {
     ]);
   });
 
-  test.concurrent("fail nodes need no args with an output", () => {
+  test("fail nodes need no args with an output", () => {
     expect(errorsOf(document({ reply: "result.summary" }), steps)).toEqual([]);
   });
 });

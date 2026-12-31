@@ -181,7 +181,7 @@ describe("work item tools follow the grants", () => {
 });
 
 describe("work item tools refuse what the grants don't cover", () => {
-  test.concurrent("refuses the own item without a self grant", async () => {
+  test("refuses the own item without a self grant", async () => {
     const workspacePath = await workItemTestWorkspace({
       grants: [grant("comment", "children")],
     });
@@ -201,7 +201,7 @@ describe("work item tools refuse what the grants don't cover", () => {
     expect(await readWorkItemChanges(workspacePath)).toHaveLength(1);
   });
 
-  test.concurrent("refuses another item without a children grant", async () => {
+  test("refuses another item without a children grant", async () => {
     const workspacePath = await workItemTestWorkspace({
       grants: [grant("comment", "self")],
     });
@@ -216,7 +216,7 @@ describe("work item tools refuse what the grants don't cover", () => {
     expect(await readWorkItemChanges(workspacePath)).toEqual([]);
   });
 
-  test.concurrent("refuses labels outside the target's grant", async () => {
+  test("refuses labels outside the target's grant", async () => {
     const workspacePath = await workItemTestWorkspace({
       grants: [
         grant("label", "self", ["triage"]),
@@ -239,7 +239,7 @@ describe("work item tools refuse what the grants don't cover", () => {
     expect(await readWorkItemChanges(workspacePath)).toHaveLength(1);
   });
 
-  test.concurrent("refuses a block outside the block grant", async () => {
+  test("refuses a block outside the block grant", async () => {
     const workspacePath = await workItemTestWorkspace({
       grants: [grant("block", "children")],
     });
@@ -263,18 +263,15 @@ describe("work item tools refuse what the grants don't cover", () => {
     expect(await readWorkItemChanges(workspacePath)).toEqual([]);
   });
 
-  test.concurrent(
-    "refuses reading an item outside the read grant",
-    async () => {
-      const workspacePath = await workItemTestWorkspace({
-        grants: [grant("read", "self")],
-      });
+  test("refuses reading an item outside the read grant", async () => {
+    const workspacePath = await workItemTestWorkspace({
+      grants: [grant("read", "self")],
+    });
 
-      expect(
-        await getWorkItem({ workItemId: "item-child" }, workspacePath, fetch),
-      ).toBe(
-        "This Task may not read work item item-child: it has no `read` grant on `children`.",
-      );
-    },
-  );
+    expect(
+      await getWorkItem({ workItemId: "item-child" }, workspacePath, fetch),
+    ).toBe(
+      "This Task may not read work item item-child: it has no `read` grant on `children`.",
+    );
+  });
 });

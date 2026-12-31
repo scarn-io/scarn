@@ -1,10 +1,10 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import type { RepoConfigInput } from "@scarn/shared-core/steps";
 import { createApp } from "@scarn/api/app";
 import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { createAppContext } from "@/lib/di";
 import { createScarnApiClient } from "tests/treaty";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import {
   environmentContent,
@@ -112,7 +112,7 @@ describe("step definition repo.baseBranch and repo.sha env tokens at publish", (
     );
   };
 
-  concurrentTest("by name: a declared non-secret var passes", async () => {
+  test("by name: a declared non-secret var passes", async () => {
     const name = await publishNamed();
     const created = await unwrapAsync(
       putStep({ kind: "named", name }, "feature/{{env.TICKET}}"),
@@ -122,7 +122,7 @@ describe("step definition repo.baseBranch and repo.sha env tokens at publish", (
     });
   });
 
-  concurrentTest("by name: an undeclared var is rejected", async () => {
+  test("by name: an undeclared var is rejected", async () => {
     const name = await publishNamed();
     expectRejected(
       await putStep({ kind: "named", name }, "{{env.MISSING}}"),
@@ -131,42 +131,36 @@ describe("step definition repo.baseBranch and repo.sha env tokens at publish", (
     );
   });
 
-  concurrentTest(
-    "by name: secret and secret inherit vars are rejected",
-    async () => {
-      const name = await publishNamed();
-      expectRejected(
-        await putStep({ kind: "named", name }, "{{env.TOKEN}}"),
-        "env.TOKEN",
-        "secret",
-      );
-      expectRejected(
-        await putStep({ kind: "named", name }, "{{env.HIDDEN}}"),
-        "env.HIDDEN",
-        "secret",
-      );
-    },
-  );
+  test("by name: secret and secret inherit vars are rejected", async () => {
+    const name = await publishNamed();
+    expectRejected(
+      await putStep({ kind: "named", name }, "{{env.TOKEN}}"),
+      "env.TOKEN",
+      "secret",
+    );
+    expectRejected(
+      await putStep({ kind: "named", name }, "{{env.HIDDEN}}"),
+      "env.HIDDEN",
+      "secret",
+    );
+  });
 
-  concurrentTest(
-    "by name: the check uses the environment's latest version",
-    async () => {
-      const name = await publishNamed();
-      await unwrapAsync(
-        apiClient.api
-          .projects({ projectId })
-          .environments({ name })
-          .put({ content: environmentContent() }, { headers }),
-      );
-      expectRejected(
-        await putStep({ kind: "named", name }, "{{env.TICKET}}"),
-        "env.TICKET",
-        "undeclared",
-      );
-    },
-  );
+  test("by name: the check uses the environment's latest version", async () => {
+    const name = await publishNamed();
+    await unwrapAsync(
+      apiClient.api
+        .projects({ projectId })
+        .environments({ name })
+        .put({ content: environmentContent() }, { headers }),
+    );
+    expectRejected(
+      await putStep({ kind: "named", name }, "{{env.TICKET}}"),
+      "env.TICKET",
+      "undeclared",
+    );
+  });
 
-  concurrentTest("inline: valid, undeclared and secret", async () => {
+  test("inline: valid, undeclared and secret", async () => {
     const inline = { kind: "inline", envJson: vars } as const;
     const created = await unwrapAsync(putStep(inline, "{{env.TICKET}}"));
     expect(created.repo).toMatchObject({ baseBranch: "{{env.TICKET}}" });
@@ -182,11 +176,11 @@ describe("step definition repo.baseBranch and repo.sha env tokens at publish", (
     );
   });
 
-  concurrentTest("no environment: an env token is undeclared", async () => {
+  test("no environment: an env token is undeclared", async () => {
     expectRejected(await putStep(null, "{{env.X}}"), "env.X", "undeclared");
   });
 
-  concurrentTest("sha: a declared non-secret var is stored", async () => {
+  test("sha: a declared non-secret var is stored", async () => {
     const name = await publishNamed();
     for (const environment of [
       { kind: "named", name },
@@ -203,7 +197,7 @@ describe("step definition repo.baseBranch and repo.sha env tokens at publish", (
     }
   });
 
-  concurrentTest("sha: undeclared and secret vars are rejected", async () => {
+  test("sha: undeclared and secret vars are rejected", async () => {
     const name = await publishNamed();
     for (const environment of [
       { kind: "named", name },
@@ -227,14 +221,11 @@ describe("step definition repo.baseBranch and repo.sha env tokens at publish", (
     }
   });
 
-  concurrentTest(
-    "sha: a value that is not a full SHA is rejected",
-    async () => {
-      const result = await putRepoStep(null, { mode: "commit", sha: "main" });
-      expect(result.data).toBeNull();
-      expect(JSON.stringify(result.error?.value)).toContain(
-        "must be a full commit SHA",
-      );
-    },
-  );
+  test("sha: a value that is not a full SHA is rejected", async () => {
+    const result = await putRepoStep(null, { mode: "commit", sha: "main" });
+    expect(result.data).toBeNull();
+    expect(JSON.stringify(result.error?.value)).toContain(
+      "must be a full commit SHA",
+    );
+  });
 });

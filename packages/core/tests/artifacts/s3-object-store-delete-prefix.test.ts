@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import {
   ListObjectsV2Command,
   type DeleteObjectsCommand,
@@ -6,7 +6,6 @@ import {
   type ListObjectsV2CommandOutput,
   type S3Client,
 } from "@aws-sdk/client-s3";
-import { concurrentTest } from "tests/utils";
 import { S3ObjectStore } from "@/artifacts/infra/s3-object-store";
 
 const CONFIG = {
@@ -72,28 +71,24 @@ const stubS3 = (
 };
 
 describe("S3ObjectStore.deletePrefix", () => {
-  concurrentTest(
-    "pages through more than 1000 keys and deletes in batches of at most 1000",
-    async () => {
-      const runKeys = Array.from(
-        { length: 2_345 },
-        (_, index) =>
-          `artifacts/p/run-1/file-${String(index).padStart(5, "0")}`,
-      );
-      const s3 = stubS3([...runKeys, "artifacts/p/run-2/keep"]);
-      const store = new S3ObjectStore(CONFIG, s3.client);
+  test("pages through more than 1000 keys and deletes in batches of at most 1000", async () => {
+    const runKeys = Array.from(
+      { length: 2_345 },
+      (_, index) => `artifacts/p/run-1/file-${String(index).padStart(5, "0")}`,
+    );
+    const s3 = stubS3([...runKeys, "artifacts/p/run-2/keep"]);
+    const store = new S3ObjectStore(CONFIG, s3.client);
 
-      const { deletedCount } = await store.deletePrefix("artifacts/p/run-1/");
+    const { deletedCount } = await store.deletePrefix("artifacts/p/run-1/");
 
-      expect(deletedCount).toBe(runKeys.length);
-      expect(s3.deleteBatches.map((batch) => batch.length)).toEqual([
-        1_000, 1_000, 345,
-      ]);
-      expect([...s3.keys]).toEqual(["artifacts/p/run-2/keep"]);
-    },
-  );
+    expect(deletedCount).toBe(runKeys.length);
+    expect(s3.deleteBatches.map((batch) => batch.length)).toEqual([
+      1_000, 1_000, 345,
+    ]);
+    expect([...s3.keys]).toEqual(["artifacts/p/run-2/keep"]);
+  });
 
-  concurrentTest("does nothing for an empty prefix range", async () => {
+  test("does nothing for an empty prefix range", async () => {
     const s3 = stubS3(["tasks/other/session.json"]);
     const store = new S3ObjectStore(CONFIG, s3.client);
 
@@ -103,7 +98,7 @@ describe("S3ObjectStore.deletePrefix", () => {
     expect(s3.deleteBatches).toEqual([]);
   });
 
-  concurrentTest("throws when S3 reports a per-key delete error", async () => {
+  test("throws when S3 reports a per-key delete error", async () => {
     const s3 = stubS3(["tasks/run-1/a", "tasks/run-1/b"], {
       failDeleteOf: "tasks/run-1/b",
     });

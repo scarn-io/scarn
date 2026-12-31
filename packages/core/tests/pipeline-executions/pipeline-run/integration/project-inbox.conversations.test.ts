@@ -1,7 +1,7 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import { BUILT_IN_CHAT_CONFIG } from "@scarn/core/conversations/chat-config/domain/chat-config";
-import { concurrentTest, unwrapAsync } from "tests/utils";
+import { unwrapAsync } from "tests/utils";
 import {
   apiClient,
   createRunsProject,
@@ -71,21 +71,18 @@ describe("project inbox: conversations", () => {
       chatConfig: BUILT_IN_CHAT_CONFIG,
     });
 
-  concurrentTest(
-    "an idle chat whose Task answered isn't waiting on anyone",
-    async () => {
-      const project = await createRunsProject();
-      await chat(project, "succeeded", 1);
+  test("an idle chat whose Task answered isn't waiting on anyone", async () => {
+    const project = await createRunsProject();
+    await chat(project, "succeeded", 1);
 
-      expect(await inboxTasks(project, { waitingOnMe: true })).toEqual([]);
-      expect(await summary(project)).toMatchObject({
-        waitingOnMe: 0,
-        waitingOnOthers: 0,
-      });
-    },
-  );
+    expect(await inboxTasks(project, { waitingOnMe: true })).toEqual([]);
+    expect(await summary(project)).toMatchObject({
+      waitingOnMe: 0,
+      waitingOnOthers: 0,
+    });
+  });
 
-  concurrentTest("a paused turns Task waits on its people", async () => {
+  test("a paused turns Task waits on its people", async () => {
     const project = await createRunsProject();
     const workItem = await seedWorkItem({
       projectId: project.projectId,
@@ -104,32 +101,29 @@ describe("project inbox: conversations", () => {
     expect((await summary(project)).waitingOnMe).toBe(1);
   });
 
-  concurrentTest(
-    "a chat's earlier Tasks leave the inbox once a follow-up takes over",
-    async () => {
-      const project = await createRunsProject();
-      await followUp(
-        project,
-        await chat(project, "succeeded", 1),
-        "succeeded",
-        2,
-      );
-      await followUp(project, await chat(project, "failed", 3), "running", 4);
-      const failedFollowUp = await followUp(
-        project,
-        await chat(project, "succeeded", 5),
-        "failed",
-        6,
-      );
+  test("a chat's earlier Tasks leave the inbox once a follow-up takes over", async () => {
+    const project = await createRunsProject();
+    await followUp(
+      project,
+      await chat(project, "succeeded", 1),
+      "succeeded",
+      2,
+    );
+    await followUp(project, await chat(project, "failed", 3), "running", 4);
+    const failedFollowUp = await followUp(
+      project,
+      await chat(project, "succeeded", 5),
+      "failed",
+      6,
+    );
 
-      expect(await inboxTasks(project, { waitingOnMe: true })).toEqual([]);
-      expect(
-        await inboxTasks(project, { status: "failed", startedByMe: true }),
-      ).toEqual([failedFollowUp]);
-      expect(await summary(project)).toMatchObject({
-        waitingOnMe: 0,
-        failedStartedByMe: 1,
-      });
-    },
-  );
+    expect(await inboxTasks(project, { waitingOnMe: true })).toEqual([]);
+    expect(
+      await inboxTasks(project, { status: "failed", startedByMe: true }),
+    ).toEqual([failedFollowUp]);
+    expect(await summary(project)).toMatchObject({
+      waitingOnMe: 0,
+      failedStartedByMe: 1,
+    });
+  });
 });

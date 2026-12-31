@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import {
   managedConnectionDefinitionOf,
   type ManagedConnectionPreset,
@@ -8,7 +8,6 @@ import {
   type ManagedConnectionPresetEntry,
 } from "@/connections/managed-mcp-connection/infra/managed-connection-presets";
 import { isReservedAuthorizationParam } from "@/connections/managed-mcp-connection/infra/managed-oauth-authorization-url";
-import { concurrentTest } from "tests/utils";
 
 const preset: ManagedConnectionPreset = {
   label: "Example",
@@ -20,7 +19,7 @@ const preset: ManagedConnectionPreset = {
 };
 
 describe("preset authorization parameters", () => {
-  concurrentTest("no preset names a parameter the flow sets", () => {
+  test("no preset names a parameter the flow sets", () => {
     const entries = Object.entries(
       MANAGED_CONNECTION_PRESETS as Record<string, ManagedConnectionPresetEntry>,
     );
@@ -32,14 +31,14 @@ describe("preset authorization parameters", () => {
     }
   });
 
-  concurrentTest("the reserved check catches an override", () => {
+  test("the reserved check catches an override", () => {
     expect(isReservedAuthorizationParam("redirect_uri")).toBe(true);
     expect(isReservedAuthorizationParam("access_type")).toBe(false);
   });
 });
 
 describe("managedConnectionDefinitionOf", () => {
-  concurrentTest("copies a preset's discovery onto the server", () => {
+  test("copies a preset's discovery onto the server", () => {
     const discovery = { endpointOrigins: ["https://oauth2.example.com"] };
     const definition = managedConnectionDefinitionOf(
       "example",
@@ -50,7 +49,7 @@ describe("managedConnectionDefinitionOf", () => {
     expect(definition.server.discovery).not.toBe(discovery);
   });
 
-  concurrentTest("leaves discovery absent when the preset has none", () => {
+  test("leaves discovery absent when the preset has none", () => {
     const definition = managedConnectionDefinitionOf(
       "example",
       preset,
@@ -59,7 +58,7 @@ describe("managedConnectionDefinitionOf", () => {
     expect(Object.keys(definition.server)).not.toContain("discovery");
   });
 
-  concurrentTest("doesn't copy authorization parameters onto the server", () => {
+  test("doesn't copy authorization parameters onto the server", () => {
     const definition = managedConnectionDefinitionOf(
       "example",
       { ...preset, authorizationParams: { prompt: "consent" } },

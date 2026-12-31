@@ -5,13 +5,13 @@ import type { TaskStatus } from "@/tasks/task/contracts/task-status";
 import { buildTask, LATER } from "./on-run-ended-fixtures";
 
 describe("TaskEntity waiting for a concurrency slot", () => {
-  test.concurrent("a Task can be created waiting for a slot", () => {
+  test("a Task can be created waiting for a slot", () => {
     const task = buildTask("waiting_for_concurrency_slot");
 
     expect(task.status).toBe("waiting_for_concurrency_slot");
   });
 
-  test.concurrent("admit queues it with run #1 on a ready work item", () => {
+  test("admit queues it with run #1 on a ready work item", () => {
     const task = buildTask("waiting_for_concurrency_slot");
     const runId = createUuidV7();
 
@@ -28,20 +28,17 @@ describe("TaskEntity waiting for a concurrency slot", () => {
     });
   });
 
-  test.concurrent(
-    "admit leaves it waiting_for_work with no run on a blocked work item",
-    () => {
-      const admitted = buildTask("waiting_for_concurrency_slot").admit({
-        blocked: true,
-        now: LATER,
-      });
+  test("admit leaves it waiting_for_work with no run on a blocked work item", () => {
+    const admitted = buildTask("waiting_for_concurrency_slot").admit({
+      blocked: true,
+      now: LATER,
+    });
 
-      expect(admitted.task.status).toBe("waiting_for_work");
-      expect(admitted.run).toBeNull();
-    },
-  );
+    expect(admitted.task.status).toBe("waiting_for_work");
+    expect(admitted.run).toBeNull();
+  });
 
-  test.concurrent.each<TaskStatus>([
+  test.each<TaskStatus>([
     "waiting_for_work",
     "queued",
     "running",
@@ -61,7 +58,7 @@ describe("TaskEntity waiting for a concurrency slot", () => {
     }
   });
 
-  test.concurrent("cancelWaiting cancels a Task waiting for a slot", () => {
+  test("cancelWaiting cancels a Task waiting for a slot", () => {
     const cancelled = buildTask("waiting_for_concurrency_slot").cancelWaiting(
       LATER,
     );

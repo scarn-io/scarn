@@ -1,6 +1,5 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { identityFingerprint } from "@/connections/managed-mcp-connection/domain/identity-fingerprint";
-import { concurrentTest } from "tests/utils";
 
 const base = {
   issuer: "https://mcp.notion.com",
@@ -10,7 +9,7 @@ const base = {
 };
 
 describe("identityFingerprint", () => {
-  concurrentTest("is the same whatever order the scopes come in", () => {
+  test("is the same whatever order the scopes come in", () => {
     expect(identityFingerprint(base)).toBe(
       identityFingerprint({ ...base, scopes: ["comment", "write", "read"] }),
     );
@@ -22,7 +21,7 @@ describe("identityFingerprint", () => {
     );
   });
 
-  concurrentTest("changes with the issuer, workspace, user or scopes", () => {
+  test("changes with the issuer, workspace, user or scopes", () => {
     const fingerprint = identityFingerprint(base);
     for (const changed of [
       { ...base, issuer: "https://other.example" },
@@ -35,7 +34,7 @@ describe("identityFingerprint", () => {
     }
   });
 
-  concurrentTest("can't be forged by moving text between fields", () => {
+  test("can't be forged by moving text between fields", () => {
     expect(
       identityFingerprint({ ...base, workspaceId: "a", userId: "bc" }),
     ).not.toBe(

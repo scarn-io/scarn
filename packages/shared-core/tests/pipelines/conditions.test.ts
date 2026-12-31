@@ -35,7 +35,7 @@ const check = (condition: ConditionDocument, ctx: ReferenceContext = context) =>
   evaluateCondition(condition, ctx).value;
 
 describe("operators", () => {
-  test.concurrent.each([
+  test.each([
     ["equal", 1, 1, true],
     ["equal", { a: [1] }, { a: [1] }, true],
     ["equal", undefined, null, true],
@@ -76,7 +76,7 @@ describe("operators", () => {
 });
 
 describe("evaluateCondition", () => {
-  test.concurrent("compares paths with values and refs", () => {
+  test("compares paths with values and refs", () => {
     expect(check({ path: "result.quality", op: "lessThan", value: 0.5 })).toBe(
       true,
     );
@@ -104,7 +104,7 @@ describe("evaluateCondition", () => {
     ).toBe(true);
   });
 
-  test.concurrent("combines with all, any and not, short-circuiting", () => {
+  test("combines with all, any and not, short-circuiting", () => {
     const outcome = evaluateCondition(
       {
         all: [
@@ -134,37 +134,34 @@ describe("evaluateCondition", () => {
     ).toBe(false);
   });
 
-  test.concurrent(
-    "evaluates list conditions with element-relative paths",
-    () => {
-      const where: ConditionDocument = {
-        path: "approved",
-        op: "equal",
-        value: false,
-      };
-      expect(check({ path: "input.reviews", op: "some", where })).toBe(true);
-      expect(check({ path: "input.reviews", op: "every", where })).toBe(false);
-      expect(check({ path: "input.reviews", op: "none", where })).toBe(false);
-      expect(
-        check({
-          path: "input.reviews",
-          op: "every",
-          where: { path: "confidence", op: "greaterThan", value: 0.4 },
-        }),
-      ).toBe(true);
-      expect(check({ path: "result.empty", op: "every", where })).toBe(true);
-      expect(check({ path: "result.empty", op: "some", where })).toBe(false);
-      expect(
-        check({
-          path: "result.tags",
-          op: "some",
-          where: { path: "length", op: "greaterThan", value: 5 },
-        }),
-      ).toBe(true);
-    },
-  );
+  test("evaluates list conditions with element-relative paths", () => {
+    const where: ConditionDocument = {
+      path: "approved",
+      op: "equal",
+      value: false,
+    };
+    expect(check({ path: "input.reviews", op: "some", where })).toBe(true);
+    expect(check({ path: "input.reviews", op: "every", where })).toBe(false);
+    expect(check({ path: "input.reviews", op: "none", where })).toBe(false);
+    expect(
+      check({
+        path: "input.reviews",
+        op: "every",
+        where: { path: "confidence", op: "greaterThan", value: 0.4 },
+      }),
+    ).toBe(true);
+    expect(check({ path: "result.empty", op: "every", where })).toBe(true);
+    expect(check({ path: "result.empty", op: "some", where })).toBe(false);
+    expect(
+      check({
+        path: "result.tags",
+        op: "some",
+        where: { path: "length", op: "greaterThan", value: 5 },
+      }),
+    ).toBe(true);
+  });
 
-  test.concurrent("refs inside where read the outer context", () => {
+  test("refs inside where read the outer context", () => {
     expect(
       check({
         path: "input.reviews",
@@ -178,7 +175,7 @@ describe("evaluateCondition", () => {
     ).toBe(false);
   });
 
-  test.concurrent("records the list check for the decision record", () => {
+  test("records the list check for the decision record", () => {
     const outcome = evaluateCondition(
       {
         path: "input.reviews",
@@ -197,7 +194,7 @@ describe("evaluateCondition", () => {
     });
   });
 
-  test.concurrent("records compared values", () => {
+  test("records compared values", () => {
     const outcome = evaluateCondition(
       {
         path: "result.quality",
@@ -216,7 +213,7 @@ describe("evaluateCondition", () => {
   });
 
   describe("computed values", () => {
-    test.concurrent("over a list of references", () => {
+    test("over a list of references", () => {
       expect(
         check({
           avg: ["result.correctness", "result.clarity"],
@@ -262,7 +259,7 @@ describe("evaluateCondition", () => {
       ).toBe(true);
     });
 
-    test.concurrent("skips missing values and their weights", () => {
+    test("skips missing values and their weights", () => {
       expect(
         check({
           avg: ["result.correctness", "result.missing"],
@@ -273,7 +270,7 @@ describe("evaluateCondition", () => {
       ).toBe(true);
     });
 
-    test.concurrent("over { path, field }", () => {
+    test("over { path, field }", () => {
       expect(
         check({
           avg: { path: "input.reviews", field: "confidence" },
@@ -317,7 +314,7 @@ describe("evaluateCondition", () => {
       ).toBe(true);
     });
 
-    test.concurrent("records the computed value", () => {
+    test("records the computed value", () => {
       const outcome = evaluateCondition(
         { count: { path: "input.reviews" }, op: "greaterThan", value: 2 },
         context,
@@ -327,7 +324,7 @@ describe("evaluateCondition", () => {
       });
     });
 
-    test.concurrent("empty sum and count give 0", () => {
+    test("empty sum and count give 0", () => {
       expect(
         check({
           sum: { path: "result.empty", field: "x" },
@@ -343,7 +340,7 @@ describe("evaluateCondition", () => {
       );
     });
 
-    test.concurrent.each(["avg", "min", "max"] as const)(
+    test.each(["avg", "min", "max"] as const)(
       "empty %s raises Scarn.ConditionError",
       (fn) => {
         const condition = {

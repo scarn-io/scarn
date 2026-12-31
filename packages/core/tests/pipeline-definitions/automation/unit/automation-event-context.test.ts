@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { automationDocumentSchema } from "@scarn/shared-core/automations";
 import { readStoredAutomationDocument } from "@/pipeline-definitions/automation/contracts/automation-document-stored";
 import {
@@ -10,7 +10,6 @@ import {
   type SlackEventContext,
 } from "@/pipeline-definitions/automation/application/automation-event-context";
 import { slackEnvelopeOf } from "@/integrations/slack-events/domain/slack-envelope";
-import { concurrentTest } from "tests/utils";
 import v1SlackMentionFixture from "../fixtures/v1-slack-mention.json";
 import v1GitHubFixture from "../fixtures/v1-github.json";
 
@@ -53,14 +52,14 @@ const mentionIn = (
 };
 
 describe("Slack mention event context", () => {
-  concurrentTest("when reads event.slack.channelId", () => {
+  test("when reads event.slack.channelId", () => {
     const kinds = (channelId: string) =>
       selectTargets(rule, mentionIn(channelId)).map((target) => target.kind);
     expect(kinds("C1")).toEqual(["pipeline"]);
     expect(kinds("C2")).toEqual(["step"]);
   });
 
-  concurrentTest("args read event.slack and event.payload", () => {
+  test("args read event.slack and event.payload", () => {
     expect(
       resolveTargetArgs(
         {
@@ -87,7 +86,7 @@ describe("Slack mention event context", () => {
     });
   });
 
-  concurrentTest("threadTs is the thread's root", () => {
+  test("threadTs is the thread's root", () => {
     expect(
       mentionIn("C1", { ts: "1700000000.000300", threadTs: null }).slack
         .threadTs,
@@ -100,7 +99,7 @@ describe("Slack mention event context", () => {
     ).toBe("1700000000.000100");
   });
 
-  concurrentTest("conversation and concurrency keys resolve", () => {
+  test("conversation and concurrency keys resolve", () => {
     if (!("conversation" in rule)) throw new Error("an integration rule");
     expect(resolveConversationKey(rule.conversation, mentionIn("C1"))).toBe(
       "slack:C1:1700000000.000100",
@@ -110,7 +109,7 @@ describe("Slack mention event context", () => {
     ).toBe("slack:C1:1700000000.000100");
   });
 
-  concurrentTest("the removed event.mention and event.thread refs read nothing", () => {
+  test("the removed event.mention and event.thread refs read nothing", () => {
     expect(
       resolveTargetArgs(
         { text: "event.mention.text", key: "event.thread.key" },
@@ -139,7 +138,7 @@ describe("GitHub event context", () => {
     throw new Error("the GitHub fixture has an integration rule");
   }
 
-  concurrentTest(
+  test(
     "when selects targets using nested webhook payload refs",
     () => {
       expect(
@@ -151,7 +150,7 @@ describe("GitHub event context", () => {
     },
   );
 
-  concurrentTest("args read envelope and nested payload", () => {
+  test("args read envelope and nested payload", () => {
     expect(
       resolveTargetArgs(
         {
@@ -163,7 +162,7 @@ describe("GitHub event context", () => {
       ),
     ).toEqual({ title: "Fix signup", repo: "scarn/platform", id: 42 });
   });
-  concurrentTest("GitHub rules select only the first matching route even for legacy all", () => {
+  test("GitHub rules select only the first matching route even for legacy all", () => {
     const legacyRule = {
       ...githubRule,
       next: {
@@ -179,7 +178,7 @@ describe("GitHub event context", () => {
     ]);
   });
 
-  concurrentTest(
+  test(
     "conversation keys resolve refs, literals and concat deterministically",
     () => {
       expect(resolveConversationKey(githubRule.conversation, context)).toBe(
@@ -198,7 +197,7 @@ describe("GitHub event context", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "missing/null keys are absent and non-string values are rejected",
     () => {
       expect(resolveConversationKey(undefined, context)).toBeNull();

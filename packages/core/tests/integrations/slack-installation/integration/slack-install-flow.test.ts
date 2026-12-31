@@ -6,12 +6,11 @@
  * token) and connects the project to the workspace. Every Slack route is
  * 404 when Slack isn't configured.
  */
-import { afterAll, describe, expect } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { projectIntegrations, slackInstallations } from "@/lib/db/schema";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
-import { concurrentTest } from "tests/utils";
 import {
   createSlackHarness,
   type SlackHarness,
@@ -46,7 +45,7 @@ const slackRowsFor = async (projectId: string) =>
   ).filter((row) => row.kind === "slack");
 
 describe("Slack install flow", () => {
-  concurrentTest(
+  test(
     "the round trip stores one encrypted installation and one integration for the workspace",
     async () => {
       const h = harness();
@@ -112,7 +111,7 @@ describe("Slack install flow", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "a second project in the same workspace reuses the installation; installing again reinstalls",
     async () => {
       const h = harness();
@@ -145,7 +144,7 @@ describe("Slack install flow", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "a bad, someone else's or replayed state is rejected",
     async () => {
       const h = harness();
@@ -189,7 +188,7 @@ describe("Slack install flow", () => {
     },
   );
 
-  concurrentTest("an expired state is rejected", async () => {
+  test("an expired state is rejected", async () => {
     const h = harness();
     const owner = await h.user("owner");
     const projectId = await h.project(owner);
@@ -204,7 +203,7 @@ describe("Slack install flow", () => {
     expect(await installationRows(h.slack.teamId)).toEqual([]);
   });
 
-  concurrentTest(
+  test(
     "access_denied redirects back as cancelled and stores nothing",
     async () => {
       const h = harness();
@@ -227,7 +226,7 @@ describe("Slack install flow", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "starting or finishing an install needs integrations:write",
     async () => {
       const h = harness();
@@ -242,7 +241,7 @@ describe("Slack install flow", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "a returnTo on another origin is dropped for the project's settings",
     async () => {
       const h = harness();
@@ -265,7 +264,7 @@ describe("Slack install flow", () => {
     },
   );
 
-  concurrentTest(
+  test(
     "every Slack route is 404 when Slack isn't configured",
     async () => {
       const h = harness({ configured: false });

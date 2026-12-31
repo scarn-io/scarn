@@ -1,10 +1,9 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import type { HttpOperation } from "@scarn/sdk/connectors";
 import {
   buildGenericRequest,
   buildOperationRequest,
 } from "@/connections/managed-mcp-connection/infra/http-mcp-request";
-import { concurrentTest } from "tests/utils";
 
 const BASE = "https://api.acme.com/v1";
 const noAuth = { headers: {}, query: {} };
@@ -36,7 +35,7 @@ const built = (result: ReturnType<typeof buildOperationRequest>) => {
 };
 
 describe("buildOperationRequest", () => {
-  concurrentTest("fills path, query and header parameters", () => {
+  test("fills path, query and header parameters", () => {
     const request = built(
       buildOperationRequest(
         BASE,
@@ -58,7 +57,7 @@ describe("buildOperationRequest", () => {
     expect(request.body).toBeNull();
   });
 
-  concurrentTest("percent-encodes path parameters", () => {
+  test("percent-encodes path parameters", () => {
     const request = built(
       buildOperationRequest(BASE, getInvoice, { invoiceId: "a b?#é" }, noAuth),
     );
@@ -67,7 +66,7 @@ describe("buildOperationRequest", () => {
     );
   });
 
-  concurrentTest("sends the body as JSON", () => {
+  test("sends the body as JSON", () => {
     const request = built(
       buildOperationRequest(
         BASE,
@@ -81,7 +80,7 @@ describe("buildOperationRequest", () => {
     expect(request.body).toBe('{"amount":5}');
   });
 
-  concurrentTest.each([["../admin"], [".."], ["."], ["a/b"], ["a\\b"], [""]])(
+  test.each([["../admin"], [".."], ["."], ["a/b"], ["a\\b"], [""]])(
     "refuses the path parameter %p",
     (invoiceId) => {
       expect(
@@ -90,14 +89,14 @@ describe("buildOperationRequest", () => {
     },
   );
 
-  concurrentTest("encodes an encoded slash rather than passing it", () => {
+  test("encodes an encoded slash rather than passing it", () => {
     const request = built(
       buildOperationRequest(BASE, getInvoice, { invoiceId: "%2F" }, noAuth),
     );
     expect(request.url).toBe("https://api.acme.com/v1/invoices/%252F");
   });
 
-  concurrentTest("auth headers and query keys win over the agent's", () => {
+  test("auth headers and query keys win over the agent's", () => {
     const request = built(
       buildOperationRequest(
         BASE,
@@ -124,7 +123,7 @@ describe("buildGenericRequest", () => {
   const generic = (path: string, method = "GET") =>
     buildGenericRequest(BASE, { method, path }, noAuth);
 
-  concurrentTest("builds a request under baseUrl", () => {
+  test("builds a request under baseUrl", () => {
     const result = buildGenericRequest(
       BASE,
       { method: "POST", path: "/things", query: { a: 1 }, body: { b: 2 } },
@@ -136,7 +135,7 @@ describe("buildGenericRequest", () => {
     expect(result.ok && result.request.body).toBe('{"b":2}');
   });
 
-  concurrentTest.each([
+  test.each([
     ["/../admin"],
     ["/a/../../admin"],
     ["/a//b"],

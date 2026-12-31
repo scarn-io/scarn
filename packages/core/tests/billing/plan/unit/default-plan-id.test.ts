@@ -1,25 +1,21 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { defaultPlanId } from "@/billing/plan/application/default-plan-id";
 import { ConfigurationError } from "@/lib/errors";
-import { concurrentTest } from "tests/utils";
 
 describe("defaultPlanId", () => {
-  concurrentTest(
-    "is unlimited when SCARN_DEFAULT_PLAN is unset or blank",
-    () => {
-      expect(defaultPlanId({})).toBe("unlimited");
-      expect(defaultPlanId({ SCARN_DEFAULT_PLAN: "  " })).toBe("unlimited");
-    },
-  );
+  test("is unlimited when SCARN_DEFAULT_PLAN is unset or blank", () => {
+    expect(defaultPlanId({})).toBe("unlimited");
+    expect(defaultPlanId({ SCARN_DEFAULT_PLAN: "  " })).toBe("unlimited");
+  });
 
-  concurrentTest("returns the configured plan", () => {
+  test("returns the configured plan", () => {
     expect(defaultPlanId({ SCARN_DEFAULT_PLAN: "free" })).toBe("free");
     expect(defaultPlanId({ SCARN_DEFAULT_PLAN: "unlimited" })).toBe(
       "unlimited",
     );
   });
 
-  concurrentTest("throws for an unknown plan", () => {
+  test("throws for an unknown plan", () => {
     try {
       defaultPlanId({ SCARN_DEFAULT_PLAN: "enterprise" });
       throw new Error("expected defaultPlanId to throw");

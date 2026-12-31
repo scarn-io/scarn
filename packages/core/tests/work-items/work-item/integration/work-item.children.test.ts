@@ -6,8 +6,8 @@ import { createApp } from "@scarn/api/app";
 import { parseWorkItemId } from "@/work-items/work-item/contracts/work-item-id";
 import { workItemSchema } from "@/work-items/work-item/contracts/work-item-contracts";
 import { createScarnTreaty } from "tests/treaty";
-import { describe, expect } from "bun:test";
-import { concurrentTest, steppingTimeProvider, unwrapAsync } from "tests/utils";
+import { describe, expect, test } from "bun:test";
+import { steppingTimeProvider, unwrapAsync } from "tests/utils";
 import { v7 as uuidv7 } from "uuid";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import type { ProjectContract } from "@/projects/project/contracts/project-contracts";
@@ -90,174 +90,153 @@ describe("work item children endpoint", () => {
       ? apiClient.api["work-items"]({ workItemId }).children.get({ headers })
       : apiClient.api["work-items"]({ workItemId }).children.get();
 
-  concurrentTest(
-    "returns direct children ordered by createdAt, independent of parenting order or title",
-    async () => {
-      const owner = await createTestUserAndSession({
-        email: `work-item-children-order-${crypto.randomUUID()}@example.com`,
-      });
-      const project = await createProject(owner, "Children Order Project");
-      const parent = await createWorkItem(owner, project, "Ordering parent");
+  test("returns direct children ordered by createdAt, independent of parenting order or title", async () => {
+    const owner = await createTestUserAndSession({
+      email: `work-item-children-order-${crypto.randomUUID()}@example.com`,
+    });
+    const project = await createProject(owner, "Children Order Project");
+    const parent = await createWorkItem(owner, project, "Ordering parent");
 
-      const childA = await createWorkItem(
-        owner,
-        project,
-        "Third alphabetically, first created",
-      );
-      const childB = await createWorkItem(
-        owner,
-        project,
-        "First alphabetically, second created",
-      );
-      const childC = await createWorkItem(
-        owner,
-        project,
-        "Second alphabetically, third created",
-      );
+    const childA = await createWorkItem(
+      owner,
+      project,
+      "Third alphabetically, first created",
+    );
+    const childB = await createWorkItem(
+      owner,
+      project,
+      "First alphabetically, second created",
+    );
+    const childC = await createWorkItem(
+      owner,
+      project,
+      "Second alphabetically, third created",
+    );
 
-      // Parented in reverse-creation order, to prove response ordering
-      // tracks `createdAt`, not the order parents were assigned.
-      await setParent(childC.id, parent.id, owner.authHeaders);
-      await setParent(childA.id, parent.id, owner.authHeaders);
-      await setParent(childB.id, parent.id, owner.authHeaders);
+    // Parented in reverse-creation order, to prove response ordering
+    // tracks `createdAt`, not the order parents were assigned.
+    await setParent(childC.id, parent.id, owner.authHeaders);
+    await setParent(childA.id, parent.id, owner.authHeaders);
+    await setParent(childB.id, parent.id, owner.authHeaders);
 
-      const children = await unwrapAsync(
-        getChildren(parent.id, owner.authHeaders),
-      );
+    const children = await unwrapAsync(
+      getChildren(parent.id, owner.authHeaders),
+    );
 
-      expect(children.map((child) => child.id)).toEqual([
-        childA.id,
-        childB.id,
-        childC.id,
-      ]);
-    },
-  );
+    expect(children.map((child) => child.id)).toEqual([
+      childA.id,
+      childB.id,
+      childC.id,
+    ]);
+  });
 
-  concurrentTest(
-    "returns an empty array for a work item with no children",
-    async () => {
-      const owner = await createTestUserAndSession({
-        email: `work-item-children-empty-${crypto.randomUUID()}@example.com`,
-      });
-      const project = await createProject(owner, "Childless Project");
-      const workItem = await createWorkItem(owner, project, "Childless item");
+  test("returns an empty array for a work item with no children", async () => {
+    const owner = await createTestUserAndSession({
+      email: `work-item-children-empty-${crypto.randomUUID()}@example.com`,
+    });
+    const project = await createProject(owner, "Childless Project");
+    const workItem = await createWorkItem(owner, project, "Childless item");
 
-      const { data, error } = await getChildren(workItem.id, owner.authHeaders);
+    const { data, error } = await getChildren(workItem.id, owner.authHeaders);
 
-      expect(error).toBeNull();
-      expect(data).toEqual([]);
-    },
-  );
+    expect(error).toBeNull();
+    expect(data).toEqual([]);
+  });
 
-  concurrentTest(
-    "returns 404 when the parent work item does not exist",
-    async () => {
-      const owner = await createTestUserAndSession({
-        email: `work-item-children-404-${crypto.randomUUID()}@example.com`,
-      });
+  test("returns 404 when the parent work item does not exist", async () => {
+    const owner = await createTestUserAndSession({
+      email: `work-item-children-404-${crypto.randomUUID()}@example.com`,
+    });
 
-      const { data, error } = await getChildren(uuidv7(), owner.authHeaders);
+    const { data, error } = await getChildren(uuidv7(), owner.authHeaders);
 
-      expect(data).toBeNull();
-      expect(error?.status).toBe(404);
-    },
-  );
+    expect(data).toBeNull();
+    expect(error?.status).toBe(404);
+  });
 
-  concurrentTest(
-    "allows an anonymous caller to read a public project's children",
-    async () => {
-      const owner = await createTestUserAndSession({
-        email: `work-item-children-anon-${crypto.randomUUID()}@example.com`,
-      });
-      const project = await createProject(owner, "Public Children Project");
-      await markPublic(project.id);
-      const parent = await createWorkItem(owner, project, "Public parent");
-      const child = await createWorkItem(owner, project, "Public child");
-      await setParent(child.id, parent.id, owner.authHeaders);
+  test("allows an anonymous caller to read a public project's children", async () => {
+    const owner = await createTestUserAndSession({
+      email: `work-item-children-anon-${crypto.randomUUID()}@example.com`,
+    });
+    const project = await createProject(owner, "Public Children Project");
+    await markPublic(project.id);
+    const parent = await createWorkItem(owner, project, "Public parent");
+    const child = await createWorkItem(owner, project, "Public child");
+    await setParent(child.id, parent.id, owner.authHeaders);
 
-      const { data, error } = await getChildren(parent.id);
+    const { data, error } = await getChildren(parent.id);
 
-      expect(error).toBeNull();
-      expect(data?.map((c) => c.id)).toEqual([child.id]);
-    },
-  );
+    expect(error).toBeNull();
+    expect(data?.map((c) => c.id)).toEqual([child.id]);
+  });
 
-  concurrentTest(
-    "excludes grandchildren -- only direct children are returned",
-    async () => {
-      const owner = await createTestUserAndSession({
-        email: `work-item-children-grandchild-${crypto.randomUUID()}@example.com`,
-      });
-      const project = await createProject(owner, "Grandchild Project");
-      const parent = await createWorkItem(owner, project, "Grandparent");
-      const child = await createWorkItem(owner, project, "Middle child");
-      const grandchild = await createWorkItem(owner, project, "Grandchild");
+  test("excludes grandchildren -- only direct children are returned", async () => {
+    const owner = await createTestUserAndSession({
+      email: `work-item-children-grandchild-${crypto.randomUUID()}@example.com`,
+    });
+    const project = await createProject(owner, "Grandchild Project");
+    const parent = await createWorkItem(owner, project, "Grandparent");
+    const child = await createWorkItem(owner, project, "Middle child");
+    const grandchild = await createWorkItem(owner, project, "Grandchild");
 
-      await setParent(child.id, parent.id, owner.authHeaders);
-      await setParent(grandchild.id, child.id, owner.authHeaders);
+    await setParent(child.id, parent.id, owner.authHeaders);
+    await setParent(grandchild.id, child.id, owner.authHeaders);
 
-      const children = await unwrapAsync(
-        getChildren(parent.id, owner.authHeaders),
-      );
+    const children = await unwrapAsync(
+      getChildren(parent.id, owner.authHeaders),
+    );
 
-      expect(children.map((c) => c.id)).toEqual([child.id]);
-    },
-  );
+    expect(children.map((c) => c.id)).toEqual([child.id]);
+  });
 
-  concurrentTest(
-    "excludes children that belong to a different parent",
-    async () => {
-      const owner = await createTestUserAndSession({
-        email: `work-item-children-cross-parent-${crypto.randomUUID()}@example.com`,
-      });
-      const project = await createProject(owner, "Cross Parent Project");
-      const parentA = await createWorkItem(owner, project, "Parent A");
-      const parentB = await createWorkItem(owner, project, "Parent B");
-      const childOfA = await createWorkItem(owner, project, "Child of A");
-      const childOfB = await createWorkItem(owner, project, "Child of B");
+  test("excludes children that belong to a different parent", async () => {
+    const owner = await createTestUserAndSession({
+      email: `work-item-children-cross-parent-${crypto.randomUUID()}@example.com`,
+    });
+    const project = await createProject(owner, "Cross Parent Project");
+    const parentA = await createWorkItem(owner, project, "Parent A");
+    const parentB = await createWorkItem(owner, project, "Parent B");
+    const childOfA = await createWorkItem(owner, project, "Child of A");
+    const childOfB = await createWorkItem(owner, project, "Child of B");
 
-      await setParent(childOfA.id, parentA.id, owner.authHeaders);
-      await setParent(childOfB.id, parentB.id, owner.authHeaders);
+    await setParent(childOfA.id, parentA.id, owner.authHeaders);
+    await setParent(childOfB.id, parentB.id, owner.authHeaders);
 
-      const childrenOfA = await unwrapAsync(
-        getChildren(parentA.id, owner.authHeaders),
-      );
+    const childrenOfA = await unwrapAsync(
+      getChildren(parentA.id, owner.authHeaders),
+    );
 
-      expect(childrenOfA.map((c) => c.id)).toEqual([childOfA.id]);
-    },
-  );
+    expect(childrenOfA.map((c) => c.id)).toEqual([childOfA.id]);
+  });
 
-  concurrentTest(
-    "returns the full work item contract shape, including resolved creator display fields",
-    async () => {
-      const username = `children-creator-${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
-      const image = "https://example.com/children-creator.png";
-      const owner = await createTestUserAndSession({
-        email: `work-item-children-shape-${crypto.randomUUID()}@example.com`,
-        username,
-        image,
-      });
-      const project = await createProject(owner, "Children Shape Project");
-      const parent = await createWorkItem(owner, project, "Shape parent");
-      const child = await createWorkItem(owner, project, "Shape child");
-      await setParent(child.id, parent.id, owner.authHeaders);
+  test("returns the full work item contract shape, including resolved creator display fields", async () => {
+    const username = `children-creator-${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
+    const image = "https://example.com/children-creator.png";
+    const owner = await createTestUserAndSession({
+      email: `work-item-children-shape-${crypto.randomUUID()}@example.com`,
+      username,
+      image,
+    });
+    const project = await createProject(owner, "Children Shape Project");
+    const parent = await createWorkItem(owner, project, "Shape parent");
+    const child = await createWorkItem(owner, project, "Shape child");
+    await setParent(child.id, parent.id, owner.authHeaders);
 
-      const children = await unwrapAsync(
-        getChildren(parent.id, owner.authHeaders),
-      );
+    const children = await unwrapAsync(
+      getChildren(parent.id, owner.authHeaders),
+    );
 
-      expect(children).toHaveLength(1);
-      const [returnedChild] = children;
-      expect(() => workItemSchema.parse(returnedChild)).not.toThrow();
-      expect(returnedChild).toMatchObject({
-        id: child.id,
-        projectId: project.id,
-        title: "Shape child",
-        parentWorkItemId: parseWorkItemId(parent.id),
-        createdByUserId: owner.userId,
-        createdByUsername: username,
-        createdByImage: image,
-      });
-    },
-  );
+    expect(children).toHaveLength(1);
+    const [returnedChild] = children;
+    expect(() => workItemSchema.parse(returnedChild)).not.toThrow();
+    expect(returnedChild).toMatchObject({
+      id: child.id,
+      projectId: project.id,
+      title: "Shape child",
+      parentWorkItemId: parseWorkItemId(parent.id),
+      createdByUserId: owner.userId,
+      createdByUsername: username,
+      createdByImage: image,
+    });
+  });
 });

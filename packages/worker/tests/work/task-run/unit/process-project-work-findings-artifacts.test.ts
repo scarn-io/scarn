@@ -178,81 +178,69 @@ const submitted = (stored: string) => ({
 });
 
 describe("findings artifact checks — agent steps", () => {
-  test.concurrent(
-    "completes when the artifact field matches artifacts.json and the stored file exists",
-    async () => {
-      const workspacePath = await setUpWorkspace({
-        findingsJson: { report: "r", reproVideo: "reproVideo.webm" },
-        files: { "reproVideo.webm": "bytes" },
-      });
-      await writeStepArtifactSubmissions(workspacePath, {
-        fields: { reproVideo: submitted("reproVideo.webm") },
-        extra: [],
-      });
+  test("completes when the artifact field matches artifacts.json and the stored file exists", async () => {
+    const workspacePath = await setUpWorkspace({
+      findingsJson: { report: "r", reproVideo: "reproVideo.webm" },
+      files: { "reproVideo.webm": "bytes" },
+    });
+    await writeStepArtifactSubmissions(workspacePath, {
+      fields: { reproVideo: submitted("reproVideo.webm") },
+      extra: [],
+    });
 
-      const { completeTaskRun, error } = await persist(workspacePath, "agent");
+    const { completeTaskRun, error } = await persist(workspacePath, "agent");
 
-      expect(error).toBeNull();
-      expect(completeTaskRun).toHaveBeenCalledTimes(1);
-    },
-  );
+    expect(error).toBeNull();
+    expect(completeTaskRun).toHaveBeenCalledTimes(1);
+  });
 
-  test.concurrent(
-    "fails a hand-written findings file whose artifact field was never submitted",
-    async () => {
-      const workspacePath = await setUpWorkspace({
-        findingsJson: { report: "r", reproVideo: "reproVideo.webm" },
-        files: { "reproVideo.webm": "bytes" },
-      });
+  test("fails a hand-written findings file whose artifact field was never submitted", async () => {
+    const workspacePath = await setUpWorkspace({
+      findingsJson: { report: "r", reproVideo: "reproVideo.webm" },
+      files: { "reproVideo.webm": "bytes" },
+    });
 
-      const { completeTaskRun, error } = await persist(workspacePath, "agent");
+    const { completeTaskRun, error } = await persist(workspacePath, "agent");
 
-      expect(error?.message).toBe(
-        '`reproVideo` is "reproVideo.webm" in the findings, but the submitted artifacts record null.',
-      );
-      expect(completeTaskRun).not.toHaveBeenCalled();
-    },
-  );
+    expect(error?.message).toBe(
+      '`reproVideo` is "reproVideo.webm" in the findings, but the submitted artifacts record null.',
+    );
+    expect(completeTaskRun).not.toHaveBeenCalled();
+  });
 
-  test.concurrent(
-    "fails when the submitted file is gone, alongside any schema mismatch",
-    async () => {
-      const workspacePath = await setUpWorkspace({
-        findingsJson: { report: 7, reproVideo: "reproVideo.webm" },
-      });
-      await writeStepArtifactSubmissions(workspacePath, {
-        fields: { reproVideo: submitted("reproVideo.webm") },
-        extra: [],
-      });
+  test("fails when the submitted file is gone, alongside any schema mismatch", async () => {
+    const workspacePath = await setUpWorkspace({
+      findingsJson: { report: 7, reproVideo: "reproVideo.webm" },
+    });
+    await writeStepArtifactSubmissions(workspacePath, {
+      fields: { reproVideo: submitted("reproVideo.webm") },
+      extra: [],
+    });
 
-      const { completeTaskRun, error } = await persist(workspacePath, "agent");
+    const { completeTaskRun, error } = await persist(workspacePath, "agent");
 
-      expect(error?.message.split("\n")).toEqual([
-        "findingsJson does not match resultSchemaJson: /report must be string",
-        '`reproVideo` was submitted as reproVideo.webm, but .scarn/step-artifacts/reproVideo.webm is missing or empty. Save the file again and call `scarn-submit-artifact` with `field: "reproVideo"`.',
-      ]);
-      expect(completeTaskRun).not.toHaveBeenCalled();
-    },
-  );
+    expect(error?.message.split("\n")).toEqual([
+      "findingsJson does not match resultSchemaJson: /report must be string",
+      '`reproVideo` was submitted as reproVideo.webm, but .scarn/step-artifacts/reproVideo.webm is missing or empty. Save the file again and call `scarn-submit-artifact` with `field: "reproVideo"`.',
+    ]);
+    expect(completeTaskRun).not.toHaveBeenCalled();
+  });
 });
 
 describe("findings artifact checks — code steps", () => {
-  test.concurrent(
-    "completes when the returned path names an accepted, non-empty file",
-    async () => {
-      const workspacePath = await setUpWorkspace({
-        findingsJson: { report: "r", reproVideo: "runs/clip.mp4" },
-        files: { "runs/clip.mp4": "bytes" },
-      });
+  test("completes when the returned path names an accepted, non-empty file", async () => {
+    const workspacePath = await setUpWorkspace({
+      findingsJson: { report: "r", reproVideo: "runs/clip.mp4" },
+      files: { "runs/clip.mp4": "bytes" },
+    });
 
-      const { completeTaskRun, error } = await persist(workspacePath, "code");
+    const { completeTaskRun, error } = await persist(workspacePath, "code");
 
-      expect(error).toBeNull();
-      expect(completeTaskRun).toHaveBeenCalledTimes(1);
-    },
-  );
+    expect(error).toBeNull();
+    expect(completeTaskRun).toHaveBeenCalledTimes(1);
+  });
 
-  test.concurrent("accepts a null artifact field", async () => {
+  test("accepts a null artifact field", async () => {
     const workspacePath = await setUpWorkspace({
       findingsJson: { report: "r", reproVideo: null },
     });
@@ -262,27 +250,24 @@ describe("findings artifact checks — code steps", () => {
     expect(error).toBeNull();
   });
 
-  test.concurrent(
-    "rejects a returned path that leaves the artifacts folder",
-    async () => {
-      const workspacePath = await setUpWorkspace({
-        findingsJson: { report: "r", reproVideo: "../secrets.webm" },
-      });
+  test("rejects a returned path that leaves the artifacts folder", async () => {
+    const workspacePath = await setUpWorkspace({
+      findingsJson: { report: "r", reproVideo: "../secrets.webm" },
+    });
 
-      const failure = await captureRejection(
-        tryPersistAgentFindings(
-          createDeps(vi.fn(() => Promise.resolve(undefined))),
-          createStartedTask(workspacePath, "code"),
-        ),
-      );
+    const failure = await captureRejection(
+      tryPersistAgentFindings(
+        createDeps(vi.fn(() => Promise.resolve(undefined))),
+        createStartedTask(workspacePath, "code"),
+      ),
+    );
 
-      expect(failure.message).toBe(
-        '`reproVideo` must be a path relative to .scarn/step-artifacts (use `Artifact.path("<name>")`), got "../secrets.webm".',
-      );
-    },
-  );
+    expect(failure.message).toBe(
+      '`reproVideo` must be a path relative to .scarn/step-artifacts (use `Artifact.path("<name>")`), got "../secrets.webm".',
+    );
+  });
 
-  test.concurrent("rejects a missing or empty file", async () => {
+  test("rejects a missing or empty file", async () => {
     const workspacePath = await setUpWorkspace({
       findingsJson: { report: "r", reproVideo: "clip.webm" },
       files: { "clip.webm": "" },
@@ -295,81 +280,70 @@ describe("findings artifact checks — code steps", () => {
     );
   });
 
-  test.concurrent(
-    "rejects an extension the field does not accept",
-    async () => {
-      const workspacePath = await setUpWorkspace({
-        findingsJson: { report: "r", reproVideo: "clip.mkv" },
-        files: { "clip.mkv": "bytes" },
-      });
+  test("rejects an extension the field does not accept", async () => {
+    const workspacePath = await setUpWorkspace({
+      findingsJson: { report: "r", reproVideo: "clip.mkv" },
+      files: { "clip.mkv": "bytes" },
+    });
 
-      const { error } = await persist(workspacePath, "code");
+    const { error } = await persist(workspacePath, "code");
 
-      expect(error?.message).toBe(
-        "`reproVideo` accepts .webm, .mp4, but clip.mkv has .mkv.",
-      );
-    },
-  );
+    expect(error?.message).toBe(
+      "`reproVideo` accepts .webm, .mp4, but clip.mkv has .mkv.",
+    );
+  });
 });
 
 describe("findings artifact checks — artifact keywords this worker can't read", () => {
-  test.concurrent(
-    "fails the step with the newer-worker hint for an unknown keyword key",
-    async () => {
-      const workspacePath = await setUpWorkspace({
-        findingsJson: { report: "out/report" },
-        files: { "out/report/index.html": "<h1>hi</h1>" },
-        resultSchemaJson: {
-          type: "object",
-          properties: {
-            report: {
-              type: "string",
-              "x-scarn-artifact": {
-                accept: [],
-                bundle: { entry: "index.html" },
-                expires: "1d",
-              },
+  test("fails the step with the newer-worker hint for an unknown keyword key", async () => {
+    const workspacePath = await setUpWorkspace({
+      findingsJson: { report: "out/report" },
+      files: { "out/report/index.html": "<h1>hi</h1>" },
+      resultSchemaJson: {
+        type: "object",
+        properties: {
+          report: {
+            type: "string",
+            "x-scarn-artifact": {
+              accept: [],
+              bundle: { entry: "index.html" },
+              expires: "1d",
             },
           },
         },
-      });
+      },
+    });
 
-      for (const mode of ["agent", "code"] as const) {
-        const { completeTaskRun, error } = await persist(workspacePath, mode);
+    for (const mode of ["agent", "code"] as const) {
+      const { completeTaskRun, error } = await persist(workspacePath, mode);
 
-        expect(error?.message).toContain("Artifact field `report`");
-        expect(error?.message).toContain(
-          "this step needs a newer Scarn worker",
-        );
-        expect(completeTaskRun).not.toHaveBeenCalled();
-      }
-    },
-  );
+      expect(error?.message).toContain("Artifact field `report`");
+      expect(error?.message).toContain("this step needs a newer Scarn worker");
+      expect(completeTaskRun).not.toHaveBeenCalled();
+    }
+  });
 
-  test.concurrent(
-    "completes a code step that fills a bundle field with a folder",
-    async () => {
-      const workspacePath = await setUpWorkspace({
-        findingsJson: { report: "out/report" },
-        files: { "out/report/index.html": "<h1>hi</h1>" },
-        resultSchemaJson: {
-          type: "object",
-          properties: {
-            report: {
-              type: "string",
-              "x-scarn-artifact": {
-                accept: [],
-                bundle: { entry: "index.html" },
-              },
+  test("completes a code step that fills a bundle field with a folder", async () => {
+    const workspacePath = await setUpWorkspace({
+      findingsJson: { report: "out/report" },
+      files: { "out/report/index.html": "<h1>hi</h1>" },
+      resultSchemaJson: {
+        type: "object",
+        properties: {
+          report: {
+            type: "string",
+            "x-scarn-artifact": {
+              accept: [],
+              bundle: { entry: "index.html" },
             },
           },
         },
-      });
+      },
+    });
 
-      const { completeTaskRun, error } = await persist(workspacePath, "code");
+    const { completeTaskRun, error } = await persist(workspacePath, "code");
 
-      expect(error).toBeNull();
-      expect(completeTaskRun).toHaveBeenCalledTimes(1);
-    },
-  );
+    expect(error).toBeNull();
+    expect(completeTaskRun).toHaveBeenCalledTimes(1);
+  });
 });

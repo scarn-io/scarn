@@ -8,9 +8,8 @@
  *
  * Each test builds and tears down its own fixture inline (via the shared
  * `setupFixture` from ./git-submodule-commit-fixtures) so tests share no
- * mutable state and can run under `test.concurrent`. A generous per-test
- * timeout is set because running many real-git fixtures concurrently causes
- * CPU/IO contention that the default 5s budget doesn't always cover.
+ * mutable state. A generous per-test timeout is set because real-git
+ * fixtures under CPU/IO contention don't always fit the default 5s budget.
  */
 import { access, rm } from "node:fs/promises";
 import path from "node:path";
@@ -38,7 +37,7 @@ describe("GitCliCommitPushService submodule methods", () => {
   const service = new GitCliCommitPushService();
   const submoduleService = new GitCliSubmoduleService();
 
-  test.concurrent(
+  test(
     "submoduleHasChanges: true when the submodule tree is dirty",
     async () => {
       const { root, workspace } = await setupFixture();
@@ -58,7 +57,7 @@ describe("GitCliCommitPushService submodule methods", () => {
     TEST_TIMEOUT_MS,
   );
 
-  test.concurrent(
+  test(
     "submoduleHasChanges: false when the submodule tree is clean",
     async () => {
       const { root, workspace } = await setupFixture();
@@ -76,7 +75,7 @@ describe("GitCliCommitPushService submodule methods", () => {
     TEST_TIMEOUT_MS,
   );
 
-  test.concurrent(
+  test(
     "submoduleHasChanges: false for an uninitialized submodule (no .git)",
     async () => {
       const { root, superRemote } = await setupFixture();
@@ -96,7 +95,7 @@ describe("GitCliCommitPushService submodule methods", () => {
     TEST_TIMEOUT_MS,
   );
 
-  test.concurrent(
+  test(
     "commitInSubmodule creates the branch and commits inside the submodule",
     async () => {
       const { root, workspace } = await setupFixture();
@@ -124,7 +123,7 @@ describe("GitCliCommitPushService submodule methods", () => {
     TEST_TIMEOUT_MS,
   );
 
-  test.concurrent(
+  test(
     "pushSubmodule publishes the branch to the submodule's own origin",
     async () => {
       const { root, subRemote, workspace } = await setupFixture();
@@ -157,7 +156,7 @@ describe("GitCliCommitPushService submodule methods", () => {
     TEST_TIMEOUT_MS,
   );
 
-  test.concurrent(
+  test(
     "pushSubmodule throws on failure (nonexistent origin) — orchestrator handles it",
     async () => {
       const { root, workspace } = await setupFixture();
@@ -194,7 +193,7 @@ describe("GitCliCommitPushService submodule methods", () => {
   );
 
   describe("buildCommitAndPushWorkBranch orchestration", () => {
-    test.concurrent(
+    test(
       "submodule WITH changes → branch/commit/push + superproject records gitlink",
       async () => {
         const { root, subRemote, workspace } = await setupFixture();
@@ -238,7 +237,7 @@ describe("GitCliCommitPushService submodule methods", () => {
       TEST_TIMEOUT_MS,
     );
 
-    test.concurrent(
+    test(
       "submodule with NO changes → no branch, gitlink unchanged",
       async () => {
         const { root, workspace } = await setupFixture();
@@ -282,7 +281,7 @@ describe("GitCliCommitPushService submodule methods", () => {
       TEST_TIMEOUT_MS,
     );
 
-    test.concurrent(
+    test(
       "uninitialized submodule → skipped, no branch, no error",
       async () => {
         const { root, superRemote } = await setupFixture();
@@ -334,7 +333,7 @@ describe("GitCliCommitPushService submodule methods", () => {
       TEST_TIMEOUT_MS,
     );
 
-    test.concurrent(
+    test(
       "submodule push FAILURE under warn → step succeeds, failed gitlink excluded, sibling recorded",
       async () => {
         const { root, superRemote } = await setupFixture();
@@ -415,7 +414,7 @@ describe("GitCliCommitPushService submodule methods", () => {
       TEST_TIMEOUT_MS,
     );
 
-    test.concurrent(
+    test(
       "no-submodule repo → behaves like the superproject-only flow (regression)",
       async () => {
         const { root } = await setupFixture();

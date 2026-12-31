@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { and, eq } from "drizzle-orm";
 import type { UuidV7 } from "@/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
@@ -10,7 +10,7 @@ import {
   CODE_STEP_NOW as NOW,
   startClaimedScheduledRun,
 } from "tests/tasks/task-run/integration/task-run-code-step-test-support";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import { createFilesTestHarness } from "./project-file-test-support";
 
 type Rule = { from: string; to: string };
@@ -133,39 +133,36 @@ describe("project files: a step saves its outputs on success", () => {
     return file ? await files.readObject(file.objectKey) : null;
   };
 
-  concurrentTest(
-    "copies matching outputs under the folder, keeping their paths below the glob's fixed prefix",
-    async () => {
-      const { project, taskRunId, complete } = await runWithOutputs("copy", {
-        grants: [writeGrant("/reports")],
-        rules: [{ from: "report/**", to: "/reports/weekly" }],
-        outputs: ["report/index.html", "report/assets/app.css", "notes.txt"],
-      });
+  test("copies matching outputs under the folder, keeping their paths below the glob's fixed prefix", async () => {
+    const { project, taskRunId, complete } = await runWithOutputs("copy", {
+      grants: [writeGrant("/reports")],
+      rules: [{ from: "report/**", to: "/reports/weekly" }],
+      outputs: ["report/index.html", "report/assets/app.css", "notes.txt"],
+    });
 
-      const completed = await complete();
+    const completed = await complete();
 
-      expect(completed.status).toBe("succeeded");
-      expect(await filesOf(project.projectId)).toEqual([
-        {
-          path: "/reports/weekly/assets/app.css",
-          objectKey: expect.any(String) as never,
-          updatedByTaskRunId: taskRunId,
-          updatedByUserId: project.ownerUserId,
-        },
-        {
-          path: "/reports/weekly/index.html",
-          objectKey: expect.any(String) as never,
-          updatedByTaskRunId: taskRunId,
-          updatedByUserId: project.ownerUserId,
-        },
-      ]);
-      expect(
-        await contentsOf(project.projectId, "/reports/weekly/index.html"),
-      ).toBe("contents of report/index.html");
-    },
-  );
+    expect(completed.status).toBe("succeeded");
+    expect(await filesOf(project.projectId)).toEqual([
+      {
+        path: "/reports/weekly/assets/app.css",
+        objectKey: expect.any(String) as never,
+        updatedByTaskRunId: taskRunId,
+        updatedByUserId: project.ownerUserId,
+      },
+      {
+        path: "/reports/weekly/index.html",
+        objectKey: expect.any(String) as never,
+        updatedByTaskRunId: taskRunId,
+        updatedByUserId: project.ownerUserId,
+      },
+    ]);
+    expect(
+      await contentsOf(project.projectId, "/reports/weekly/index.html"),
+    ).toBe("contents of report/index.html");
+  });
 
-  concurrentTest("an agent step's outputs are saved the same way", async () => {
+  test("an agent step's outputs are saved the same way", async () => {
     const { project, complete } = await runWithOutputs("agent", {
       kind: "agent",
       grants: [writeGrant("/")],
@@ -179,7 +176,7 @@ describe("project files: a step saves its outputs on success", () => {
     );
   });
 
-  concurrentTest("no matching output saves nothing and succeeds", async () => {
+  test("no matching output saves nothing and succeeds", async () => {
     const { project, complete } = await runWithOutputs("none", {
       grants: [writeGrant("/reports")],
       rules: [{ from: "report/**", to: "/reports" }],
@@ -190,57 +187,51 @@ describe("project files: a step saves its outputs on success", () => {
     expect(await filesOf(project.projectId)).toEqual([]);
   });
 
-  concurrentTest(
-    "replaces an existing file when the grant has overwrite",
-    async () => {
-      const { project, complete } = await runWithOutputs("overwrite", {
-        grants: [writeGrant("/reports", true)],
-        rules: [{ from: "report/**", to: "/reports" }],
-        outputs: ["report/latest.html"],
-      });
-      await files.writeFile(project, "/reports/latest.html", "last week");
+  test("replaces an existing file when the grant has overwrite", async () => {
+    const { project, complete } = await runWithOutputs("overwrite", {
+      grants: [writeGrant("/reports", true)],
+      rules: [{ from: "report/**", to: "/reports" }],
+      outputs: ["report/latest.html"],
+    });
+    await files.writeFile(project, "/reports/latest.html", "last week");
 
-      expect((await complete()).status).toBe("succeeded");
-      expect(await contentsOf(project.projectId, "/reports/latest.html")).toBe(
-        "contents of report/latest.html",
-      );
-    },
-  );
+    expect((await complete()).status).toBe("succeeded");
+    expect(await contentsOf(project.projectId, "/reports/latest.html")).toBe(
+      "contents of report/latest.html",
+    );
+  });
 
-  concurrentTest(
-    "fails the run with Scarn.FilesSaveFailed when a file exists and the grant can't overwrite, saving nothing",
-    async () => {
-      const { project, taskRunId, complete } = await runWithOutputs("exists", {
-        grants: [writeGrant("/reports")],
-        rules: [{ from: "report/**", to: "/reports" }],
-        outputs: ["report/a.html", "report/latest.html"],
-      });
-      await files.writeFile(project, "/reports/latest.html", "last week");
+  test("fails the run with Scarn.FilesSaveFailed when a file exists and the grant can't overwrite, saving nothing", async () => {
+    const { project, taskRunId, complete } = await runWithOutputs("exists", {
+      grants: [writeGrant("/reports")],
+      rules: [{ from: "report/**", to: "/reports" }],
+      outputs: ["report/a.html", "report/latest.html"],
+    });
+    await files.writeFile(project, "/reports/latest.html", "last week");
 
-      const completed = await complete();
+    const completed = await complete();
 
-      expect(completed.status).toBe("failed");
-      const [run] = await getDb()
-        .select({ errorJson: taskRuns.errorJson })
-        .from(taskRuns)
-        .where(eq(taskRuns.id, taskRunId));
-      expect(run?.errorJson).toMatchObject({
-        name: "Scarn.FilesSaveFailed",
-        cause: {
-          code: "FILES_SAVE_FAILED",
-          errorCode: "FILES_ALREADY_EXISTS",
-        },
-      });
-      expect(
-        (await filesOf(project.projectId)).map((file) => file.path),
-      ).toEqual(["/reports/latest.html"]);
-      expect(await contentsOf(project.projectId, "/reports/latest.html")).toBe(
-        "last week",
-      );
-    },
-  );
+    expect(completed.status).toBe("failed");
+    const [run] = await getDb()
+      .select({ errorJson: taskRuns.errorJson })
+      .from(taskRuns)
+      .where(eq(taskRuns.id, taskRunId));
+    expect(run?.errorJson).toMatchObject({
+      name: "Scarn.FilesSaveFailed",
+      cause: {
+        code: "FILES_SAVE_FAILED",
+        errorCode: "FILES_ALREADY_EXISTS",
+      },
+    });
+    expect((await filesOf(project.projectId)).map((file) => file.path)).toEqual(
+      ["/reports/latest.html"],
+    );
+    expect(await contentsOf(project.projectId, "/reports/latest.html")).toBe(
+      "last week",
+    );
+  });
 
-  concurrentTest("a failed run saves nothing", async () => {
+  test("a failed run saves nothing", async () => {
     const { project, taskRunId } = await runWithOutputs("failed", {
       grants: [writeGrant("/reports")],
       rules: [{ from: "**", to: "/reports" }],

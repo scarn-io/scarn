@@ -24,11 +24,11 @@ function setWaitCatch(document: ReturnType<typeof clone>, catches: object[]) {
 }
 
 describe("reply waits", () => {
-  test.concurrent("the bug pipeline with a reply wait is valid", () => {
+  test("the bug pipeline with a reply wait is valid", () => {
     expect(errorsOf(bugPipeline(), bugSteps)).toEqual([]);
   });
 
-  test.concurrent("wait catch targets are graph edges", () => {
+  test("wait catch targets are graph edges", () => {
     const graph = buildGraph(pipelineDocumentSchema.parse(bugPipeline()));
     expect(
       graph.edges.filter((edge) => edge.from === "ask-for-details"),
@@ -38,7 +38,7 @@ describe("reply waits", () => {
     ]);
   });
 
-  test.concurrent("wait catch targets are checked", () => {
+  test("wait catch targets are checked", () => {
     const document = clone(bugPipeline());
     setWaitCatch(document, [
       { on: ["Scarn.MaxRunsExceeded"], to: "insuficient-detail" },
@@ -55,7 +55,7 @@ describe("reply waits", () => {
     });
   });
 
-  test.concurrent("wait catch args are checked against the target", () => {
+  test("wait catch args are checked against the target", () => {
     const document = clone(bugPipeline());
     setWaitCatch(document, [
       {
@@ -69,7 +69,7 @@ describe("reply waits", () => {
     ]);
   });
 
-  test.concurrent.each(WAIT_ERRORS.map((name) => [name]))(
+  test.each(WAIT_ERRORS.map((name) => [name]))(
     "a wait catch may name %s",
     (name) => {
       const document = clone(bugPipeline());
@@ -78,7 +78,7 @@ describe("reply waits", () => {
     },
   );
 
-  test.concurrent.each([
+  test.each([
     ["Scarn.StepFailed", undefined],
     ["Scarn.Timeout", undefined],
     ["Scarn.HeartbeatTimeout", undefined],
@@ -97,7 +97,7 @@ describe("reply waits", () => {
     });
   });
 
-  test.concurrent("a step catch can name Scarn.MaxTurnsExceeded", () => {
+  test("a step catch can name Scarn.MaxTurnsExceeded", () => {
     const document = clone(bugPipeline());
     (document.nodes["fix"] as Record<string, unknown>)["catch"] = [
       { on: ["Scarn.MaxTurnsExceeded"], to: "fix-rejected" },
@@ -105,7 +105,7 @@ describe("reply waits", () => {
     expect(errorsOf(document, bugSteps)).toEqual([]);
   });
 
-  test.concurrent("a step catch can name Scarn.ArgsError", () => {
+  test("a step catch can name Scarn.ArgsError", () => {
     const document = clone(bugPipeline());
     (document.nodes["fix"] as Record<string, unknown>)["catch"] = [
       { on: ["Scarn.ArgsError"], to: "fix-rejected" },
@@ -113,7 +113,7 @@ describe("reply waits", () => {
     expect(errorsOf(document, bugSteps)).toEqual([]);
   });
 
-  test.concurrent("a transition into a reply wait must pass questions", () => {
+  test("a transition into a reply wait must pass questions", () => {
     const document = clone(bugPipeline());
     delete argsOf(document, "evaluate", 0)["questions"];
     expect(errorsOf(document, bugSteps)).toMatchObject([
@@ -126,7 +126,7 @@ describe("reply waits", () => {
     ]);
   });
 
-  test.concurrent("questions must be a string[]", () => {
+  test("questions must be a string[]", () => {
     const document = clone(bugPipeline());
     argsOf(document, "evaluate", 0)["questions"] = "result.summary";
     expect(errorsOf(document, bugSteps)).toMatchObject([
@@ -150,7 +150,7 @@ describe("reply waits", () => {
     expect(errorsOf(document, bugSteps)).toEqual([]);
   });
 
-  test.concurrent("reply wait results are { replied, body, commentId }", () => {
+  test("reply wait results are { replied, body, commentId }", () => {
     expect(REPLY_RESULT_SCHEMA).toMatchObject({
       required: ["replied", "body", "commentId"],
     });
@@ -174,7 +174,7 @@ describe("reply waits", () => {
     ]);
   });
 
-  test.concurrent("actions on a reply wait are rejected", () => {
+  test("actions on a reply wait are rejected", () => {
     const document = clone(bugPipeline());
     nodeOf(document, "ask-for-details")["actions"] = [
       { key: "approve", label: "Approve" },
@@ -191,11 +191,11 @@ describe("reply waits", () => {
 });
 
 describe("decision waits", () => {
-  test.concurrent("the review loop is valid", () => {
+  test("the review loop is valid", () => {
     expect(errorsOf(decisionPipeline(), decisionSteps)).toEqual([]);
   });
 
-  test.concurrent("a decision wait without actions is rejected", () => {
+  test("a decision wait without actions is rejected", () => {
     const document = decisionPipeline();
     delete nodeOf(document, "review-fix")["actions"];
     expect(errorsOf(document, decisionSteps)).toMatchObject([
@@ -207,7 +207,7 @@ describe("decision waits", () => {
     ]);
   });
 
-  test.concurrent("a decision wait with no actions is rejected", () => {
+  test("a decision wait with no actions is rejected", () => {
     const document = decisionPipeline();
     nodeOf(document, "review-fix")["actions"] = [];
     expectError(errorsOf(document, decisionSteps), {
@@ -216,7 +216,7 @@ describe("decision waits", () => {
     });
   });
 
-  test.concurrent("duplicate action keys are rejected", () => {
+  test("duplicate action keys are rejected", () => {
     const document = decisionPipeline();
     nodeOf(document, "review-fix")["actions"] = [
       { key: "approve", label: "Approve" },
@@ -233,7 +233,7 @@ describe("decision waits", () => {
     ]);
   });
 
-  test.concurrent("an action body is optional or required", () => {
+  test("an action body is optional or required", () => {
     const document = decisionPipeline();
     nodeOf(document, "review-fix")["actions"] = [
       { key: "approve", label: "Approve", body: "sometimes" },
@@ -244,7 +244,7 @@ describe("decision waits", () => {
     });
   });
 
-  test.concurrent("decision is a supported wait", () => {
+  test("decision is a supported wait", () => {
     const document = decisionPipeline();
     nodeOf(document, "review-fix")["for"] = "event";
     delete nodeOf(document, "review-fix")["actions"];
@@ -255,7 +255,7 @@ describe("decision waits", () => {
     });
   });
 
-  test.concurrent("result.action equal to an unknown key never matches", () => {
+  test("result.action equal to an unknown key never matches", () => {
     const document = decisionPipeline();
     nextOf(document, "review-fix", 0)["when"] = {
       path: "result.action",
@@ -272,7 +272,7 @@ describe("decision waits", () => {
     ]);
   });
 
-  test.concurrent("decision wait results are { action, body }", () => {
+  test("decision wait results are { action, body }", () => {
     const document = decisionPipeline();
     nextOf(document, "review-fix", 0)["when"] = {
       path: "result.approved",
@@ -285,7 +285,7 @@ describe("decision waits", () => {
     });
   });
 
-  test.concurrent("result.body is a string | null", () => {
+  test("result.body is a string | null", () => {
     const document = decisionPipeline();
     expect(argsOf(document, "review-fix", 1)["feedback"]).toBe("result.body");
     expect(errorsOf(document, decisionSteps)).toEqual([]);
@@ -296,7 +296,7 @@ describe("decision waits", () => {
     });
   });
 
-  test.concurrent("result.body fits a string | null written as anyOf", () => {
+  test("result.body fits a string | null written as anyOf", () => {
     const proposeFix = stepOf(decisionSteps, "propose-fix");
     const steps = {
       ...decisionSteps,

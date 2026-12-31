@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import {
   environmentRefSchema,
   type EnvironmentRef,
@@ -7,7 +7,6 @@ import {
   environmentRefFromStored,
   storedEnvironmentFromRef,
 } from "@/tasks/task-execution-config/domain/task-execution-config-runtime";
-import { concurrentTest } from "tests/utils";
 
 describe("task execution config environment mapping", () => {
   const refs: EnvironmentRef[] = [
@@ -26,14 +25,14 @@ describe("task execution config environment mapping", () => {
     { kind: "named", name: "integration" },
   ];
   for (const ref of refs) {
-    concurrentTest(`maps ${JSON.stringify(ref)} both ways`, () => {
+    test(`maps ${JSON.stringify(ref)} both ways`, () => {
       expect(environmentRefFromStored(storedEnvironmentFromRef(ref))).toEqual(
         ref,
       );
     });
   }
 
-  concurrentTest("rejects a devcontainer path on the host", () => {
+  test("rejects a devcontainer path on the host", () => {
     expect(
       environmentRefSchema.safeParse({
         kind: "inline",
@@ -42,7 +41,7 @@ describe("task execution config environment mapping", () => {
     ).toBe(false);
   });
 
-  concurrentTest("rejects a managed identifier on the host", () => {
+  test("rejects a managed identifier on the host", () => {
     expect(
       environmentRefSchema.safeParse({
         kind: "inline",
@@ -51,7 +50,7 @@ describe("task execution config environment mapping", () => {
     ).toBe(false);
   });
 
-  concurrentTest("managed kind requires an identifier", () => {
+  test("managed kind requires an identifier", () => {
     expect(
       environmentRefSchema.safeParse({
         kind: "inline",
@@ -60,7 +59,7 @@ describe("task execution config environment mapping", () => {
     ).toBe(false);
   });
 
-  concurrentTest("rejects an inline branch on write", () => {
+  test("rejects an inline branch on write", () => {
     const parsed = environmentRefSchema.safeParse({
       kind: "inline",
       branch: "release",
@@ -70,7 +69,7 @@ describe("task execution config environment mapping", () => {
     ]);
   });
 
-  concurrentTest("does not infer runtime from detail fields", () => {
+  test("does not infer runtime from detail fields", () => {
     for (const runtime of [
       { id: "bun1" },
       { config: ".devcontainer/devcontainer.json" },
@@ -81,7 +80,7 @@ describe("task execution config environment mapping", () => {
     }
   });
 
-  concurrentTest("rejects a managed runtime with a devcontainer path", () => {
+  test("rejects a managed runtime with a devcontainer path", () => {
     expect(
       environmentRefSchema.safeParse({
         kind: "inline",
@@ -94,28 +93,25 @@ describe("task execution config environment mapping", () => {
     ).toBe(false);
   });
 
-  concurrentTest(
-    "maps envJson to vars centrally without losing optional runtime",
-    () => {
-      const ref: EnvironmentRef = {
-        kind: "inline",
-        envJson: [
-          {
-            name: "MODE",
-            source: "value",
-            value: "test",
-            secret: false,
-            applies: "agent",
-          },
-        ],
-      };
-      expect<object | null>(storedEnvironmentFromRef(ref)).toEqual({
-        kind: "inline",
-        vars: ref.envJson,
-      });
-      expect(environmentRefFromStored(storedEnvironmentFromRef(ref))).toEqual(
-        ref,
-      );
-    },
-  );
+  test("maps envJson to vars centrally without losing optional runtime", () => {
+    const ref: EnvironmentRef = {
+      kind: "inline",
+      envJson: [
+        {
+          name: "MODE",
+          source: "value",
+          value: "test",
+          secret: false,
+          applies: "agent",
+        },
+      ],
+    };
+    expect<object | null>(storedEnvironmentFromRef(ref)).toEqual({
+      kind: "inline",
+      vars: ref.envJson,
+    });
+    expect(environmentRefFromStored(storedEnvironmentFromRef(ref))).toEqual(
+      ref,
+    );
+  });
 });

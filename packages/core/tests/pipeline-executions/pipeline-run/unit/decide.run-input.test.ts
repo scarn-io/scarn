@@ -41,7 +41,7 @@ function pipelineReadingRunInput() {
 const input = { company: "Initech", email: "bill@initech.test" };
 
 describe("decide: run.input refs", () => {
-  test.concurrent("the start transition binds the run's input", () => {
+  test("the start transition binds the run's input", () => {
     const run = new RunSimulator(pipelineReadingRunInput(), bugSteps, {
       ...input,
       useSession: false,
@@ -52,7 +52,7 @@ describe("decide: run.input refs", () => {
     });
   });
 
-  test.concurrent("later args read the run's input", () => {
+  test("later args read the run's input", () => {
     const run = new RunSimulator(pipelineReadingRunInput(), bugSteps, {
       ...input,
       useSession: false,
@@ -65,7 +65,7 @@ describe("decide: run.input refs", () => {
     });
   });
 
-  test.concurrent("conditions read the run's input", () => {
+  test("conditions read the run's input", () => {
     const run = new RunSimulator(pipelineReadingRunInput(), bugSteps, {
       ...input,
       useSession: true,

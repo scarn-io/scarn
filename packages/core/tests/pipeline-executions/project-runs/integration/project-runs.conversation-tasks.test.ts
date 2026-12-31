@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import {
   createUuidV7,
@@ -6,7 +6,6 @@ import {
 } from "@scarn/core/common/contracts/uuid-v7";
 import { getDb } from "@/lib/db";
 import { conversationMessages, conversations, taskRuns } from "@/lib/db/schema";
-import { concurrentTest } from "tests/utils";
 import {
   at,
   createRunsProject,
@@ -59,66 +58,63 @@ describe("project runs: a conversation's Tasks", () => {
       });
   };
 
-  concurrentTest(
-    "a chat and its follow-up are two rows, each with its own answer and link",
-    async () => {
-      const { conversationId, taskId: first } = await seedChat({
-        projectId: project.projectId,
-        taskStatus: "succeeded",
-        minute: 20,
-        createdByUserId: project.owner.userId,
-        question: "Where do the kestrel tests run?",
-      });
-      await answer({
-        conversationId,
-        taskId: first,
-        body: "In CI.",
-        minute: 21,
-      });
-      const followUp = await seedTask({
-        projectId: project.projectId,
-        workItemId: null,
-        status: "succeeded",
-        minute: 30,
-        startedByUserId: project.owner.userId,
-        conversationId,
-        previousTaskId: first,
-      });
-      await answer({
-        conversationId,
-        taskId: followUp,
-        body: "Docker is too slow there.",
-        minute: 31,
-      });
-      await getDb()
-        .update(conversations)
-        .set({ status: "idle", updatedAt: at(31) })
-        .where(eq(conversations.id, conversationId));
+  test("a chat and its follow-up are two rows, each with its own answer and link", async () => {
+    const { conversationId, taskId: first } = await seedChat({
+      projectId: project.projectId,
+      taskStatus: "succeeded",
+      minute: 20,
+      createdByUserId: project.owner.userId,
+      question: "Where do the kestrel tests run?",
+    });
+    await answer({
+      conversationId,
+      taskId: first,
+      body: "In CI.",
+      minute: 21,
+    });
+    const followUp = await seedTask({
+      projectId: project.projectId,
+      workItemId: null,
+      status: "succeeded",
+      minute: 30,
+      startedByUserId: project.owner.userId,
+      conversationId,
+      previousTaskId: first,
+    });
+    await answer({
+      conversationId,
+      taskId: followUp,
+      body: "Docker is too slow there.",
+      minute: 31,
+    });
+    await getDb()
+      .update(conversations)
+      .set({ status: "idle", updatedAt: at(31) })
+      .where(eq(conversations.id, conversationId));
 
-      const { runs } = await listRuns(project.owner, project.projectId, {
-        q: "kestrel",
-      });
+    const { runs } = await listRuns(project.owner, project.projectId, {
+      q: "kestrel",
+    });
 
-      expect(runs).toMatchObject([
-        {
-          id: followUp,
-          type: "task",
-          title: "Where do the kestrel tests run?",
-          status: "done",
-          statusLine: "Docker is too slow there.",
-          href: `runs/tasks/${followUp}`,
-          updatedAt: at(31).toISOString(),
-        },
-        {
-          id: first,
-          type: "task",
-          title: "Where do the kestrel tests run?",
-          status: "done",
-          statusLine: "In CI.",
-          href: `runs/tasks/${first}`,
-          updatedAt: at(20).toISOString(),
-        },
-      ]);
-    },
-  );
+    expect(runs).toMatchObject([
+      {
+        id: followUp,
+        type: "task",
+        title: "Where do the kestrel tests run?",
+        status: "done",
+        statusLine: "Docker is too slow there.",
+        href: `runs/tasks/${followUp}`,
+        updatedAt: at(31).toISOString(),
+      },
+      {
+        id: first,
+        type: "task",
+        title: "Where do the kestrel tests run?",
+        status: "done",
+        statusLine: "In CI.",
+        href: `runs/tasks/${first}`,
+        updatedAt: at(20).toISOString(),
+      },
+    ]);
+  });
 });

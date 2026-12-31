@@ -16,7 +16,7 @@ const acmeBitbucket: GitHost = {
 };
 
 describe("parseGitHost", () => {
-  test.concurrent.each([
+  test.each([
     ["https://github.com/acme/repo"],
     ["https://github.com/acme/repo.git"],
     ["https://github.com/acme/repo.git/"],
@@ -38,7 +38,7 @@ describe("parseGitHost", () => {
     expect(parseGitHost(input)).toEqual(acmeGitHub);
   });
 
-  test.concurrent.each([
+  test.each([
     ["https://bitbucket.org/acme/repo"],
     ["https://bitbucket.org/acme/repo.git"],
     ["https://jdoe:atl_secret@bitbucket.org/acme/repo.git"],
@@ -50,7 +50,7 @@ describe("parseGitHost", () => {
     expect(parseGitHost(input)).toEqual(acmeBitbucket);
   });
 
-  test.concurrent("keeps the path casing the URL uses", () => {
+  test("keeps the path casing the URL uses", () => {
     expect(parseGitHost("git@GitHub.com:Acme/Repo.git")).toEqual({
       host: "github",
       owner: "Acme",
@@ -65,7 +65,7 @@ describe("parseGitHost", () => {
     });
   });
 
-  test.concurrent("never puts credentials in webUrl", () => {
+  test("never puts credentials in webUrl", () => {
     const result = parseGitHost(
       "https://user:ghp_secret@github.com/acme/repo.git",
     );
@@ -74,7 +74,7 @@ describe("parseGitHost", () => {
     );
   });
 
-  test.concurrent.each([
+  test.each([
     ["https://github.com:8443/acme/repo.git"],
     ["ssh://git@bitbucket.org:7999/acme/repo.git"],
     ["https://github.com/acme/repo/tree/main"],

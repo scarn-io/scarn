@@ -1,6 +1,5 @@
-import { beforeAll, describe, expect } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
-import { concurrentTest } from "tests/utils";
 import {
   createRunsProject,
   listRuns,
@@ -24,7 +23,7 @@ describe("project runs: counts", () => {
     ({ stepDefinitionId, automationId } = await seedTaskAndChatCases(project));
   });
 
-  concurrentTest("counts each tab and facet for the viewer", async () => {
+  test("counts each tab and facet for the viewer", async () => {
     const { counts } = await listRuns(project.owner, project.projectId, {
       status: "finished",
       limit: 1,
@@ -71,37 +70,34 @@ describe("project runs: counts", () => {
     ]);
   });
 
-  concurrentTest(
-    "tabs follow every filter; a facet ignores only its own",
-    async () => {
-      const { counts } = await listRuns(project.owner, project.projectId, {
-        whatRan: "task",
-      });
-      expect(counts.buckets).toEqual({
-        "needs-you": 2,
-        "in-progress": 4,
-        finished: 4,
-      });
-      expect(counts.overall.inProgress).toBe(6);
-      expect(counts.startedBy[0]).toEqual({
-        filter: "me",
-        label: "You",
-        inProgress: 1,
-        needsYou: true,
-        count: 3,
-      });
-      expect(counts.whatRan.map((entry) => entry.filter)).toContain(pipelineId);
-    },
-  );
+  test("tabs follow every filter; a facet ignores only its own", async () => {
+    const { counts } = await listRuns(project.owner, project.projectId, {
+      whatRan: "task",
+    });
+    expect(counts.buckets).toEqual({
+      "needs-you": 2,
+      "in-progress": 4,
+      finished: 4,
+    });
+    expect(counts.overall.inProgress).toBe(6);
+    expect(counts.startedBy[0]).toEqual({
+      filter: "me",
+      label: "You",
+      inProgress: 1,
+      needsYou: true,
+      count: 3,
+    });
+    expect(counts.whatRan.map((entry) => entry.filter)).toContain(pipelineId);
+  });
 
-  concurrentTest("another member's needs-you differs", async () => {
+  test("another member's needs-you differs", async () => {
     const { counts } = await listRuns(project.member, project.projectId);
     expect(counts.buckets["needs-you"]).toBe(1);
     expect(counts.buckets["in-progress"]).toBe(9);
     expect(counts.overall.inProgress).toBe(9);
   });
 
-  concurrentTest("a run that needs the viewer is not in progress", async () => {
+  test("a run that needs the viewer is not in progress", async () => {
     const needsYou = await listRuns(project.owner, project.projectId, {
       status: "needs-you",
     });

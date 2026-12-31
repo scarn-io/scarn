@@ -1,8 +1,8 @@
 import { createAppContext } from "@/lib/di";
 import { createApp } from "@scarn/api/app";
 import { createScarnTreaty } from "tests/treaty";
-import { beforeAll, describe, expect } from "bun:test";
-import { concurrentTest, fixedTimeProvider, unwrapAsync } from "tests/utils";
+import { beforeAll, describe, expect, test } from "bun:test";
+import { fixedTimeProvider, unwrapAsync } from "tests/utils";
 import {
   createListingProject,
   seedWorkItems,
@@ -59,7 +59,7 @@ describe("project work items created/updated sort", () => {
         }),
     );
 
-  concurrentTest("created-desc orders by creation newest-first", async () => {
+  test("created-desc orders by creation newest-first", async () => {
     const page = await listWith("created-desc");
 
     expect(page.items.map((item) => item.title)).toEqual([
@@ -69,7 +69,7 @@ describe("project work items created/updated sort", () => {
     ]);
   });
 
-  concurrentTest("created-asc reverses creation order", async () => {
+  test("created-asc reverses creation order", async () => {
     const page = await listWith("created-asc");
 
     expect(page.items.map((item) => item.title)).toEqual([
@@ -79,41 +79,32 @@ describe("project work items created/updated sort", () => {
     ]);
   });
 
-  concurrentTest(
-    "updated-asc reverses the existing default order",
-    async () => {
-      const page = await listWith("updated-asc");
+  test("updated-asc reverses the existing default order", async () => {
+    const page = await listWith("updated-asc");
 
-      expect(page.items.map((item) => item.title)).toEqual([
-        "Item C",
-        "Item A",
-        "Item B",
-      ]);
-    },
-  );
+    expect(page.items.map((item) => item.title)).toEqual([
+      "Item C",
+      "Item A",
+      "Item B",
+    ]);
+  });
 
-  concurrentTest(
-    "updated-desc matches the no-sort-param default byte-for-byte (decision 4)",
-    async () => {
-      const withoutSort = await listWith(undefined);
-      const withUpdatedDesc = await listWith("updated-desc");
+  test("updated-desc matches the no-sort-param default byte-for-byte (decision 4)", async () => {
+    const withoutSort = await listWith(undefined);
+    const withUpdatedDesc = await listWith("updated-desc");
 
-      expect(withoutSort.items.map((item) => item.title)).toEqual([
-        "Item B",
-        "Item A",
-        "Item C",
-      ]);
-      expect(withUpdatedDesc).toEqual(withoutSort);
-    },
-  );
+    expect(withoutSort.items.map((item) => item.title)).toEqual([
+      "Item B",
+      "Item A",
+      "Item C",
+    ]);
+    expect(withUpdatedDesc).toEqual(withoutSort);
+  });
 
-  concurrentTest(
-    "an unrecognized sort token drops silently and falls back to the default order",
-    async () => {
-      const withoutSort = await listWith(undefined);
-      const withBogusSort = await listWith("bogus");
+  test("an unrecognized sort token drops silently and falls back to the default order", async () => {
+    const withoutSort = await listWith(undefined);
+    const withBogusSort = await listWith("bogus");
 
-      expect(withBogusSort).toEqual(withoutSort);
-    },
-  );
+    expect(withBogusSort).toEqual(withoutSort);
+  });
 });

@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import {
   CURRENT_PROJECT_CONNECTOR_SCHEMA_VERSION,
   readStoredProjectConnectorDefinition,
@@ -6,7 +6,6 @@ import {
 import { projectConnectorFromRow } from "@/connections/project-connector/infra/drizzle-project-connector-repo";
 import { createUuidV7 } from "@/common/contracts/uuid-v7";
 import { parseProjectConnectorDefinition } from "@/connections/project-connector/application/parse-project-connector-definition";
-import { concurrentTest } from "tests/utils";
 import v1Fixture from "../fixtures/v1.json";
 import v1LocalFixture from "../fixtures/v1-local.json";
 
@@ -25,7 +24,7 @@ const row = (fixture: { schemaVersion: number; definition: object }) => ({
 });
 
 describe("project connector definition stored read", () => {
-  concurrentTest("reads each v1 fixture as stored", () => {
+  test("reads each v1 fixture as stored", () => {
     for (const fixture of [v1Fixture, v1LocalFixture]) {
       const read = readStoredProjectConnectorDefinition(
         fixture.schemaVersion,
@@ -36,14 +35,14 @@ describe("project connector definition stored read", () => {
     }
   });
 
-  concurrentTest("the row mapper reads the newest fixture", () => {
+  test("the row mapper reads the newest fixture", () => {
     const connector = projectConnectorFromRow(row(v1Fixture));
     expect<object>(connector.definition).toEqual(v1Fixture.definition);
     expect(connector.isOrphaned).toBe(false);
     expect(CURRENT_PROJECT_CONNECTOR_SCHEMA_VERSION).toBe(1);
   });
 
-  concurrentTest("does not re-apply the push rules", () => {
+  test("does not re-apply the push rules", () => {
     const definition = {
       ...v1Fixture.definition,
       id: "linear",
@@ -62,7 +61,7 @@ describe("project connector definition stored read", () => {
     ).toBe(true);
   });
 
-  concurrentTest("an unknown version or broken document is unreadable", () => {
+  test("an unknown version or broken document is unreadable", () => {
     const unknown = readStoredProjectConnectorDefinition(2, v1Fixture);
     expect(unknown.success).toBe(false);
     const broken = readStoredProjectConnectorDefinition(1, {
