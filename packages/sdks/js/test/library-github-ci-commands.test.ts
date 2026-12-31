@@ -131,6 +131,28 @@ describe("a command that fails", () => {
     expect(log).not.toContain("never");
   });
 
+  test("failures before the last 50 lines are quoted too", async () => {
+    const summary = summaryOf(
+      await failureOf(
+        "printf '(pass) a\\n\\033[31m(fail)\\033[0m b > breaks [5ms]\\n'; echo 'api exited with code 1.' >&2; seq 1 20000; echo '(fail) at the end'; exit 1",
+      ),
+    );
+    expect(summary).toContain(
+      "\n\nEarlier lines that look like failures:\n\n```\n(fail) b > breaks [5ms]\napi exited with code 1.\n```\n\nThe last 50 lines of its output (earlier lines cut):\n\n```\n",
+    );
+    expect(summary).toEndWith("\n20000\n(fail) at the end\n```");
+  });
+
+  test("many long failure lines keep the report within its limit", async () => {
+    const message = await failureOf(
+      "i=0; while [ $i -lt 100 ]; do printf '(fail) %s ' $i; head -c 900 /dev/zero | tr '\\0' x; echo; i=$((i+1)); done; seq 1 20000; exit 1",
+    );
+    expect(message.length).toBeLessThanOrEqual(FAILURE_REPORT_LIMIT);
+    expect(message).toContain("(fail) 19 x");
+    expect(message).not.toContain("(fail) 20 x");
+    expect(summaryOf(message)).toEndWith("\n20000\n```");
+  });
+
   test("ended by a signal, it is reported with the signal", async () => {
     expect(summaryOf(await failureOf("echo hi; kill -KILL $$"))).toStartWith(
       "This command was ended by signal SIGKILL:",

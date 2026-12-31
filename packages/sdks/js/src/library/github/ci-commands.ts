@@ -1,7 +1,7 @@
 /**
  * Runs `scarn/github-ci`'s commands. Output is streamed as it arrives and only
- * its end is held in memory: each stream is read again only once its last chunk
- * is written.
+ * its end and a few failure lines are held in memory: each stream is read again
+ * only once its last chunk is written.
  *
  * Node's modules are imported when a command runs, since the server loads this
  * file too, to build the library catalog.
@@ -10,6 +10,7 @@ import type { Readable } from "node:stream";
 import {
   commandFailureMessage,
   FAILURE_REPORT_LIMIT,
+  FailureLines,
   keepEnd,
   type CommandExit,
 } from "./ci-summary";
@@ -66,9 +67,10 @@ async function forward(
 async function runCommand(
   command: string,
   write: WriteOutput,
-): Promise<{ exit: CommandExit; tail: OutputTail }> {
+): Promise<{ exit: CommandExit; tail: OutputTail; failures: string[] }> {
   const { spawn } = await import("node:child_process");
   const tail = new OutputTail();
+  const failures = { stdout: new FailureLines(), stderr: new FailureLines() };
   const child = spawn("sh", ["-e", "-c", command], {
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -80,6 +82,7 @@ async function runCommand(
   });
   const pass = (stream: OutputStream) => (text: string) => {
     tail.add(text);
+    failures[stream].add(text);
     return write(stream, text);
   };
   try {
@@ -88,7 +91,11 @@ async function runCommand(
       forward(child.stdout, pass("stdout")),
       forward(child.stderr, pass("stderr")),
     ]);
-    return { exit, tail };
+    return {
+      exit,
+      tail,
+      failures: [...failures.stdout.lines, ...failures.stderr.lines],
+    };
   } catch (error) {
     child.kill("SIGKILL");
     throw error;
@@ -119,7 +126,7 @@ export async function runCiCommands(input: {
   try {
     for (const command of input.commands) {
       await write("stdout", `$ ${command}\n`);
-      const { exit, tail } = await runCommand(command, write);
+      const { exit, tail, failures } = await runCommand(command, write);
       if (exit.code !== 0) {
         throw new Error(
           commandFailureMessage({
@@ -128,6 +135,7 @@ export async function runCiCommands(input: {
             exit,
             output: tail.text,
             outputCut: tail.isCut,
+            failureLines: failures,
           }),
         );
       }

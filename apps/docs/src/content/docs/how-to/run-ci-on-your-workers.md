@@ -44,8 +44,8 @@ the first failure. The run's log and its `commands.log` artifact have the
 full output, even after a failure.
 
 :::caution[Don't print secrets]
-When a command fails, the last 50 lines of its output go to GitHub
-**unmasked**. Anyone who can read the repo can read them. Commands can print
+When a command fails, the last 50 lines of its output, and up to 20 earlier
+lines that look like failures, go to GitHub **unmasked**. Anyone who can read the repo can read them. Commands can print
 dev container variables, files and git credentials.
 :::
 

@@ -14,6 +14,16 @@ export const FAILURE_REPORT_LIMIT = 16_000;
 
 export const FAILURE_OUTPUT_LINES = 50;
 
+/** How many failure lines from before those a report quotes, and their length. */
+const EARLIER_FAILURE_LINES = 20;
+const FAILURE_LINE_LIMIT = 300;
+
+/** How common test runners, compilers and shells start a line about a failure. */
+const FAILURE_LINE =
+  /^\s*(?:\(fail\) |FAIL(?:ED)?\b|--- FAIL|not ok\b|[✗✘×] |error(?:\[\w+\])?: |\w*Error: )|\berror TS\d+: |\bexited with code [1-9]/;
+// eslint-disable-next-line no-control-regex
+const COLOR_CODES = /\u001b\[[0-9;]*m/g;
+
 /** How every report starts, which tells it from raw output holding the markers. */
 const REPORT_OPENING = "This command";
 const COMMAND_LIMIT = 1_000;
@@ -46,6 +56,29 @@ function withoutMarkers(text: string, sha: string): string {
 export function keepEnd(text: string, limit: number): string {
   if (text.length <= limit) return text;
   return text.slice(-limit).replace(/^[\uDC00-\uDFFF]/, "");
+}
+
+/** The first lines of one output stream that look like failures. */
+export class FailureLines {
+  readonly lines: string[] = [];
+  private partial = "";
+
+  add(text: string): void {
+    if (this.lines.length >= EARLIER_FAILURE_LINES) return;
+    const [first = "", ...rest] = text.split("\n");
+    this.partial = (this.partial + first).slice(0, 2 * FAILURE_LINE_LIMIT);
+    for (const next of rest) {
+      this.keepIfFailure(this.partial);
+      this.partial = next.slice(0, 2 * FAILURE_LINE_LIMIT);
+    }
+  }
+
+  private keepIfFailure(raw: string): void {
+    const line = raw.replace(COLOR_CODES, "").trimEnd();
+    if (this.lines.length < EARLIER_FAILURE_LINES && FAILURE_LINE.test(line)) {
+      this.lines.push(line.slice(0, FAILURE_LINE_LIMIT));
+    }
+  }
 }
 
 function longestBacktickRun(text: string): number {
@@ -92,6 +125,8 @@ export function commandFailureMessage(input: {
   readonly output: string;
   /** Whether `output` already lacks the start. */
   readonly outputCut: boolean;
+  /** Lines from anywhere in the output that look like failures. */
+  readonly failureLines: readonly string[];
 }): string {
   const { begin, end } = markersFor(input.sha);
   const fullCommand = withoutMarkers(input.command, input.sha).trim();
@@ -104,9 +139,24 @@ export function commandFailureMessage(input: {
     .replace(/\r?\n$/, "")
     .split("\n");
   const lastLines = lines.slice(-FAILURE_OUTPUT_LINES).join("\n");
+  const quoted = lastLines.replace(COLOR_CODES, "");
+  const earlierFailures = input.failureLines
+    .map((line) => withoutMarkers(line, input.sha))
+    .filter((line) => !quoted.includes(line))
+    .slice(0, EARLIER_FAILURE_LINES);
+  const failureSections =
+    earlierFailures.length === 0
+      ? []
+      : [
+          "Earlier lines that look like failures:",
+          codeBlock(earlierFailures.join("\n")),
+        ];
   const excerpt = keepEnd(
     lastLines,
-    FAILURE_REPORT_LIMIT - FRAME_RESERVE - command.length,
+    FAILURE_REPORT_LIMIT -
+      FRAME_RESERVE -
+      command.length -
+      failureSections.join("\n\n").length,
   );
   const manyLines = lines.length > FAILURE_OUTPUT_LINES;
   const heading = outputHeading({
@@ -118,6 +168,7 @@ export function commandFailureMessage(input: {
   const report = [
     `${REPORT_OPENING} ${describeExit(input.exit)}:`,
     codeBlock(command),
+    ...failureSections,
     ...(excerpt.trim() === ""
       ? ["It printed nothing."]
       : [heading, codeBlock(excerpt)]),
