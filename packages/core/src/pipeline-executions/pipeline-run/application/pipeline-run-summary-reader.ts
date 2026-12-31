@@ -31,6 +31,8 @@ export type PipelineRunSummaryRecord = {
   pipelineGraphId: UuidV7;
   pipelineGraphVersionId: UuidV7;
   status: PipelineRunStatus;
+  /** The run's latest attempt, from 1. */
+  attemptNumber: number;
   endNodeId: string | null;
   error: PipelineRunSummaryError | null;
   triggeredByUserId: UuidV7 | null;

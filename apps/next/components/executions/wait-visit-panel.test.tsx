@@ -137,6 +137,16 @@ describe("WaitVisitPanel", () => {
     cleanup();
   });
 
+  test("an open wait of an earlier attempt says it is read-only, not a permission", () => {
+    const view = renderPane(
+      decisionVisit,
+      controls({ waiters: null, decide: null, answer: null, readOnly: true }),
+    );
+    expect(view.getByText("Earlier attempts are read-only.")).toBeTruthy();
+    expect(view.queryByText(/permission/)).toBeNull();
+    expect(view.queryAllByRole("button")).toEqual([]);
+  });
+
   test("a decision quotes the node and offers one button per action naming where it goes", async () => {
     const view = renderPane(decisionVisit, controls());
 

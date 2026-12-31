@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { RunSimulator } from "./engine-harness";
 import { clone, type Doc } from "./engine-fixtures";
 import { triageDocument, triageSteps } from "./engine-fixtures-all";
-import { itemsPipeline, itemSteps } from "./engine-fixtures-items";
+import { finishItems, itemsPipeline, itemSteps } from "./engine-fixtures-items";
 import { nextOf, type Json } from "./engine-fixtures-overrule";
 
 /**
@@ -61,14 +61,15 @@ describe("decide: overrules in lanes", () => {
   test("inside an each lane, a partial route arrives at its merge", () => {
     const run = itemsRun(reviewedItems({ otherwise: true }));
     const rejected = review(run, 0, false);
-    const editAgain = run.latestTaskId(run.open("edit-file", 0).id);
+    review(run, 0, true);
+    review(run, 1, true);
+    finishItems(run);
     run.overrule(rejected, [{ kind: "route", index: 0 }]);
-    expect(run.cancelledTasks()).toEqual([editAgain]);
+    expect(run.cancelledTasks()).toEqual([]);
     expect(run.visits("edit-file", { item: 0 }).at(-1)?.status).toBe(
       "superseded",
     );
-    expect(run.laneStatuses()).toEqual(["arrived", "active"]);
-    review(run, 1, true);
+    expect(run.laneStatuses()).toEqual(["arrived", "arrived"]);
     expect(run.open("approve-reviews").input).toEqual({
       reviews: [
         { approved: false, confidence: 0.9 },
@@ -80,9 +81,12 @@ describe("decide: overrules in lanes", () => {
   test("a lane that ended goes back to active and arrives", () => {
     const run = itemsRun(reviewedItems({ otherwise: false }));
     const rejected = review(run, 0, false);
-    expect(run.laneStatuses()).toEqual(["ended", "active"]);
+    review(run, 1, true);
+    finishItems(run);
+    expect(run.laneStatuses()).toEqual(["ended", "arrived"]);
     run.overrule(rejected, [{ kind: "route", index: 0 }]);
-    expect(run.laneStatuses()).toEqual(["arrived", "active"]);
+    expect(run.laneStatuses()).toEqual(["arrived", "arrived"]);
+    expect(run.open("approve-reviews").input["reviews"]).toHaveLength(2);
   });
 
   test("after the merge fired, the merge is superseded and the group reopens", () => {
@@ -90,6 +94,7 @@ describe("decide: overrules in lanes", () => {
     const approved = review(run, 0, true);
     review(run, 1, true);
     const merge = run.open("approve-reviews");
+    finishItems(run);
     expect(run.state.laneGroups[0]?.status).toBe("merged");
     run.overrule(approved, [{ kind: "otherwise", index: 0 }]);
     expect(run.visits("approve-reviews")[0]?.status).toBe("superseded");
@@ -119,20 +124,19 @@ describe("decide: overrules in lanes", () => {
     });
   });
 
-  test("overruling a visit that spawned each cancels its lanes", () => {
+  test("overruling a visit that spawned each supersedes the visits on its lanes", () => {
     const run = new RunSimulator(gatedPlan(), itemSteps).start();
     run.succeed("plan-changes", {
       files: ["a", "b"],
       summary: "s",
       count: 2,
     });
-    const tasks = [0, 1].map((item) =>
-      run.latestTaskId(run.open("edit-file", item).id),
-    );
+    run.fail("edit-file", { item: 0 });
+    expect(run.state.run.status).toBe("failed");
     const plan = run.visits("plan-changes")[0]?.id as string;
     run.overrule(plan, [{ kind: "otherwise", index: 0 }]);
-    expect(run.cancelledTasks().sort()).toEqual([...tasks].sort());
-    expect(run.laneStatuses()).toEqual(["cancelled", "cancelled"]);
+    expect(run.cancelledTasks()).toEqual([]);
+    expect(run.laneStatuses()).toEqual(["failed", "cancelled"]);
     expect(run.trail()).toEqual([
       "plan-changes:succeeded",
       "edit-file#0:superseded",
@@ -166,12 +170,18 @@ describe("decide: overrules in lanes", () => {
     const continuations = () =>
       run.state.lanes.filter((lane) => lane.origin === "merge");
     expect(continuations().map((lane) => lane.status)).toEqual(["ended"]);
+    run.succeed("capture-screenshot", { url: "s/cart.png" }, { item: 0 });
+    expect(run.open("summarise").input).toEqual({
+      screenshots: ["s/cart.png"],
+    });
+    run.succeed("summarise", { urgent: false, text: "done" });
+    run.succeed("open-pr", { ok: true });
+    run.succeed("update-tracker", { ok: true });
     const written = run.visits("write-failing-test")[0]?.id as string;
     run.overrule(written, [{ kind: "route", index: 0 }]);
     expect(continuations()).toMatchObject([
       { status: "arrived", arrivedFromVisitId: written },
     ]);
-    run.succeed("capture-screenshot", { url: "s/cart.png" }, { item: 0 });
     expect(run.open("summarise").input).toEqual({
       failingTest: "",
       screenshots: ["s/cart.png"],

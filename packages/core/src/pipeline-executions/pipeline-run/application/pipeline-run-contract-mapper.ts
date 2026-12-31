@@ -21,8 +21,10 @@ import type {
   NodeVisitContract,
   PipelineExecutionContract,
   PipelineExecutionSummaryContract,
+  RunAttemptContract,
 } from "../contracts/pipeline-run-contracts";
-import type { VisitQuestion } from "../domain/engine/types";
+import type { RunAttempt, VisitQuestion } from "../domain/engine/types";
+import { attemptLanesOf } from "../domain/engine/attempts";
 import type { PipelineRunEntity } from "../domain/pipeline-run-entity";
 import type { NodeVisitEntity } from "../domain/node-visit-entity";
 import {
@@ -113,6 +115,9 @@ const visitToContract = (
     transition: visit.transition,
     routing: visit.routing as AnyJsonObject | null,
     status: visit.status,
+    attemptNumber: visit.attemptNumber,
+    supersededInAttempt: visit.supersededInAttempt,
+    statusBeforeSuperseded: visit.statusBeforeSuperseded,
     waitFor:
       visit.nodeKind === "wait" ? waitForOf(document, visit.nodeId) : null,
     actions:
@@ -163,6 +168,7 @@ const baseContract = (projected: ProjectedRun) => {
     pipelineDefinitionId: run.pipelineGraphId,
     pipelineDefinitionVersionId: run.pipelineGraphVersionId,
     runStatus: run.status,
+    attemptNumber: run.attemptNumber,
     status: deriveDisplayStatus(
       { status: run.status, visits: history.visits },
       (visitId) => {
@@ -185,6 +191,37 @@ const baseContract = (projected: ProjectedRun) => {
     completedAt: iso(run.completedAt),
     createdAt: requiredIso(run.createdAt),
     updatedAt: requiredIso(run.updatedAt),
+  };
+};
+
+/** An attempt as it ended, or as the run is now when it is the latest. */
+const attemptToContract = (
+  { snapshot, ...attempt }: RunAttempt,
+  { run, history }: ProjectedRun,
+): RunAttemptContract => {
+  const outcome = snapshot ?? {
+    status: run.status,
+    endNodeId: run.endNodeId,
+    error: run.errorJson,
+    output: run.outputJson,
+    cancelledByUserId: run.cancelledByUserId,
+    completedAt: iso(run.completedAt),
+    lanes: attemptLanesOf(history.laneGroups, history.lanes),
+  };
+  return {
+    number: attempt.number,
+    kind: attempt.kind,
+    fromVisitId: attempt.fromVisitId as UuidV7 | null,
+    startedByUserId: attempt.startedByUserId as UuidV7 | null,
+    startedAt: attempt.startedAt,
+    status: outcome.status,
+    endNodeId: outcome.endNodeId,
+    error: outcome.error as RunAttemptContract["error"],
+    output: outcome.output,
+    cancelledByUserId: outcome.cancelledByUserId as UuidV7 | null,
+    completedAt: outcome.completedAt,
+    laneGroups: outcome.lanes.laneGroups,
+    lanes: outcome.lanes.lanes as RunAttemptContract["lanes"],
   };
 };
 
@@ -262,6 +299,7 @@ export const loadProjectedRuns = async (
   return runs.map((run) => ({
     run,
     history: histories.get(run.id) ?? {
+      attempts: [],
       visits: [],
       laneGroups: [],
       lanes: [],
@@ -292,6 +330,9 @@ export const projectedRunToContract = (
   ...baseContract(projected),
   input: projected.run.inputJson,
   output: projected.run.outputJson,
+  attempts: projected.history.attempts.map((attempt) =>
+    attemptToContract(attempt, projected),
+  ),
   visits: projected.history.visits.map((visit) =>
     visitToContract(visit, projected),
   ),

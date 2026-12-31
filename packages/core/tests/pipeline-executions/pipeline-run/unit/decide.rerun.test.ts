@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { DecideError } from "@/pipeline-executions/pipeline-run/domain/engine/types";
 import { RunSimulator } from "./engine-harness";
 import { bugPipeline, bugSteps } from "./engine-fixtures";
-import { itemsPipeline, itemSteps } from "./engine-fixtures-items";
+import { finishItems, itemsPipeline, itemSteps } from "./engine-fixtures-items";
+import { refusal } from "./engine-fixtures-overrule";
 
 const evaluation = {
   quality: 0.9,
@@ -40,6 +40,7 @@ describe("decide: reruns in a linear chain", () => {
       run.visits("reproduce-from-logs")[0]?.id as string,
     );
     const failingTestTask = run.latestTaskId(run.open("failing-test").id);
+    run.fail("failing-test");
     const target = run.visits("reproduce-from-logs")[0];
     run.rerun(target?.id as string, "try again");
     expect(run.trail()).toEqual([
@@ -48,7 +49,7 @@ describe("decide: reruns in a linear chain", () => {
       "failing-test:superseded",
       "reproduce-from-logs:active",
     ]);
-    expect(run.cancelledTasks()).toEqual([failingTestTask]);
+    expect(run.cancelledTasks()).toEqual([]);
     const fresh = run.open("reproduce-from-logs");
     expect(fresh).toMatchObject({
       fromVisitId: target?.fromVisitId,
@@ -89,31 +90,39 @@ describe("decide: reruns in a linear chain", () => {
   test("rejects reruns of unknown, superseded and terminal visits", () => {
     const run = new RunSimulator(bugPipeline(), bugSteps).start();
     const first = run.open("evaluate").id;
+    run.send({ type: "cancel", userId: "canceller" });
     run.rerun(first);
-    expect(() => run.rerun(first)).toThrow(DecideError);
-    expect(() => run.rerun("nope")).toThrow(DecideError);
+    expect(refusal(() => run.rerun(first)).code).toBe("invalid_visit_state");
+    expect(refusal(() => run.rerun("nope")).code).toBe("unknown_visit");
     run.succeed("evaluate", evaluation);
     run.succeed("reproduce-from-logs", inconclusive);
     const terminal = run.visits("not-reproduced")[0]?.id as string;
-    expect(() => run.rerun(terminal)).toThrow(DecideError);
+    expect(refusal(() => run.rerun(terminal)).code).toBe("invalid_visit_state");
   });
 });
 
 describe("decide: reruns and lanes", () => {
-  test("rerun before the merge, while other lanes run, only touches that lane", () => {
+  test("a rerun in a lane is refused while other lanes run; once settled it only touches that lane", () => {
     const run = itemsRun(["a", "b", "c"]);
     finishLane(run, 0);
-    const laneOneTask = run.latestTaskId(run.open("edit-file", 1).id);
     const laneTwoEdit = run.open("edit-file", 2);
+    expect(refusal(() => run.rerun(laneTwoEdit.id)).code).toBe("not_settled");
+    finishLane(run, 1);
+    finishLane(run, 2);
+    finishItems(run);
+    const otherLanes = () =>
+      run.state.visits.filter((visit) =>
+        [0, 1].includes(run.itemOf(visit) ?? -1),
+      );
+    const before = otherLanes();
     run.rerun(laneTwoEdit.id);
-    expect(run.cancelledTasks()).toEqual([run.latestTaskId(laneTwoEdit.id)]);
-    expect(run.laneStatuses()).toEqual(["arrived", "active", "active"]);
+    expect(run.cancelledTasks()).toEqual([]);
+    expect(run.laneStatuses()).toEqual(["arrived", "arrived", "active"]);
+    expect(otherLanes()).toEqual(before);
     expect(run.open("edit-file", 2).input).toEqual({
       file: "c",
       planSummary: "s",
     });
-    expect(run.task(laneOneTask).status).toBe("queued");
-    finishLane(run, 1);
     finishLane(run, 2);
     expect(run.open("approve-reviews").input["reviews"]).toHaveLength(3);
   });
@@ -123,13 +132,13 @@ describe("decide: reruns and lanes", () => {
     finishLane(run, 0, 0.1);
     finishLane(run, 1);
     const firstMerge = run.open("approve-reviews");
-    run.decide("approve-reviews", "approve");
-    const openPrTask = run.latestTaskId(run.open("open-pr").id);
+    finishItems(run);
     const review = run.visits("review-edit", { item: 0 })[0];
     run.rerun(review?.id as string);
     expect(run.visits("approve-reviews")[0]?.status).toBe("superseded");
     expect(run.visits("open-pr")[0]?.status).toBe("superseded");
-    expect(run.cancelledTasks()).toEqual([openPrTask]);
+    expect(run.visits("done")[0]?.status).toBe("superseded");
+    expect(run.cancelledTasks()).toEqual([]);
     expect(run.state.laneGroups[0]?.status).toBe("open");
     expect(run.laneStatuses()).toEqual(["active", "arrived"]);
     expect(run.state.lanes[0]).toMatchObject({
@@ -164,10 +173,11 @@ describe("decide: reruns and lanes", () => {
     const run = itemsRun();
     finishLane(run, 0);
     finishLane(run, 1);
-    run.rerun(run.open("approve-reviews").id);
-    expect(run.trail().slice(-2)).toEqual([
-      "approve-reviews:superseded",
-      "approve-reviews:waiting",
+    finishItems(run);
+    run.rerun(run.visits("approve-reviews")[0]?.id as string);
+    expect(run.visits("approve-reviews").map((visit) => visit.status)).toEqual([
+      "superseded",
+      "waiting",
     ]);
     const merge = run.open("approve-reviews");
     expect(merge).toMatchObject({
@@ -182,9 +192,10 @@ describe("decide: reruns and lanes", () => {
     ]);
   });
 
-  test("rerunning the spawning visit supersedes all lanes and cancels them", () => {
+  test("rerunning the spawning visit of a cancelled run supersedes all its lanes' visits", () => {
     const run = itemsRun(["a", "b"]);
     finishLane(run, 0);
+    run.send({ type: "cancel", userId: "canceller" });
     run.rerun(run.visits("plan-changes")[0]?.id as string);
     expect(run.laneStatuses()).toEqual(["arrived", "cancelled"]);
     expect(run.trail().filter((entry) => entry.endsWith(":active"))).toEqual([

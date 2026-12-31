@@ -1,16 +1,18 @@
 /**
- * Reruns: supersede a visit and everything after it, reopen any lane groups
- * whose merge is superseded (clearing the arrivals of the lanes being rerun),
- * and create a fresh visit with re-resolved args. A merge visit is rerun
- * with its lanes' stored arrival args, recombined. A continuation lane whose
- * partial merge is superseded is cancelled; the merge creates a new one when
- * it fires again.
+ * Reruns: start the settled run's next attempt, supersede a visit and
+ * everything after it, reopen any lane groups whose merge is superseded
+ * (clearing the arrivals of the lanes being rerun), and create a fresh visit
+ * with re-resolved args. A merge visit is rerun with its lanes' stored
+ * arrival args, recombined. A continuation lane whose partial merge is
+ * superseded is cancelled; the merge creates a new one when it fires again.
  */
 import type { Catch, Otherwise, Route } from "@scarn/shared-core/pipelines";
+import { startAttempt } from "./attempts";
 import {
   contextFor,
   descendantsOf,
   enclosingGroups,
+  isInCancelledLane,
   predecessorOf,
 } from "./chain";
 import { enterNode, type Entry } from "./enter";
@@ -171,28 +173,26 @@ export function cancelContinuations(
   }
 }
 
-/** Puts a finished (succeeded or failed) run back to `active`. */
+/** Puts a settled run back to `active` and clears how its last attempt ended. */
 export function reopenRun(ctx: EngineContext): void {
-  if (ctx.run.status === "succeeded" || ctx.run.status === "failed") {
-    emit(ctx, {
-      type: "updateRun",
-      patch: {
-        status: "active",
-        endNodeId: null,
-        error: null,
-        completedAt: null,
-        cancelledByUserId: null,
-        output: null,
-      },
-    });
-  }
+  emit(ctx, {
+    type: "updateRun",
+    patch: {
+      status: "active",
+      endNodeId: null,
+      error: null,
+      completedAt: null,
+      cancelledByUserId: null,
+      output: null,
+    },
+  });
 }
 
 /**
  * Supersedes every visit after `root` (and `root` itself when `includeRoot`),
  * cancels the lanes of the groups they spawned and the continuation lanes of
- * their partial merges, reopens the groups they were in, and reopens a
- * finished run. A kept root is treated like a superseded one (the groups it
+ * their partial merges, reopens the groups they were in, and reopens the
+ * settled run. A kept root is treated like a superseded one (the groups it
  * spawned are cancelled, its lane is reopened so it can move on again) except
  * that it stays open and its own continuation lane is kept. Returns the
  * superseded visits.
@@ -214,7 +214,11 @@ export function supersedeAfter(
   return superseded;
 }
 
-/** Supersedes `visitId` and every visit after it, then creates the replacement visit. */
+/**
+ * Starts an attempt that supersedes `visitId` and every visit after it, then
+ * creates the replacement visit. A cancelled run can only be rerun from a
+ * top-level visit, because cancelling it also cancelled its lanes.
+ */
 export function rerunFrom(
   ctx: EngineContext,
   visitId: string,
@@ -227,9 +231,6 @@ export function rerunFrom(
       "unknown_visit",
       `visit ${visitId} is not in this run`,
     );
-  }
-  if (ctx.run.status === "cancelled") {
-    throw new DecideError("run_not_active", "a cancelled run can't be rerun");
   }
   if (target.status === "superseded") {
     throw new DecideError(
@@ -250,6 +251,12 @@ export function rerunFrom(
     );
   }
   if (target.laneId !== null) {
+    if (ctx.run.status === "cancelled") {
+      throw new DecideError(
+        "invalid_visit_state",
+        `visit ${visitId} is in a lane; a cancelled run can only be rerun from a step outside its lanes`,
+      );
+    }
     const group = groupById(ctx, laneById(ctx, target.laneId).laneGroupId);
     if (group.status === "failed") {
       throw new DecideError(
@@ -257,8 +264,19 @@ export function rerunFrom(
         `visit ${visitId} is in a lane group that failed`,
       );
     }
+    if (isInCancelledLane(ctx, target.laneId)) {
+      throw new DecideError(
+        "invalid_visit_state",
+        `visit ${visitId} is in a lane that was cancelled`,
+      );
+    }
   }
   const previousTaskId = latestTaskOf(ctx, target.id)?.taskId ?? null;
+  startAttempt(ctx, {
+    kind: message === undefined ? "rerun" : "steer",
+    fromVisitId: target.id,
+    startedByUserId: userId,
+  });
   supersedeAfter(ctx, target, { includeRoot: true });
   const { input, argsError } = resolveRerunArgs(ctx, target);
   const visit = enterNode(ctx, {

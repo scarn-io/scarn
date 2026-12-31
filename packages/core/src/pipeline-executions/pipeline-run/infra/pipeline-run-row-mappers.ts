@@ -75,6 +75,7 @@ export const readRunRow = (
       pipelineGraphId: row.pipelineGraphId as UuidV7,
       pipelineGraphVersionId: row.pipelineGraphVersionId as UuidV7,
       status: row.status,
+      attemptNumber: row.attemptNumber,
       inputJson: input.value,
       conversationKey: row.conversationKey,
       outputJson: output.value,
@@ -112,6 +113,7 @@ export const describeRunRow = (row: RunRow) => ({
 /** The run columns that change after insert. */
 export const runEntityToUpdate = (run: PipelineRunEntity) => ({
   status: run.status,
+  attemptNumber: run.attemptNumber,
   endNodeId: run.endNodeId,
   errorJson: run.errorJson,
   outputJson: run.outputJson,
@@ -178,6 +180,9 @@ export const readVisitRow = (
       value: NodeVisitEntity.rehydrate({
         id: row.id as UuidV7,
         pipelineRunId: row.pipelineRunId as UuidV7,
+        attemptNumber: row.attemptNumber,
+        supersededInAttempt: row.supersededInAttempt,
+        statusBeforeSuperseded: row.statusBeforeSuperseded,
         nodeId: row.nodeId,
         nodeKind: row.nodeKind,
         laneId: row.laneId as UuidV7 | null,
@@ -226,6 +231,8 @@ export const visitEntityToUpdate = (visit: NodeVisitEntity) => {
     transitionJson: row.transition,
     routingJson: row.routing,
     status: row.status,
+    supersededInAttempt: row.supersededInAttempt,
+    statusBeforeSuperseded: row.statusBeforeSuperseded,
     inputJson: row.input,
     taskId: row.taskId,
     resultJson: row.result,
@@ -251,6 +258,7 @@ export const visitEntityToRow = (visit: NodeVisitEntity) => {
   return {
     id: row.id,
     pipelineRunId: row.pipelineRunId,
+    attemptNumber: row.attemptNumber,
     createdAt: row.createdAt,
     ...visitEntityToUpdate(visit),
   };

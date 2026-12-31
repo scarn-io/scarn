@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import {
   buildThreadRun,
+  executionId,
   followUpTaskId,
   fx,
   reviewVisitId,
@@ -17,6 +18,11 @@ import {
   waitFor,
   within,
 } from "./execution-detail-view-fixtures-dom";
+import {
+  buildRunAttempt,
+  buildRunExecution,
+  buildVisit,
+} from "./execution-detail-view.test-helpers";
 
 type ObserverCallback = (entries: Partial<IntersectionObserverEntry>[]) => void;
 
@@ -122,6 +128,36 @@ describe("ExecutionDetailView", () => {
       reportStatusLine(true);
       await waitFor(() => {
         expect(view.queryByTestId("step-tabs-context")).toBeNull();
+      });
+      await flushAsyncWork();
+    });
+
+    test("the tab bar names the attempt only when it is an earlier one", async () => {
+      const visits = [buildVisit({ id: reviewVisitId, nodeId: "review" })];
+      fx.currentExecution = buildRunExecution({
+        id: executionId,
+        attemptNumber: 2,
+        attempts: [
+          buildRunAttempt({ number: 1 }),
+          buildRunAttempt({ number: 2 }),
+        ],
+        visits,
+      });
+      fx.currentSearchParamsString = "attempt=1&step=review";
+
+      const view = renderDetailView();
+
+      await view.findByRole("tablist", { name: "Step view" });
+      reportStatusLine(false);
+      const context = await view.findByTestId("step-tabs-context");
+      expect(within(context).getByText("Attempt #1")).toBeTruthy();
+
+      fx.currentSearchParamsString = "step=review";
+      rerenderDetailView(view);
+      await waitFor(() => {
+        expect(view.getByTestId("step-tabs-context").textContent).toBe(
+          "Review",
+        );
       });
       await flushAsyncWork();
     });

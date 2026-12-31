@@ -105,6 +105,49 @@ describe("VisitTimeline", () => {
     cleanup();
   });
 
+  test("marks the steps an attempt carried from an earlier one", () => {
+    const entries = timelineFor([
+      buildVisit({ id: REVIEW_ID, nodeId: "review", createdAt: at(10) }),
+      buildVisit({ id: DONE_ID, nodeId: "done", createdAt: at(30) }),
+    ]);
+    const view = render(
+      <VisitTimeline
+        entries={entries}
+        selectedVisitId={null}
+        carried={new Map([[REVIEW_ID, 1]])}
+        onSelect={() => {}}
+      />,
+    );
+
+    const rows = rowTexts(view);
+    expect(rows[0]).toContain("from attempt #1");
+    expect(rows[1]).not.toContain("from attempt");
+  });
+
+  test("marks only the carried lanes of a step that partly ran again", () => {
+    const entries = timelineFor(
+      [
+        laneVisit(LANE_ONE_VISIT_ID, LANE_ONE_ID, at(10)),
+        laneVisit(LANE_TWO_VISIT_ID, LANE_TWO_ID, at(11)),
+      ],
+      { lanes: threeLanes },
+    );
+    const view = render(
+      <VisitTimeline
+        entries={entries}
+        selectedVisitId={LANE_ONE_VISIT_ID}
+        carried={new Map([[LANE_ONE_VISIT_ID, 1]])}
+        onSelect={() => {}}
+      />,
+    );
+
+    const rows = rowTexts(view);
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).not.toContain("from attempt");
+    expect(rows[1]).toContain("from attempt #1");
+    expect(rows[2]).not.toContain("from attempt");
+  });
+
   test("lists one row per step in the order the run reached it, with its state note", () => {
     const entries = timelineFor([
       buildVisit({

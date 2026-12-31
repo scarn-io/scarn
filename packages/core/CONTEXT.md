@@ -56,7 +56,7 @@ _Avoid_: Task view, chat view, conversation view (one page now serves all three)
 The agent's work from a person's message up to its next hand-over. A Task has one turn by default; only a step that declares `turns` has more. See `docs/adr/0022-conversations-never-end.md`.
 
 **Attempt**:
-One try at a turn; a retry is the next attempt of the same turn. A run is "attempt _n_ of turn _m_".
+One try at a turn; a retry is the next attempt of the same turn. A run is "attempt _n_ of turn _m_". This is a Task run's attempt, which the UI calls a **Try**; a person re-running a whole pipeline run starts a **Run attempt**, and a loop returning to a step is another **Pass**.
 _Avoid_: run number, continuation (a later turn is a turn, not a continuation)
 
 ### Environments
@@ -446,6 +446,18 @@ _Avoid_: grant alone (that's a managed connection's), child create (that's `crea
 **Pipeline run**:
 One run of a pinned pipeline version, with its input, optionally about one work item. A run started with `.on(...)` (always so for a work-item rule) is about that work item: it shows on the work item, its step Tasks get `self`/`children` grants and `per: "workItem"` groups key on it, and the work item has at most one open run per pipeline. A run with no work item, started by a schedule, an integration event, the API or the CLI, has none of that: its steps keep only `project` grants and its questions live only on the run. Either way the run owns its step Tasks (`tasks.pipeline_run_id`). Ended runs are deleted after 30 days. See `docs/adr/0026-pipeline-runs-without-work-items.md`.
 _Avoid_: execution (the API's older name), workflow run, pipeline execution
+
+**Run attempt**:
+One numbered go at a whole **Pipeline run**, never at a single step. Attempt 1 is the run as it started; a person starts the next one by re-running the run or a step, steering a step or overruling a route, and only once the run is settled (`succeeded`, `failed` or `cancelled`). Visits that don't run again are carried forward: the same visits, shared by every attempt that shows them. The run itself is always its latest attempt, and earlier ones are kept as they ended. Code says `runAttempt`; the UI says "Attempt" for this only. Proposed in `docs/adr/0044-run-attempts.md`.
+_Avoid_: attempt (alone, in code; that's a Task run's **Attempt**), re-run (that's one action that starts an attempt), retry, run version
+
+**Pass**:
+One visit of a node that a loop in the pipeline sends the run back to, such as the second pass of a review step. Each pass is another visit of the same node within one **Run attempt**; no person started it over.
+_Avoid_: attempt, iteration, retry
+
+**Try**:
+One Task run of a step's Task, as the UI names it. Scarn starts the next try automatically when one fails and the step's retry policy allows it, within the same visit. In code it's the **Attempt** of a turn (`VisitTask.attemptNumber`).
+_Avoid_: attempt (in the UI; that's a **Run attempt**), pass
 
 **Pipeline input**:
 The values a pipeline declares with `input` (a JSON Schema, like a step's `inputSchema`) and a caller binds when it starts a run: a rule from its event refs, a person from the API or CLI. It is validated when the run is created and stored on the run, and refs inside the pipeline read it as `run.input.<path>`. A pipeline never reads a work item or its caller's event; whatever it needs from them comes in through its input.

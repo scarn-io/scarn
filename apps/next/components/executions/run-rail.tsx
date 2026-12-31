@@ -161,6 +161,7 @@ export function RunRail({
   mode,
   onModeChange,
   entries,
+  carried,
   selectedVisitId,
   onSelectVisit,
   version,
@@ -170,6 +171,7 @@ export function RunRail({
   mode: RailMode;
   onModeChange: (mode: RailMode) => void;
   entries: readonly VisitTimelineStep[];
+  carried: ReadonlyMap<string, number>;
   selectedVisitId: string | null;
   onSelectVisit: (visit: NodeVisitContract) => void;
   version: PipelineVersionContract | null;
@@ -219,6 +221,7 @@ export function RunRail({
       <Box sx={{ flex: "1 1 42%", minHeight: 0, overflowY: "auto" }}>
         <VisitTimeline
           entries={entries}
+          carried={carried}
           selectedVisitId={selectedVisitId}
           onSelect={(entry) => {
             onSelectVisit(entry.visit);

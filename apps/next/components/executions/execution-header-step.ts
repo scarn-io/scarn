@@ -1,5 +1,6 @@
 import type { NodeVisitContract } from "@scarn/api/frontend-contracts";
 import type { ExecutionStepItem } from "./execution-step-items";
+import type { StepMenuAction } from "./step-actions-menu";
 import type { VisitDisplayStatus } from "./visit-status";
 
 /**
@@ -18,6 +19,8 @@ export type ExecutionHeaderStep = {
   href: string;
   /** Reruns the selected visit; `null` when it can't be rerun. */
   onRerun: (() => void) | null;
+  /** Why rerunning is shown disabled; `null` hides it when it can't be rerun. */
+  rerunBlockedReason?: string | null;
 };
 
 /** The status line's step for the selected step. */
@@ -28,6 +31,7 @@ export function buildHeaderStep({
   visit,
   href,
   onRerun,
+  rerunBlockedReason,
 }: {
   step: ExecutionStepItem;
   lane?: string | null;
@@ -35,6 +39,37 @@ export function buildHeaderStep({
   visit: NodeVisitContract | null;
   href: string;
   onRerun: (() => void) | null;
+  rerunBlockedReason: string | null;
 }): ExecutionHeaderStep {
-  return { name: step.title, lane, status, visit, href, onRerun };
+  return {
+    name: step.title,
+    lane,
+    status,
+    visit,
+    href,
+    onRerun,
+    rerunBlockedReason,
+  };
+}
+
+/**
+ * "Re-run from here" for the step's `⋯` menu: disabled with the reason when
+ * rerunning is blocked, and left out when the visit can't be rerun at all.
+ */
+export function stepRerunActions(
+  step: ExecutionHeaderStep | null,
+  isMutating: boolean,
+): StepMenuAction[] {
+  const onRerun = step?.onRerun ?? null;
+  const blockedReason = step?.rerunBlockedReason ?? null;
+  if (!onRerun && !blockedReason) return [];
+  return [
+    {
+      key: "rerun",
+      label: "Re-run from here",
+      onSelect: () => onRerun?.(),
+      disabled: isMutating || !onRerun,
+      disabledReason: onRerun ? null : blockedReason,
+    },
+  ];
 }

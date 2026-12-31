@@ -182,6 +182,9 @@ export function enterNode(ctx: EngineContext, entry: Entry): Visit {
       : null;
   const visit: Visit = {
     id: ctx.options.newId(),
+    attemptNumber: ctx.run.attemptNumber,
+    supersededInAttempt: null,
+    statusBeforeSuperseded: null,
     nodeId: entry.nodeId,
     nodeKind: node.kind,
     laneId: entry.laneId,

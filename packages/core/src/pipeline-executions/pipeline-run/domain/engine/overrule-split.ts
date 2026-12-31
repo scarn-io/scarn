@@ -1,13 +1,15 @@
 /**
  * Overrules on a `match: "all"` node: the event carries the full new set of
  * routes, and the lanes of the group the visit spawned are added and removed
- * to match it. Lanes whose route didn't change keep running and keep their
- * results. A removed lane is cancelled and its visits superseded; an added
- * lane joins the group and starts. A merge whose input changes (a removed
- * lane went into it, or an added lane can reach it) is superseded with
- * everything after it, and fires again once its lanes are ready.
+ * to match it. Lanes whose route didn't change are carried forward into the
+ * new attempt with their results. A removed lane is cancelled and its visits
+ * superseded; an added lane joins the group and starts. A merge whose input
+ * changes (a removed lane went into it, or an added lane can reach it) is
+ * superseded with everything after it, and fires again once its lanes are
+ * ready.
  */
 import type { Next } from "@scarn/shared-core/pipelines";
+import { startAttempt } from "./attempts";
 import { contextFor, descendantsOf, enclosingGroups } from "./chain";
 import { closeVisits } from "./failure";
 import { cancelNestedLanes, NO_ARRIVAL, settleRun, startLane } from "./lanes";
@@ -197,7 +199,11 @@ function addLanes(
   });
 }
 
-/** Applies an overrule of the routes a `match: "all"` visit took to the lanes of the group it spawned. */
+/**
+ * Applies an overrule of the routes a `match: "all"` visit took to the lanes
+ * of the group it spawned. When it only removes lanes no visit ran on, there
+ * is nothing to run: the new attempt ends straight away with the same outcome.
+ */
 export function overruleSplit(
   ctx: EngineContext,
   visit: Visit,
@@ -216,6 +222,11 @@ export function overruleSplit(
   checkOverridable(next, [...added, ...removedRoutes]);
   const missing = missingArgsOf(ctx, visit, added, contextFor(ctx, visit));
   checkMissingArgs(missing, event.missingArgs);
+  startAttempt(ctx, {
+    kind: "overrule",
+    fromVisitId: visit.id,
+    startedByUserId: event.userId,
+  });
 
   const removed = removedRoutes.flatMap((entry) => {
     const lane = lanesOf(ctx, group.id)
@@ -271,6 +282,11 @@ export function overruleSplit(
   }
   if (affected.length > 0 || added.length > 0) {
     reopenRun(ctx);
+  } else {
+    emit(ctx, {
+      type: "updateRun",
+      patch: { completedAt: ctx.options.now },
+    });
   }
   for (const lane of lanes) {
     startLane(ctx, groupById(ctx, group.id), laneById(ctx, lane.id));

@@ -84,6 +84,15 @@ export const pipelineRunStatusEnum = pgEnum("pipeline_run_status", [
   "cancelled",
 ]);
 
+/** What started a run attempt (ADR 0044). */
+export const pipelineRunAttemptKindEnum = pgEnum("pipeline_run_attempt_kind", [
+  "start",
+  "rerun",
+  "steer",
+  "overrule",
+  "rerun_failed",
+]);
+
 export const nodeVisitKindEnum = pgEnum("node_visit_kind", [
   "step",
   "wait",
@@ -2226,6 +2235,8 @@ export const pipelineRuns = appSchema.table(
       .references(() => pipelineGraphVersions.id, { onDelete: "restrict" })
       .notNull(),
     status: pipelineRunStatusEnum("status").notNull(),
+    // The latest attempt's number; this row always holds that attempt's state.
+    attemptNumber: integer("attempt_number").notNull().default(1),
     // The run's resolved, validated input; `{}` when the pipeline declares
     // none. Read through `readStoredPipelineRunInput`.
     inputJson: jsonb("input_json").notNull(),
@@ -2290,6 +2301,48 @@ export const pipelineRuns = appSchema.table(
     index("pipeline_runs_completed_at_idx").on(table.completedAt),
     index("pipeline_runs_started_by_event_rule_id_idx").on(
       table.startedByEventRuleId,
+    ),
+  ],
+);
+
+/**
+ * One attempt of a run (ADR 0044). The columns from `status` down are the
+ * attempt's snapshot, written once, when the next attempt starts; until then
+ * the run's own rows hold them. Attempt 1 has no row until attempt 2 starts:
+ * it is read from `pipeline_runs`.
+ */
+export const pipelineRunAttempts = appSchema.table(
+  "pipeline_run_attempts",
+  {
+    pipelineRunId: uuid("pipeline_run_id")
+      .references(() => pipelineRuns.id, { onDelete: "cascade" })
+      .notNull(),
+    number: integer("number").notNull(),
+    kind: pipelineRunAttemptKindEnum("kind").notNull(),
+    // The visit re-run, steered or overruled.
+    fromVisitId: uuid("from_visit_id").references(
+      (): AnyPgColumn => nodeVisits.id,
+      { onDelete: "set null" },
+    ),
+    // References `identity.user.id` by value; null when an automation started
+    // the run.
+    startedByUserId: uuid("started_by_user_id"),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+    status: pipelineRunStatusEnum("status"),
+    endNodeId: text("end_node_id"),
+    cancelledByUserId: uuid("cancelled_by_user_id"),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    errorJson: jsonb("error_json"),
+    outputJson: jsonb("output_json"),
+    // The mutable state of every lane group and lane, by id.
+    lanesJson: jsonb("lanes_json"),
+    schemaVersion: integer("schema_version").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.pipelineRunId, table.number] }),
+    check(
+      "pipeline_run_attempts_schema_version_check",
+      sql`${table.schemaVersion} >= 1`,
     ),
   ],
 );
@@ -2469,6 +2522,12 @@ export const nodeVisits = appSchema.table(
     transitionJson: jsonb("transition").notNull(),
     routingJson: jsonb("routing_json"),
     status: nodeVisitStatusEnum("status").notNull(),
+    // The run attempt that created the visit.
+    attemptNumber: integer("attempt_number").notNull().default(1),
+    // The run attempt that superseded the visit, and its status until then;
+    // null on visits superseded before attempts were recorded.
+    supersededInAttempt: integer("superseded_in_attempt"),
+    statusBeforeSuperseded: nodeVisitStatusEnum("status_before_superseded"),
     inputJson: jsonb("input_json").notNull(),
     // The step visit's Task, set when the visit queues its first run.
     // NO ACTION, not RESTRICT, so a run's visits and its step Tasks (which

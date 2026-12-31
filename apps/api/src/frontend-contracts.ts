@@ -129,6 +129,7 @@ export type {
   PipelineExecutionSummaryContract,
   PaginatedPipelineExecutionSummariesContract,
   NodeVisitContract,
+  RunAttemptContract,
   VisitTaskContract,
   LaneGroupContract,
   LaneContract,

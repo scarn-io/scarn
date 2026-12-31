@@ -10,6 +10,9 @@ import {
   type SendVisitMessageInput,
   type SendVisitMessageResult,
 } from "../contracts/pipeline-run-contracts";
+import { isRunFinished } from "../domain/engine/state";
+import type { EngineEvent } from "../domain/engine/types";
+import { runNotSettledError } from "./admit-next-attempt";
 import type { AdvanceError, LoadedRun } from "./advance-pipeline-run";
 import {
   commandUpdatedAt,
@@ -69,25 +72,42 @@ const rejectMessagelessStep = async (
 };
 
 /**
+ * `decide` refuses an unsettled run too, but only after `prepareSteer` has
+ * cancelled the conversation's live Tasks.
+ */
+const rejectUnsettledRun = ({ run }: LoadedRun): AdvanceError | null =>
+  isRunFinished(run.toRunInfo()) ? null : runNotSettledError(run);
+
+/**
  * Steers a step visit (decisions 19–21 of
  * `docs/plans/conversations-never-end.md`): reruns it with a user's message,
  * in one transaction. The rerun's Task joins the steered Task's
  * conversation (opened if it never handed over), following its newest Task,
  * and the message is stored there as an undelivered `kind: steer` message.
- * The conversation's running or waiting turn is cancelled. A group of the
- * step that's full refuses it with `ConcurrencyGroupFullError` (409) before
- * anything changes. Only step visits of agent steps accept messages; code
- * and MCP tool steps are rejected with `PIPELINE_RUN_MESSAGE_CODE_STEP`.
+ * The run must have settled (`PIPELINE_RUN_NOT_SETTLED` otherwise) and the
+ * steer starts its next attempt; a follow-up still running or waiting in the
+ * conversation is cancelled. A schedule or event rule with no free place for
+ * the run refuses it with `PIPELINE_RUN_LIMIT_REACHED`. A group of the step that's full refuses it with
+ * `ConcurrencyGroupFullError` (409) before anything changes. Only step visits
+ * of agent steps accept messages; code and MCP tool steps are rejected with
+ * `PIPELINE_RUN_MESSAGE_CODE_STEP`.
  */
 export const sendVisitMessage = async (
   input: SendVisitMessageInput,
   deps: PipelineRunCommandDeps,
 ): Promise<Result<SendVisitMessageResult, AdvanceError>> => {
   const parsed = sendVisitMessageInputSchema.parse(input);
+  const event: EngineEvent = {
+    type: "rerun_from",
+    visitId: parsed.visitId,
+    userId: deps.userAuthz.actorId,
+    message: parsed.body,
+  };
   let steered: SteeredConversation | null = null;
   const outcome = await runPipelineRunCommand(
     parsed.pipelineExecutionId,
     {
+      startsAttempt: true,
       event: async (run, tx) => {
         const locked = await lockSteeredConversation(
           run,
@@ -99,12 +119,7 @@ export const sendVisitMessage = async (
           return locked;
         }
         steered = locked.value;
-        return Result.ok({
-          type: "rerun_from",
-          visitId: parsed.visitId,
-          userId: deps.userAuthz.actorId,
-          message: parsed.body,
-        });
+        return Result.ok(event);
       },
       verify: (advanced) =>
         advanced.messages.length > 0
@@ -114,7 +129,9 @@ export const sendVisitMessage = async (
               "PIPELINE_RUN_MESSAGE_NOT_QUEUED",
             ),
       options: {
-        check: (loaded) => rejectMessagelessStep(loaded, parsed.visitId, deps),
+        check: async (loaded) =>
+          (await rejectMessagelessStep(loaded, parsed.visitId, deps)) ??
+          rejectUnsettledRun(loaded),
         steer: (loaded) =>
           steered
             ? prepareSteer(loaded, steered, parsed.quoteText ?? null, deps)

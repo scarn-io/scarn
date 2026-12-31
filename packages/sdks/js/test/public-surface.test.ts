@@ -154,9 +154,17 @@ test("published declarations type-check under NodeNext resolution", () => {
       types: ["node"],
     },
   );
-  const errors = ts
-    .getPreEmitDiagnostics(nodeNext)
-    .filter((diagnostic) => diagnostic.file?.fileName.startsWith(outDir))
+  const publishedFiles = nodeNext
+    .getSourceFiles()
+    .filter((file) => file.fileName.startsWith(outDir));
+  expect(publishedFiles.length).toBeGreaterThanOrEqual(routes.length);
+
+  // Checking file by file skips third-party declarations, which are slow to check.
+  const errors = publishedFiles
+    .flatMap((file) => [
+      ...nodeNext.getSyntacticDiagnostics(file),
+      ...nodeNext.getSemanticDiagnostics(file),
+    ])
     .map(
       (diagnostic) =>
         `${relative(outDir, diagnostic.file?.fileName ?? "")}: TS${String(diagnostic.code)} ${ts.flattenDiagnosticMessageText(diagnostic.messageText, " ")}`,

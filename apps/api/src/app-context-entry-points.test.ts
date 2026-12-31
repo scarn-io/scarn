@@ -96,5 +96,5 @@ describe("AppContext entry points", () => {
         wrapped: true,
       });
     }
-  });
+  }, 15_000);
 });

@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "errorJson": {
+    "name": "Scarn.LanesFailed",
+    "message": "Example: 1 of 2 lanes failed",
+    "cause": {
+      "failed": 1
+    }
+  },
+  "outputJson": {
+    "reply": "Example reply",
+    "meta": {
+      "confident": true,
+      "tokens": 42
+    }
+  },
+  "lanesJson": {
+    "laneGroups": {
+      "019a0000-0000-7000-8000-000000000001": {
+        "status": "merged",
+        "laneCount": 2
+      }
+    },
+    "lanes": {
+      "019a0000-0000-7000-8000-000000000002": {
+        "status": "arrived",
+        "arrivedAtNodeId": "merge",
+        "arrivalArgs": {
+          "summary": "Example summary"
+        },
+        "arrivedFromVisitId": "019a0000-0000-7000-8000-000000000004",
+        "arrivalTransition": {
+          "kind": "route",
+          "index": 1
+        },
+        "mergedIntoVisitId": "019a0000-0000-7000-8000-000000000005"
+      },
+      "019a0000-0000-7000-8000-000000000003": {
+        "status": "failed",
+        "arrivedAtNodeId": null,
+        "arrivalArgs": null,
+        "arrivedFromVisitId": null,
+        "arrivalTransition": null,
+        "mergedIntoVisitId": null
+      }
+    }
+  }
+}

@@ -176,6 +176,10 @@ describe("decide: match all", () => {
     const run = triageRun();
     toSummarise(run);
     const first = run.open("summarise");
+    run.succeed("link-duplicates", { linked: 1 });
+    run.succeed("summarise", { urgent: false, text: "done" });
+    run.succeed("open-pr", { ok: true });
+    run.succeed("update-tracker", { ok: true });
     const reproduce = run.visits("reproduce-in-browser")[0];
     run.rerun(reproduce?.id as string);
     expect(run.visits("summarise")[0]?.status).toBe("superseded");
@@ -184,7 +188,7 @@ describe("decide: match all", () => {
       "active",
       "arrived",
       "arrived",
-      "active",
+      "ended",
       "cancelled",
     ]);
     run.succeed("reproduce-in-browser", {

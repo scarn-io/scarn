@@ -6,20 +6,25 @@ import type {
   PrunablePipelineRun,
 } from "@scarn/core/pipeline-executions/pipeline-run-retention/domain/pipeline-run-retention";
 import type {
+  AttemptSnapshot,
   Lane,
   LaneGroup,
   LaneGroupPatch,
   LanePatch,
+  NewAttempt,
+  RunAttempt,
   VisitTask,
 } from "../domain/engine/types";
 import type { PipelineRunEntity } from "../domain/pipeline-run-entity";
 import type { NodeVisitEntity } from "../domain/node-visit-entity";
 
 /**
- * Everything a run recorded: its visits, lanes and the runs of its step
+ * Everything a run recorded: its attempts (oldest first, always at least one
+ * for a run that exists; the last is the latest), its visits, lanes and the runs of its step
  * visits' Tasks (`visitTasks`, oldest first per visit).
  */
 export type PipelineRunHistory = {
+  attempts: RunAttempt[];
   visits: NodeVisitEntity[];
   laneGroups: LaneGroup[];
   lanes: Lane[];
@@ -47,7 +52,7 @@ export type ConversationVisitRef = {
 };
 
 /**
- * The run aggregate's storage: the `pipeline_runs` row plus its visits,
+ * The run aggregate's storage: the `pipeline_runs` row plus its attempts, visits,
  * lane groups and lanes. A step visit points at its Task
  * (`node_visits.task_id`); its attempts are that Task's runs. Writes are one
  * row at a time so `advance` can apply the engine's commands in order.
@@ -172,8 +177,8 @@ export type PipelineRunRepo = {
     dbExecutor?: DbExecutor,
   ): Promise<ConversationVisitRef | null>;
   /**
-   * Throws `PIPELINE_RUN_HISTORY_UNREADABLE` when one of the run's lanes or
-   * visits doesn't read, so advancing, rerunning or overruling it fails
+   * Throws `PIPELINE_RUN_HISTORY_UNREADABLE` when one of the run's attempts,
+   * lanes or visits doesn't read, so advancing, rerunning or overruling it fails
    * clearly instead of acting on a partial history.
    */
   loadHistory(
@@ -181,7 +186,7 @@ export type PipelineRunRepo = {
     dbExecutor?: DbExecutor,
   ): Promise<PipelineRunHistory>;
   /**
-   * Batched `loadHistory`; runs with no rows map to an empty history. A run
+   * Batched `loadHistory`; ids with no run map to an empty history. A run
    * whose history doesn't read is logged and left out of the map rather than
    * failing the batch.
    */
@@ -189,6 +194,27 @@ export type PipelineRunRepo = {
     pipelineRunIds: readonly UuidV7[],
     dbExecutor?: DbExecutor,
   ): Promise<Map<UuidV7, PipelineRunHistory>>;
+  /**
+   * Adds the row of an attempt that is starting, with no snapshot. Write the
+   * previous attempt's snapshot first (`writeAttemptSnapshot`).
+   */
+  insertAttempt(
+    pipelineRunId: UuidV7,
+    attempt: NewAttempt,
+    dbExecutor?: DbExecutor,
+  ): Promise<void>;
+  /**
+   * Records how `attempt` (the history's last) ended. Attempt 1 has no row
+   * yet, so this inserts it from `attempt`; a later attempt's row is updated.
+   * Throws `PIPELINE_RUN_ATTEMPT_SNAPSHOT_EXISTS` when the attempt already
+   * has a snapshot: it is written once.
+   */
+  writeAttemptSnapshot(
+    pipelineRunId: UuidV7,
+    attempt: NewAttempt,
+    snapshot: AttemptSnapshot,
+    dbExecutor?: DbExecutor,
+  ): Promise<void>;
   insertVisit(visit: NodeVisitEntity, dbExecutor?: DbExecutor): Promise<void>;
   updateVisit(visit: NodeVisitEntity, dbExecutor?: DbExecutor): Promise<void>;
   insertLaneGroup(

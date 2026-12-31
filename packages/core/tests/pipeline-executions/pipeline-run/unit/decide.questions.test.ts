@@ -109,8 +109,9 @@ describe("decide: reply waits", () => {
     expect(run.openQuestion("ask-for-details").status).toBe("open");
   });
 
-  test("a rerun upstream marks the open question not needed", () => {
+  test("a rerun upstream leaves a cancelled run's question not needed", () => {
     const run = waitingForDetails();
+    run.send({ type: "cancel", userId: "canceller" });
     run.rerun(run.visits("evaluate")[0]?.id as string);
     expect(run.questions("ask-for-details")).toMatchObject([
       { status: "not_needed" },
@@ -179,7 +180,9 @@ describe("decide: reply waits", () => {
   test("a rerun of the reply wait posts a new question", () => {
     const run = waitingForDetails();
     const first = run.openQuestion("ask-for-details");
-    run.rerun(run.open("ask-for-details").id);
+    const visitId = run.open("ask-for-details").id;
+    run.send({ type: "cancel", userId: "canceller" });
+    run.rerun(visitId);
     expect(run.asked()).toHaveLength(1);
     expect(run.questions("ask-for-details")).toMatchObject([
       { id: first.id, status: "not_needed" },

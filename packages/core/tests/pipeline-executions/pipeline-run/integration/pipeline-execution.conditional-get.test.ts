@@ -114,7 +114,7 @@ describe("pipeline execution detail: conditional GET", () => {
     async () => {
       const first = await read();
       expect(first.status).toBe(200);
-      expect(first.etag).toMatch(/^"v1-[0-9a-f]{32}"$/);
+      expect(first.etag).toMatch(/^"v2-[0-9a-f]{32}"$/);
       expect(first.cacheControl).toBe("private, no-cache");
       expect(JSON.parse(first.text)).toMatchObject({
         id: runId,

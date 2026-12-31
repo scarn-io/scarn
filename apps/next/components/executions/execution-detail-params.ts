@@ -16,8 +16,9 @@ export type StepNavSelection =
 /**
  * URL-param parsing/href-building for `ExecutionDetailView`'s step selection
  * and step page (`?step=<nodeId>&visit=<visitId>`, then `?view=`, `?filter=`
- * and `?run=`), the Details drawer's `?details=run`, and the rail's
- * `?rail=graph`.
+ * and `?run=`), the Details drawer's `?details=run`, the rail's
+ * `?rail=graph`, and the run attempt shown (`?attempt=N`; absent is the
+ * latest).
  *
  * Selection and the step page's view live entirely in the URL — no local
  * `useState` — so every change is `router.replace`d and the resulting link
@@ -167,6 +168,41 @@ export const parseUnplacedVisitId = (
   return params.get("visit") || null;
 };
 
+/** What a link says about the attempt it opens; `attemptForLink` resolves it. */
+export type AttemptLink = {
+  /** `?attempt=`; `null` when absent or not a positive integer. */
+  attempt: number | null;
+  nodeId: string | null;
+  /** The visit it names, with or without `?step=`, old links included. */
+  visitId: string | null;
+};
+
+export const parseAttemptLink = (
+  searchParams: URLSearchParams,
+): AttemptLink => {
+  const params = normalizeLegacyStepParams(searchParams);
+  return {
+    attempt: parsePositiveInteger(params.get("attempt")),
+    nodeId: params.get("step") || null,
+    visitId: params.get("visit") || null,
+  };
+};
+
+/**
+ * Writes the attempt shown into the params (`null`, the latest, as absent),
+ * so a change made on an attempt the link only implied by its visit stays on
+ * that attempt.
+ */
+export const pinAttempt = (
+  searchParams: URLSearchParams,
+  attempt: number | null,
+): URLSearchParams => {
+  const next = new URLSearchParams(searchParams.toString());
+  if (attempt === null) next.delete("attempt");
+  else next.set("attempt", String(attempt));
+  return next;
+};
+
 /** The step page's own params, cleared whenever the selection changes. */
 const STEP_PAGE_PARAMS = ["view", "filter", "run", "details", "focus"];
 
@@ -260,6 +296,30 @@ export const buildStepPageHref = (
   }
   if (patch.details !== undefined) {
     write("details", patch.details);
+  }
+  const query = next.toString();
+  return query.length > 0 ? `${pathname}?${query}` : pathname;
+};
+
+/**
+ * Switches to another attempt (`null` is the latest) on the selection it
+ * keeps (`selectionInAttempt`). The tab, the log filter, the drawer and the
+ * rail stay; `?run=` counts the previous visit's runs, so it is cleared.
+ */
+export const buildAttemptHref = (
+  pathname: string,
+  searchParams: URLSearchParams,
+  attempt: number | null,
+  selection: StepNavSelection,
+): string => {
+  const next = pinAttempt(normalizeLegacyStepParams(searchParams), attempt);
+  next.delete("run");
+  if (selection.kind === "step") next.set("step", selection.nodeId);
+  else next.delete("step");
+  if (selection.kind === "step" && selection.visitId !== null) {
+    next.set("visit", selection.visitId);
+  } else {
+    next.delete("visit");
   }
   const query = next.toString();
   return query.length > 0 ? `${pathname}?${query}` : pathname;

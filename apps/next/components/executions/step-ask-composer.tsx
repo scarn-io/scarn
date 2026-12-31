@@ -19,7 +19,6 @@ import {
 import { alpha } from "@mui/material/styles";
 import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { notifyInboxChanged } from "@/components/inbox/inbox-api";
 import {
   useProjectPath,
@@ -32,26 +31,31 @@ import {
   askQuestionMaxLength,
   type AskAboutTaskContext,
 } from "./ask-about-task-message";
+import { useOwnDraft, type ComposerDraft } from "./step-drafts";
+import type { VisitActionOutcome } from "./use-execution-detail";
 
 export function StepAskComposer({
   context,
   onCancel,
+  autoFocus = true,
+  draft,
 }: {
   context: AskAboutTaskContext;
   onCancel: () => void;
+  /** Off when it reappears with a draft nobody just opened. */
+  autoFocus?: boolean;
+  /** The question and its send, for hosts that keep them after unmounting. */
+  draft?: ComposerDraft;
 }) {
   const router = useRouter();
   const { projectId } = useProjectRoute();
   const projectPath = useProjectPath();
-  const [question, setQuestion] = useState("");
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const ownDraft = useOwnDraft("ask");
+  const { setBody: setQuestion, send: sendDraft, ...ask } = draft ?? ownDraft;
+  const { body: question, sending, error } = ask.draft;
   const trimmed = question.trim();
 
-  const send = async () => {
-    if (!trimmed || sending) return;
-    setSending(true);
-    setError(null);
+  const createChat = async (): Promise<VisitActionOutcome> => {
     try {
       const conversation = await createRepoConversation(
         projectId,
@@ -63,10 +67,13 @@ export function StepAskComposer({
           ? projectPath("runs", "tasks", conversation.taskId)
           : projectPath("conversations", conversation.id),
       );
+      return { ok: true };
     } catch (sendError) {
-      setError(newTaskError(sendError));
-      setSending(false);
+      return { ok: false, error: newTaskError(sendError) };
     }
+  };
+  const send = () => {
+    if (trimmed) void sendDraft(createChat);
   };
 
   return (
@@ -90,7 +97,7 @@ export function StepAskComposer({
       </Typography>
       <Stack direction="row" alignItems="flex-end" spacing={1}>
         <InputBase
-          autoFocus
+          autoFocus={autoFocus}
           multiline
           fullWidth
           placeholder="Starts a new task that can read this step…"
@@ -104,23 +111,26 @@ export function StepAskComposer({
             setQuestion(event.target.value);
           }}
           onKeyDown={(event) => {
-            if (event.key === "Escape") onCancel();
+            if (event.key === "Escape" && !sending) onCancel();
             if (event.key === "Enter" && !event.shiftKey) {
               event.preventDefault();
-              void send();
+              send();
             }
           }}
           sx={{ fontSize: 15, mt: 0.5 }}
         />
-        <Button size="small" color="inherit" onClick={onCancel}>
+        <Button
+          size="small"
+          color="inherit"
+          disabled={sending}
+          onClick={onCancel}
+        >
           Cancel
         </Button>
         <IconButton
           aria-label="Ask"
           disabled={!trimmed || sending}
-          onClick={() => {
-            void send();
-          }}
+          onClick={send}
           sx={{
             width: 34,
             height: 34,

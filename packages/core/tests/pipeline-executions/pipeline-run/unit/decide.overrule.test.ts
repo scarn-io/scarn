@@ -91,11 +91,11 @@ describe("decide: overruling a route on match first", () => {
     expect(overruled?.routing?.overrules?.[0]?.at).toMatch(/^2026-/);
   });
 
-  test("mid-run: the running downstream step is cancelled and superseded", () => {
+  test("the failed downstream step is superseded, and cancels no Task", () => {
     const { run, visitId } = reportedRun(confident);
-    const failingTestTask = run.latestTaskId(run.open("failing-test").id);
+    run.fail("failing-test");
     run.overrule(visitId, [NOT_REPRODUCED]);
-    expect(run.cancelledTasks()).toEqual([failingTestTask]);
+    expect(run.cancelledTasks()).toEqual([]);
     expect(run.trail()).toEqual([
       "evaluate:succeeded",
       "reproduce-from-logs:succeeded",
@@ -112,6 +112,7 @@ describe("decide: overruling a route on match first", () => {
   test("overruling twice records both, and a rerun afterwards starts clean", () => {
     const { run, visitId } = reportedRun(borderline);
     run.overrule(visitId, [REPRODUCED]);
+    run.fail("failing-test");
     run.overrule(visitId, [NOT_REPRODUCED], { reason: "changed my mind" });
     const overrules = run.visits("report-reproduction")[0]?.routing?.overrules;
     expect(overrules?.map(({ from, to }) => [from, to])).toEqual([
@@ -134,6 +135,7 @@ describe("decide: overruling a route on match first", () => {
     const document = reproductionPipeline();
     (document.nodes["failing-test"] as Json)["maxRuns"] = 1;
     const { run, visitId } = reportedRun(confident, undefined, document);
+    run.fail("failing-test");
     run.overrule(visitId, [NOT_REPRODUCED]);
     run.overrule(visitId, [REPRODUCED]);
     expect(run.open("failing-test").status).toBe("active");

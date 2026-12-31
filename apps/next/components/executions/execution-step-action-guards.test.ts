@@ -101,17 +101,14 @@ describe("canAskAboutVisit", () => {
 });
 
 describe("canRerunVisit", () => {
-  test("allows step and wait visits of a live or finished run", () => {
+  test("allows step and wait visits of a finished run", () => {
     expect(canRerunVisit(execution, fixVisit())).toBe(true);
     expect(
-      canRerunVisit(
-        execution,
-        fixVisit({ nodeKind: "wait", status: "waiting", tasks: [] }),
-      ),
+      canRerunVisit(execution, fixVisit({ nodeKind: "wait", tasks: [] })),
     ).toBe(true);
   });
 
-  test("refuses terminal nodes, superseded visits, cancelled runs and failed lane groups", () => {
+  test("refuses terminal nodes, superseded visits and failed lane groups", () => {
     expect(canRerunVisit(execution, null)).toBe(false);
     expect(canRerunVisit(execution, fixVisit({ nodeKind: "succeed" }))).toBe(
       false,
@@ -119,12 +116,6 @@ describe("canRerunVisit", () => {
     expect(canRerunVisit(execution, fixVisit({ status: "superseded" }))).toBe(
       false,
     );
-    expect(
-      canRerunVisit(
-        buildRunExecution({ id: EXECUTION_ID, status: "cancelled" }),
-        fixVisit(),
-      ),
-    ).toBe(false);
     expect(
       canRerunVisit(
         inFailedLaneGroup(),
@@ -398,10 +389,8 @@ describe("resolveStepMessageGate", () => {
     expect(
       resolveStepMessageGate(
         buildInput({
-          execution: buildRunExecution({
-            id: EXECUTION_ID,
-            status: "cancelled",
-          }),
+          execution: inFailedLaneGroup(),
+          visit: fixVisit({ laneId: parseUuidV7(LANE_ID) }),
         }),
       ),
     ).toEqual({ kind: "disabled", reason: "This visit can't be rerun" });

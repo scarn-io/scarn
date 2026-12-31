@@ -25,6 +25,7 @@ import {
   buildRunVersion,
   buildVisit,
 } from "./execution-detail-view.test-helpers";
+import { RUN_NOT_FINISHED_REASON } from "./execution-step-action-guards";
 
 describe("ExecutionDetailView", () => {
   setUpDetailViewTests();
@@ -121,7 +122,7 @@ describe("ExecutionDetailView", () => {
           lanesRemoved: [],
           mergesRerun: [],
           started,
-          reopensRun: false,
+          reopensRun: true,
           missing: [],
         },
       },
@@ -175,7 +176,9 @@ describe("ExecutionDetailView", () => {
       await waitFor(() => {
         expect(
           overruleDialog().getByTestId("overrule-preview").textContent,
-        ).toBe("Supersedes 1 visit, starts Stopped");
+        ).toBe(
+          "Supersedes 1 visit, starts Stopped, reopens the run as a new attempt",
+        );
       });
       expect(fx.routeCalls).toEqual([
         {
@@ -244,7 +247,9 @@ describe("ExecutionDetailView", () => {
       await waitFor(() => {
         expect(
           overruleDialog().getByTestId("overrule-preview").textContent,
-        ).toBe("Supersedes 1 visit, starts approve");
+        ).toBe(
+          "Supersedes 1 visit, starts approve, reopens the run as a new attempt",
+        );
       });
       fireEvent.click(
         overruleDialog().getByRole("checkbox", { name: /Audit/ }),
@@ -252,7 +257,7 @@ describe("ExecutionDetailView", () => {
       await waitFor(() => {
         expect(
           overruleDialog().getByTestId("overrule-preview").textContent,
-        ).toBe("Supersedes 1 visit");
+        ).toBe("Supersedes 1 visit, reopens the run as a new attempt");
       });
       fireEvent.change(overruleDialog().getByLabelText(/Reason/), {
         target: { value: "Notify instead" },
@@ -322,6 +327,26 @@ describe("ExecutionDetailView", () => {
         expect(fx.routeCalls.at(-1)?.body["preview"]).toBe(false);
       });
       expect(fx.routeCalls.at(-1)?.body["acceptMissing"]).toBe(true);
+      await flushAsyncWork();
+    });
+
+    test("shows Overrule disabled with the reason until the run settles", async () => {
+      fx.currentExecution = withReviewRouting(buildExecution("waiting"), [
+        { kind: "route", index: 0 },
+      ]);
+      const view = renderDetailView(WRITER);
+
+      const button = await waitFor(() =>
+        view.getByRole("button", { name: "Overrule…" }),
+      );
+      expect(button.hasAttribute("disabled")).toBe(true);
+      const reasonId = button.getAttribute("aria-describedby") ?? "";
+      expect(document.getElementById(reasonId)?.textContent).toBe(
+        RUN_NOT_FINISHED_REASON,
+      );
+      fireEvent.click(button);
+      expect(body().queryByRole("dialog", { name: /Overrule/ })).toBeNull();
+      expect(routeMock).not.toHaveBeenCalled();
       await flushAsyncWork();
     });
 

@@ -28,6 +28,7 @@ import {
   readRunRow,
   readVisitRow,
 } from "@scarn/core/pipeline-executions/pipeline-run/infra/pipeline-run-row-mappers";
+import { readRunAttemptRow } from "@scarn/core/pipeline-executions/pipeline-run/infra/pipeline-run-attempt-rows";
 import { readStepDefinitionRow } from "@scarn/core/pipeline-definitions/step-definition/infra/drizzle-step-definition-repo";
 import { readSetupRow } from "@scarn/core/pipeline-definitions/setup/infra/drizzle-setup-repo";
 import { readSecretRow } from "@scarn/core/secrets/secret/infra/drizzle-secret-repo";
@@ -208,6 +209,15 @@ const auditors: Record<string, TableAuditor> = {
     "readVisitRow (readStoredNodeVisit, then rehydrate)",
     (row) => readVisitRow(row),
   ),
+  pipeline_run_attempts: {
+    readPath: "readRunAttemptRow (readStoredRunAttempt)",
+    async *readAll() {
+      const rows = await getDb().select().from(schema.pipelineRunAttempts);
+      for (let start = 0; start < rows.length; start += pageSize) {
+        yield rows.slice(start, start + pageSize).map(readRunAttemptRow);
+      }
+    },
+  },
   pipeline_runs: auditTable(
     schema.pipelineRuns,
     "readRunRow (readStoredPipelineRunError)",

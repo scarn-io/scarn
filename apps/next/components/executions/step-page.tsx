@@ -12,15 +12,18 @@
  * run's work, messages and findings in one timeline) and Logs is
  * `StepLogsView` for one run (`?run=`). Changing tab or run scrolls back to
  * the top, except Conversation and a live Logs view, which start at the
- * bottom; on Conversation `?run=` scrolls to that run's divider. Wait nodes show their decision or the
+ * bottom. An earlier attempt always starts at the top and never follows; so
+ * does switching to one, which can keep the same visit. On Conversation `?run=` scrolls to that run's divider. Wait nodes show their decision or the
  * questions they wait on, and end nodes their outcome, in place of the
  * conversation. A run's Output and a findings card open Input & output on
  * their visit; a run's Logs link switches to Logs on that run. Under the
  * chat, sticking to the scroller's bottom: the reply box while the agent
  * waits on a person, else the message box slot (the settled step's end
  * pills).
- * Selecting agent text quotes it into the message box; the page is keyed by
- * visit, so a quote never outlives its visit.
+ * On an earlier attempt that slot says it is read-only, and the chat ends
+ * where the next attempt started.
+ * Selecting agent text quotes it into the message box. The page is keyed by
+ * visit; what a person wrote and hasn't sent is kept above it (`step-drafts`).
  */
 
 import { Alert, Box, CircularProgress, Stack, Typography } from "@mui/material";
@@ -29,7 +32,6 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
-  useState,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -37,21 +39,23 @@ import type {
   NodeVisitContract,
   PipelineExecutionContract,
 } from "@scarn/api/frontend-contracts";
-import {
-  ConversationMessageBox,
-  acceptsReplies,
-} from "@/components/conversations/conversation-panel";
+import { acceptsReplies } from "@/components/conversations/conversation-panel";
 import { ConversationScroller } from "@/components/conversations/conversation-scroller";
 import { useConversation } from "@/components/conversations/use-conversation";
 import { useHasProjectPermission } from "@/components/project-route-context";
+import { useConversationBefore } from "./use-conversation-before";
+import { useUnsentReplies } from "./use-unsent-replies";
+import { STEP_FOOTER_ID } from "./page-focus";
 import type { StepPagePatch, StepView } from "./execution-detail-params";
 import type { ExecutionHeaderStep } from "./execution-header-step";
 import type { ExecutionStepItem } from "./execution-step-items";
 import type { LogStreamFilter } from "./log-viewer";
 import { retriesWithSteering } from "./execution-step-action-guards";
 import { downloadRunLogs } from "./log-download";
+import { ReadOnlyAttemptNote } from "./read-only-attempt";
 import type { StepMenuAction } from "./step-actions-menu";
 import { StepArtifactsTab, visitArtifactTaskId } from "./step-artifacts-tab";
+import { useQuoteInDraft } from "./step-drafts";
 import { StepIoTab } from "./step-io-tab";
 import { StepLogsView, selectLogsRun } from "./step-logs-view";
 import {
@@ -61,6 +65,7 @@ import {
   stepPageTabs,
   stepTabPanelProps,
 } from "./step-page-tabs";
+import { StepReplyBox } from "./step-reply-box";
 import { StepStatusLine } from "./step-status-line";
 import { StepTimeline } from "./step-timeline-view";
 import {
@@ -70,6 +75,7 @@ import {
   type StepThreadRun,
 } from "./step-thread-model";
 import type { StepThreadData } from "./use-step-thread";
+import { useScrolledAway } from "./use-scrolled-away";
 import { useTaskRunArtifacts } from "./use-task-run-artifacts";
 import { useTaskRunLogsSnapshot } from "./use-task-run-logs";
 import { latestVisitTask } from "./visit-status";
@@ -77,22 +83,30 @@ import { EndNodePanel } from "./visit-node-panels";
 import type { WaitControls } from "./use-wait-controls";
 import { WaitVisitPanel } from "./wait-visit-panel";
 
-/** The quote attached to the message box, and how to drop it. */
-export type MessageBoxQuote = {
-  quote: string | null;
-  onClearQuote: () => void;
+/** The run attempt the page shows. */
+export type StepPageAttempt = {
+  number: number;
+  /** An earlier attempt, which can't be replied to, steered or decided. */
+  readOnly: boolean;
+  /** When the next attempt started; `null` on the latest. */
+  nextStartedAt: string | null;
+  /** Visits carried from an earlier attempt: visit id to its number. */
+  carried: ReadonlyMap<string, number>;
+  picker: ReactNode;
+  onShowLatest: () => void;
 };
 
 /** The thread column's max width. */
 const THREAD_COLUMN_WIDTH = 760;
 
 export function StepPage({
-  execution,
+  run,
+  attempt,
   step,
   visit,
   thread,
   banner,
-  renderMessageBox,
+  messageBox,
   view,
   logFilter,
   logsRunNumber,
@@ -103,7 +117,9 @@ export function StepPage({
   waitControls,
   onConversationChanged,
 }: {
-  execution: PipelineExecutionContract;
+  /** The whole run: a visit's thread reaches back into earlier attempts. */
+  run: PipelineExecutionContract;
+  attempt: StepPageAttempt;
   step: ExecutionStepItem;
   /** The selected visit of the node; `null` when it hasn't been visited. */
   visit: NodeVisitContract | null;
@@ -111,7 +127,7 @@ export function StepPage({
   /** Shown above the body (the mobile steps panel and page alerts). */
   banner?: ReactNode;
   /** `null` when the node takes no messages (wait/succeed/fail). */
-  renderMessageBox: ((quote: MessageBoxQuote) => ReactNode) | null;
+  messageBox: ReactNode;
   view: StepView;
   /** The Logs view's stream filter (`?filter=`). */
   logFilter: LogStreamFilter;
@@ -135,22 +151,28 @@ export function StepPage({
 }) {
   const statusLineRef = useRef<HTMLDivElement>(null);
   const statusLineGone = useScrolledAway(statusLineRef, scrollRef);
-  const [quote, setQuote] = useState<string | null>(null);
+  const quoteInDraft = useQuoteInDraft(visit?.id ?? null);
   const canWriteExecutions = useHasProjectPermission("executions:write");
   const canCreateComments = useHasProjectPermission("comments:write");
   const conversationId =
     visit?.nodeKind === "step" ? visit.conversationId : null;
-  const conversation = useConversation(conversationId, {
+  const liveConversation = useConversation(conversationId, {
     refreshKey: conversationRefreshKey(visit),
     onChanged: onConversationChanged,
     taskId: visit ? (latestVisitTask(visit)?.taskId ?? null) : null,
   });
+  const conversation = useConversationBefore(
+    useUnsentReplies(liveConversation, visit?.id ?? null),
+    attempt.nextStartedAt,
+  );
   const replying =
+    !attempt.readOnly &&
     conversationId !== null &&
     canCreateComments &&
     acceptsReplies(conversation.conversation);
   const canQuote =
-    renderMessageBox !== null &&
+    !attempt.readOnly &&
+    messageBox !== null &&
     canWriteExecutions &&
     !replying &&
     visit !== null &&
@@ -167,23 +189,31 @@ export function StepPage({
   const runs = useMemo((): StepThreadRun[] => {
     if (!visit) return [];
     if (thread.thread && thread.thread.runs.length > 0) {
-      return buildThreadRuns(thread.thread.runs, execution.visits);
+      return buildThreadRuns(thread.thread.runs, run.visits);
     }
     if (thread.loading) return [];
     return visitThreadRuns(visit);
-  }, [visit, thread, execution.visits]);
+  }, [visit, thread, run.visits]);
+  const nodeVisits = useMemo(
+    () => run.visits.filter((candidate) => candidate.nodeId === step.nodeId),
+    [run.visits, step.nodeId],
+  );
   const shownRun = selectLogsRun(runs, logsRunNumber);
+  const earlierAttempt = attempt.readOnly ? attempt.number : null;
   const startsAtBottom =
-    activeTab === "conversation"
+    earlierAttempt === null &&
+    (activeTab === "conversation"
       ? visit?.nodeKind === "step"
-      : activeTab === "logs" && shownRun !== null && isRunLive(shownRun.status);
+      : activeTab === "logs" &&
+        shownRun !== null &&
+        isRunLive(shownRun.status));
   const startsAtBottomRef = useRef(startsAtBottom);
   startsAtBottomRef.current = startsAtBottom;
   useLayoutEffect(() => {
     const element = scrollRef.current;
     if (!element) return;
     element.scrollTop = startsAtBottomRef.current ? element.scrollHeight : 0;
-  }, [scrollRef, activeTab, logsRunNumber]);
+  }, [scrollRef, activeTab, logsRunNumber, earlierAttempt]);
 
   const readLoadedLogs = useTaskRunLogsSnapshot();
   const pageMenuActions: StepMenuAction[] = shownRun
@@ -234,7 +264,7 @@ export function StepPage({
       return (
         <WaitVisitPanel
           visit={visit}
-          workItemId={execution.workItemId}
+          workItemId={run.workItemId}
           controls={waitControls}
           onOpenDetails={openVisitDetails}
         />
@@ -247,17 +277,18 @@ export function StepPage({
       return (
         <StepTimeline
           runs={runs}
-          visits={step.visits}
+          visits={nodeVisits}
+          readOnly={attempt.readOnly}
           conversation={conversationId !== null ? conversation : null}
           agentName={step.title}
           scrollRef={scrollRef}
           focusRunNumber={logsRunNumber}
-          onQuote={canQuote ? setQuote : undefined}
-          onOpenOutput={(run) => {
-            openVisitIo(run.visitId ?? visit.id);
+          onQuote={canQuote ? quoteInDraft : undefined}
+          onOpenOutput={(threadRun) => {
+            openVisitIo(threadRun.visitId ?? visit.id);
           }}
-          onOpenLogs={(run) => {
-            openLogs(run.runNumber);
+          onOpenLogs={(threadRun) => {
+            openLogs(threadRun.runNumber);
           }}
           onOpenDetails={openVisitIo}
         />
@@ -280,19 +311,28 @@ export function StepPage({
     );
   })();
 
-  const messageBox =
-    replying || renderMessageBox ? (
-      <Box sx={{ px: { xs: 1.5, md: 4 } }}>
+  const footer =
+    replying || messageBox ? (
+      <Box
+        id={STEP_FOOTER_ID}
+        tabIndex={-1}
+        sx={{ px: { xs: 1.5, md: 4 }, outline: "none" }}
+      >
         <Box sx={{ maxWidth: THREAD_COLUMN_WIDTH, mx: "auto" }}>
-          {replying ? (
-            <ConversationMessageBox data={conversation} agentName={step.title} />
+          {attempt.readOnly ? (
+            <ReadOnlyAttemptNote
+              number={attempt.number}
+              onShowLatest={attempt.onShowLatest}
+            />
+          ) : replying && visit ? (
+            <StepReplyBox
+              run={run}
+              visit={visit}
+              data={conversation}
+              agentName={step.title}
+            />
           ) : (
-            renderMessageBox?.({
-              quote,
-              onClearQuote: () => {
-                setQuote(null);
-              },
-            })
+            messageBox
           )}
         </Box>
       </Box>
@@ -316,9 +356,11 @@ export function StepPage({
         step={statusStep}
         runs={runs}
         run={shownRun}
-        onRunChange={(run) => {
-          onNavigate({ run });
+        onRunChange={(runNumber) => {
+          onNavigate({ run: runNumber });
         }}
+        carriedFrom={visit ? (attempt.carried.get(visit.id) ?? null) : null}
+        attemptPicker={attempt.picker}
         menu={renderStepMenu(pageMenuActions)}
       />
       <StepPageTabs
@@ -332,6 +374,7 @@ export function StepPage({
           onNavigate({ view: next });
         }}
         context={statusLineGone ? statusStep : null}
+        earlierAttempt={earlierAttempt}
       />
       <Box
         {...stepTabPanelProps(activeTab)}
@@ -357,10 +400,10 @@ export function StepPage({
         ) : (
           <ConversationScroller
             data={conversation}
-            follow={conversationId !== null}
+            follow={conversationId !== null && !attempt.readOnly}
             scrollRef={scrollRef}
             pageScroll
-            footer={messageBox}
+            footer={footer}
             testId="step-thread-scroll"
             px={{ xs: 1.5, md: 4 }}
           >
@@ -384,41 +427,6 @@ export function StepPage({
       </Box>
     </Box>
   );
-}
-
-/**
- * Whether `target` has scrolled out of the top of `root` (under its sticky
- * tab bar), watched with an `IntersectionObserver` rather than a scroll
- * listener. Always `false` where the observer isn't available.
- */
-function useScrolledAway(
-  target: RefObject<HTMLElement | null>,
-  root: RefObject<HTMLElement | null>,
-): boolean {
-  const [away, setAway] = useState(false);
-  useEffect(() => {
-    const element = target.current;
-    if (!element || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries.at(-1);
-        if (!entry) return;
-        const rootTop = entry.rootBounds?.top ?? 0;
-        setAway(
-          !entry.isIntersecting && entry.boundingClientRect.top < rootTop,
-        );
-      },
-      {
-        root: root.current,
-        rootMargin: `-${String(STEP_TABS_BAR_HEIGHT)}px 0px 0px 0px`,
-      },
-    );
-    observer.observe(element);
-    return () => {
-      observer.disconnect();
-    };
-  }, [target, root]);
-  return away;
 }
 
 /** Changes when the visit moves or its latest attempt starts or settles. */

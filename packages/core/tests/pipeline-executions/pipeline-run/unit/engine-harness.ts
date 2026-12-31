@@ -63,6 +63,7 @@ export class RunSimulator {
     this.state = {
       run: {
         id: "run",
+        attemptNumber: 1,
         status: "active",
         endNodeId: null,
         error: null,

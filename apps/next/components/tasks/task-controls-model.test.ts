@@ -18,11 +18,16 @@ type Status = ConversationTaskContract["status"];
 const standalone = (status: Status, kind: "agent" | "code" = "agent") => ({
   ...buildTask({ status, kind, conversationId }),
   visitId: null,
+  pipelineRunStatus: null,
 });
 
-const pipelineStep = (status: Status) => ({
+const pipelineStep = (
+  status: Status,
+  pipelineRunStatus: "active" | "waiting" | "failed" = "failed",
+) => ({
   ...buildTask({ status, pipelineRunId, nodeId: "implement", conversationId }),
   visitId,
+  pipelineRunStatus,
 });
 
 const conversationTask = (
@@ -176,7 +181,11 @@ describe("taskControlsFor (decision 23)", () => {
       canWriteExecutions: true,
     });
     expect(shown(controls)).toEqual(["steer", "ask"]);
-    expect(controls.steer).toEqual({ pipelineRunId, visitId });
+    expect(controls.steer).toEqual({
+      pipelineRunId,
+      visitId,
+      blockedReason: null,
+    });
   });
 
   test("Retry with steering works on a step Task that never handed over", () => {
@@ -186,7 +195,25 @@ describe("taskControlsFor (decision 23)", () => {
         conversation: null,
         canWriteExecutions: true,
       }).steer,
-    ).toEqual({ pipelineRunId, visitId });
+    ).toEqual({
+      pipelineRunId,
+      visitId,
+      blockedReason: null,
+    });
+  });
+
+  test("Retry with steering is disabled while the pipeline run is open", () => {
+    for (const runStatus of ["active", "waiting"] as const) {
+      const controls = taskControlsFor({
+        task: pipelineStep("succeeded", runStatus),
+        conversation: null,
+        canWriteExecutions: true,
+      });
+      expect(controls.steer?.blockedReason).toBe(
+        "Available once the run finishes",
+      );
+      expect(controls.ask).toBe(true);
+    }
   });
 
   test("Ask shows on a standalone step definition's settled Task", () => {
@@ -204,7 +231,11 @@ describe("taskControlsFor (decision 23)", () => {
   });
 
   test("a chat shows only Cancel and Retry beside its composer", () => {
-    const task = { ...buildTask({ conversationId }), visitId: null };
+    const task = {
+      ...buildTask({ conversationId }),
+      visitId: null,
+      pipelineRunStatus: null,
+    };
     expect(
       shown(
         taskControlsFor({

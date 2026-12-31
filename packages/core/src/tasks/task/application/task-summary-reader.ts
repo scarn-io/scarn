@@ -5,6 +5,7 @@ import type {
 } from "@scarn/core/common/contracts/started-by";
 import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
+import type { PipelineRunStatus } from "@scarn/core/pipeline-executions/pipeline-run/contracts/pipeline-run-status";
 import type { TaskKind } from "@scarn/core/tasks/task-run/contracts/task-run-terms";
 import type { TaskStatus } from "../contracts/task-status";
 
@@ -47,6 +48,7 @@ export type TaskSummaryRecord = {
   nodeId: string | null;
   /** The step visit's pipeline name and its execution's 1-based number on the work item. */
   pipelineRun: { name: string; number: number } | null;
+  pipelineRunStatus: PipelineRunStatus | null;
   /** Where the latest run sits: attempt `attempt` of turn `turn`; `null` before the first run. */
   latestRun: { turn: number; attempt: number } | null;
   /** See `taskSummarySchema.durationMs`. */

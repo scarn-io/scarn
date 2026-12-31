@@ -141,6 +141,65 @@ function CrumbLink({
   );
 }
 
+/**
+ * The title and what sits beside it, then the actions: at the row's end when
+ * they fit, else on their own row from its start.
+ */
+function TitleRow({
+  title,
+  actions,
+  children,
+}: {
+  title: string | undefined;
+  actions: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <Stack
+      direction="row"
+      alignItems="center"
+      flexWrap="wrap"
+      useFlexGap
+      columnGap={1.5}
+      rowGap={1}
+      sx={{ mt: 0.75 }}
+    >
+      <Stack
+        direction="row"
+        alignItems="center"
+        flexWrap="wrap"
+        useFlexGap
+        columnGap={1.5}
+        rowGap={0.5}
+        sx={{ flex: "1 1 auto", minWidth: 0, maxWidth: "100%" }}
+      >
+        {title !== undefined ? (
+          <Typography
+            component="h1"
+            noWrap
+            title={title}
+            sx={{ fontSize: 19, fontWeight: 600, minWidth: 0 }}
+          >
+            {title}
+          </Typography>
+        ) : null}
+        {children}
+      </Stack>
+      {actions ? (
+        <Stack
+          direction="row"
+          alignItems="center"
+          flexWrap="wrap"
+          useFlexGap
+          gap={1}
+        >
+          {actions}
+        </Stack>
+      ) : null}
+    </Stack>
+  );
+}
+
 export function RunHeader(props: RunHeaderProps) {
   const { run, actions, fallbackTitle } = props;
   const projectPath = useProjectPath();
@@ -196,41 +255,15 @@ export function RunHeader(props: RunHeaderProps) {
       </Typography>
       {run ? (
         <>
-          <Stack
-            direction="row"
-            alignItems="center"
-            flexWrap="wrap"
-            useFlexGap
-            columnGap={1.5}
-            rowGap={0.5}
-            sx={{ mt: 0.75 }}
-          >
-            <Typography
-              component="h1"
-              noWrap
-              title={run.title}
-              sx={{ fontSize: 19, fontWeight: 600, minWidth: 0 }}
-            >
-              {run.title}
-            </Typography>
+          <TitleRow title={run.title} actions={actions}>
             <StatusPill status={run.status} />
             <OutcomeChip status={run.status} outcome={run.outcome} />
-            {actions ? (
-              <Stack
-                direction="row"
-                spacing={1}
-                alignItems="center"
-                sx={{ ml: "auto" }}
-              >
-                {actions}
-              </Stack>
-            ) : null}
-          </Stack>
+          </TitleRow>
           <Typography
             variant="caption"
             component="div"
             data-testid="run-header-caption"
-            sx={{ color: "text.disabled", mt: 0.25 }}
+            sx={{ color: "text.disabled", mt: { xs: 1, lg: 0.5 } }}
           >
             {captionParts({ ...props, run }, workItemHref, scheduleHref).map(
               (part, index) => (
@@ -243,33 +276,7 @@ export function RunHeader(props: RunHeaderProps) {
           </Typography>
         </>
       ) : fallbackTitle !== undefined || actions ? (
-        <Stack
-          direction="row"
-          alignItems="center"
-          columnGap={1.5}
-          sx={{ mt: 0.75 }}
-        >
-          {fallbackTitle !== undefined ? (
-            <Typography
-              component="h1"
-              noWrap
-              title={fallbackTitle}
-              sx={{ fontSize: 19, fontWeight: 600, minWidth: 0 }}
-            >
-              {fallbackTitle}
-            </Typography>
-          ) : null}
-          {actions ? (
-            <Stack
-              direction="row"
-              spacing={1}
-              alignItems="center"
-              sx={{ ml: "auto" }}
-            >
-              {actions}
-            </Stack>
-          ) : null}
-        </Stack>
+        <TitleRow title={fallbackTitle} actions={actions} />
       ) : null}
     </Box>
   );

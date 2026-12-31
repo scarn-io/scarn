@@ -6956,6 +6956,7 @@ export type GetApiTasksByTaskIdResponses = {
         pipelineRunId: string | null;
         nodeId: string | null;
         visitId: string | null;
+        pipelineRunStatus: 'active' | 'waiting' | 'succeeded' | 'failed' | 'cancelled' | null;
     };
 };
 
@@ -20756,6 +20757,7 @@ export type GetApiPipelineExecutionsResponses = {
             pipelineDefinitionId: string;
             pipelineDefinitionVersionId: string;
             runStatus: 'active' | 'waiting' | 'succeeded' | 'failed' | 'cancelled';
+            attemptNumber: number;
             status: 'queued' | 'running' | 'waiting' | 'succeeded' | 'failed' | 'cancelled';
             waitingFor: 'decision' | 'reply' | null;
             endNodeId: string | null;
@@ -21005,6 +21007,7 @@ export type PostApiPipelineExecutionsResponses = {
         pipelineDefinitionId: string;
         pipelineDefinitionVersionId: string;
         runStatus: 'active' | 'waiting' | 'succeeded' | 'failed' | 'cancelled';
+        attemptNumber: number;
         status: 'queued' | 'running' | 'waiting' | 'succeeded' | 'failed' | 'cancelled';
         waitingFor: 'decision' | 'reply' | null;
         endNodeId: string | null;
@@ -21055,6 +21058,46 @@ export type PostApiPipelineExecutionsResponses = {
         output: {
             [key: string]: unknown;
         } | null;
+        attempts: Array<{
+            number: number;
+            kind: 'start' | 'rerun' | 'steer' | 'overrule' | 'rerun_failed';
+            fromVisitId: string | null;
+            startedByUserId: string | null;
+            startedAt: string;
+            status: 'active' | 'waiting' | 'succeeded' | 'failed' | 'cancelled';
+            endNodeId: string | null;
+            error: {
+                name: string;
+                message: string;
+                cause?: unknown;
+            } | null;
+            output: {
+                [key: string]: unknown;
+            } | null;
+            cancelledByUserId: string | null;
+            completedAt: string | null;
+            laneGroups: {
+                [key: string]: {
+                    status: 'open' | 'merged' | 'failed';
+                    laneCount: number;
+                };
+            };
+            lanes: {
+                [key: string]: {
+                    status: 'pending' | 'active' | 'arrived' | 'ended' | 'failed' | 'cancelled';
+                    arrivedAtNodeId: string | null;
+                    arrivalArgs: {
+                        [key: string]: unknown;
+                    } | null;
+                    arrivedFromVisitId: string | null;
+                    arrivalTransition: {
+                        kind: string;
+                        index: number;
+                    } | null;
+                    mergedIntoVisitId: string | null;
+                };
+            };
+        }>;
         visits: Array<{
             id: string;
             nodeId: string;
@@ -21070,6 +21113,9 @@ export type PostApiPipelineExecutionsResponses = {
                 [key: string]: unknown;
             } | null;
             status: 'active' | 'waiting' | 'succeeded' | 'failed' | 'cancelled' | 'superseded';
+            attemptNumber: number;
+            supersededInAttempt: number | null;
+            statusBeforeSuperseded: 'active' | 'waiting' | 'succeeded' | 'failed' | 'cancelled' | 'superseded' | null;
             waitFor: 'decision' | 'reply' | null;
             actions: Array<{
                 key: string;
@@ -21314,6 +21360,7 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdRerunRe
         pipelineDefinitionId: string;
         pipelineDefinitionVersionId: string;
         runStatus: 'active' | 'waiting' | 'succeeded' | 'failed' | 'cancelled';
+        attemptNumber: number;
         status: 'queued' | 'running' | 'waiting' | 'succeeded' | 'failed' | 'cancelled';
         waitingFor: 'decision' | 'reply' | null;
         endNodeId: string | null;
@@ -21364,6 +21411,46 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdRerunRe
         output: {
             [key: string]: unknown;
         } | null;
+        attempts: Array<{
+            number: number;
+            kind: 'start' | 'rerun' | 'steer' | 'overrule' | 'rerun_failed';
+            fromVisitId: string | null;
+            startedByUserId: string | null;
+            startedAt: string;
+            status: 'active' | 'waiting' | 'succeeded' | 'failed' | 'cancelled';
+            endNodeId: string | null;
+            error: {
+                name: string;
+                message: string;
+                cause?: unknown;
+            } | null;
+            output: {
+                [key: string]: unknown;
+            } | null;
+            cancelledByUserId: string | null;
+            completedAt: string | null;
+            laneGroups: {
+                [key: string]: {
+                    status: 'open' | 'merged' | 'failed';
+                    laneCount: number;
+                };
+            };
+            lanes: {
+                [key: string]: {
+                    status: 'pending' | 'active' | 'arrived' | 'ended' | 'failed' | 'cancelled';
+                    arrivedAtNodeId: string | null;
+                    arrivalArgs: {
+                        [key: string]: unknown;
+                    } | null;
+                    arrivedFromVisitId: string | null;
+                    arrivalTransition: {
+                        kind: string;
+                        index: number;
+                    } | null;
+                    mergedIntoVisitId: string | null;
+                };
+            };
+        }>;
         visits: Array<{
             id: string;
             nodeId: string;
@@ -21379,6 +21466,9 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdRerunRe
                 [key: string]: unknown;
             } | null;
             status: 'active' | 'waiting' | 'succeeded' | 'failed' | 'cancelled' | 'superseded';
+            attemptNumber: number;
+            supersededInAttempt: number | null;
+            statusBeforeSuperseded: 'active' | 'waiting' | 'succeeded' | 'failed' | 'cancelled' | 'superseded' | null;
             waitFor: 'decision' | 'reply' | null;
             actions: Array<{
                 key: string;
@@ -21637,6 +21727,7 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdRouteRe
         pipelineDefinitionId: string;
         pipelineDefinitionVersionId: string;
         runStatus: 'active' | 'waiting' | 'succeeded' | 'failed' | 'cancelled';
+        attemptNumber: number;
         status: 'queued' | 'running' | 'waiting' | 'succeeded' | 'failed' | 'cancelled';
         waitingFor: 'decision' | 'reply' | null;
         endNodeId: string | null;
@@ -21687,6 +21778,46 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdRouteRe
         output: {
             [key: string]: unknown;
         } | null;
+        attempts: Array<{
+            number: number;
+            kind: 'start' | 'rerun' | 'steer' | 'overrule' | 'rerun_failed';
+            fromVisitId: string | null;
+            startedByUserId: string | null;
+            startedAt: string;
+            status: 'active' | 'waiting' | 'succeeded' | 'failed' | 'cancelled';
+            endNodeId: string | null;
+            error: {
+                name: string;
+                message: string;
+                cause?: unknown;
+            } | null;
+            output: {
+                [key: string]: unknown;
+            } | null;
+            cancelledByUserId: string | null;
+            completedAt: string | null;
+            laneGroups: {
+                [key: string]: {
+                    status: 'open' | 'merged' | 'failed';
+                    laneCount: number;
+                };
+            };
+            lanes: {
+                [key: string]: {
+                    status: 'pending' | 'active' | 'arrived' | 'ended' | 'failed' | 'cancelled';
+                    arrivedAtNodeId: string | null;
+                    arrivalArgs: {
+                        [key: string]: unknown;
+                    } | null;
+                    arrivedFromVisitId: string | null;
+                    arrivalTransition: {
+                        kind: string;
+                        index: number;
+                    } | null;
+                    mergedIntoVisitId: string | null;
+                };
+            };
+        }>;
         visits: Array<{
             id: string;
             nodeId: string;
@@ -21702,6 +21833,9 @@ export type PostApiPipelineExecutionsByPipelineExecutionIdVisitsByVisitIdRouteRe
                 [key: string]: unknown;
             } | null;
             status: 'active' | 'waiting' | 'succeeded' | 'failed' | 'cancelled' | 'superseded';
+            attemptNumber: number;
+            supersededInAttempt: number | null;
+            statusBeforeSuperseded: 'active' | 'waiting' | 'succeeded' | 'failed' | 'cancelled' | 'superseded' | null;
             waitFor: 'decision' | 'reply' | null;
             actions: Array<{
                 key: string;
@@ -22144,6 +22278,7 @@ export type PutApiPipelineExecutionsByPipelineExecutionIdCancelResponses = {
         pipelineDefinitionId: string;
         pipelineDefinitionVersionId: string;
         runStatus: 'active' | 'waiting' | 'succeeded' | 'failed' | 'cancelled';
+        attemptNumber: number;
         status: 'queued' | 'running' | 'waiting' | 'succeeded' | 'failed' | 'cancelled';
         waitingFor: 'decision' | 'reply' | null;
         endNodeId: string | null;
@@ -22194,6 +22329,46 @@ export type PutApiPipelineExecutionsByPipelineExecutionIdCancelResponses = {
         output: {
             [key: string]: unknown;
         } | null;
+        attempts: Array<{
+            number: number;
+            kind: 'start' | 'rerun' | 'steer' | 'overrule' | 'rerun_failed';
+            fromVisitId: string | null;
+            startedByUserId: string | null;
+            startedAt: string;
+            status: 'active' | 'waiting' | 'succeeded' | 'failed' | 'cancelled';
+            endNodeId: string | null;
+            error: {
+                name: string;
+                message: string;
+                cause?: unknown;
+            } | null;
+            output: {
+                [key: string]: unknown;
+            } | null;
+            cancelledByUserId: string | null;
+            completedAt: string | null;
+            laneGroups: {
+                [key: string]: {
+                    status: 'open' | 'merged' | 'failed';
+                    laneCount: number;
+                };
+            };
+            lanes: {
+                [key: string]: {
+                    status: 'pending' | 'active' | 'arrived' | 'ended' | 'failed' | 'cancelled';
+                    arrivedAtNodeId: string | null;
+                    arrivalArgs: {
+                        [key: string]: unknown;
+                    } | null;
+                    arrivedFromVisitId: string | null;
+                    arrivalTransition: {
+                        kind: string;
+                        index: number;
+                    } | null;
+                    mergedIntoVisitId: string | null;
+                };
+            };
+        }>;
         visits: Array<{
             id: string;
             nodeId: string;
@@ -22209,6 +22384,9 @@ export type PutApiPipelineExecutionsByPipelineExecutionIdCancelResponses = {
                 [key: string]: unknown;
             } | null;
             status: 'active' | 'waiting' | 'succeeded' | 'failed' | 'cancelled' | 'superseded';
+            attemptNumber: number;
+            supersededInAttempt: number | null;
+            statusBeforeSuperseded: 'active' | 'waiting' | 'succeeded' | 'failed' | 'cancelled' | 'superseded' | null;
             waitFor: 'decision' | 'reply' | null;
             actions: Array<{
                 key: string;
@@ -24163,6 +24341,7 @@ export type GetApiPipelineExecutionsByPipelineExecutionIdResponses = {
         pipelineDefinitionId: string;
         pipelineDefinitionVersionId: string;
         runStatus: 'active' | 'waiting' | 'succeeded' | 'failed' | 'cancelled';
+        attemptNumber: number;
         status: 'queued' | 'running' | 'waiting' | 'succeeded' | 'failed' | 'cancelled';
         waitingFor: 'decision' | 'reply' | null;
         endNodeId: string | null;
@@ -24213,6 +24392,46 @@ export type GetApiPipelineExecutionsByPipelineExecutionIdResponses = {
         output: {
             [key: string]: unknown;
         } | null;
+        attempts: Array<{
+            number: number;
+            kind: 'start' | 'rerun' | 'steer' | 'overrule' | 'rerun_failed';
+            fromVisitId: string | null;
+            startedByUserId: string | null;
+            startedAt: string;
+            status: 'active' | 'waiting' | 'succeeded' | 'failed' | 'cancelled';
+            endNodeId: string | null;
+            error: {
+                name: string;
+                message: string;
+                cause?: unknown;
+            } | null;
+            output: {
+                [key: string]: unknown;
+            } | null;
+            cancelledByUserId: string | null;
+            completedAt: string | null;
+            laneGroups: {
+                [key: string]: {
+                    status: 'open' | 'merged' | 'failed';
+                    laneCount: number;
+                };
+            };
+            lanes: {
+                [key: string]: {
+                    status: 'pending' | 'active' | 'arrived' | 'ended' | 'failed' | 'cancelled';
+                    arrivedAtNodeId: string | null;
+                    arrivalArgs: {
+                        [key: string]: unknown;
+                    } | null;
+                    arrivedFromVisitId: string | null;
+                    arrivalTransition: {
+                        kind: string;
+                        index: number;
+                    } | null;
+                    mergedIntoVisitId: string | null;
+                };
+            };
+        }>;
         visits: Array<{
             id: string;
             nodeId: string;
@@ -24228,6 +24447,9 @@ export type GetApiPipelineExecutionsByPipelineExecutionIdResponses = {
                 [key: string]: unknown;
             } | null;
             status: 'active' | 'waiting' | 'succeeded' | 'failed' | 'cancelled' | 'superseded';
+            attemptNumber: number;
+            supersededInAttempt: number | null;
+            statusBeforeSuperseded: 'active' | 'waiting' | 'succeeded' | 'failed' | 'cancelled' | 'superseded' | null;
             waitFor: 'decision' | 'reply' | null;
             actions: Array<{
                 key: string;

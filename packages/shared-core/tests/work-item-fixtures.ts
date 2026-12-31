@@ -115,6 +115,7 @@ export function makeRunListItem(
     pipelineDefinitionId: "pipeline-def-1",
     pipelineDefinitionVersionId: "pipeline-def-1-v1",
     runStatus: "waiting",
+    attemptNumber: 1,
     status: "waiting",
     waitingFor: "reply",
     endNodeId: null,

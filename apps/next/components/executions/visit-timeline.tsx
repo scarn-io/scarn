@@ -20,6 +20,8 @@ import {
   type VisitTimelineStep,
 } from "./visit-timeline-entries";
 
+const NONE_CARRIED: ReadonlyMap<string, number> = new Map();
+
 const OPEN_STATUSES: ReadonlySet<VisitDisplayStatus> = new Set([
   "failed",
   "timeout",
@@ -31,6 +33,8 @@ const OPEN_STATUSES: ReadonlySet<VisitDisplayStatus> = new Set([
 type ChildRow = {
   key: string;
   entry: VisitTimelineEntry;
+  /** Every visit the row stands for. */
+  entries: readonly VisitTimelineEntry[];
   status: VisitDisplayStatus;
   label: string;
   note: string;
@@ -49,6 +53,7 @@ function laneRows(lanes: readonly VisitTimelineEntry[], depth: 1 | 2) {
   return lanes.map((lane): ChildRow => ({
     key: lane.visit.id,
     entry: lane,
+    entries: [lane],
     status: lane.status,
     label: lane.laneName ?? lane.label,
     note: lane.note,
@@ -84,6 +89,7 @@ function childRows(
       rows.push({
         key: entry.visit.id,
         entry,
+        entries: [entry],
         status: entry.status,
         label,
         note: entry.note,
@@ -99,6 +105,7 @@ function passRow(pass: VisitTimelinePass): ChildRow {
   return {
     key: `pass:${pass.entry.visit.id}`,
     entry: pass.entry,
+    entries: pass.lanes.length > 0 ? pass.lanes : [pass.entry],
     status: pass.status,
     label: passLabel(pass),
     note: pass.entry.note,
@@ -107,8 +114,20 @@ function passRow(pass: VisitTimelinePass): ChildRow {
   };
 }
 
+/** The attempt a row's visits were all carried from; `null` when any ran in this one. */
+function carriedFrom(
+  carried: ReadonlyMap<string, number>,
+  entry: VisitTimelineEntry,
+  entries: readonly VisitTimelineEntry[],
+): number | null {
+  return entries.every(({ visit }) => carried.has(visit.id))
+    ? (carried.get(entry.visit.id) ?? null)
+    : null;
+}
+
 function StepGroup({
   step,
+  carried,
   selectedVisitId,
   open,
   showSuperseded,
@@ -117,6 +136,7 @@ function StepGroup({
   onHover,
 }: {
   step: VisitTimelineStep;
+  carried: ReadonlyMap<string, number>;
   selectedVisitId: string | null;
   open: boolean;
   showSuperseded: boolean;
@@ -125,6 +145,7 @@ function StepGroup({
   onHover: (nodeId: string | null) => void;
 }) {
   const rows = childRows(step, showSuperseded);
+  const stepCarriedFrom = carriedFrom(carried, step.entry, step.entries);
   const childSelected =
     open && rows.some((row) => row.entry.visit.id === selectedVisitId);
   const stepActive =
@@ -158,6 +179,7 @@ function StepGroup({
             status={step.status}
             mono={false}
             struck={step.status === "superseded"}
+            carriedFrom={stepCarriedFrom}
           />
           <Stack alignItems="flex-end" sx={{ pt: 0.25 }}>
             <RowDuration timing={step.timing} running={step.running} />
@@ -235,6 +257,11 @@ function StepGroup({
                       status={row.status}
                       mono
                       struck={superseded}
+                      carriedFrom={
+                        stepCarriedFrom === null
+                          ? carriedFrom(carried, row.entry, row.entries)
+                          : null
+                      }
                     />
                     <Box sx={{ pt: 0.25 }}>
                       <RowDuration
@@ -264,15 +291,19 @@ const opensByDefault = (
 /**
  * The run rail's steps: one row per step the run reached, in the order it
  * reached them, with its loop passes and lanes nested and collapsible under
- * it. Visits a rerun superseded nest under their step, behind a toggle.
+ * it. Visits a rerun superseded nest under their step, behind a toggle, and
+ * steps an earlier attempt ran say which one.
  */
 export function VisitTimeline({
   entries,
+  carried = NONE_CARRIED,
   selectedVisitId,
   onSelect,
   onHover = () => {},
 }: {
   entries: readonly VisitTimelineStep[];
+  /** Visits carried from an earlier attempt: visit id to its number. */
+  carried?: ReadonlyMap<string, number>;
   selectedVisitId: string | null;
   onSelect: (entry: VisitTimelineEntry) => void;
   onHover?: (nodeId: string | null) => void;
@@ -335,6 +366,7 @@ export function VisitTimeline({
               <StepGroup
                 key={step.nodeId}
                 step={step}
+                carried={carried}
                 selectedVisitId={selectedVisitId}
                 open={open}
                 showSuperseded={showSuperseded}

@@ -4,6 +4,7 @@ import {
   type NodeVisitContract,
   type PipelineExecutionContract,
   type PipelineVersionContract,
+  type RunAttemptContract,
   type TaskRunContract,
   type VisitTaskContract,
 } from "@scarn/api/frontend-contracts";
@@ -45,6 +46,9 @@ export function buildVisit(
     transition: { kind: "start", index: 0 },
     routing: null,
     status: "succeeded",
+    attemptNumber: 1,
+    supersededInAttempt: null,
+    statusBeforeSuperseded: null,
     waitFor: null,
     actions: null,
     input: {},
@@ -87,6 +91,26 @@ export function buildLane(
   };
 }
 
+export function buildRunAttempt(
+  overrides: Partial<RunAttemptContract> & { number: number },
+): RunAttemptContract {
+  return {
+    kind: overrides.number === 1 ? "start" : "rerun",
+    fromVisitId: null,
+    startedByUserId: null,
+    startedAt: "2026-06-05T12:00:00.000Z",
+    status: "succeeded",
+    endNodeId: null,
+    error: null,
+    output: null,
+    cancelledByUserId: null,
+    completedAt: null,
+    laneGroups: {},
+    lanes: {},
+    ...overrides,
+  };
+}
+
 export function buildRunExecution(
   overrides: Partial<Omit<PipelineExecutionContract, "id">> & { id: string },
 ): PipelineExecutionContract {
@@ -97,6 +121,7 @@ export function buildRunExecution(
     pipelineDefinitionId: parseUuidV7(DEFINITION_ID),
     pipelineDefinitionVersionId: parseUuidV7(VERSION_ID),
     runStatus: "succeeded",
+    attemptNumber: 1,
     status: "succeeded",
     waitingFor: null,
     endNodeId: null,
@@ -110,6 +135,7 @@ export function buildRunExecution(
     updatedAt: "2026-06-05T12:00:10.000Z",
     input: {},
     output: null,
+    attempts: [],
     visits: [],
     laneGroups: [],
     lanes: [],

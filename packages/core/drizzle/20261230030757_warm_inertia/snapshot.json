@@ -1,0 +1,546 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "f8fc37d3-abcb-4dc1-997f-b2bdffca14ab",
+  "prevIds": [
+    "df04c8d9-3771-4b54-862d-c5c9def8b69b"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "pipeline_run_attempt_kind"
+      ],
+      "writes": [
+        "s|enum|public.pipeline_run_attempt_kind",
+        "n|enum|public.pipeline_run_attempt_kind",
+        "e|enum|public.pipeline_run_attempt_kind",
+        "n|type|public.pipeline_run_attempt_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "app",
+        "pipeline_run_attempts"
+      ],
+      "writes": [
+        "s|tbl|app.pipeline_run_attempts",
+        "n|tbl|app.pipeline_run_attempts",
+        "e|tbl|app.pipeline_run_attempts",
+        "n|rel|app.pipeline_run_attempts",
+        "n|type|app.pipeline_run_attempts",
+        "n|rel|app.pipeline_run_attempts_pkey"
+      ],
+      "reads": [
+        "n|sch|app",
+        "n|enum|public.pipeline_run_attempt_kind",
+        "n|enum|public.pipeline_run_status"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "node_visits",
+        "attempt_number"
+      ],
+      "writes": [
+        "s|col|app.node_visits.attempt_number",
+        "n|col|app.node_visits.attempt_number",
+        "e|col|app.node_visits.attempt_number"
+      ],
+      "reads": [
+        "n|tbl|app.node_visits",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "node_visits",
+        "superseded_in_attempt"
+      ],
+      "writes": [
+        "s|col|app.node_visits.superseded_in_attempt",
+        "n|col|app.node_visits.superseded_in_attempt",
+        "e|col|app.node_visits.superseded_in_attempt"
+      ],
+      "reads": [
+        "n|tbl|app.node_visits",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "node_visits",
+        "status_before_superseded"
+      ],
+      "writes": [
+        "s|col|app.node_visits.status_before_superseded",
+        "n|col|app.node_visits.status_before_superseded",
+        "e|col|app.node_visits.status_before_superseded"
+      ],
+      "reads": [
+        "n|tbl|app.node_visits",
+        "n|sch|app",
+        "n|enum|public.node_visit_status"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "app",
+        "pipeline_runs",
+        "attempt_number"
+      ],
+      "writes": [
+        "s|col|app.pipeline_runs.attempt_number",
+        "n|col|app.pipeline_runs.attempt_number",
+        "e|col|app.pipeline_runs.attempt_number"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_runs",
+        "n|sch|app"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "pipeline_run_attempts"
+      ],
+      "writes": [
+        "s|fk|app.pipeline_run_attempts.pipeline_run_attempts_pipeline_run_id_pipeline_runs_id_fkey",
+        "n|fk|app.pipeline_run_attempts.pipeline_run_attempts_pipeline_run_id_pipeline_runs_id_fkey",
+        "e|fk|app.pipeline_run_attempts.pipeline_run_attempts_pipeline_run_id_pipeline_runs_id_fkey",
+        "n|con|app.pipeline_run_attempts.pipeline_run_attempts_pipeline_run_id_pipeline_runs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_run_attempts",
+        "n|sch|app",
+        "n|tbl|app.pipeline_runs",
+        "n|sch|app",
+        "n|col|app.pipeline_run_attempts.pipeline_run_id",
+        "n|col|app.pipeline_runs.id",
+        "e|uniqueness|app.pipeline_runs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "app",
+        "pipeline_run_attempts"
+      ],
+      "writes": [
+        "s|fk|app.pipeline_run_attempts.pipeline_run_attempts_from_visit_id_node_visits_id_fkey",
+        "n|fk|app.pipeline_run_attempts.pipeline_run_attempts_from_visit_id_node_visits_id_fkey",
+        "e|fk|app.pipeline_run_attempts.pipeline_run_attempts_from_visit_id_node_visits_id_fkey",
+        "n|con|app.pipeline_run_attempts.pipeline_run_attempts_from_visit_id_node_visits_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|app.pipeline_run_attempts",
+        "n|sch|app",
+        "n|tbl|app.node_visits",
+        "n|sch|app",
+        "n|col|app.pipeline_run_attempts.from_visit_id",
+        "n|col|app.node_visits.id",
+        "e|uniqueness|app.node_visits.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "name": "pipeline_run_attempts",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "pipeline_run_attempt_kind",
+        "values": [
+          "start",
+          "rerun",
+          "steer",
+          "overrule",
+          "rerun_failed"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "node_visits",
+        "name": "attempt_number",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "node_visits",
+        "name": "superseded_in_attempt",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "node_visits",
+        "name": "status_before_superseded",
+        "type": "node_visit_status",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_run_attempts",
+        "name": "pipeline_run_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_run_attempts",
+        "name": "number",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_run_attempts",
+        "name": "kind",
+        "type": "pipeline_run_attempt_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_run_attempts",
+        "name": "from_visit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_run_attempts",
+        "name": "started_by_user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_run_attempts",
+        "name": "started_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_run_attempts",
+        "name": "status",
+        "type": "pipeline_run_status",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_run_attempts",
+        "name": "end_node_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_run_attempts",
+        "name": "cancelled_by_user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_run_attempts",
+        "name": "completed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_run_attempts",
+        "name": "error_json",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_run_attempts",
+        "name": "output_json",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_run_attempts",
+        "name": "lanes_json",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_run_attempts",
+        "name": "schema_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_runs",
+        "name": "attempt_number",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_run_attempts",
+        "name": "pipeline_run_attempts_pipeline_run_id_pipeline_runs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "pipeline_run_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "pipeline_runs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_run_attempts",
+        "name": "pipeline_run_attempts_from_visit_id_node_visits_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "from_visit_id"
+        ],
+        "schemaTo": "app",
+        "tableTo": "node_visits",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_run_attempts",
+        "name": "pipeline_run_attempts_pkey",
+        "columns": [
+          "pipeline_run_id",
+          "number"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "app",
+        "table": "pipeline_run_attempts",
+        "name": "pipeline_run_attempts_schema_version_check",
+        "value": "\"schema_version\" >= 1",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

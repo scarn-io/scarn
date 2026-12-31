@@ -25,6 +25,11 @@ export type WaitResult = DecisionWaitResult | ReplyWaitResult;
 type NodeVisitBaseProps = {
   id: UuidV7;
   pipelineRunId: UuidV7;
+  /** The run attempt that created the visit. */
+  attemptNumber: number;
+  /** The run attempt that superseded the visit, and its status until then. */
+  supersededInAttempt: number | null;
+  statusBeforeSuperseded: VisitStatus | null;
   nodeId: string;
   laneId: UuidV7 | null;
   fromVisitId: UuidV7 | null;
@@ -89,6 +94,9 @@ const baseFromEngine = (
 ): NodeVisitBaseProps => ({
   id: parseUuidV7(visit.id),
   pipelineRunId,
+  attemptNumber: visit.attemptNumber,
+  supersededInAttempt: visit.supersededInAttempt,
+  statusBeforeSuperseded: visit.statusBeforeSuperseded,
   nodeId: visit.nodeId,
   laneId: optionalUuid(visit.laneId),
   fromVisitId: optionalUuid(visit.fromVisitId),
@@ -114,6 +122,15 @@ abstract class NodeVisitEntityBase<TProps extends NodeVisitBaseProps> {
   }
   get pipelineRunId(): UuidV7 {
     return this.props.pipelineRunId;
+  }
+  get attemptNumber(): number {
+    return this.props.attemptNumber;
+  }
+  get supersededInAttempt(): number | null {
+    return this.props.supersededInAttempt;
+  }
+  get statusBeforeSuperseded(): VisitStatus | null {
+    return this.props.statusBeforeSuperseded;
   }
   get nodeId(): string {
     return this.props.nodeId;
@@ -162,6 +179,12 @@ abstract class NodeVisitEntityBase<TProps extends NodeVisitBaseProps> {
     return {
       ...this.props,
       ...(patch.status !== undefined ? { status: patch.status } : {}),
+      ...(patch.supersededInAttempt !== undefined
+        ? { supersededInAttempt: patch.supersededInAttempt }
+        : {}),
+      ...(patch.statusBeforeSuperseded !== undefined
+        ? { statusBeforeSuperseded: patch.statusBeforeSuperseded }
+        : {}),
       ...(patch.routing !== undefined ? { routing: patch.routing } : {}),
       ...(patch.error !== undefined ? { error: patch.error } : {}),
       ...(patch.completedAt !== undefined
@@ -181,6 +204,9 @@ abstract class NodeVisitEntityBase<TProps extends NodeVisitBaseProps> {
   > {
     return {
       id: this.id,
+      attemptNumber: this.attemptNumber,
+      supersededInAttempt: this.supersededInAttempt,
+      statusBeforeSuperseded: this.statusBeforeSuperseded,
       nodeId: this.nodeId,
       laneId: this.laneId,
       fromVisitId: this.fromVisitId,

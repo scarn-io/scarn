@@ -1008,11 +1008,17 @@ These are part of the format, but the validator rejects them for now, and the Ty
 
 ## Reruns
 
-From the run view, any finished step can be rerun, optionally with a message to the agent. A rerun with a message (**Retry with steering**) continues the step's [conversation](/scarn/guides/steps/#conversations-and-turns): the agent picks up where that conversation left off, and the turn running there is cancelled. The rerun replaces that visit and everything after it. Its args are resolved again from the current history, and work in unaffected lanes keeps running. Rerunning a step inside a lane after its merge reopens the group; when the lane arrives again, the merge fires again with the other lanes' stored args.
+Once a run has succeeded, failed or been cancelled, any finished step can be rerun from the run view, optionally with a message to the agent. If the run is still going or waiting for a person, let it finish or cancel it first. In a cancelled run, only steps outside its lanes can be rerun.
+
+Each rerun starts the run's next **run attempt**. The run keeps its id, and its attempts are numbered from 1. Overruling a route starts one too; automatic retries, loops and answers to questions don't.
+
+A rerun with a message (**Retry with steering**) continues the step's [conversation](/scarn/guides/steps/#conversations-and-turns): the agent picks up where that conversation left off, and a follow-up running or waiting there is cancelled. The rerun replaces that visit and everything after it. Its args are resolved again from the current history, and unaffected lanes keep their results. Rerunning a step inside a lane after its merge reopens the group; when the lane arrives again, the merge fires again with the other lanes' stored args.
 
 ## When a person disagrees with a rule
 
 Rules over an agent's result decide where a run goes. Sometimes a person who reads the trace disagrees: the agent reported a reproduction confidence of 0.78, the rule wants 0.8, and the run failed even though the bug clearly reproduced. If the author marked that rule as a judgement call, the person can **overrule** it: on the step visit the rule routed, they choose which routes the run takes instead and give a reason, and the run carries on from there. The step's result isn't changed and the agent isn't run again. Every later rule still runs against the agent's real output.
+
+Like a [rerun](#reruns), an overrule starts the run's next run attempt. The run must have succeeded or failed first; a cancelled run can't be overruled.
 
 ### Marking judgement calls
 
@@ -1079,7 +1085,7 @@ You can only choose among the node's own routes; an overrule can't jump to an ar
 
 ### `"match": "first"`
 
-The person picks the one route to take instead. Both the route that was taken and the chosen one must be overridable; if no route was taken (the path ended), only the chosen one must be. Every visit after the overruled one is superseded and its open Tasks are cancelled, as in a [rerun](#reruns), and the run continues along the chosen route.
+The person picks the one route to take instead. Both the route that was taken and the chosen one must be overridable; if no route was taken (the path ended), only the chosen one must be. Every visit after the overruled one is superseded, as in a [rerun](#reruns), and the run continues along the chosen route.
 
 ```bash
 scarn runs route 0196a000-0000-7000-8000-0000000000bb --step report-reproduction --to failing-test \
@@ -1112,12 +1118,12 @@ scarn runs route 0196a000-0000-7000-8000-0000000000bb --step triage --add Securi
 
 Only what changed is touched:
 
-- Lanes whose route didn't change keep running and keep their results.
+- Lanes whose route didn't change keep their results.
 - A removed lane is cancelled and its visits are superseded.
 - An added lane joins the same group and starts.
 - A merge whose input changes (it took in a removed lane, or an added lane can reach it) is superseded with everything after it, and fires again once its lanes are ready. Removing the last lane a merge was waiting on lets it fire straight away.
 
-Either way, a run that had finished goes back to active.
+Either way, the run goes back to active.
 
 ### Preview, reason and missing args
 

@@ -122,7 +122,7 @@ describe("ExecutionDetailView", () => {
       const view = renderDetailView();
 
       const menu = await openStepMenu(view);
-      expect(menu.getByText("Attempt 1")).toBeTruthy();
+      expect(menu.getByText("Try 1")).toBeTruthy();
       expect(menu.getByText("Done")).toBeTruthy();
       expect(menu.getByText("scarn/review-abc123")).toBeTruthy();
       expect(menu.getByText(/^Started /)).toBeTruthy();

@@ -22,8 +22,7 @@ import {
 
 /** An event rule's owner is one admission scope of the rule (`''` without `concurrency.key`). */
 export type RunOwner =
-  | { scheduleId: UuidV7 }
-  | { eventRuleId: UuidV7; scope: string };
+  { scheduleId: UuidV7 } | { eventRuleId: UuidV7; scope: string };
 
 export type RunLimit = { max: number; waiting: number };
 
@@ -82,6 +81,21 @@ const openRunsOf = async (
   };
 };
 
+/** How many places the owner's work holds, and how much of it waits. */
+const occupancyOf = async (
+  owner: RunOwner,
+  open: Awaited<ReturnType<typeof openRunsOf>>,
+  tx: DbExecutor,
+): Promise<{ holding: number; waiting: number }> => {
+  const eventOwner =
+    "eventRuleId" in owner
+      ? await findEventRuleAdmissionOwner(owner.eventRuleId, owner.scope, tx)
+      : null;
+  return eventOwner
+    ? await readEventRuleOccupancy(eventOwner, tx)
+    : { holding: open.started.length, waiting: open.held.length };
+};
+
 /**
  * Whether the owner's next run starts now (fewer than `max` started), is
  * created held (fewer than `waiting` held) or is skipped. Locks the owner
@@ -94,21 +108,15 @@ export const admit = async (
   tx: DbExecutor,
 ): Promise<Admission> => {
   const currentLimit = (await lockOwner(owner, deps, tx)) ?? limit;
-  const { runs, started, held } = await openRunsOf(owner, deps, tx);
-  const eventOwner =
-    "eventRuleId" in owner
-      ? await findEventRuleAdmissionOwner(owner.eventRuleId, owner.scope, tx)
-      : null;
-  const occupancy = eventOwner
-    ? await readEventRuleOccupancy(eventOwner, tx)
-    : { holding: started.length, waiting: held.length };
+  const open = await openRunsOf(owner, deps, tx);
+  const occupancy = await occupancyOf(owner, open, tx);
   if (occupancy.holding < currentLimit.max) {
     return { decision: "start" };
   }
   if (occupancy.waiting < currentLimit.waiting) {
     return { decision: "hold" };
   }
-  return { decision: "skip", heldBy: runs.map((run) => run.id) };
+  return { decision: "skip", heldBy: open.runs.map((run) => run.id) };
 };
 
 /**
@@ -125,16 +133,33 @@ export const nextToPromote = async (
   if (!limit) {
     return null;
   }
-  const { started, held } = await openRunsOf(owner, deps, tx);
-  const eventOwner =
-    "eventRuleId" in owner
-      ? await findEventRuleAdmissionOwner(owner.eventRuleId, owner.scope, tx)
-      : null;
-  const holding = eventOwner
-    ? (await readEventRuleOccupancy(eventOwner, tx)).holding
-    : started.length;
-  const next = held[0];
+  const open = await openRunsOf(owner, deps, tx);
+  const { holding } = await occupancyOf(owner, open, tx);
+  const next = open.held[0];
   return next && holding < limit.max ? next : null;
+};
+
+/** An owner with no free place: its `max`, and its started runs, oldest first. */
+export type FullOwner = { max: number; heldBy: UuidV7[] };
+
+/**
+ * The owner's limit when it has no place for another started run; null when
+ * it has one, or is gone. Locks the owner mutex for the rest of `tx`.
+ */
+export const findFullOwner = async (
+  owner: RunOwner,
+  deps: RunAdmissionDeps,
+  tx: DbExecutor,
+): Promise<FullOwner | null> => {
+  const limit = await lockOwner(owner, deps, tx);
+  if (!limit) {
+    return null;
+  }
+  const open = await openRunsOf(owner, deps, tx);
+  const { holding } = await occupancyOf(owner, open, tx);
+  return holding < limit.max
+    ? null
+    : { max: limit.max, heldBy: open.started.map((run) => run.id) };
 };
 
 /** The owner of a run that admission limits; null for any other run. */

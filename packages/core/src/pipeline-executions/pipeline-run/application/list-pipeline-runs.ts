@@ -97,6 +97,7 @@ const toSummaries = async (
       pipelineDefinitionId: run.pipelineGraphId,
       pipelineDefinitionVersionId: run.pipelineGraphVersionId,
       runStatus: run.status,
+      attemptNumber: run.attemptNumber,
       status: deriveDisplayStatus(
         run,
         (visitId) => latestTaskRunning.get(visitId) ?? false,

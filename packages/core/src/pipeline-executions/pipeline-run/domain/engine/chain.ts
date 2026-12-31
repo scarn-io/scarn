@@ -242,6 +242,16 @@ export function descendantsOf(ctx: EngineContext, root: Visit): Visit[] {
   return [...found.values()];
 }
 
+/** Whether the lane, or a lane enclosing it, was cancelled. */
+export function isInCancelledLane(
+  ctx: EngineContext,
+  laneId: string | null,
+): boolean {
+  return enclosingGroups(ctx, laneId).some(
+    (entry) => laneById(ctx, entry.laneId).status === "cancelled",
+  );
+}
+
 /** The lane's group and every enclosing group, innermost first. */
 export function enclosingGroups(ctx: EngineContext, laneId: string | null) {
   const chain: { laneId: string; groupId: string }[] = [];

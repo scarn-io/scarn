@@ -3,6 +3,8 @@ import { CLASSIFIED } from "./engine-fixtures-all";
 import { refusal } from "./engine-fixtures-overrule";
 import {
   classifiedRun,
+  finishedTriage,
+  finishTriage,
   OTHERWISE,
   overridableTriage,
   pickedFork,
@@ -14,18 +16,20 @@ const bug = { ...CLASSIFIED, category: "bug", duplicateCount: 0 };
 const bugNoPages = { ...bug, affectedPages: [] };
 
 describe("decide: overrules on match all", () => {
-  test("adding a lane leaves the running lanes alone", () => {
-    const { run, visitId } = classifiedRun(bug);
-    const reproduce = run.open("reproduce-in-browser");
-    const capture = run.open("capture-screenshot", 0);
+  test("adding a lane carries the other lanes forward", () => {
+    const { run, visitId } = finishedTriage(bug);
+    const carried = run.state.visits.filter((visit) => visit.id !== visitId);
     run.overrule(visitId, [route(0), route(2), route(3)]);
     expect(run.cancelledTasks()).toEqual([]);
-    expect(run.open("reproduce-in-browser")).toEqual(reproduce);
-    expect(run.open("capture-screenshot", 0)).toEqual(capture);
+    expect(
+      run.state.visits.filter((visit) =>
+        carried.some((entry) => entry.id === visit.id),
+      ),
+    ).toEqual(carried);
     expect(run.open("link-duplicates").input).toEqual({ ids: ["d1"] });
     expect(run.state.laneGroups[0]?.laneCount).toBe(3);
-    expect(splitLanes(run)[2]).toMatchObject({
-      index: 2,
+    expect(splitLanes(run).at(-1)).toMatchObject({
+      index: 3,
       origin: "split",
       route: route(3),
       status: "active",
@@ -38,31 +42,32 @@ describe("decide: overrules on match all", () => {
     });
   });
 
-  test("removing a running lane cancels only that lane", () => {
-    const { run, visitId } = classifiedRun();
-    const duplicates = run.open("link-duplicates");
-    const taskId = run.latestTaskId(duplicates.id);
+  test("removing a lane no merge used only touches that lane, and the run finishes again", () => {
+    const { run, visitId } = finishedTriage();
     run.overrule(visitId, [route(0), route(1), route(2)]);
-    expect(run.cancelledTasks()).toEqual([taskId]);
-    expect(run.visits("link-duplicates")[0]?.status).toBe("superseded");
+    expect(run.cancelledTasks()).toEqual([]);
+    expect(
+      run.state.visits
+        .filter((visit) => visit.status === "superseded")
+        .map((visit) => visit.nodeId),
+    ).toEqual(["link-duplicates"]);
     expect(splitLanes(run)[3]?.status).toBe("cancelled");
     expect(run.state.laneGroups[0]?.laneCount).toBe(3);
-    expect(run.open("reproduce-in-browser").status).toBe("active");
-    expect(run.open("notify-security").status).toBe("active");
+    expect(run.queued()).toEqual([]);
+    expect(run.state.run).toMatchObject({
+      status: "succeeded",
+      attemptNumber: 2,
+    });
   });
 
   test("a lane added after a partial merge fired supersedes it, and it fires again", () => {
-    const { run, visitId } = classifiedRun(bugNoPages);
-    run.succeed("reproduce-in-browser", {
-      reproduced: true,
-      observedBehavior: "500 on pay",
-    });
-    const first = run.open("write-failing-test");
+    const { run, visitId } = finishedTriage(bugNoPages);
+    const first = run.visits("write-failing-test")[0];
     run.overrule(visitId, [route(0), route(1)]);
     expect(run.visits("write-failing-test")[0]?.status).toBe("superseded");
     expect(run.visits("add-to-backlog")[0]?.status).toBe("superseded");
     expect(
-      run.state.lanes.find((lane) => lane.id === first.laneId)?.status,
+      run.state.lanes.find((lane) => lane.id === first?.laneId)?.status,
     ).toBe("cancelled");
     expect(splitLanes(run)[0]?.status).toBe("arrived");
     run.succeed("notify-security", { notified: true });
@@ -110,13 +115,8 @@ describe("decide: overrules on match all", () => {
     expect(run.state.run.status).toBe("succeeded");
   });
 
-  test("removing the last lane a merge waited on fires it straight away", () => {
-    const { run, visitId } = classifiedRun();
-    run.succeed("reproduce-in-browser", {
-      reproduced: true,
-      observedBehavior: "500 on pay",
-    });
-    run.succeed("notify-security", { notified: true });
+  test("removing a lane that went into a merge fires the merge again straight away", () => {
+    const { run, visitId } = finishedTriage();
     run.overrule(visitId, [route(0), route(2), route(3)]);
     expect(run.visits("security-sign-off")[0]?.status).toBe("superseded");
     expect(run.open("write-failing-test").input).toEqual({
@@ -125,21 +125,17 @@ describe("decide: overrules on match all", () => {
   });
 
   test("an added each route spawns its item lanes, which merge", () => {
-    const { run, visitId } = classifiedRun(bug);
+    const { run, visitId } = finishedTriage(bug);
     run.overrule(visitId, [route(0), OTHERWISE]);
     expect(
       run.visits("capture-screenshot", { status: "superseded" }),
     ).toHaveLength(2);
+    finishTriage(run);
     run.overrule(visitId, [route(0), route(2)]);
     expect(run.visits("add-to-backlog")[0]?.status).toBe("superseded");
     expect(run.open("capture-screenshot", 1).input).toEqual({ url: "/pay" });
     run.succeed("capture-screenshot", { url: "s/cart.png" }, { item: 0 });
     run.succeed("capture-screenshot", { url: "s/pay.png" }, { item: 1 });
-    run.succeed("reproduce-in-browser", {
-      reproduced: true,
-      observedBehavior: "500 on pay",
-    });
-    run.succeed("write-failing-test", { testPath: "tests/pay.test.ts" });
     expect(run.open("summarise").input).toEqual({
       failingTest: "tests/pay.test.ts",
       screenshots: ["s/cart.png", "s/pay.png"],
@@ -157,7 +153,7 @@ describe("decide: overrules on match all", () => {
 
 describe("decide: overrules on match all, otherwise", () => {
   test("turning every conditional route off switches otherwise on", () => {
-    const { run, visitId } = classifiedRun(bug);
+    const { run, visitId } = finishedTriage(bug);
     run.overrule(visitId, [route(0), OTHERWISE]);
     expect(run.open("add-to-backlog").input).toEqual({
       summary: "Checkout crashes",
@@ -168,7 +164,7 @@ describe("decide: overrules on match all, otherwise", () => {
   });
 
   test("turning one on switches otherwise off", () => {
-    const { run, visitId } = classifiedRun(bugNoPages);
+    const { run, visitId } = finishedTriage(bugNoPages);
     run.overrule(visitId, [route(0), route(3)]);
     expect(run.visits("add-to-backlog")[0]?.status).toBe("superseded");
     expect(run.open("link-duplicates").status).toBe("active");
@@ -233,6 +229,8 @@ describe("decide: overrules on match all, lane counts", () => {
       { merge: false, otherwise: false },
       { left: true, right: true },
     );
+    run.succeed("left", { v: "l" });
+    run.succeed("right", { v: "r" });
     run.overrule(visitId, []);
     expect(run.laneStatuses()).toEqual(["cancelled", "cancelled"]);
     expect(run.state.laneGroups[0]).toMatchObject({
@@ -265,12 +263,14 @@ describe("decide: overrules on match all, lane counts", () => {
   });
 
   test("percent toleratedFailures uses the new laneCount", () => {
-    const { run, visitId } = classifiedRun();
+    const { run, visitId } = finishedTriage();
     Object.assign(run.state.laneGroups[0] ?? {}, {
       toleratedFailures: { percent: 34 },
     });
     run.overrule(visitId, [route(0), route(2)]);
     expect(run.state.laneGroups[0]?.laneCount).toBe(2);
+    finishTriage(run);
+    run.rerun(run.visits("reproduce-in-browser")[0]?.id as string);
     run.succeed("reproduce-in-browser", {
       reproduced: false,
       observedBehavior: "fine",

@@ -130,7 +130,9 @@ export function readVisitRouting(
 export const routeKey = (route: RouteRef): string =>
   route.kind === "otherwise" ? "otherwise" : `route:${String(route.index)}`;
 
-export const sameRoute = (left: RouteRef, right: RouteRef): boolean =>
+type AnyRoute = { kind: string; index: number };
+
+export const sameRoute = (left: AnyRoute, right: AnyRoute): boolean =>
   left.kind === right.kind &&
   (left.kind === "otherwise" || left.index === right.index);
 
@@ -304,7 +306,7 @@ export function describeCondition(record: ConditionRecord): string {
 const plural = (count: number, word: string) =>
   `${String(count)} ${word}${count === 1 ? "" : "s"}`;
 
-/** What a preview says the overrule would do, e.g. "Cancels 2 lanes (1 running Task), reruns Summarise, reopens the run". */
+/** What a preview says the overrule would do, e.g. "Cancels 2 lanes (1 running Task), reruns Summarise, reopens the run as a new attempt". Every overrule starts an attempt, also one that leaves it nothing to run. */
 export function describePreview(
   preview: OverrulePreview,
   titleOf: (nodeId: string) => string,
@@ -334,11 +336,13 @@ export function describePreview(
   if (preview.mergesRerun.length > 0) {
     parts.push(`reruns ${preview.mergesRerun.map(titleOf).join(", ")}`);
   }
-  if (preview.reopensRun) parts.push("reopens the run");
+  parts.push(
+    preview.reopensRun
+      ? "reopens the run as a new attempt"
+      : "starts a new attempt",
+  );
   const sentence = parts.join(", ");
-  return sentence
-    ? `${sentence.charAt(0).toUpperCase()}${sentence.slice(1)}`
-    : "Changes nothing else in the run";
+  return `${sentence.charAt(0).toUpperCase()}${sentence.slice(1)}`;
 }
 
 /**

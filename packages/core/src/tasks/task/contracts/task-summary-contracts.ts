@@ -1,3 +1,4 @@
+import { pipelineRunStatusValues } from "@scarn/core/pipeline-executions/pipeline-run/contracts/pipeline-run-status";
 import { startedBySchema } from "@scarn/core/common/contracts/started-by";
 import { uuidV7Schema } from "@scarn/core/common/contracts/uuid-v7";
 import { z } from "zod";
@@ -121,6 +122,8 @@ export const taskDetailSchema = taskSchema.extend({
   ...taskSummaryFieldsSchema.shape,
   /** The step visit that created the Task; `null` outside a pipeline. */
   visitId: uuidV7Schema.nullable(),
+  /** That step visit's pipeline run's status; `null` outside a pipeline. */
+  pipelineRunStatus: z.enum(pipelineRunStatusValues).nullable(),
 });
 
 /** The Tasks tab's status presets; together they cover every status once. */

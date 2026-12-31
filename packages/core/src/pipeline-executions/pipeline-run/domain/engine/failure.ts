@@ -23,7 +23,8 @@ import type { EngineError } from "../../contracts/pipeline-run-routing";
 
 /**
  * Cancels each open visit and its open Task, and marks its open questions
- * not needed; `status` lets reruns supersede instead.
+ * not needed; `status` lets a new attempt supersede instead, which records
+ * the attempt and the status each visit had.
  */
 export function closeVisits(
   ctx: EngineContext,
@@ -39,7 +40,11 @@ export function closeVisits(
         visitId: visit.id,
         patch:
           status === "superseded"
-            ? { status }
+            ? {
+                status,
+                supersededInAttempt: ctx.run.attemptNumber,
+                statusBeforeSuperseded: visit.status,
+              }
             : { status, completedAt: ctx.options.now },
       });
     }

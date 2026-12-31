@@ -19,37 +19,42 @@ import {
   WRITER,
   fireEvent,
   flushAsyncWork,
+  openFullRerun,
+  openStepRerun,
   renderDetailView,
   setUpDetailViewTests,
+  startAttempt,
   waitFor,
   within,
 } from "./execution-detail-view-fixtures-dom";
+import { RUN_NOT_SETTLED_REASON } from "./execution-step-action-guards";
 
 describe("ExecutionDetailView", () => {
   setUpDetailViewTests();
 
   describe("rerun", () => {
-    test("Re-run from here, in the step's ⋯ menu, posts to the visit's rerun route and reloads", async () => {
+    test("Re-run from here, in the step's ⋯ menu, posts to the visit's rerun route once confirmed, and reloads", async () => {
       fx.currentSearchParamsString = "step=review";
       const view = renderDetailView(WRITER);
 
+      await openStepRerun(view);
+      expect(
+        view.getByRole("heading", { name: "Re-run from Review" }),
+      ).toBeTruthy();
       await waitFor(() => {
-        expect(view.getByRole("button", { name: "Step actions" })).toBeTruthy();
+        expect(getExecutionMock).toHaveBeenCalledTimes(2);
       });
-      fireEvent.click(view.getByRole("button", { name: "Step actions" }));
-      fireEvent.click(
-        within(document.body).getByRole("menuitem", {
-          name: "Re-run from here",
-        }),
-      );
+      expect(rerunMock).not.toHaveBeenCalled();
+      startAttempt(view, 2);
 
       await waitFor(() => {
         expect(rerunMock).toHaveBeenCalledTimes(1);
       });
       expect(fx.rerunVisitIds).toEqual([reviewVisitId]);
       await waitFor(() => {
-        expect(getExecutionMock).toHaveBeenCalledTimes(2);
+        expect(getExecutionMock).toHaveBeenCalledTimes(3);
       });
+      expect(view.queryByRole("dialog")).toBeNull();
       await flushAsyncWork();
     });
 
@@ -57,19 +62,15 @@ describe("ExecutionDetailView", () => {
       fx.currentSearchParamsString = "step=review";
       const view = renderDetailView(WRITER);
 
-      await waitFor(() => {
-        expect(view.getByRole("button", { name: "Step actions" })).toBeTruthy();
-      });
-      getExecutionMock.mockImplementationOnce(() => new Promise(() => {}));
-      fireEvent.click(view.getByRole("button", { name: "Step actions" }));
-      fireEvent.click(
-        within(document.body).getByRole("menuitem", {
-          name: "Re-run from here",
-        }),
-      );
-
+      await openStepRerun(view);
       await waitFor(() => {
         expect(getExecutionMock).toHaveBeenCalledTimes(2);
+      });
+      getExecutionMock.mockImplementationOnce(() => new Promise(() => {}));
+      startAttempt(view, 2);
+
+      await waitFor(() => {
+        expect(getExecutionMock).toHaveBeenCalledTimes(3);
       });
       await flushAsyncWork();
 
@@ -77,19 +78,57 @@ describe("ExecutionDetailView", () => {
       expect(view.getAllByText("Review").length).toBeGreaterThan(0);
     });
 
-    test("is hidden for a cancelled run", async () => {
+    test("a cancelled run can be re-run from a step outside any lane", async () => {
       fx.currentExecution = buildExecution("cancelled");
-
+      fx.currentSearchParamsString = "step=review";
       const view = renderDetailView(WRITER);
 
+      await openStepRerun(view);
+      startAttempt(view, 2);
+
       await waitFor(() => {
-        expect(view.getAllByText("Review").length).toBeGreaterThan(0);
+        expect(fx.rerunVisitIds).toEqual([reviewVisitId]);
       });
+      await flushAsyncWork();
+    });
+
+    test("a run that hasn't settled shows both reruns disabled with the reason", async () => {
+      fx.currentExecution = buildExecution("waiting");
+      fx.currentSearchParamsString = "step=review";
+      const view = renderDetailView(WRITER);
+
+      const fromStart = await waitFor(() =>
+        within(
+          view.getByRole("group", { name: RUN_NOT_SETTLED_REASON }),
+        ).getByRole("button", { name: "Re-run all steps" }),
+      );
+      expect(fromStart.hasAttribute("disabled")).toBe(true);
+      fireEvent.click(fromStart);
       fireEvent.click(view.getByRole("button", { name: "Step actions" }));
-      const menu = await within(document.body).findByRole("menu");
+      const fromStep = within(document.body).getByRole("menuitem", {
+        name: /^Re-run from here/,
+      });
+      expect(fromStep.getAttribute("aria-disabled")).toBe("true");
+      expect(within(fromStep).getByText(RUN_NOT_SETTLED_REASON)).toBeTruthy();
+      await flushAsyncWork();
+      expect(view.queryByRole("dialog")).toBeNull();
+      expect(rerunMock).not.toHaveBeenCalled();
+    });
+
+    test("Re-run all steps reruns a settled run's first visit once confirmed", async () => {
+      fx.currentSearchParamsString = "step=approve";
+      const view = renderDetailView(WRITER);
+
+      await openFullRerun(view);
       expect(
-        within(menu).queryByRole("menuitem", { name: "Re-run from here" }),
-      ).toBeNull();
+        view.getByRole("heading", { name: "Re-run all steps" }),
+      ).toBeTruthy();
+      expect(rerunMock).not.toHaveBeenCalled();
+      startAttempt(view, 2);
+
+      await waitFor(() => {
+        expect(fx.rerunVisitIds).toEqual([reviewVisitId]);
+      });
       await flushAsyncWork();
     });
 

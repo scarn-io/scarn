@@ -18,9 +18,11 @@ Object.assign(globalThis, {
   sessionStorage: dom.window.sessionStorage,
 });
 
-const { cleanup, fireEvent, render } =
+const { cleanup, fireEvent, render, within } =
   await import("@testing-library/react");
 const { ExecutionDetailHeader } = await import("./execution-detail-header");
+const { RUN_NOT_SETTLED_REASON } =
+  await import("./execution-step-action-guards");
 const { ProjectRouteProvider } =
   await import("@/components/project-route-context");
 
@@ -119,15 +121,13 @@ describe("ExecutionDetailHeader", () => {
     expect(view.getByRole("heading", { level: 1 }).textContent).toBe(
       "Quality Gate",
     );
-    expect(
-      view.getByRole("button", { name: "Re-run from start" }),
-    ).toBeTruthy();
+    expect(view.getByRole("button", { name: "Re-run all steps" })).toBeTruthy();
   });
 
-  test("Re-run from start reruns, and Details toggles the drawer", () => {
+  test("Re-run all steps reruns, and Details toggles the drawer", () => {
     const view = renderHeader({ detailsOpen: true });
 
-    fireEvent.click(view.getByRole("button", { name: "Re-run from start" }));
+    fireEvent.click(view.getByRole("button", { name: "Re-run all steps" }));
     expect(onRerun).toHaveBeenCalledTimes(1);
 
     const details = view.getByRole("button", { name: "Details" });
@@ -139,17 +139,29 @@ describe("ExecutionDetailHeader", () => {
   test("hides the rerun control for a non-member viewer (canRerun=false)", () => {
     const view = renderHeader({ canRerun: false });
 
-    expect(
-      view.queryByRole("button", { name: "Re-run from start" }),
-    ).toBeNull();
+    expect(view.queryByRole("button", { name: "Re-run all steps" })).toBeNull();
     expect(view.getByRole("button", { name: "Details" })).toBeTruthy();
   });
 
   test("hides the rerun control when the run has no visit to rerun", () => {
     const view = renderHeader({ onRerun: null });
 
-    expect(
-      view.queryByRole("button", { name: "Re-run from start" }),
-    ).toBeNull();
+    expect(view.queryByRole("button", { name: "Re-run all steps" })).toBeNull();
+  });
+
+  test("shows Re-run all steps disabled with the reason while the run hasn't settled", () => {
+    const view = renderHeader({
+      onRerun: null,
+      rerunBlockedReason: RUN_NOT_SETTLED_REASON,
+    });
+
+    const wrapper = view.getByRole("group", { name: RUN_NOT_SETTLED_REASON });
+    expect(wrapper.getAttribute("tabindex")).toBe("0");
+    const rerun = within(wrapper).getByRole("button", {
+      name: "Re-run all steps",
+    });
+    expect(rerun.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(rerun);
+    expect(onRerun).not.toHaveBeenCalled();
   });
 });

@@ -132,6 +132,8 @@ describe("pipeline execution visit commands", () => {
     const routes = harness.visitRoutes(executionId, originalVisitId);
     const headers = harness.requireSetup().headers;
     expect((await routes.rerun.post(undefined, { headers })).error).toBeNull();
+    await harness.complete(await harness.claimOne(workItemId), "succeeded");
+    expect((await harness.getRun(executionId)).runStatus).toBe("succeeded");
 
     const again = await routes.rerun.post(undefined, { headers });
     expect(again.error?.status).toBe(422);

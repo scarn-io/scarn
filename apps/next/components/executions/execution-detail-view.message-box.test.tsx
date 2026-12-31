@@ -15,16 +15,16 @@ import {
 import {
   INBOX_CHANGED_EVENT,
   WRITER,
-  act,
   conversationLines,
-  dom,
   fireEvent,
   flushAsyncWork,
   pushMock,
+  quoteAgentText,
   type render,
   renderDetailView,
   setUpDetailViewTests,
   waitFor,
+  within,
 } from "./execution-detail-view-fixtures-dom";
 import {
   buildRunExecution,
@@ -32,6 +32,8 @@ import {
   buildVisit,
   buildVisitTask,
 } from "./execution-detail-view.test-helpers";
+import { RUN_NOT_SETTLED_REASON } from "./execution-step-action-guards";
+import { sideLaneRun } from "./rerun-preview.test-helpers";
 
 describe("ExecutionDetailView", () => {
   setUpDetailViewTests();
@@ -199,6 +201,33 @@ describe("ExecutionDetailView", () => {
       ).toBeNull();
     });
 
+    test("a finished step of a run that hasn't settled disables Retry with the reason and keeps Ask", async () => {
+      fx.currentExecution = buildExecution("waiting");
+      const view = renderDetailView(WRITER);
+
+      const retry = await waitFor(() =>
+        view.getByRole("button", { name: "Retry with steering" }),
+      );
+      expect(retry.hasAttribute("disabled")).toBe(true);
+      const pills = within(view.getByTestId("step-end-pills"));
+      expect(pills.getByText(RUN_NOT_SETTLED_REASON)).toBeTruthy();
+      fireEvent.click(retry);
+      expect(view.queryByLabelText("Message to this step")).toBeNull();
+
+      fireEvent.click(
+        view.getByRole("button", { name: "Ask a question about this" }),
+      );
+      fireEvent.change(view.getByLabelText("Your question about this step"), {
+        target: { value: "Why skip the tests?" },
+      });
+      fireEvent.click(view.getByRole("button", { name: "Ask" }));
+      await waitFor(() => {
+        expect(fx.createdConversationBodies).toHaveLength(1);
+      });
+      expect(postMessageMock).not.toHaveBeenCalled();
+      await flushAsyncWork();
+    });
+
     test("shows the server's 422 detail and keeps the text", async () => {
       fx.messageResponse = () => ({
         data: null,
@@ -240,67 +269,31 @@ describe("ExecutionDetailView", () => {
           text: "The v1 client is deprecated.",
         },
       ]);
-      const rangePrototype = dom.window.Range.prototype as unknown as {
-        getBoundingClientRect?: () => DOMRect;
-      };
-      const originalRect = rangePrototype.getBoundingClientRect;
-      rangePrototype.getBoundingClientRect = () =>
-        ({ top: 100, left: 100, width: 50, height: 16 }) as DOMRect;
-      try {
-        const view = renderDetailView(WRITER);
+      const view = renderDetailView(WRITER);
+      await waitFor(() => {
+        expect(
+          view.getByRole("button", { name: "Retry with steering" }),
+        ).toBeTruthy();
+      });
+      await quoteAgentText(view, "The v1 client is deprecated.", 4, 13);
+      expect(view.getByTestId("composer-quote").textContent).toBe("v1 client");
 
-        const narration = await waitFor(() =>
-          view.getByText("The v1 client is deprecated."),
-        );
-        await waitFor(() => {
-          expect(
-            view.getByRole("button", { name: "Retry with steering" }),
-          ).toBeTruthy();
-        });
-        const textNode = narration.firstChild;
-        if (!textNode) throw new Error("Expected narration text");
-        const range = document.createRange();
-        range.setStart(textNode, 4);
-        range.setEnd(textNode, 13);
-        act(() => {
-          const selection = window.getSelection();
-          selection?.removeAllRanges();
-          selection?.addRange(range);
-          document.dispatchEvent(new window.Event("selectionchange"));
-        });
-        fireEvent.click(view.getByRole("button", { name: "Quote" }));
+      fireEvent.change(messageInput(view), {
+        target: { value: "Use the v2 API" },
+      });
+      fireEvent.keyDown(messageInput(view), { key: "Enter", metaKey: true });
 
-        await waitFor(() => {
-          expect(
-            view.getByRole("button", { name: "Remove quote" }),
-          ).toBeTruthy();
-        });
-        expect(view.getByTestId("composer-quote").textContent).toBe(
-          "v1 client",
-        );
-
-        fireEvent.change(messageInput(view), {
-          target: { value: "Use the v2 API" },
-        });
-        fireEvent.keyDown(messageInput(view), { key: "Enter", metaKey: true });
-
-        await waitFor(() => {
-          expect(postMessageMock).toHaveBeenCalledTimes(1);
-        });
-        expect(fx.messageBody).toEqual({
-          body: "Use the v2 API",
-          quoteText: "v1 client",
-        });
-        await waitFor(() => {
-          expect(
-            view.queryByRole("button", { name: "Remove quote" }),
-          ).toBeNull();
-        });
-        await flushAsyncWork();
-      } finally {
-        rangePrototype.getBoundingClientRect = originalRect;
-        window.getSelection()?.removeAllRanges();
-      }
+      await waitFor(() => {
+        expect(postMessageMock).toHaveBeenCalledTimes(1);
+      });
+      expect(fx.messageBody).toEqual({
+        body: "Use the v2 API",
+        quoteText: "v1 client",
+      });
+      await waitFor(() => {
+        expect(view.queryByRole("button", { name: "Remove quote" })).toBeNull();
+      });
+      await flushAsyncWork();
     });
 
     test("the consequence line names the steps the send re-runs", async () => {
@@ -308,7 +301,30 @@ describe("ExecutionDetailView", () => {
 
       await openComposer(view);
       fireEvent.change(messageInput(view), { target: { value: "Go" } });
-      expect(view.getByText("Re-runs Review")).toBeTruthy();
+      expect(
+        view.getByText("Re-runs Review · asks again: approve"),
+      ).toBeTruthy();
+      await flushAsyncWork();
+    });
+
+    test("the consequence line leaves out a merge the run's version says the lane can't reach", async () => {
+      const { execution, version } = sideLaneRun();
+      fx.currentVersion = () => version;
+      fx.currentExecution = {
+        ...execution,
+        id: parseUuidV7(executionId),
+        visits: execution.visits.map((visit) =>
+          visit.nodeId === "notify"
+            ? { ...visit, tasks: [buildVisitTask({ taskId })] }
+            : visit,
+        ),
+      };
+      fx.currentSearchParamsString = "step=notify";
+      const view = renderDetailView(WRITER);
+
+      await openComposer(view);
+      fireEvent.change(messageInput(view), { target: { value: "Go" } });
+      expect(view.getByText("Re-runs Notify")).toBeTruthy();
       await flushAsyncWork();
     });
   });

@@ -18,6 +18,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { CONVERSATION_MESSAGE_BODY_MAX_LENGTH } from "@scarn/api/frontend-contracts";
 import type { StepMessageGate } from "./execution-step-action-guards";
 import { capitalize } from "./execution-status-icon";
+import type { DraftText } from "./step-drafts";
 
 /** "a", "a and b", "a, b and c". */
 export function listJoin(items: readonly string[]): string {
@@ -25,13 +26,19 @@ export function listJoin(items: readonly string[]): string {
   return `${items.slice(0, -1).join(", ")} and ${items.at(-1) ?? ""}`;
 }
 
-/** "re-runs fix, then review and ship" for the steps a send re-runs. */
-export function rerunLabel(rerunSteps: readonly string[]): string {
-  const [self, ...after] = rerunSteps;
-  if (self === undefined) return "re-runs this step";
-  return after.length > 0
-    ? `re-runs ${self}, then ${listJoin(after)}`
-    : `re-runs ${self}`;
+/**
+ * "re-runs fix, then review and ship · asks again: approve" for the steps a
+ * send re-runs and the waits it asks again.
+ */
+export function rerunLabel(
+  rerunSteps: readonly string[],
+  asksAgain: readonly string[] = [],
+): string {
+  const [self = "this step", ...after] = rerunSteps;
+  const then = after.length > 0 ? `, then ${listJoin(after)}` : "";
+  const asks =
+    asksAgain.length > 0 ? ` · asks again: ${listJoin(asksAgain)}` : "";
+  return `re-runs ${self}${then}${asks}`;
 }
 
 /**
@@ -46,6 +53,7 @@ export function rerunLabel(rerunSteps: readonly string[]): string {
 export function StepMessageComposer({
   gate,
   rerunSteps,
+  asksAgain,
   quote,
   onClearQuote,
   pending,
@@ -53,11 +61,14 @@ export function StepMessageComposer({
   onSend,
   onCancel,
   autoFocus = false,
+  draft,
 }: {
   gate: StepMessageGate;
   /** Display names of the steps a send re-runs: this step first, then every
    * step after it in position order. */
   rerunSteps: readonly string[];
+  /** Display names of the waits a send asks again. */
+  asksAgain?: readonly string[];
   /** Agent text attached to the message; `null` when there's none. */
   quote: string | null;
   onClearQuote: () => void;
@@ -67,15 +78,20 @@ export function StepMessageComposer({
   /** Dismisses the composer (Cancel button or Escape); absent when it can't
    * be dismissed. */
   onCancel?: () => void;
-  /** Focus the field on mount, as when a person opened the composer. */
+  /** Focuses the field whenever it turns on, as when a person opened the
+   * composer or quoted into it. */
   autoFocus?: boolean;
+  /** The text and its setter, for hosts that keep it after unmounting and
+   * clear it once sent. */
+  draft?: DraftText;
 }) {
-  const [body, setBody] = useState("");
+  const ownDraft = useState("");
+  const [body, setBody] = draft ?? ownDraft;
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    if (quote) inputRef.current?.focus();
-  }, [quote]);
+    if (autoFocus) inputRef.current?.focus();
+  }, [autoFocus]);
 
   if (gate.kind === "hidden") return null;
 
@@ -85,7 +101,7 @@ export function StepMessageComposer({
 
   const send = async () => {
     if (!canSend) return;
-    if (await onSend(body, quote)) setBody("");
+    if ((await onSend(body, quote)) && !draft) setBody("");
   };
 
   const handleKeyDown = (
@@ -117,7 +133,7 @@ export function StepMessageComposer({
       </Typography>
     ) : hasText ? (
       <Typography variant="caption" color="text.secondary">
-        {pending ? "Sending…" : capitalize(rerunLabel(rerunSteps))}
+        {pending ? "Sending…" : capitalize(rerunLabel(rerunSteps, asksAgain))}
       </Typography>
     ) : null;
 
@@ -163,6 +179,7 @@ export function StepMessageComposer({
             <IconButton
               size="small"
               aria-label="Remove quote"
+              disabled={pending}
               onClick={onClearQuote}
               sx={{ mt: -0.5, mr: -1, color: "text.disabled" }}
             >
@@ -177,7 +194,6 @@ export function StepMessageComposer({
         >
           <InputBase
             inputRef={inputRef}
-            autoFocus={autoFocus}
             multiline
             maxRows={10}
             fullWidth

@@ -61,6 +61,7 @@ const renderCard = ({
   canWriteCode = true,
   decidedBy = null as string | null,
   gitUrl = null as string | null,
+  readOnly = false,
 } = {}) => {
   const onDecide = mock((approved: Grant[], note: string) => {
     void approved;
@@ -81,6 +82,7 @@ const renderCard = ({
         canWriteExecutions={canWriteExecutions}
         canWriteWorkItems={canWriteWorkItems}
         canWriteCode={canWriteCode}
+        readOnly={readOnly}
         onDecide={onDecide}
       />
     </ProjectRouteProvider>,
@@ -99,6 +101,15 @@ const checkbox = (view: ReturnType<typeof render>, name: RegExp) =>
 describe("GrantRequestCard", () => {
   afterEach(() => {
     cleanup();
+  });
+
+  test("read-only, a pending request shows what it asks without controls", () => {
+    const { view } = renderCard({ readOnly: true });
+
+    expect(view.getByText("Waiting for a decision.")).toBeTruthy();
+    expect(view.getByText("I need to label the bug I found.")).toBeTruthy();
+    expect(view.queryAllByRole("checkbox")).toEqual([]);
+    expect(view.queryAllByRole("button")).toEqual([]);
   });
 
   test("shows the reason and every requested grant, checked, as its sentence", () => {

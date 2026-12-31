@@ -5,6 +5,10 @@
  */
 import type { JsonObject, JsonValue } from "@scarn/shared-core/pipelines";
 import type { TaskRunStatus } from "@scarn/core/tasks/task-run/contracts/task-run-terms";
+import type {
+  AttemptLanes,
+  RunAttemptKind,
+} from "../../contracts/pipeline-run-attempt";
 import {
   type EngineError,
   type VisitTransition,
@@ -30,17 +34,54 @@ export interface RunInfo {
   /** A rule's resolved fallback for steps without an explicit node key. */
   conversationKey?: string | null;
   id: string;
+  /** The run's latest attempt, from 1 (ADR 0044). */
+  attemptNumber: number;
   status: RunStatus;
   endNodeId: string | null;
   error: EngineError | null;
   cancelledByUserId: string | null;
   completedAt: string | null;
-  /** The args of the succeed node that completed the run; null until it succeeds, and when a rerun reopens it. */
+  /** The args of the succeed node that completed the run; null until it succeeds, and when a new attempt reopens it. */
   output: JsonObject | null;
+}
+
+/** The start of a run attempt: its number, what started it, who and when. */
+export interface NewAttempt {
+  number: number;
+  kind: RunAttemptKind;
+  /** The visit re-run, steered or overruled; null for `start`. */
+  fromVisitId: string | null;
+  /** Null when an automation started the run. */
+  startedByUserId: string | null;
+  startedAt: string;
+}
+
+/** How a run attempt ended, recorded when the next one starts. */
+export interface AttemptSnapshot extends Pick<
+  RunInfo,
+  | "status"
+  | "endNodeId"
+  | "cancelledByUserId"
+  | "completedAt"
+  | "error"
+  | "output"
+> {
+  lanes: AttemptLanes;
+}
+
+/** A run attempt. `snapshot` is null on the latest one: the run holds its state. */
+export interface RunAttempt extends NewAttempt {
+  snapshot: AttemptSnapshot | null;
 }
 
 export interface Visit {
   id: string;
+  /** The run attempt that created the visit. */
+  attemptNumber: number;
+  /** The run attempt that superseded the visit; null when none did, or it was before attempts were recorded. */
+  supersededInAttempt: number | null;
+  /** The visit's status until `supersededInAttempt` superseded it. */
+  statusBeforeSuperseded: VisitStatus | null;
   nodeId: string;
   nodeKind: NodeKind;
   laneId: string | null;
@@ -262,6 +303,8 @@ export type VisitPatch = Partial<
   Pick<
     Visit,
     | "status"
+    | "supersededInAttempt"
+    | "statusBeforeSuperseded"
     | "routing"
     | "resultTaskId"
     | "result"
@@ -289,6 +332,12 @@ export type QuestionPatch =
  * inserts a row before the rows it refers to.
  */
 export type Command =
+  /** Raises the run's attempt number; `previous` is how the attempt before it ended. */
+  | {
+      type: "startAttempt";
+      attempt: NewAttempt;
+      previous: AttemptSnapshot;
+    }
   | { type: "createVisit"; visit: Visit }
   | { type: "updateVisit"; visitId: string; patch: VisitPatch }
   | { type: "createLaneGroup"; group: LaneGroup; lanes: Lane[] }
@@ -344,6 +393,7 @@ export class DecideError extends Error {
       | "unknown_visit"
       | "invalid_visit_state"
       | "run_not_active"
+      | "not_settled"
       | "route_not_overridable"
       | "unknown_route"
       | "route_unchanged"

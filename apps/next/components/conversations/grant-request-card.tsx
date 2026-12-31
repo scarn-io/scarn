@@ -143,6 +143,7 @@ export function GrantRequestCard({
   canWriteExecutions,
   canWriteWorkItems,
   canWriteCode,
+  readOnly = false,
   onDecide,
 }: {
   request: GrantRequest;
@@ -151,6 +152,7 @@ export function GrantRequestCard({
   canWriteExecutions: boolean;
   canWriteWorkItems: boolean;
   canWriteCode: boolean;
+  readOnly?: boolean;
   onDecide: (
     approved: Grant[],
     note: string,
@@ -165,7 +167,7 @@ export function GrantRequestCard({
   const [note, setNote] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const isPending = request.status === "pending";
+  const isPending = request.status === "pending" && !readOnly;
 
   const selected = request.requested.flatMap((grant, index) => {
     const choice = choices[index];
@@ -193,7 +195,8 @@ export function GrantRequestCard({
     if (!outcome.ok) setError(outcome.error);
   };
 
-  const grants = isPending ? request.requested : (request.approved ?? []);
+  const grants =
+    request.status === "pending" ? request.requested : (request.approved ?? []);
 
   return (
     <Box
@@ -373,6 +376,7 @@ export function GrantRequestMessageCard({
   refreshKey,
   decidedBy,
   onDecided,
+  readOnly = false,
 }: {
   grantRequestId: string;
   taskRunId: string | null;
@@ -380,6 +384,7 @@ export function GrantRequestMessageCard({
   refreshKey: string;
   decidedBy: string | null;
   onDecided: () => void;
+  readOnly?: boolean;
 }) {
   const canWriteExecutions = useHasProjectPermission("executions:write");
   const canWriteWorkItems = useHasProjectPermission("work-items:write");
@@ -403,6 +408,7 @@ export function GrantRequestMessageCard({
       canWriteExecutions={canWriteExecutions}
       canWriteWorkItems={canWriteWorkItems}
       canWriteCode={canWriteCode}
+      readOnly={readOnly}
       onDecide={async (approved, note) => {
         const outcome = await decideGrantRequest(
           state.request.id,

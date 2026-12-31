@@ -26,6 +26,10 @@ import type {
 } from "../application/pipeline-run-repo";
 import { emptyHistory, readHistories } from "./pipeline-run-history-reader";
 import {
+  insertAttempt,
+  writeAttemptSnapshot,
+} from "./pipeline-run-attempt-rows";
+import {
   listHeldVisits,
   setVisitConversation,
   setVisitTask,
@@ -64,7 +68,7 @@ import {
  * Single-row reads throw a `<TABLE>_ROW_UNREADABLE` `PersistenceError` on a
  * row whose JSON doesn't read. Run lists log an unreadable run at `error`
  * and leave it out; `loadHistories` leaves out the history of a run with an
- * unreadable lane or visit, and `loadHistory` (which rerun, overrule and
+ * unreadable attempt, lane or visit, and `loadHistory` (which rerun, overrule and
  * advance act on) throws `PIPELINE_RUN_HISTORY_UNREADABLE` for it.
  */
 export class DrizzlePipelineRunRepo implements PipelineRunRepo {
@@ -354,6 +358,10 @@ export class DrizzlePipelineRunRepo implements PipelineRunRepo {
     }
     return histories;
   }
+
+  insertAttempt = insertAttempt;
+
+  writeAttemptSnapshot = writeAttemptSnapshot;
 
   async insertVisit(
     visit: NodeVisitEntity,

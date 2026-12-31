@@ -21,6 +21,8 @@ export type PipelineRunEntityProps = {
   pipelineGraphId: UuidV7;
   pipelineGraphVersionId: UuidV7;
   status: PipelineRunStatus;
+  /** The run's latest attempt, from 1 (ADR 0044). */
+  attemptNumber?: number | undefined;
   /** The run's resolved, validated input; `{}` when the pipeline has none. */
   inputJson: AnyJsonObject;
   /** Resolved rule default; explicit node keys take precedence. */
@@ -61,6 +63,7 @@ export class PipelineRunEntity {
   public readonly pipelineGraphId: UuidV7;
   public readonly pipelineGraphVersionId: UuidV7;
   public readonly status: PipelineRunStatus;
+  public readonly attemptNumber: number;
   public readonly inputJson: AnyJsonObject;
   public readonly conversationKey: string | null;
   public readonly outputJson: AnyJsonObject | null;
@@ -86,6 +89,7 @@ export class PipelineRunEntity {
     this.pipelineGraphId = parseUuidV7(props.pipelineGraphId);
     this.pipelineGraphVersionId = parseUuidV7(props.pipelineGraphVersionId);
     this.status = props.status;
+    this.attemptNumber = props.attemptNumber ?? 1;
     this.inputJson = props.inputJson;
     this.conversationKey = props.conversationKey ?? null;
     this.outputJson = props.outputJson ?? null;
@@ -144,6 +148,7 @@ export class PipelineRunEntity {
   toRunInfo(): RunInfo {
     return {
       id: this.id,
+      attemptNumber: this.attemptNumber,
       status: this.status,
       conversationKey: this.conversationKey,
       endNodeId: this.endNodeId,
@@ -160,6 +165,9 @@ export class PipelineRunEntity {
     return new PipelineRunEntity({
       ...props,
       ...(patch.status !== undefined ? { status: patch.status } : {}),
+      ...(patch.attemptNumber !== undefined
+        ? { attemptNumber: patch.attemptNumber }
+        : {}),
       ...(patch.endNodeId !== undefined ? { endNodeId: patch.endNodeId } : {}),
       ...(patch.error !== undefined
         ? { errorJson: patch.error as AnyJsonValue | null }
@@ -188,6 +196,7 @@ export class PipelineRunEntity {
       pipelineGraphId: this.pipelineGraphId,
       pipelineGraphVersionId: this.pipelineGraphVersionId,
       status: this.status,
+      attemptNumber: this.attemptNumber,
       inputJson: this.inputJson,
       conversationKey: this.conversationKey,
       outputJson: this.outputJson,

@@ -5,7 +5,7 @@ import {
   loadRun,
   messageStep,
   planRerun,
-  rerunVisits,
+  rerunVisit,
   runSubject,
   type RerunResult,
   type RunActionClient,
@@ -87,22 +87,21 @@ interface RerunArguments extends RunArguments {
   yes: boolean;
 }
 
-function rerunText(runId: string, result: RerunResult): string[] {
-  const lines = result.outcomes.map((outcome) =>
-    outcome.status === "rerun"
-      ? `Reran ${describeTarget(outcome.target)} → new visit ${outcome.newVisitId ?? "(pending)"}`
-      : `Skipped ${describeTarget(outcome.target)}: ${outcome.reason}`,
-  );
-  const first = result.outcomes.find((outcome) => outcome.status === "rerun");
-  if (first !== undefined) lines.push(threadHint(runId, first.target.stepKey));
-  return lines;
-}
+const rerunText = (
+  runId: string,
+  target: TargetVisit,
+  { run, newVisitId }: RerunResult,
+) => [
+  `Started run attempt ${String(run.attemptNumber)}: reran ${describeTarget(target)} → new visit ${newVisitId ?? "(pending)"}`,
+  threadHint(runId, target.stepKey),
+];
 
 const rerunCommand = (
   deps: RunActionDependencies,
 ): CommandModule<object, RerunArguments> => ({
   command: "rerun <runId>",
-  describe: "Rerun a step of a pipeline run, or every failed step (asks first)",
+  describe:
+    "Rerun a step of a finished or cancelled pipeline run, starting its next run attempt (asks first)",
   builder: (argv: Argv<object>) =>
     withConfirmOption(withRunArguments(argv))
       .option("step", {
@@ -115,7 +114,7 @@ const rerunCommand = (
         type: "number",
       })
       .option("failed", {
-        describe: "Rerun every failed step of the run",
+        describe: "Rerun the run's failed step, when only one failed",
         type: "boolean",
         default: false,
       }),
@@ -138,23 +137,20 @@ const rerunCommand = (
         const { client } = await deps.connect(args);
         const connection = { client, runId: args.runId };
         const run = await loadRun(connection);
-        const targets = planRerun(
+        const target = planRerun(
           run,
           args.step === undefined
             ? { kind: "failed" }
             : { kind: "step", stepKey: args.step, attempt },
         );
-        const question = [
-          `Rerun ${String(targets.length)} visit(s) of pipeline run ${args.runId}? Each supersedes every visit downstream of it.`,
-          ...targets.map((target) => `  ${describeTarget(target)}`),
-        ].join("\n");
+        const question = `Rerun ${describeTarget(target)} of pipeline run ${args.runId}? This starts run attempt ${String(run.attemptNumber + 1)} and supersedes every visit downstream of the step.`;
         if (!(await deps.io.confirm(question, args.yes))) {
           reporter.info("Nothing was rerun.");
           return;
         }
-        const result = await rerunVisits({ ...connection, run, targets });
+        const result = await rerunVisit({ ...connection, target });
         if (args.json) writeJson(result.run);
-        else writeText(rerunText(args.runId, result));
+        else writeText(rerunText(args.runId, target, result));
       }),
     ),
 });
@@ -172,7 +168,7 @@ const messageCommand = (
 ): CommandModule<object, MessageArguments> => ({
   command: "message <runId>",
   describe:
-    "Send a message to a step; it reruns with a new Task carrying the message",
+    "Send a message to a step of a finished or cancelled run; it reruns with a new Task carrying the message, starting the next run attempt",
   builder: (argv: Argv<object>) =>
     withRunArguments(argv)
       .option("step", {

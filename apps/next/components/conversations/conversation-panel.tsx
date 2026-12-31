@@ -25,13 +25,14 @@ import {
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
-import { useState, type KeyboardEvent } from "react";
+import { useState, type KeyboardEvent, type Ref } from "react";
 import {
   CONVERSATION_MESSAGE_BODY_MAX_LENGTH,
   type ConversationContract,
 } from "@scarn/api/frontend-contracts";
 import { useHasProjectPermission } from "@/components/project-route-context";
 import { ThinkingIndicator } from "@/components/executions/conversation-parts";
+import type { DraftText } from "@/components/executions/step-drafts";
 import { SystemLine } from "@/components/executions/thread-parts";
 import { ChatStatusLine, chatReplyBlockedReason } from "./chat-status";
 import type { GroupFull } from "./concurrency-group-full";
@@ -274,6 +275,8 @@ export function ConversationMessageBox({
   mode = "grilling",
   alwaysOpen = false,
   workItemLabel = null,
+  draft,
+  inputRef,
 }: {
   data: ConversationData;
   agentName?: string;
@@ -283,10 +286,14 @@ export function ConversationMessageBox({
   alwaysOpen?: boolean;
   /** Names a work-item-scoped full group's work item, e.g. `SCARN-88`. */
   workItemLabel?: string | null;
+  /** The text and its setter, for hosts that keep it while the box is gone. */
+  draft?: DraftText;
+  inputRef?: Ref<HTMLTextAreaElement>;
 }) {
   const canCreateComments = useHasProjectPermission("comments:write");
   const coarsePointer = useMediaQuery("(pointer: coarse)");
-  const [body, setBody] = useState("");
+  const ownDraft = useState("");
+  const [body, setBody] = draft ?? ownDraft;
   const [error, setError] = useState("");
   const [groupFull, setGroupFull] = useState<GroupFull | null>(null);
 
@@ -296,32 +303,12 @@ export function ConversationMessageBox({
       : canCreateComments;
     if (!data.conversation) return null;
     if (!allowed) {
-      return (
-        <Box
-          data-testid="chat-reply-blocked"
-          sx={{ pt: 1, pb: "max(12px, env(safe-area-inset-bottom))", px: 2 }}
-        >
-          <Typography variant="body2" sx={{ color: "text.secondary" }}>
-            Only project members can reply
-          </Typography>
-        </Box>
-      );
+      return <ReplyBlocked reason="Only project members can reply" />;
     }
   } else if (mode === "chat") {
     if (!data.conversation) return null;
     const reason = chatReplyBlockedReason(data.conversation);
-    if (reason !== null) {
-      return (
-        <Box
-          data-testid="chat-reply-blocked"
-          sx={{ pt: 1, pb: "max(12px, env(safe-area-inset-bottom))", px: 2 }}
-        >
-          <Typography variant="body2" sx={{ color: "text.secondary" }}>
-            {reason}
-          </Typography>
-        </Box>
-      );
-    }
+    if (reason !== null) return <ReplyBlocked reason={reason} />;
   } else if (!canCreateComments || !acceptsReplies(data.conversation)) {
     return null;
   }
@@ -394,6 +381,7 @@ export function ConversationMessageBox({
           multiline
           fullWidth
           autoFocus={autoFocus}
+          inputRef={inputRef}
           placeholder={`Message ${agentName}…`}
           value={body}
           onChange={(event) => {
@@ -455,6 +443,19 @@ export function ConversationMessageBox({
           </Typography>
         ) : null}
       </Box>
+    </Box>
+  );
+}
+
+function ReplyBlocked({ reason }: { reason: string }) {
+  return (
+    <Box
+      data-testid="chat-reply-blocked"
+      sx={{ pt: 1, pb: "max(12px, env(safe-area-inset-bottom))", px: 2 }}
+    >
+      <Typography variant="body2" sx={{ color: "text.secondary" }}>
+        {reason}
+      </Typography>
     </Box>
   );
 }

@@ -356,12 +356,13 @@ describe("pipeline executions list: summaries", () => {
 
     expect(page.items).toHaveLength(4);
     for (const item of page.items) {
-      const { visits, laneGroups, lanes, input, output, ...detail } =
+      const { attempts, visits, laneGroups, lanes, input, output, ...detail } =
         await unwrapAsync(
           apiClient.api["pipeline-executions"]({
             pipelineExecutionId: item.id,
           }).get({ headers: { ...project.owner.authHeaders } }),
         );
+      expect(attempts).toHaveLength(1);
       expect(laneGroups).toEqual([]);
       expect(lanes).toEqual([]);
       expect(input).toEqual({});

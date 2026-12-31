@@ -35,7 +35,7 @@ import type {
 } from "@/components/conversations/use-conversation";
 import { FindingsCard } from "./findings-card";
 import { QuoteButton } from "./quote-button";
-import { RunBody, useNowMs } from "./run-body";
+import { NO_FOLLOW, RunBody, useNowMs } from "./run-body";
 import {
   buildStepTimeline,
   type StepTimelineItem,
@@ -56,6 +56,7 @@ export function StepTimeline({
   onOpenDetails,
   agentMessages = "all",
   focusRunNumber = null,
+  readOnly = false,
 }: {
   runs: StepThreadRun[];
   /** The visits whose results may belong to these runs. */
@@ -78,6 +79,8 @@ export function StepTimeline({
   agentMessages?: TimelineAgentMessages;
   /** Scrolls to this run's divider (the status line's run picker, `?run=`). */
   focusRunNumber?: number | null;
+  /** An earlier attempt: no following, live status, unsent messages or actions. */
+  readOnly?: boolean;
 }) {
   const messages = conversation?.conversation?.messages;
   const [openWork, setOpenWork] = useState<Record<string, boolean>>({});
@@ -187,7 +190,7 @@ export function StepTimeline({
             run={item.run}
             live={isRunLive(item.run.status)}
             nowMs={nowMs}
-            followRef={scrollRef}
+            followRef={readOnly ? NO_FOLLOW : scrollRef}
             onOpenOutput={() => {
               onOpenOutput(item.run);
             }}
@@ -210,6 +213,7 @@ export function StepTimeline({
                     conversation.conversation,
                     item.message.grantRequestId,
                     conversation.refetch,
+                    readOnly,
                   )
                 : null
             }
@@ -236,8 +240,11 @@ export function StepTimeline({
             {renderItem(item)}
           </Box>
         ))}
-        {conversation ? (
+        {conversation && !readOnly ? (
           <ConversationTail data={conversation} agentName={agentName} />
+        ) : null}
+        {readOnly && conversation?.error ? (
+          <Alert severity="error">{conversation.error}</Alert>
         ) : null}
       </Stack>
       {onQuote ? <QuoteButton onQuote={onQuote} /> : null}

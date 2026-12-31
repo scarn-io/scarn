@@ -1,5 +1,6 @@
 import type { StepCatalog } from "@scarn/shared-core/pipelines";
 import { obj } from "./engine-fixture-schema";
+import type { RunSimulator } from "./engine-harness";
 
 const reviewResult = obj("ReviewResult", {
   approved: { type: "boolean" },
@@ -130,4 +131,10 @@ export function itemsPipeline() {
       "changes-rejected": { kind: "fail", error: "ChangesRejected" },
     },
   };
+}
+
+/** Approves the merged reviews and opens the PR, which finishes the run. */
+export function finishItems(run: RunSimulator): void {
+  run.decide("approve-reviews", "approve");
+  run.succeed("open-pr", { url: "https://pr.test/1" });
 }

@@ -293,6 +293,10 @@ describe("task worker context: step steering", () => {
       const run = await runBothSteps();
       await sendMessage(run.executionId, "fix", "Release the cart lock.");
       const steeredFix = await claimOne(run.workItemId);
+      const steeredFixContext = await workerContextOf(steeredFix);
+      expect(steeredFixContext.agentPrompt.promptText).toContain(
+        "Release the cart lock.",
+      );
       await complete(steeredFix, "succeeded", "scarn/fix-2");
 
       await sendMessage(

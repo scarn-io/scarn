@@ -1,12 +1,14 @@
 /**
  * Overrules: a person changes which routes a succeeded step visit took, with
- * a reason. The visit keeps its result. On a `match: "first"` node every
- * visit after it is superseded and the run continues along the chosen route;
- * a `match: "all"` node's lanes are added and removed by `overruleSplit`.
+ * a reason, which starts the settled run's next attempt. The visit keeps its
+ * result. On a `match: "first"` node every visit after it is superseded and
+ * the run continues along the chosen route; a `match: "all"` node's lanes are
+ * added and removed by `overruleSplit`.
  * Only routes the author marked overridable can be turned on or off.
  */
 import { takeRoute } from "./advance";
-import { contextFor } from "./chain";
+import { startAttempt } from "./attempts";
+import { contextFor, isInCancelledLane } from "./chain";
 import {
   checkMissingArgs,
   checkOverridable,
@@ -62,6 +64,12 @@ function overrulableVisit(ctx: EngineContext, visitId: string): Visit {
         `visit ${visitId} is in a lane group that failed`,
       );
     }
+    if (isInCancelledLane(ctx, visit.laneId)) {
+      throw new DecideError(
+        "invalid_visit_state",
+        `visit ${visitId} is in a lane that was cancelled`,
+      );
+    }
   }
   return visit;
 }
@@ -102,6 +110,11 @@ export function overruleRoute(ctx: EngineContext, event: OverruleEvent): void {
   const context = contextFor(ctx, visit);
   const missing = missingArgsOf(ctx, visit, [entry], context);
   checkMissingArgs(missing, event.missingArgs);
+  startAttempt(ctx, {
+    kind: "overrule",
+    fromVisitId: visit.id,
+    startedByUserId: event.userId,
+  });
   supersedeAfter(ctx, visit, { includeRoot: false });
   recordOverrule(ctx, visit, event, missing);
   takeRoute(ctx, visit, entry, context);

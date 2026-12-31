@@ -21,8 +21,9 @@ import type {
  *
  * - One {@link storedVisitTransitionV1} (`{ kind, index }`) is shared by
  *   `lanes.route`, `lanes.arrival_transition`, `node_visits.transition` and
- *   `routing_json.taken` / `overrules`. A breaking change to it bumps
- *   **both** tables in one PR.
+ *   `routing_json.taken` / `overrules`, and by the lanes in
+ *   `pipeline_run_attempts.lanes_json` (`pipeline-run-attempt-stored.ts`).
+ *   A breaking change to it bumps **all three** tables in one PR.
  * - `kind` is any string: a retired or future kind still reads. The parsed
  *   document is cast to the domain's {@link VisitTransition} (a `kind`
  *   union), trusting the engine wrote it; the engine and the contract mapper
@@ -76,7 +77,9 @@ const storedRoutingV1 = z.looseObject({
     .optional(),
 });
 
-const storedErrorV1 = z.looseObject({ message: z.string() });
+export const storedErrorV1 = z.looseObject({ message: z.string() });
+
+export const storedRunOutputV1 = z.record(z.string(), z.json());
 
 const storedLaneV1Schema = z
   .object({
@@ -200,7 +203,5 @@ export const readStoredPipelineRunInput = createTolerantReader(
  * pipeline author owns the shape, and the engine never branches on it.
  */
 export const readStoredPipelineRunOutput = createTolerantReader(
-  z
-    .record(z.string(), z.json())
-    .nullable() as unknown as z.ZodType<AnyJsonObject | null>,
+  storedRunOutputV1.nullable() as unknown as z.ZodType<AnyJsonObject | null>,
 );

@@ -54,7 +54,7 @@ export const createPipelineExecutionStepMessageRoutes = (
         detail: {
           operationId: "sendVisitMessage",
           description:
-            "Sends a message to a step visit of a pipeline execution. Requires `executions:write`. Reruns the visit; its new Task carries the message. Code and MCP tool steps don't accept messages. Returns the message and the run's `updatedAt`; read the execution for its new state.",
+            "Sends a message to a step visit of a pipeline execution. Requires `executions:write`. Reruns the visit, starting the run's next attempt; its new Task carries the message. The run must have finished or been cancelled (`PIPELINE_RUN_NOT_SETTLED`). While the schedule or event rule that started the run has no free place under its `concurrency`, this is refused with `PIPELINE_RUN_LIMIT_REACHED`. Code and MCP tool steps don't accept messages. Returns the message and the run's `updatedAt`; read the execution for its new state.",
           tags: ["PipelineExecutions"],
         },
       },

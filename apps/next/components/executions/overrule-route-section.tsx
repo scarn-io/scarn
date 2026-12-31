@@ -8,7 +8,7 @@
  */
 
 import { Box, Button, Stack, Typography } from "@mui/material";
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useId, type ReactNode } from "react";
 import type {
   NodeVisitContract,
   PipelineVersionContract,
@@ -35,6 +35,8 @@ export type OverruleContextValue = {
   viewerUserId: string | null;
   /** Whether the viewer may overrule this visit now (see `canOverruleVisit`). */
   canOverrule: (visit: NodeVisitContract) => boolean;
+  /** Why Overrule is shown disabled; `null` hides it when it isn't allowed. */
+  overruleBlockedReason: (visit: NodeVisitContract) => string | null;
   openOverrule: (visit: NodeVisitContract) => void;
 };
 
@@ -144,12 +146,15 @@ export function useVisitRouteChoices(visit: NodeVisitContract): RouteChoice[] {
 /** The Route section, for a step visit that has routed; nothing outside an `OverruleProvider`. */
 export function RouteSection({ visit }: { visit: NodeVisitContract }) {
   const context = useContext(OverruleContext);
+  const reasonId = useId();
   const routing = readVisitRouting(visit.routing);
   if (!context || visit.nodeKind !== "step" || routing === null) return null;
   const choices = routeChoices(
     context.version,
     nodeNext(context.version, visit.nodeId),
   );
+  const canOverrule = context.canOverrule(visit);
+  const blockedReason = context.overruleBlockedReason(visit);
   return (
     <Section title="Route">
       {routing.taken === null ? (
@@ -167,8 +172,10 @@ export function RouteSection({ visit }: { visit: NodeVisitContract }) {
           viewerUserId={context.viewerUserId}
         />
       ) : null}
-      {context.canOverrule(visit) ? (
+      {canOverrule || blockedReason ? (
         <Button
+          disabled={!canOverrule}
+          aria-describedby={blockedReason ? reasonId : undefined}
           size="small"
           variant="outlined"
           sx={{ mt: 1.5, textTransform: "none" }}
@@ -178,6 +185,16 @@ export function RouteSection({ visit }: { visit: NodeVisitContract }) {
         >
           Overrule…
         </Button>
+      ) : null}
+      {blockedReason ? (
+        <Typography
+          id={reasonId}
+          variant="caption"
+          color="text.secondary"
+          sx={{ display: "block", mt: 0.5 }}
+        >
+          {blockedReason}
+        </Typography>
       ) : null}
     </Section>
   );

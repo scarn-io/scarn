@@ -16,7 +16,7 @@ import {
 } from "./lib/run-visits";
 
 /**
- * The safe actions on a pipeline run: rerun step visits, message a step,
+ * The safe actions on a pipeline run: rerun a step visit, message a step,
  * answer a question, and cancel the run. Each is split into a read that finds what the action will
  * touch (so the CLI can confirm it) and the call that does it.
  */
@@ -88,88 +88,85 @@ export type RerunSelection =
       kind: "failed";
     };
 
+/** The `runs rerun` command for each failed visit, one per line. */
+function rerunCommands(run: RunWithVisits, failed: TargetVisit[]): string {
+  return failed
+    .map(({ stepKey, visit, attemptNumber }) => {
+      const command = `  scarn runs rerun ${run.id} --step ${stepKey}`;
+      const isOnlyFailure =
+        failed.filter((other) => other.stepKey === stepKey).length === 1;
+      const isDefault =
+        resolveTarget(run, stepKey, undefined).visit.id === visit.id;
+      return isOnlyFailure && isDefault
+        ? command
+        : `${command} --attempt ${String(attemptNumber)}`;
+    })
+    .join("\n");
+}
+
 /**
- * The visits a rerun will restart: the `--step` visit, or every failed step
- * visit (oldest first). Throws when `--failed` finds none.
+ * The visit a rerun will restart: the `--step` visit, or the run's one failed
+ * step visit. A rerun starts the run's next attempt, which needs a settled
+ * run, so `--failed` throws when several steps failed, listing the command
+ * for each. It also throws when none did.
  */
 export function planRerun(
   run: RunWithVisits,
   selection: RerunSelection,
-): TargetVisit[] {
+): TargetVisit {
   if (selection.kind === "step") {
-    const resolved = resolveTarget(run, selection.stepKey, selection.attempt);
-    return [
-      {
-        stepKey: selection.stepKey,
-        visit: resolved.visit,
-        attemptNumber: resolved.attemptNumber,
-      },
-    ];
+    const { visit, attemptNumber } = resolveTarget(
+      run,
+      selection.stepKey,
+      selection.attempt,
+    );
+    return { stepKey: selection.stepKey, visit, attemptNumber };
   }
   const failed = run.visits
     .filter((visit) => visit.nodeKind === "step" && visit.status === "failed")
-    .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
-  if (failed.length === 0) {
+    .sort((left, right) => left.createdAt.localeCompare(right.createdAt))
+    .map((visit) => ({
+      stepKey: visit.nodeId,
+      visit,
+      attemptNumber:
+        visitsForNode(run, visit.nodeId).findIndex(
+          (candidate) => candidate.id === visit.id,
+        ) + 1,
+    }));
+  const [target] = failed;
+  if (target === undefined) {
     throw new ActionError(
       "rejected",
       `Pipeline run ${run.id} has no failed steps to rerun.`,
     );
   }
-  return failed.map((visit) => ({
-    stepKey: visit.nodeId,
-    visit,
-    attemptNumber:
-      visitsForNode(run, visit.nodeId).findIndex(
-        (candidate) => candidate.id === visit.id,
-      ) + 1,
-  }));
-}
-
-/** What one visit's rerun did: the new visit, or why it was skipped. */
-export type RerunOutcome =
-  | { target: TargetVisit; status: "rerun"; newVisitId: string | null }
-  | { target: TargetVisit; status: "skipped"; reason: string };
-
-export type RerunResult = { run: RunWithVisits; outcomes: RerunOutcome[] };
-
-function latestVisitId(run: RunWithVisits, stepKey: string): string | null {
-  return visitsForNode(run, stepKey).at(-1)?.id ?? null;
-}
-
-/**
- * Reruns each target in order. Rerunning a visit supersedes everything
- * downstream of it, so a later target the earlier reruns already superseded
- * is skipped instead of sent.
- */
-export async function rerunVisits(
-  options: RunActionOptions & { run: RunWithVisits; targets: TargetVisit[] },
-): Promise<RerunResult> {
-  const { client, runId } = options;
-  let run = options.run;
-  const outcomes: RerunOutcome[] = [];
-  for (const target of options.targets) {
-    const current = run.visits.find((visit) => visit.id === target.visit.id);
-    if (run !== options.run && current?.status === "superseded") {
-      outcomes.push({
-        target,
-        status: "skipped",
-        reason: "an earlier rerun already restarted it",
-      });
-      continue;
-    }
-    run = unwrapAction(
-      `rerun step "${target.stepKey}" (visit ${target.visit.id})`,
-      await client.pipelineExecutions.rerunPipelineExecutionVisit({
-        path: { pipelineExecutionId: runId, visitId: target.visit.id },
-      }),
+  if (failed.length > 1) {
+    throw new ActionError(
+      "rejected",
+      `--failed can rerun only one failed step for now, and pipeline run ${run.id} has ${String(failed.length)}. Rerun one of them with --step:\n${rerunCommands(run, failed)}`,
     );
-    outcomes.push({
-      target,
-      status: "rerun",
-      newVisitId: latestVisitId(run, target.stepKey),
-    });
   }
-  return { run, outcomes };
+  return target;
+}
+
+/** The run after a rerun, in its new attempt, and the visit that replaced the target. */
+export type RerunResult = { run: RunWithVisits; newVisitId: string | null };
+
+/** Reruns `target`, which supersedes everything downstream of it. */
+export async function rerunVisit(
+  options: RunActionOptions & { target: TargetVisit },
+): Promise<RerunResult> {
+  const { client, runId, target } = options;
+  const run = unwrapAction(
+    `rerun step "${target.stepKey}" (visit ${target.visit.id})`,
+    await client.pipelineExecutions.rerunPipelineExecutionVisit({
+      path: { pipelineExecutionId: runId, visitId: target.visit.id },
+    }),
+  );
+  return {
+    run,
+    newVisitId: visitsForNode(run, target.stepKey).at(-1)?.id ?? null,
+  };
 }
 
 /** Sends `body` to a step visit; the visit reruns with a new Task carrying it. */

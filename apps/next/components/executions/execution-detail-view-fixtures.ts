@@ -100,7 +100,7 @@ export const getExecutionMock = mock(() =>
 );
 export const rerunMock = mock((visitId: string) => {
   fx.rerunVisitIds.push(visitId);
-  return Promise.resolve({ data: fx.currentExecution, error: null });
+  return Promise.resolve(fx.rerunResponse());
 });
 export const decideMock = mock(
   (visitId: string, body: Record<string, unknown>) => {
@@ -274,6 +274,7 @@ type CallLog<Key extends string> = ({ [K in Key]: string } & {
 export type DetailViewFixtureState = {
   currentExecution: PipelineExecutionContract;
   rerunVisitIds: string[];
+  rerunResponse: () => { data: unknown; error: unknown };
   decideCalls: CallLog<"visitId">;
   answerCalls: CallLog<"questionId">;
   conversationStatus: string;
@@ -301,6 +302,7 @@ function initialFixtureState(): DetailViewFixtureState {
   return {
     currentExecution: buildExecution(),
     rerunVisitIds: [],
+    rerunResponse: () => ({ data: fx.currentExecution, error: null }),
     decideCalls: [],
     answerCalls: [],
     conversationStatus: "waiting_for_person",

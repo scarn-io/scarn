@@ -29447,6 +29447,20 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "pipelineRunStatus": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "active",
+                        "waiting",
+                        "succeeded",
+                        "failed",
+                        "cancelled",
+                        null
+                      ]
                     }
                   },
                   "required": [
@@ -29480,7 +29494,8 @@
                     "source",
                     "pipelineRunId",
                     "nodeId",
-                    "visitId"
+                    "visitId",
+                    "pipelineRunStatus"
                   ],
                   "additionalProperties": false
                 }
@@ -90775,6 +90790,11 @@
                         "cancelled"
                       ]
                     },
+                    "attemptNumber": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
                     "status": {
                       "type": "string",
                       "enum": [
@@ -91040,6 +91060,231 @@
                       },
                       "additionalProperties": {}
                     },
+                    "attempts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "number": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "start",
+                              "rerun",
+                              "steer",
+                              "overrule",
+                              "rerun_failed"
+                            ]
+                          },
+                          "fromVisitId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "startedByUserId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "startedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "active",
+                              "waiting",
+                              "succeeded",
+                              "failed",
+                              "cancelled"
+                            ]
+                          },
+                          "endNodeId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "error": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "cause": {}
+                            },
+                            "required": [
+                              "name",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "output": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {}
+                          },
+                          "cancelledByUserId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "completedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "laneGroups": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "type": "object",
+                              "properties": {
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "open",
+                                    "merged",
+                                    "failed"
+                                  ]
+                                },
+                                "laneCount": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "status",
+                                "laneCount"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "lanes": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "type": "object",
+                              "properties": {
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "pending",
+                                    "active",
+                                    "arrived",
+                                    "ended",
+                                    "failed",
+                                    "cancelled"
+                                  ]
+                                },
+                                "arrivedAtNodeId": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "arrivalArgs": {
+                                  "type": [
+                                    "object",
+                                    "null"
+                                  ],
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "additionalProperties": {}
+                                },
+                                "arrivedFromVisitId": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "arrivalTransition": {
+                                  "type": [
+                                    "object",
+                                    "null"
+                                  ],
+                                  "properties": {
+                                    "kind": {
+                                      "type": "string"
+                                    },
+                                    "index": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "kind",
+                                    "index"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "mergedIntoVisitId": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "status",
+                                "arrivedAtNodeId",
+                                "arrivalArgs",
+                                "arrivedFromVisitId",
+                                "arrivalTransition",
+                                "mergedIntoVisitId"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "number",
+                          "kind",
+                          "fromVisitId",
+                          "startedByUserId",
+                          "startedAt",
+                          "status",
+                          "endNodeId",
+                          "error",
+                          "output",
+                          "cancelledByUserId",
+                          "completedAt",
+                          "laneGroups",
+                          "lanes"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "visits": {
                       "type": "array",
                       "items": {
@@ -91115,6 +91360,34 @@
                               "failed",
                               "cancelled",
                               "superseded"
+                            ]
+                          },
+                          "attemptNumber": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "supersededInAttempt": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "statusBeforeSuperseded": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "active",
+                              "waiting",
+                              "succeeded",
+                              "failed",
+                              "cancelled",
+                              "superseded",
+                              null
                             ]
                           },
                           "waitFor": {
@@ -91353,6 +91626,9 @@
                           "transition",
                           "routing",
                           "status",
+                          "attemptNumber",
+                          "supersededInAttempt",
+                          "statusBeforeSuperseded",
                           "waitFor",
                           "actions",
                           "input",
@@ -91597,6 +91873,7 @@
                     "pipelineDefinitionId",
                     "pipelineDefinitionVersionId",
                     "runStatus",
+                    "attemptNumber",
                     "status",
                     "waitingFor",
                     "endNodeId",
@@ -91610,6 +91887,7 @@
                     "updatedAt",
                     "input",
                     "output",
+                    "attempts",
                     "visits",
                     "laneGroups",
                     "lanes"
@@ -92357,6 +92635,11 @@
                               "cancelled"
                             ]
                           },
+                          "attemptNumber": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
                           "status": {
                             "type": "string",
                             "enum": [
@@ -92620,6 +92903,7 @@
                           "pipelineDefinitionId",
                           "pipelineDefinitionVersionId",
                           "runStatus",
+                          "attemptNumber",
                           "status",
                           "waitingFor",
                           "endNodeId",
@@ -93026,7 +93310,7 @@
     "/api/pipeline-executions/{pipelineExecutionId}/visits/{visitId}/rerun": {
       "post": {
         "operationId": "rerunPipelineExecutionVisit",
-        "description": "Reruns a step visit: it and every visit downstream of it are superseded and the node is visited again.",
+        "description": "Reruns a step visit, starting the run's next attempt: it and every visit downstream of it are superseded and the node is visited again. The run must have finished or been cancelled (`PIPELINE_RUN_NOT_SETTLED`). While the schedule or event rule that started the run has no free place under its `concurrency`, this is refused with `PIPELINE_RUN_LIMIT_REACHED`.",
         "tags": [
           "PipelineExecutions"
         ],
@@ -93090,6 +93374,11 @@
                         "failed",
                         "cancelled"
                       ]
+                    },
+                    "attemptNumber": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
                     },
                     "status": {
                       "type": "string",
@@ -93356,6 +93645,231 @@
                       },
                       "additionalProperties": {}
                     },
+                    "attempts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "number": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "start",
+                              "rerun",
+                              "steer",
+                              "overrule",
+                              "rerun_failed"
+                            ]
+                          },
+                          "fromVisitId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "startedByUserId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "startedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "active",
+                              "waiting",
+                              "succeeded",
+                              "failed",
+                              "cancelled"
+                            ]
+                          },
+                          "endNodeId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "error": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "cause": {}
+                            },
+                            "required": [
+                              "name",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "output": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {}
+                          },
+                          "cancelledByUserId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "completedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "laneGroups": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "type": "object",
+                              "properties": {
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "open",
+                                    "merged",
+                                    "failed"
+                                  ]
+                                },
+                                "laneCount": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "status",
+                                "laneCount"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "lanes": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "type": "object",
+                              "properties": {
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "pending",
+                                    "active",
+                                    "arrived",
+                                    "ended",
+                                    "failed",
+                                    "cancelled"
+                                  ]
+                                },
+                                "arrivedAtNodeId": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "arrivalArgs": {
+                                  "type": [
+                                    "object",
+                                    "null"
+                                  ],
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "additionalProperties": {}
+                                },
+                                "arrivedFromVisitId": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "arrivalTransition": {
+                                  "type": [
+                                    "object",
+                                    "null"
+                                  ],
+                                  "properties": {
+                                    "kind": {
+                                      "type": "string"
+                                    },
+                                    "index": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "kind",
+                                    "index"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "mergedIntoVisitId": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "status",
+                                "arrivedAtNodeId",
+                                "arrivalArgs",
+                                "arrivedFromVisitId",
+                                "arrivalTransition",
+                                "mergedIntoVisitId"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "number",
+                          "kind",
+                          "fromVisitId",
+                          "startedByUserId",
+                          "startedAt",
+                          "status",
+                          "endNodeId",
+                          "error",
+                          "output",
+                          "cancelledByUserId",
+                          "completedAt",
+                          "laneGroups",
+                          "lanes"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "visits": {
                       "type": "array",
                       "items": {
@@ -93431,6 +93945,34 @@
                               "failed",
                               "cancelled",
                               "superseded"
+                            ]
+                          },
+                          "attemptNumber": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "supersededInAttempt": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "statusBeforeSuperseded": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "active",
+                              "waiting",
+                              "succeeded",
+                              "failed",
+                              "cancelled",
+                              "superseded",
+                              null
                             ]
                           },
                           "waitFor": {
@@ -93669,6 +94211,9 @@
                           "transition",
                           "routing",
                           "status",
+                          "attemptNumber",
+                          "supersededInAttempt",
+                          "statusBeforeSuperseded",
                           "waitFor",
                           "actions",
                           "input",
@@ -93913,6 +94458,7 @@
                     "pipelineDefinitionId",
                     "pipelineDefinitionVersionId",
                     "runStatus",
+                    "attemptNumber",
                     "status",
                     "waitingFor",
                     "endNodeId",
@@ -93926,6 +94472,7 @@
                     "updatedAt",
                     "input",
                     "output",
+                    "attempts",
                     "visits",
                     "laneGroups",
                     "lanes"
@@ -94463,7 +95010,7 @@
     "/api/pipeline-executions/{pipelineExecutionId}/visits/{visitId}/route": {
       "post": {
         "operationId": "overrulePipelineExecutionRoute",
-        "description": "Overrules the routes a succeeded step visit took: `routes` is the full set to take (exactly one on a `match: \"first\"` node), each picked by `{ kind, index }`, `{ kind: \"otherwise\" }`, target node `{ to }` or `{ label }`. The visit keeps its result; the overrule is recorded with `reason` in its routing. On a `match: \"first\"` node every visit after it is superseded, its open Tasks cancelled, and the run (reopened if it had finished) continues along the new route. On a `match: \"all\"` node only the lanes whose route changed are cancelled or started, and merges whose input changes fire again. Only routes the pipeline marks `overridable` can be turned on or off (`PIPELINE_RUN_ROUTE_NOT_OVERRIDABLE`, `meta.routes`). Args that resolve to nothing refuse the overrule (`PIPELINE_RUN_ROUTE_ARGS_MISSING`, `meta.missing`) unless `acceptMissing` is true, which a route to a code step never allows. With `preview: true` nothing is written and the response is `{ preview }`: the visits superseded, Tasks cancelled, lanes added and removed, merges that fire again, nodes started, whether the run reopens and the missing args; refusals come back as for a real overrule. Requires `executions:write`.",
+        "description": "Overrules the routes a succeeded step visit took, starting the run's next attempt. The run must have succeeded or failed: one still going is refused with `PIPELINE_RUN_NOT_SETTLED`, a cancelled one with `PIPELINE_RUN_RUN_NOT_ACTIVE`. While the schedule or event rule that started the run has no free place under its `concurrency`, this is refused with `PIPELINE_RUN_LIMIT_REACHED`. `routes` is the full set to take (exactly one on a `match: \"first\"` node), each picked by `{ kind, index }`, `{ kind: \"otherwise\" }`, target node `{ to }` or `{ label }`. The visit keeps its result; the overrule is recorded with `reason` in its routing. On a `match: \"first\"` node every visit after it is superseded, and the run reopens and continues along the new route. On a `match: \"all\"` node only the lanes whose route changed are cancelled or started, and merges whose input changes fire again. Only routes the pipeline marks `overridable` can be turned on or off (`PIPELINE_RUN_ROUTE_NOT_OVERRIDABLE`, `meta.routes`). Args that resolve to nothing refuse the overrule (`PIPELINE_RUN_ROUTE_ARGS_MISSING`, `meta.missing`) unless `acceptMissing` is true, which a route to a code step never allows. With `preview: true` nothing is written and the response is `{ preview }`: the visits superseded, Tasks cancelled, lanes added and removed, merges that fire again, nodes started, whether the run reopens and the missing args; refusals come back as for a real overrule. Requires `executions:write`.",
         "tags": [
           "PipelineExecutions"
         ],
@@ -94793,6 +95340,11 @@
                             "cancelled"
                           ]
                         },
+                        "attemptNumber": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        },
                         "status": {
                           "type": "string",
                           "enum": [
@@ -95058,6 +95610,231 @@
                           },
                           "additionalProperties": {}
                         },
+                        "attempts": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "number": {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "start",
+                                  "rerun",
+                                  "steer",
+                                  "overrule",
+                                  "rerun_failed"
+                                ]
+                              },
+                              "fromVisitId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "startedByUserId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "startedAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "active",
+                                  "waiting",
+                                  "succeeded",
+                                  "failed",
+                                  "cancelled"
+                                ]
+                              },
+                              "endNodeId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "error": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  },
+                                  "cause": {}
+                                },
+                                "required": [
+                                  "name",
+                                  "message"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "output": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "propertyNames": {
+                                  "type": "string"
+                                },
+                                "additionalProperties": {}
+                              },
+                              "cancelledByUserId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "completedAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              "laneGroups": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string"
+                                },
+                                "additionalProperties": {
+                                  "type": "object",
+                                  "properties": {
+                                    "status": {
+                                      "type": "string",
+                                      "enum": [
+                                        "open",
+                                        "merged",
+                                        "failed"
+                                      ]
+                                    },
+                                    "laneCount": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "status",
+                                    "laneCount"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "lanes": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string"
+                                },
+                                "additionalProperties": {
+                                  "type": "object",
+                                  "properties": {
+                                    "status": {
+                                      "type": "string",
+                                      "enum": [
+                                        "pending",
+                                        "active",
+                                        "arrived",
+                                        "ended",
+                                        "failed",
+                                        "cancelled"
+                                      ]
+                                    },
+                                    "arrivedAtNodeId": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "arrivalArgs": {
+                                      "type": [
+                                        "object",
+                                        "null"
+                                      ],
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "additionalProperties": {}
+                                    },
+                                    "arrivedFromVisitId": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "arrivalTransition": {
+                                      "type": [
+                                        "object",
+                                        "null"
+                                      ],
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string"
+                                        },
+                                        "index": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "index"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "mergedIntoVisitId": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "status",
+                                    "arrivedAtNodeId",
+                                    "arrivalArgs",
+                                    "arrivedFromVisitId",
+                                    "arrivalTransition",
+                                    "mergedIntoVisitId"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": [
+                              "number",
+                              "kind",
+                              "fromVisitId",
+                              "startedByUserId",
+                              "startedAt",
+                              "status",
+                              "endNodeId",
+                              "error",
+                              "output",
+                              "cancelledByUserId",
+                              "completedAt",
+                              "laneGroups",
+                              "lanes"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "visits": {
                           "type": "array",
                           "items": {
@@ -95133,6 +95910,34 @@
                                   "failed",
                                   "cancelled",
                                   "superseded"
+                                ]
+                              },
+                              "attemptNumber": {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "supersededInAttempt": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "statusBeforeSuperseded": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "active",
+                                  "waiting",
+                                  "succeeded",
+                                  "failed",
+                                  "cancelled",
+                                  "superseded",
+                                  null
                                 ]
                               },
                               "waitFor": {
@@ -95371,6 +96176,9 @@
                               "transition",
                               "routing",
                               "status",
+                              "attemptNumber",
+                              "supersededInAttempt",
+                              "statusBeforeSuperseded",
                               "waitFor",
                               "actions",
                               "input",
@@ -95615,6 +96423,7 @@
                         "pipelineDefinitionId",
                         "pipelineDefinitionVersionId",
                         "runStatus",
+                        "attemptNumber",
                         "status",
                         "waitingFor",
                         "endNodeId",
@@ -95628,6 +96437,7 @@
                         "updatedAt",
                         "input",
                         "output",
+                        "attempts",
                         "visits",
                         "laneGroups",
                         "lanes"
@@ -97023,6 +97833,11 @@
                         "cancelled"
                       ]
                     },
+                    "attemptNumber": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
                     "status": {
                       "type": "string",
                       "enum": [
@@ -97288,6 +98103,231 @@
                       },
                       "additionalProperties": {}
                     },
+                    "attempts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "number": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "start",
+                              "rerun",
+                              "steer",
+                              "overrule",
+                              "rerun_failed"
+                            ]
+                          },
+                          "fromVisitId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "startedByUserId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "startedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "active",
+                              "waiting",
+                              "succeeded",
+                              "failed",
+                              "cancelled"
+                            ]
+                          },
+                          "endNodeId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "error": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "cause": {}
+                            },
+                            "required": [
+                              "name",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "output": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {}
+                          },
+                          "cancelledByUserId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "completedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "laneGroups": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "type": "object",
+                              "properties": {
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "open",
+                                    "merged",
+                                    "failed"
+                                  ]
+                                },
+                                "laneCount": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "status",
+                                "laneCount"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "lanes": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "type": "object",
+                              "properties": {
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "pending",
+                                    "active",
+                                    "arrived",
+                                    "ended",
+                                    "failed",
+                                    "cancelled"
+                                  ]
+                                },
+                                "arrivedAtNodeId": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "arrivalArgs": {
+                                  "type": [
+                                    "object",
+                                    "null"
+                                  ],
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "additionalProperties": {}
+                                },
+                                "arrivedFromVisitId": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "arrivalTransition": {
+                                  "type": [
+                                    "object",
+                                    "null"
+                                  ],
+                                  "properties": {
+                                    "kind": {
+                                      "type": "string"
+                                    },
+                                    "index": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "kind",
+                                    "index"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "mergedIntoVisitId": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "status",
+                                "arrivedAtNodeId",
+                                "arrivalArgs",
+                                "arrivedFromVisitId",
+                                "arrivalTransition",
+                                "mergedIntoVisitId"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "number",
+                          "kind",
+                          "fromVisitId",
+                          "startedByUserId",
+                          "startedAt",
+                          "status",
+                          "endNodeId",
+                          "error",
+                          "output",
+                          "cancelledByUserId",
+                          "completedAt",
+                          "laneGroups",
+                          "lanes"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "visits": {
                       "type": "array",
                       "items": {
@@ -97363,6 +98403,34 @@
                               "failed",
                               "cancelled",
                               "superseded"
+                            ]
+                          },
+                          "attemptNumber": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "supersededInAttempt": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "statusBeforeSuperseded": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "active",
+                              "waiting",
+                              "succeeded",
+                              "failed",
+                              "cancelled",
+                              "superseded",
+                              null
                             ]
                           },
                           "waitFor": {
@@ -97601,6 +98669,9 @@
                           "transition",
                           "routing",
                           "status",
+                          "attemptNumber",
+                          "supersededInAttempt",
+                          "statusBeforeSuperseded",
                           "waitFor",
                           "actions",
                           "input",
@@ -97845,6 +98916,7 @@
                     "pipelineDefinitionId",
                     "pipelineDefinitionVersionId",
                     "runStatus",
+                    "attemptNumber",
                     "status",
                     "waitingFor",
                     "endNodeId",
@@ -97858,6 +98930,7 @@
                     "updatedAt",
                     "input",
                     "output",
+                    "attempts",
                     "visits",
                     "laneGroups",
                     "lanes"
@@ -103641,7 +104714,7 @@
     "/api/pipeline-executions/{pipelineExecutionId}/visits/{visitId}/messages": {
       "post": {
         "operationId": "sendVisitMessage",
-        "description": "Sends a message to a step visit of a pipeline execution. Requires `executions:write`. Reruns the visit; its new Task carries the message. Code and MCP tool steps don't accept messages. Returns the message and the run's `updatedAt`; read the execution for its new state.",
+        "description": "Sends a message to a step visit of a pipeline execution. Requires `executions:write`. Reruns the visit, starting the run's next attempt; its new Task carries the message. The run must have finished or been cancelled (`PIPELINE_RUN_NOT_SETTLED`). While the schedule or event rule that started the run has no free place under its `concurrency`, this is refused with `PIPELINE_RUN_LIMIT_REACHED`. Code and MCP tool steps don't accept messages. Returns the message and the run's `updatedAt`; read the execution for its new state.",
         "tags": [
           "PipelineExecutions"
         ],
@@ -105479,6 +106552,11 @@
                         "cancelled"
                       ]
                     },
+                    "attemptNumber": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
                     "status": {
                       "type": "string",
                       "enum": [
@@ -105744,6 +106822,231 @@
                       },
                       "additionalProperties": {}
                     },
+                    "attempts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "number": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "start",
+                              "rerun",
+                              "steer",
+                              "overrule",
+                              "rerun_failed"
+                            ]
+                          },
+                          "fromVisitId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "startedByUserId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "startedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "active",
+                              "waiting",
+                              "succeeded",
+                              "failed",
+                              "cancelled"
+                            ]
+                          },
+                          "endNodeId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "error": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "cause": {}
+                            },
+                            "required": [
+                              "name",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "output": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {}
+                          },
+                          "cancelledByUserId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "completedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "laneGroups": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "type": "object",
+                              "properties": {
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "open",
+                                    "merged",
+                                    "failed"
+                                  ]
+                                },
+                                "laneCount": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "status",
+                                "laneCount"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "lanes": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "type": "object",
+                              "properties": {
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "pending",
+                                    "active",
+                                    "arrived",
+                                    "ended",
+                                    "failed",
+                                    "cancelled"
+                                  ]
+                                },
+                                "arrivedAtNodeId": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "arrivalArgs": {
+                                  "type": [
+                                    "object",
+                                    "null"
+                                  ],
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "additionalProperties": {}
+                                },
+                                "arrivedFromVisitId": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "arrivalTransition": {
+                                  "type": [
+                                    "object",
+                                    "null"
+                                  ],
+                                  "properties": {
+                                    "kind": {
+                                      "type": "string"
+                                    },
+                                    "index": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "kind",
+                                    "index"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "mergedIntoVisitId": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "status",
+                                "arrivedAtNodeId",
+                                "arrivalArgs",
+                                "arrivedFromVisitId",
+                                "arrivalTransition",
+                                "mergedIntoVisitId"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "number",
+                          "kind",
+                          "fromVisitId",
+                          "startedByUserId",
+                          "startedAt",
+                          "status",
+                          "endNodeId",
+                          "error",
+                          "output",
+                          "cancelledByUserId",
+                          "completedAt",
+                          "laneGroups",
+                          "lanes"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "visits": {
                       "type": "array",
                       "items": {
@@ -105819,6 +107122,34 @@
                               "failed",
                               "cancelled",
                               "superseded"
+                            ]
+                          },
+                          "attemptNumber": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "supersededInAttempt": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "statusBeforeSuperseded": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "active",
+                              "waiting",
+                              "succeeded",
+                              "failed",
+                              "cancelled",
+                              "superseded",
+                              null
                             ]
                           },
                           "waitFor": {
@@ -106057,6 +107388,9 @@
                           "transition",
                           "routing",
                           "status",
+                          "attemptNumber",
+                          "supersededInAttempt",
+                          "statusBeforeSuperseded",
                           "waitFor",
                           "actions",
                           "input",
@@ -106301,6 +107635,7 @@
                     "pipelineDefinitionId",
                     "pipelineDefinitionVersionId",
                     "runStatus",
+                    "attemptNumber",
                     "status",
                     "waitingFor",
                     "endNodeId",
@@ -106314,6 +107649,7 @@
                     "updatedAt",
                     "input",
                     "output",
+                    "attempts",
                     "visits",
                     "laneGroups",
                     "lanes"

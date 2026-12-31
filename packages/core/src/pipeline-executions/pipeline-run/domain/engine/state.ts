@@ -64,6 +64,9 @@ export function createContext(
 
 function apply(ctx: EngineContext, command: Command): void {
   switch (command.type) {
+    case "startAttempt":
+      ctx.run.attemptNumber = command.attempt.number;
+      return;
     case "createVisit":
       ctx.visits.push(structuredClone(command.visit));
       return;

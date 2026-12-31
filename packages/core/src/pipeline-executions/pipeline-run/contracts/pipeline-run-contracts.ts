@@ -12,6 +12,7 @@ import {
   CONVERSATION_MESSAGE_BODY_MAX_LENGTH,
   CONVERSATION_MESSAGE_QUOTE_TEXT_MAX_LENGTH,
 } from "@scarn/core/conversations/conversation/contracts/conversation-message-terms";
+import { runAttemptKindValues } from "./pipeline-run-attempt";
 import { pipelineRunStatusValues } from "./pipeline-run-status";
 
 /**
@@ -141,6 +142,15 @@ export const nodeVisitSchema = z.object({
   transition: visitTransitionSchema,
   routing: anyJsonObjectSchema.nullable(),
   status: z.enum(nodeVisitStatusValues),
+  /** The run attempt that created the visit. */
+  attemptNumber: z.number().int().positive(),
+  /**
+   * The run attempt that superseded the visit. Null when none did, and on a
+   * visit superseded before runs recorded attempts.
+   */
+  supersededInAttempt: z.number().int().positive().nullable(),
+  /** The visit's status until `supersededInAttempt` superseded it; null with it. */
+  statusBeforeSuperseded: z.enum(nodeVisitStatusValues).nullable(),
   /** Wait visits: what the wait is for. Null for other visits. */
   waitFor: z.enum(waitForValues).nullable(),
   /** Decision waits: the actions the node offers, in order. Null for other visits. */
@@ -203,6 +213,51 @@ export const laneSchema = z.object({
   mergedIntoVisitId: uuidV7Schema.nullable(),
 });
 
+/** A lane group's `status` and `laneCount` in one run attempt. */
+const attemptLaneGroupStateSchema = laneGroupSchema.pick({
+  status: true,
+  laneCount: true,
+});
+
+/** A lane's `status` and arrival in one run attempt. */
+const attemptLaneStateSchema = laneSchema.pick({
+  status: true,
+  arrivedAtNodeId: true,
+  arrivalArgs: true,
+  arrivedFromVisitId: true,
+  arrivalTransition: true,
+  mergedIntoVisitId: true,
+});
+
+/**
+ * One attempt of a run: what started it and how it ended. The latest
+ * attempt's outcome and lanes are the run's own, so its `status` can still be
+ * `active` or `waiting`; an earlier attempt's are as it ended.
+ */
+export const runAttemptSchema = z.object({
+  number: z.number().int().positive(),
+  /**
+   * `start`: the run itself; otherwise a person's action on the settled run.
+   * `rerun_failed` is reserved: nothing starts one yet.
+   */
+  kind: z.enum(runAttemptKindValues),
+  /** The visit re-run, steered or overruled; null for `start`. */
+  fromVisitId: uuidV7Schema.nullable(),
+  /** Null when an automation started the run. */
+  startedByUserId: uuidV7Schema.nullable(),
+  startedAt: z.iso.datetime(),
+  status: z.enum(pipelineRunStatusValues),
+  endNodeId: z.string().nullable(),
+  error: engineErrorSchema.nullable(),
+  output: anyJsonObjectSchema.nullable(),
+  cancelledByUserId: uuidV7Schema.nullable(),
+  completedAt: z.iso.datetime().nullable(),
+  /** The state of the run's `laneGroups` in this attempt, by id. One that is missing didn't exist in it. */
+  laneGroups: z.record(z.string(), attemptLaneGroupStateSchema),
+  /** The state of the run's `lanes` in this attempt, by id. One that is missing didn't exist in it. */
+  lanes: z.record(z.string(), attemptLaneStateSchema),
+});
+
 const pipelineExecutionBaseSchema = z.object({
   id: uuidV7Schema,
   projectId: uuidV7Schema,
@@ -214,6 +269,8 @@ const pipelineExecutionBaseSchema = z.object({
   pipelineDefinitionVersionId: uuidV7Schema,
   /** The stored status the engine decided. */
   runStatus: z.enum(pipelineRunStatusValues),
+  /** The run's latest attempt, from 1. */
+  attemptNumber: z.number().int().positive(),
   status: z.enum(pipelineExecutionDisplayStatusValues),
   /**
    * What a `waiting` run waits on: `reply` when a step waits in its
@@ -231,7 +288,7 @@ const pipelineExecutionBaseSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 
-/** A run with its whole history: visits, lane groups and lanes. */
+/** A run with its whole history: attempts, visits, lane groups and lanes. */
 export const pipelineExecutionSchema = pipelineExecutionBaseSchema.extend({
   /** The run's resolved input; `{}` when the pipeline declares none. */
   input: anyJsonObjectSchema,
@@ -240,6 +297,9 @@ export const pipelineExecutionSchema = pipelineExecutionBaseSchema.extend({
    * pipeline's `outputSchema`. Null unless the run succeeded at a succeed node.
    */
   output: anyJsonObjectSchema.nullable(),
+  /** Oldest first; the last is the latest. */
+  attempts: z.array(runAttemptSchema),
+  /** The visits of every attempt, superseded ones included. */
   visits: z.array(nodeVisitSchema),
   laneGroups: z.array(laneGroupSchema),
   lanes: z.array(laneSchema),
@@ -416,6 +476,7 @@ export type PipelineExecutionDisplayStatus =
   (typeof pipelineExecutionDisplayStatusValues)[number];
 export type VisitTaskContract = z.infer<typeof visitTaskSchema>;
 export type NodeVisitContract = z.infer<typeof nodeVisitSchema>;
+export type RunAttemptContract = z.infer<typeof runAttemptSchema>;
 export type LaneGroupContract = z.infer<typeof laneGroupSchema>;
 export type LaneContract = z.infer<typeof laneSchema>;
 export type PipelineExecutionContract = z.infer<typeof pipelineExecutionSchema>;

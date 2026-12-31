@@ -1,7 +1,8 @@
 /**
  * `useExecutionDetail`: polling a live run pauses while the tab is hidden and
  * catches up once, without the loading spinner, when it is visible again; a
- * poll revalidates with the last ETag and treats 304 as "no change".
+ * poll revalidates with the last ETag and treats 304 as "no change". A re-run
+ * reports its outcome to the caller, not through `actionError`.
  */
 import {
   afterEach,
@@ -48,10 +49,21 @@ const getExecutionMock = mock((options?: GetOptions) => {
   >(fullRead('"v1-a"'));
 });
 
+type RerunResponse = { data: unknown; error: unknown };
+const rerunMock = mock((visitId: string) => {
+  void visitId;
+  return Promise.resolve<RerunResponse>({ data: {}, error: null });
+});
+
 void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
   getBrowserScarnApiClient: () => ({
     api: {
-      "pipeline-executions": () => ({ get: getExecutionMock }),
+      "pipeline-executions": () => ({
+        get: getExecutionMock,
+        visits: ({ visitId }: { visitId: string }) => ({
+          rerun: { post: () => rerunMock(visitId) },
+        }),
+      }),
       "pipeline-definitions": () => ({
         get: () => Promise.reject(new Error("not needed")),
         versions: { get: () => Promise.resolve({ data: [], error: null }) },
@@ -65,14 +77,14 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
 
 const { useExecutionDetail } = await import("./use-execution-detail");
 
+const flush = async () => {
+  await act(async () => {
+    for (let index = 0; index < 10; index += 1) await Promise.resolve();
+  });
+};
+
 describe("useExecutionDetail while the tab is hidden", () => {
   let hidden = false;
-
-  const flush = async () => {
-    await act(async () => {
-      for (let index = 0; index < 10; index += 1) await Promise.resolve();
-    });
-  };
 
   const advance = async (ms: number) => {
     act(() => {
@@ -166,9 +178,139 @@ describe("useExecutionDetail while the tab is hidden", () => {
     });
 
     act(() => {
-      result.current.reload();
+      void result.current.reload();
     });
     await flush();
     expect(getExecutionMock.mock.calls.at(-1)?.[0]).toBeUndefined();
+  });
+});
+
+describe("useExecutionDetail re-running a visit", () => {
+  const visitId = "019e9a92-b432-73e8-9341-3519156fa698";
+
+  beforeEach(() => {
+    installDom();
+    getExecutionMock.mockClear();
+    getExecutionMock.mockImplementation(() =>
+      Promise.resolve(fullRead('"v1-a"')),
+    );
+    rerunMock.mockClear();
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  const rerun = async () => {
+    const { result } = renderHook(() =>
+      useExecutionDetail(projectId, executionId),
+    );
+    await flush();
+    let outcome: unknown;
+    await act(async () => {
+      outcome = await result.current.rerunVisit(visitId);
+    });
+    await flush();
+    return { outcome, detail: result.current };
+  };
+
+  test("resolves ok and reloads the run", async () => {
+    const { outcome, detail } = await rerun();
+    expect(outcome).toEqual({ ok: true });
+    expect(rerunMock.mock.calls).toEqual([[visitId]]);
+    expect(getExecutionMock).toHaveBeenCalledTimes(2);
+    expect(detail.pendingActionLabel).toBe("");
+  });
+
+  test("resolves with the refusal, leaves the banner alone", async () => {
+    rerunMock.mockImplementationOnce(() =>
+      Promise.resolve({
+        data: null,
+        error: { value: { status: 422, detail: "The run hasn't finished" } },
+      }),
+    );
+    const { outcome, detail } = await rerun();
+    expect(outcome).toEqual({ ok: false, error: "The run hasn't finished" });
+    expect(detail.actionError).toBe("");
+    expect(detail.pendingActionLabel).toBe("");
+    expect(getExecutionMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("useExecutionDetail reload", () => {
+  type Read = ReturnType<typeof fullRead>;
+
+  const renderLoaded = async () => {
+    const { result } = renderHook(() =>
+      useExecutionDetail(projectId, executionId),
+    );
+    await flush();
+    const reads: { land: () => void; fail: (reason: string) => void }[] = [];
+    getExecutionMock.mockImplementation(
+      () =>
+        new Promise<Read>((resolve, reject) => {
+          reads.push({
+            land: () => {
+              resolve(fullRead('"v2"'));
+            },
+            fail: (reason) => {
+              reject(new Error(reason));
+            },
+          });
+        }),
+    );
+    const outcomes: unknown[] = [];
+    const reload = async () => {
+      act(() => {
+        const index = outcomes.push("waiting") - 1;
+        void result.current.reload().then((outcome) => {
+          outcomes[index] = outcome;
+        });
+      });
+      await flush();
+    };
+    return { result, reads, outcomes, reload };
+  };
+
+  beforeEach(() => {
+    installDom();
+    getExecutionMock.mockClear();
+    getExecutionMock.mockImplementation(() =>
+      Promise.resolve(fullRead('"v1-a"')),
+    );
+  });
+  afterEach(() => {
+    cleanup();
+  });
+
+  test("resolves once the run was read", async () => {
+    const { reads, outcomes, reload } = await renderLoaded();
+    await reload();
+    expect(outcomes).toEqual(["waiting"]);
+    reads[0]?.land();
+    await flush();
+    expect(outcomes).toEqual([{ ok: true }]);
+  });
+
+  test("says why it failed, and keeps the page", async () => {
+    const { result, reads, outcomes, reload } = await renderLoaded();
+    await reload();
+    reads[0]?.fail("The server is down.");
+    await flush();
+    expect(outcomes).toEqual([{ ok: false, error: "The server is down." }]);
+    expect(result.current.error).toBe("");
+    expect(result.current.execution?.id).toBe(runningExecution.id);
+  });
+
+  test("one overtaken by a newer reload resolves with the newer one", async () => {
+    const { reads, outcomes, reload } = await renderLoaded();
+    await reload();
+    await reload();
+    reads[0]?.fail("Too late");
+    await flush();
+    expect(outcomes).toEqual(["waiting", "waiting"]);
+    reads[1]?.land();
+    await flush();
+    expect(outcomes).toEqual([{ ok: true }, { ok: true }]);
   });
 });

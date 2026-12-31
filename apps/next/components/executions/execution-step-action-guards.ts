@@ -1,4 +1,5 @@
 import type {
+  LaneContract,
   NodeVisitContract,
   PipelineExecutionContract,
   TaskRunContract,
@@ -9,28 +10,50 @@ import { deriveVisitDisplayStatus } from "./visit-status";
 
 type RunRefs = Pick<
   PipelineExecutionContract,
-  "status" | "lanes" | "laneGroups"
+  "runStatus" | "lanes" | "laneGroups"
 >;
 
-function inFailedLaneGroup(
+/** Why an action that starts the run's next attempt is disabled for now. */
+export const RUN_NOT_FINISHED_REASON = "Available once the run finishes";
+
+/** The same, for an action that a cancelled run allows too. */
+export const RUN_NOT_SETTLED_REASON = `${RUN_NOT_FINISHED_REASON}, or cancel it first`;
+
+/** Whether the run has ended, so it can start its next attempt. */
+export function isSettledRun(execution: Pick<RunRefs, "runStatus">): boolean {
+  return (
+    execution.runStatus === "succeeded" ||
+    execution.runStatus === "failed" ||
+    execution.runStatus === "cancelled"
+  );
+}
+
+/** Whether the visit's lane group failed, or its lane or one enclosing it was cancelled. */
+function inClosedLane(
   execution: RunRefs,
   visit: Pick<NodeVisitContract, "laneId">,
 ): boolean {
-  if (visit.laneId === null) return false;
-  const lane = execution.lanes.find(
-    (candidate) => candidate.id === visit.laneId,
-  );
-  const group = execution.laneGroups.find(
-    (candidate) => candidate.id === lane?.laneGroupId,
-  );
-  return group?.status === "failed";
+  const laneOf = (laneId: string | null) =>
+    execution.lanes.find((candidate) => candidate.id === laneId);
+  const groupOf = (lane: LaneContract | undefined) =>
+    execution.laneGroups.find(
+      (candidate) => candidate.id === lane?.laneGroupId,
+    );
+  let lane = laneOf(visit.laneId);
+  if (groupOf(lane)?.status === "failed") return true;
+  while (lane) {
+    if (lane.status === "cancelled") return true;
+    lane = laneOf(groupOf(lane)?.parentLaneId ?? null);
+  }
+  return false;
 }
 
 /**
- * Whether a visit can be rerun, mirroring the engine's own rerun checks
- * (`core`'s `pipeline-run/domain/engine/rerun.ts`): step and wait visits
- * only, not superseded, not in a failed lane group, and not in a cancelled
- * run. The server stays the source of truth.
+ * Whether a visit can be rerun now, mirroring the engine's own rerun checks
+ * (`core`'s `pipeline-run/domain/engine/rerun.ts`): the run has settled, and
+ * the visit is a step or wait visit that isn't superseded. A visit in a lane
+ * also needs a run that wasn't cancelled, a lane group that didn't fail, and
+ * no cancelled lane around it. The server stays the source of truth.
  */
 export function canRerunVisit(
   execution: RunRefs,
@@ -38,32 +61,51 @@ export function canRerunVisit(
 ): visit is NodeVisitContract {
   return (
     visit !== null &&
-    execution.status !== "cancelled" &&
+    isSettledRun(execution) &&
     (visit.nodeKind === "step" || visit.nodeKind === "wait") &&
     visit.status !== "superseded" &&
-    !inFailedLaneGroup(execution, visit)
+    (visit.laneId === null ||
+      (execution.runStatus !== "cancelled" && !inClosedLane(execution, visit)))
   );
 }
 
 /**
- * Whether a person could overrule the routes a visit took, mirroring the
+ * Whether a person could overrule the routes a visit took now, mirroring the
  * engine's checks (`core`'s `pipeline-run/domain/engine/overrule.ts`): a
- * succeeded step visit that `canRerunVisit` allows, whose node's document
- * allows some change (`overruleAllowedByDocument`). The server stays the
- * source of truth.
+ * succeeded step visit that `canRerunVisit` allows, in a run that wasn't
+ * cancelled, whose node's document allows some change
+ * (`overruleAllowedByDocument`). The server stays the source of truth.
  */
 export function canOverruleVisit(
   execution: RunRefs,
   visit: NodeVisitContract | null,
   next: Next | undefined,
 ): visit is NodeVisitContract {
+  if (execution.runStatus === "cancelled") return false;
   if (!canRerunVisit(execution, visit)) return false;
   if (visit.nodeKind !== "step" || visit.status !== "succeeded") return false;
   const taken = readVisitRouting(visit.routing)?.taken;
   return taken != null && overruleAllowedByDocument(next, taken);
 }
 
-/** The first visit of the run, which "Re-run from start" reruns. */
+/**
+ * Why an action has to wait when the run not having settled is all that stops
+ * it, else `null`. `allows` is the action's guard; it is asked about the same
+ * run as if it had finished, and as if it had been cancelled, which the reason
+ * suggests only where it helps.
+ */
+export function unsettledRunReason(
+  execution: RunRefs,
+  allows: (run: RunRefs) => boolean,
+): string | null {
+  if (isSettledRun(execution)) return null;
+  if (!allows({ ...execution, runStatus: "succeeded" })) return null;
+  return allows({ ...execution, runStatus: "cancelled" })
+    ? RUN_NOT_SETTLED_REASON
+    : RUN_NOT_FINISHED_REASON;
+}
+
+/** The first visit of the run, which "Re-run all steps" reruns. */
 export function startVisit(
   execution: Pick<PipelineExecutionContract, "visits">,
 ): NodeVisitContract | null {
@@ -123,7 +165,8 @@ export type StepMessageGateInput = {
  * `docs/plans/conversations-never-end.md`), so it shows once the visit
  * settled: succeeded, or failed, timed out (or was abandoned) or ran out of
  * turns (a failure). A visit still running or waiting on a person, and a
- * cancelled one, don't offer it. Otherwise the gate mirrors `canRerunVisit`.
+ * cancelled one, don't offer it. Otherwise the gate mirrors `canRerunVisit`,
+ * so it is disabled until the run settles.
  */
 export function resolveStepMessageGate(
   input: StepMessageGateInput,
@@ -142,7 +185,13 @@ export function resolveStepMessageGate(
   }
   if (!retriesWithSteering(visit)) return { kind: "hidden" };
   if (!canRerunVisit(input.execution, visit)) {
-    return { kind: "disabled", reason: "This visit can't be rerun" };
+    return {
+      kind: "disabled",
+      reason:
+        unsettledRunReason(input.execution, (run) =>
+          canRerunVisit(run, visit),
+        ) ?? "This visit can't be rerun",
+    };
   }
   if (input.isMutating) {
     return {

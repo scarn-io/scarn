@@ -44,6 +44,7 @@ const record = (
   visitId: null,
   nodeId: null,
   pipelineRun: null,
+  pipelineRunStatus: null,
   latestRun: null,
   durationMs: null,
   errorMessage: null,

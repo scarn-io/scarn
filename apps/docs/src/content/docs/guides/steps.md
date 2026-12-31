@@ -626,7 +626,7 @@ Its Task pauses on each hand-over (`waiting_for_person`), and a reply is its nex
 
 - the agent calls `scarn-finish-task` (only `turns` Tasks have it) or, for a step with a `result`, submits its findings;
 - a person presses **Finish**;
-- it fails, is cancelled or is steered;
+- it fails or is cancelled;
 - it hands over more than `max` times, which fails it with `Scarn.MaxTurnsExceeded`. A pipeline node can change `max` with `.settings({ maxTurns })`; on a step without `turns` that's an error.
 
 `Features.grantRequests()` needs `turns`, since only a `turns` Task can pause.
@@ -636,7 +636,7 @@ A Task's runs are numbered as attempt _n_ of turn _m_. A retry tries the last tu
 On a Task's page, a person can:
 
 - **Reply.** If the latest Task is a paused `turns` Task with turns left, the message is its next turn. Otherwise it starts a **follow-up**: a new Task in the same conversation, with the same access, environment and work item, that answers the message and ends. A follow-up has no result schema, never pauses and never advances a pipeline. A message sent while a turn runs waits for it.
-- **Retry with steering**, on a pipeline step: reruns the step with the message, as a new visit that continues the same conversation. It interrupts the turn that's running.
+- **Retry with steering**, on a pipeline step: reruns the step with the message, as a new visit that continues the same conversation. The pipeline run must have finished or been cancelled first. It cancels a follow-up that's running or waiting.
 - **Ask a question about this**: opens a separate conversation about the step's work.
 - **Cancel**, **Finish** (a paused `turns` Task without a `result`) and **Retry** (after a failure or a cancel).
 

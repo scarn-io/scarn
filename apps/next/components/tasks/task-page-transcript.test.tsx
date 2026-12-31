@@ -132,7 +132,11 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
       tasks: ({ taskId }: { taskId: string }) => ({
         get: () =>
           Promise.resolve({
-            data: { grants: [], ...(api.taskDetail as object) },
+            data: {
+              grants: [],
+              pipelineRunStatus: "active",
+              ...(api.taskDetail as object),
+            },
             error: null,
           }),
         "grant-requests": {
@@ -242,6 +246,13 @@ describe("TaskPage transcript across a conversation's Tasks", () => {
       view.getAllByRole("button", { name: "Cancel" }).length,
     ).toBeGreaterThan(0);
     expect(view.queryByRole("button", { name: "Retry task" })).toBeNull();
+    const [steer] = view.getAllByRole("button", {
+      name: "Retry with steering",
+    });
+    expect(steer?.hasAttribute("disabled")).toBe(true);
+    expect(
+      view.getAllByText("Available once the run finishes").length,
+    ).toBeGreaterThan(0);
     expect(view.getAllByLabelText("Message Scarn").length).toBeGreaterThan(0);
   });
 });

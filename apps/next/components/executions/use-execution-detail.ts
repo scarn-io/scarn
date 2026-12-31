@@ -27,6 +27,7 @@ import {
   waitUntilVisible,
 } from "@/components/use-defer-while-hidden";
 import { loadRunVersion } from "./load-run-version";
+import { createReloadRequests } from "./reload-requests";
 import {
   buildExecutionProgressSignature,
   hasPendingTaskSnapshots,
@@ -60,8 +61,10 @@ export type OverruleRouteBody = {
   preview: boolean;
 };
 
-export type SendStepMessageOutcome =
-  { ok: true } | { ok: false; error: string };
+/** How an action that reports to its caller, not through `actionError`, went. */
+export type VisitActionOutcome = { ok: true } | { ok: false; error: string };
+
+export type SendStepMessageOutcome = VisitActionOutcome;
 
 export type ExecutionDetailData = {
   execution: PipelineExecutionContract | null;
@@ -73,14 +76,16 @@ export type ExecutionDetailData = {
    * reloads after a mutation keep the current page rendered. */
   loading: boolean;
   error: string;
-  /** Error from a rerun/resolve mutation (separate from the load error). */
+  /** Error from a decision or answer (separate from the load error). */
   actionError: string;
   /** Human-readable label shown while a mutation is pending. */
   pendingActionLabel: string;
   /** True while a rerun/resolve transition is in flight. */
   isMutating: boolean;
-  /** Reruns a step or wait visit; it and everything downstream is superseded. */
-  rerunVisit: (visitId: string) => void;
+  /** Reruns a step or wait visit; it and everything downstream is superseded.
+   * Reports failure to the caller rather than through `actionError`, and never
+   * rejects. */
+  rerunVisit: (visitId: string) => PromiseLike<VisitActionOutcome>;
   /** Overrules (or, with `preview`, previews overruling) the routes a visit took; resolves with the response, rejects with the problem. */
   postVisitRoute: (
     visitId: string,
@@ -102,8 +107,10 @@ export type ExecutionDetailData = {
     body: string,
     quoteText?: string,
   ) => Promise<SendStepMessageOutcome>;
-  /** Reloads the execution, e.g. after a conversation action moved it on. */
-  reload: () => void;
+  /** Reloads the execution, e.g. after a conversation action moved it on, and
+   * resolves whether the run was read. One overtaken by a newer reload resolves
+   * with that one. Never rejects. */
+  reload: () => Promise<VisitActionOutcome>;
 };
 
 /**
@@ -130,6 +137,7 @@ export function useExecutionDetail(
   const [pendingActionLabel, setPendingActionLabel] = useState("");
   const [reloadNonce, setReloadNonce] = useState(0);
   const [isMutating, startTransition] = useTransition();
+  const [reloadRequests] = useState(createReloadRequests);
 
   const pollDelayRef = useRef(FAST_REFRESH_INTERVAL_MS);
   const progressSignatureRef = useRef<string | null>(null);
@@ -151,6 +159,7 @@ export function useExecutionDetail(
     let polled: PipelineExecutionContract | null = null;
     let polledEtag: string | null = null;
     const isFirstLoad = loadedExecutionIdRef.current !== executionId;
+    reloadRequests.readStarted();
 
     const load = async (isInitial: boolean) => {
       if (isInitial && isFirstLoad) {
@@ -177,6 +186,7 @@ export function useExecutionDetail(
           polledEtag = new Headers(response.headers).get("etag");
           setExecution(nextExecution);
         }
+        if (isInitial) reloadRequests.readSettled({ ok: true });
 
         const signature = held
           ? progressSignatureRef.current
@@ -251,13 +261,16 @@ export function useExecutionDetail(
         }
       } catch (loadError) {
         if (isCancelled()) return;
+        const message =
+          loadError instanceof Error
+            ? loadError.message
+            : "Failed to load pipeline execution";
+        if (isInitial) {
+          reloadRequests.readSettled({ ok: false, error: message });
+        }
         if (isInitial && isFirstLoad) {
           setLoading(false);
-          setError(
-            loadError instanceof Error
-              ? loadError.message
-              : "Failed to load pipeline execution",
-          );
+          setError(message);
         }
       }
     };
@@ -277,7 +290,7 @@ export function useExecutionDetail(
       controller.abort();
       if (timeoutId) clearTimeout(timeoutId);
     };
-  }, [apiClient, executionId, reloadNonce]);
+  }, [apiClient, executionId, reloadNonce, reloadRequests]);
 
   const runMutation = useCallback(
     (
@@ -304,6 +317,32 @@ export function useExecutionDetail(
     [],
   );
 
+  const runReportedMutation = useCallback(
+    (
+      label: string,
+      fallbackError: string,
+      mutate: () => Promise<unknown>,
+    ): Promise<VisitActionOutcome> =>
+      new Promise((resolve) => {
+        startTransition(async () => {
+          setPendingActionLabel(label);
+          try {
+            await mutate();
+            setReloadNonce((current) => current + 1);
+            resolve({ ok: true });
+          } catch (mutationError) {
+            resolve({
+              ok: false,
+              error: parseApiError(mutationError, fallbackError),
+            });
+          } finally {
+            setPendingActionLabel("");
+          }
+        });
+      }),
+    [],
+  );
+
   const visitRoute = useCallback(
     (visitId: string) => {
       if (!execution) throw new Error("Pipeline execution is not loaded");
@@ -316,12 +355,12 @@ export function useExecutionDetail(
 
   const rerunVisit = useCallback(
     (visitId: string) => {
-      if (!execution) return;
-      void runMutation("Rerunning", "Failed to rerun visit", () =>
+      setActionError("");
+      return runReportedMutation("Rerunning", "Failed to rerun visit", () =>
         unwrapTreatyResponse(visitRoute(visitId).rerun.post()),
       );
     },
-    [execution, runMutation, visitRoute],
+    [runReportedMutation, visitRoute],
   );
 
   const postVisitRoute = useCallback(
@@ -371,45 +410,22 @@ export function useExecutionDetail(
   );
 
   const sendVisitMessage = useCallback(
-    (
-      visitId: string,
-      body: string,
-      quoteText?: string,
-    ): Promise<SendStepMessageOutcome> => {
-      if (!execution) {
-        return Promise.resolve({
-          ok: false,
-          error: "Pipeline execution is not loaded",
-        });
-      }
-      return new Promise((resolve) => {
-        startTransition(async () => {
-          setPendingActionLabel("Sending message");
-          try {
-            await unwrapTreatyResponse(
-              visitRoute(visitId).messages.post(
-                quoteText ? { body, quoteText } : { body },
-              ),
-            );
-            setReloadNonce((current) => current + 1);
-            resolve({ ok: true });
-          } catch (sendError) {
-            resolve({
-              ok: false,
-              error: parseApiError(sendError, "Failed to send message"),
-            });
-          } finally {
-            setPendingActionLabel("");
-          }
-        });
-      });
-    },
-    [execution, visitRoute],
+    (visitId: string, body: string, quoteText?: string) =>
+      runReportedMutation("Sending message", "Failed to send message", () =>
+        unwrapTreatyResponse(
+          visitRoute(visitId).messages.post(
+            quoteText ? { body, quoteText } : { body },
+          ),
+        ),
+      ),
+    [runReportedMutation, visitRoute],
   );
 
   const reload = useCallback(() => {
+    const landed = reloadRequests.add();
     setReloadNonce((current) => current + 1);
-  }, []);
+    return landed;
+  }, [reloadRequests]);
 
   return {
     execution,

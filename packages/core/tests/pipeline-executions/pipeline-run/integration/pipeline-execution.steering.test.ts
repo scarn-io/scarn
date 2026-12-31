@@ -1,9 +1,9 @@
 /**
  * Steering (decisions 19–21 of `docs/plans/conversations-never-end.md`): a
- * message to a step visit reruns it in the steered Task's conversation,
- * cancelling the conversation's turn, and the steer Task's first run takes
- * the message (with any a cancelled follow-up left) and restores the
- * conversation's latest session.
+ * message to a step visit of a settled run reruns it in the steered Task's
+ * conversation, cancelling its follow-ups, and the steer Task's first run
+ * takes the message (with any a cancelled follow-up left) and restores the
+ * conversation's latest session. A run that hasn't settled refuses it.
  */
 import { beforeAll, describe, expect } from "bun:test";
 import { asc, eq } from "drizzle-orm";
@@ -44,7 +44,10 @@ describe("pipeline execution steering: a steer continues the visit's conversatio
   });
 
   const taskRowOf = async (taskId: UuidV7) => {
-    const [row] = await getDb().select().from(tasks).where(eq(tasks.id, taskId));
+    const [row] = await getDb()
+      .select()
+      .from(tasks)
+      .where(eq(tasks.id, taskId));
     if (!row) {
       throw new Error(`Expected Task ${taskId}`);
     }
@@ -63,7 +66,10 @@ describe("pipeline execution steering: a steer continues the visit's conversatio
       .select()
       .from(conversationMessages)
       .where(eq(conversationMessages.conversationId, conversationId))
-      .orderBy(asc(conversationMessages.createdAt), asc(conversationMessages.id));
+      .orderBy(
+        asc(conversationMessages.createdAt),
+        asc(conversationMessages.id),
+      );
 
   const workerContext = async (claimed: Claim) =>
     await unwrapAsync(
@@ -82,7 +88,9 @@ describe("pipeline execution steering: a steer continues the visit's conversatio
       ),
     );
     await unwrapAsync(
-      harness.apiClient.api["task-runs"]({ taskRunId: claimed.taskId }).yields.post(
+      harness.apiClient.api["task-runs"]({
+        taskRunId: claimed.taskId,
+      }).yields.post(
         {
           claimToken: claimed.claimToken,
           message: "Should the fix target v1 or v2?",
@@ -110,8 +118,10 @@ describe("pipeline execution steering: a steer continues the visit's conversatio
       });
 
   const visitTaskId = async (executionId: UuidV7) => {
-    const taskId = harness.visitOf(await harness.getRun(executionId), "evaluate")
-      .tasks[0]?.taskId;
+    const taskId = harness.visitOf(
+      await harness.getRun(executionId),
+      "evaluate",
+    ).tasks[0]?.taskId;
     if (!taskId) {
       throw new Error("Expected the visit's Task");
     }
@@ -128,18 +138,64 @@ describe("pipeline execution steering: a steer continues the visit's conversatio
     };
   };
 
+  /** Replies to the handed-over step; returns the turn it starts, with the reply delivered. */
+  const startTurnTwo = async (conversationId: UuidV7, workItemId: UuidV7) => {
+    await unwrapAsync(h.reply(conversationId, "Target v2."));
+    const turnTwo = await harness.claimOne(workItemId);
+    await workerContext(turnTwo);
+    return turnTwo;
+  };
+
   serialTest(
-    "steering a running turn cancels it; the steer Task's first run restores the session and gets the message",
+    "steering a running turn is refused and leaves the turn running",
+    async () => {
+      const { executionId, workItemId } = await startRun();
+      await yieldWithSession(await harness.claimOne(workItemId));
+      const visit = harness.visitOf(
+        await harness.getRun(executionId),
+        "evaluate",
+      );
+      const conversationId = parseUuidV7(visit.conversationId ?? "");
+      const turnTwo = await startTurnTwo(conversationId, workItemId);
+      const runBefore = await harness.getRun(executionId);
+      const tasksBefore = await tasksOf(conversationId);
+      const messagesBefore = await messagesOf(conversationId);
+
+      const refused = await steer(
+        executionId,
+        visit.id,
+        "Use the new client instead.",
+      );
+
+      expect(refused.status).toBe(422);
+      expect(refused.error?.value).toMatchObject({
+        code: "PIPELINE_RUN_NOT_SETTLED",
+      });
+      expect((await harness.getTaskRun(turnTwo.taskId)).status).toBe("running");
+      expect(await harness.getRun(executionId)).toEqual(runBefore);
+      expect(await tasksOf(conversationId)).toEqual(tasksBefore);
+      expect(await messagesOf(conversationId)).toEqual(messagesBefore);
+      await harness.complete(turnTwo, "succeeded");
+      expect((await harness.getRun(executionId)).runStatus).toBe("succeeded");
+    },
+    30_000,
+  );
+
+  serialTest(
+    "steering a finished step: the steer Task's first run restores the session and gets the message",
     async () => {
       const { executionId, workItemId } = await startRun();
       const first = await harness.claimOne(workItemId);
       const sessionKey = await yieldWithSession(first);
       const steeredTaskId = await visitTaskId(executionId);
-      const visit = harness.visitOf(await harness.getRun(executionId), "evaluate");
+      const visit = harness.visitOf(
+        await harness.getRun(executionId),
+        "evaluate",
+      );
       const conversationId = parseUuidV7(visit.conversationId ?? "");
-      await unwrapAsync(h.reply(conversationId, "Target v2."));
-      const turnTwo = await harness.claimOne(workItemId);
-      await workerContext(turnTwo);
+      const turnTwo = await startTurnTwo(conversationId, workItemId);
+      await harness.complete(turnTwo, "succeeded");
+      expect((await harness.getRun(executionId)).runStatus).toBe("succeeded");
 
       const sent = await steer(
         executionId,
@@ -156,10 +212,10 @@ describe("pipeline execution steering: a steer continues the visit's conversatio
         body: "Use the new client instead.",
       });
       expect((await harness.getTaskRun(turnTwo.taskId)).status).toBe(
-        "cancelled",
+        "succeeded",
       );
       const [steered, steerTask] = await tasksOf(conversationId);
-      expect(steered).toMatchObject({ id: steeredTaskId, status: "cancelled" });
+      expect(steered).toMatchObject({ id: steeredTaskId, status: "succeeded" });
       expect(steerTask).toMatchObject({
         previousTaskId: steeredTaskId,
         status: "queued",
@@ -186,7 +242,10 @@ describe("pipeline execution steering: a steer continues the visit's conversatio
     async () => {
       const { executionId, workItemId } = await startRun();
       await h.yieldTask(await harness.claimOne(workItemId), "v1 or v2?");
-      const visit = harness.visitOf(await harness.getRun(executionId), "evaluate");
+      const visit = harness.visitOf(
+        await harness.getRun(executionId),
+        "evaluate",
+      );
       const conversationId = parseUuidV7(visit.conversationId ?? "");
       await unwrapAsync(h.reply(conversationId, "v2."));
       const turnTwo = await harness.claimOne(workItemId);
@@ -197,9 +256,9 @@ describe("pipeline execution steering: a steer continues the visit's conversatio
       const followUp = await harness.claimOne(workItemId);
       await workerContext(followUp);
       await unwrapAsync(h.reply(conversationId, "And the old flag?"));
-      expect((await tasksOf(conversationId)).map((task) => task.status)).toEqual(
-        ["succeeded", "running", "waiting_for_turn"],
-      );
+      expect(
+        (await tasksOf(conversationId)).map((task) => task.status),
+      ).toEqual(["succeeded", "running", "waiting_for_turn"]);
 
       const sent = await steer(executionId, visit.id, "Drop v1 entirely.");
 
@@ -234,14 +293,17 @@ describe("pipeline execution steering: a steer continues the visit's conversatio
     async () => {
       const { executionId, workItemId } = await startRun();
       const first = await harness.claimOne(workItemId);
+      await harness.complete(first, "succeeded");
       const steeredTaskId = await visitTaskId(executionId);
-      const visit = harness.visitOf(await harness.getRun(executionId), "evaluate");
+      const settled = await harness.getRun(executionId);
+      expect(settled.runStatus).toBe("succeeded");
+      const visit = harness.visitOf(settled, "evaluate");
       expect(visit.conversationId).toBeNull();
 
       const sent = await steer(executionId, visit.id, "Cover the edge case.");
 
       expect(sent.error).toBeNull();
-      expect((await harness.getTaskRun(first.taskId)).status).toBe("cancelled");
+      expect((await harness.getTaskRun(first.taskId)).status).toBe("succeeded");
       const steered = await taskRowOf(steeredTaskId);
       expect(steered.conversationId).not.toBeNull();
       const conversationId = parseUuidV7(steered.conversationId ?? "");
@@ -261,7 +323,14 @@ describe("pipeline execution steering: a steer continues the visit's conversatio
     async () => {
       const { executionId, workItemId } = await startRun();
       await yieldWithSession(await harness.claimOne(workItemId));
-      const visit = harness.visitOf(await harness.getRun(executionId), "evaluate");
+      const visit = harness.visitOf(
+        await harness.getRun(executionId),
+        "evaluate",
+      );
+      const conversationId = parseUuidV7(visit.conversationId ?? "");
+      const turnTwo = await startTurnTwo(conversationId, workItemId);
+      await harness.complete(turnTwo, "succeeded");
+      expect((await harness.getRun(executionId)).runStatus).toBe("succeeded");
 
       const rerun = await harness
         .visitRoutes(executionId, visit.id)

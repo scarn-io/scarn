@@ -40,6 +40,8 @@ export type WaitControls = {
         confirmation: string,
       ) => Promise<boolean>)
     | null;
+  /** The pane shows an earlier attempt, so nobody can answer in it. */
+  readOnly?: boolean;
 };
 
 type WaitMutations = {
@@ -71,6 +73,7 @@ export function useWaitControls({
   pending,
   mutations,
   hasWorkItem,
+  readOnly,
 }: {
   run: ProjectRun | null;
   definition: Record<string, unknown> | null;
@@ -78,6 +81,8 @@ export function useWaitControls({
   mutations: WaitMutations;
   /** Answering mirrors a reply comment on the work item (`comments:write`); without one it needs `executions:write`. */
   hasWorkItem: boolean;
+  /** The page shows an earlier attempt: no actions, nobody waited on. */
+  readOnly: boolean;
 }): { controls: WaitControls; toast: ReactNode } {
   const canWriteExecutions = useHasProjectPermission("executions:write");
   const canCreateComments = useHasProjectPermission("comments:write");
@@ -96,20 +101,23 @@ export function useWaitControls({
   };
 
   const controls: WaitControls = {
-    waiters: waitersOf(run),
+    waiters: readOnly ? null : waitersOf(run),
     definition,
     pending,
-    decide: canWriteExecutions
-      ? (visitId, action, body, confirmation) =>
-          confirmed(
-            mutations.decideVisit(visitId, action, body || undefined),
-            confirmation,
-          )
-      : null,
-    answer: (hasWorkItem ? canCreateComments : canWriteExecutions)
-      ? (questionId, body, confirmation) =>
-          confirmed(mutations.answerQuestion(questionId, body), confirmation)
-      : null,
+    readOnly,
+    decide:
+      !readOnly && canWriteExecutions
+        ? (visitId, action, body, confirmation) =>
+            confirmed(
+              mutations.decideVisit(visitId, action, body || undefined),
+              confirmation,
+            )
+        : null,
+    answer:
+      !readOnly && (hasWorkItem ? canCreateComments : canWriteExecutions)
+        ? (questionId, body, confirmation) =>
+            confirmed(mutations.answerQuestion(questionId, body), confirmation)
+        : null,
   };
 
   const toast = (

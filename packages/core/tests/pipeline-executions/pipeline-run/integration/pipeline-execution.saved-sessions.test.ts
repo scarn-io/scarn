@@ -237,10 +237,13 @@ describe("pipeline execution saved sessions: a yield saves the agent session and
     async () => {
       const { executionId, workItemId, upload, conversationId } =
         await startYieldedRun();
-      const visit = harness.visitOf(
-        await harness.getRun(executionId),
-        "evaluate",
-      );
+      await reply(conversationId, "Target v2.");
+      const turnTwo = await harness.claimOne(workItemId);
+      await workerContext(turnTwo);
+      await harness.complete(turnTwo, "succeeded");
+      const settled = await harness.getRun(executionId);
+      expect(settled.runStatus).toBe("succeeded");
+      const visit = harness.visitOf(settled, "evaluate");
 
       await unwrapAsync(
         harness
@@ -256,7 +259,7 @@ describe("pipeline execution saved sessions: a yield saves the agent session and
       const context = await workerContext(await harness.claimOne(workItemId));
       expect(context.restoreSession).toEqual({
         downloadUrl: `https://store.test/get/${upload.objectKey}`,
-        message: `Steering from ${author}: Start over against v3 instead.`,
+        message: `Reply from ${author}: Target v2.\n\nSteering from ${author}: Start over against v3 instead.`,
       });
     },
     30_000,

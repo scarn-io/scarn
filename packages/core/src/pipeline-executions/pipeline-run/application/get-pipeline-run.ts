@@ -21,7 +21,7 @@ type GetPipelineRunDeps = PipelineRunReadDeps & {
  * Bump when the detail contract's shape or derivation changes, so tags
  * issued before the deploy stop matching.
  */
-const VERSION_TAG_REVISION = "v1";
+const VERSION_TAG_REVISION = "v2";
 
 /** The run's contract, read and projected after its caller is authorized. */
 const projectRun = async (

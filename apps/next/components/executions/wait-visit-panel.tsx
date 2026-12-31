@@ -276,9 +276,11 @@ export function WaitVisitPanel({
           </Stack>
         ) : (
           <Typography variant="caption" color="text.secondary">
-            {isReply
-              ? "You don't have permission to answer here."
-              : "You don't have permission to decide in this project."}
+            {controls.readOnly
+              ? "Earlier attempts are read-only."
+              : isReply
+                ? "You don't have permission to answer here."
+                : "You don't have permission to decide in this project."}
           </Typography>
         )
       ) : (

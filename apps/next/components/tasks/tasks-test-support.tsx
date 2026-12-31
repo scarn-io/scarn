@@ -101,7 +101,11 @@ void mock.module("@/app/_lib/scarn-browser-api-client", () => ({
               data:
                 api.taskDetail === null
                   ? null
-                  : { grants: [], ...(api.taskDetail as object) },
+                  : {
+                      grants: [],
+                      pipelineRunStatus: null,
+                      ...(api.taskDetail as object),
+                    },
               error: null,
             });
           },

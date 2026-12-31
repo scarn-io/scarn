@@ -1,3 +1,4 @@
+import type { JsonObject } from "@scarn/shared-core/pipelines";
 import type { Lane } from "@/pipeline-executions/pipeline-run/domain/engine/types";
 import {
   CLASSIFIED,
@@ -67,3 +68,46 @@ export function splitLanes(run: RunSimulator): Lane[] {
 
 export const route = (index: number) => ({ kind: "route", index }) as const;
 export const OTHERWISE = { kind: "otherwise", index: 0 } as const;
+
+const TRIAGE_RESULTS: Record<string, JsonObject> = {
+  "reproduce-in-browser": { reproduced: true, observedBehavior: "500 on pay" },
+  "notify-security": { notified: true },
+  "link-duplicates": { linked: 1 },
+  "add-to-backlog": { id: "b1" },
+  "file-duplicate": { id: "b2" },
+  "write-failing-test": { testPath: "tests/pay.test.ts" },
+  summarise: { urgent: false, text: "done" },
+  "open-pr": { ok: true },
+  "update-tracker": { ok: true },
+};
+
+/** Completes every open visit of the triage run until the run finishes. */
+export function finishTriage(run: RunSimulator): void {
+  for (;;) {
+    const visit = run.state.visits.find(
+      (entry) => entry.status === "active" || entry.status === "waiting",
+    );
+    if (visit === undefined) {
+      return;
+    }
+    if (visit.nodeId === "security-sign-off") {
+      run.decide(visit.nodeId, "approve", "no data leak");
+      continue;
+    }
+    const result =
+      visit.nodeId === "capture-screenshot"
+        ? { url: `s${visit.input["url"] as string}.png` }
+        : TRIAGE_RESULTS[visit.nodeId];
+    run.succeedTask(run.latestTaskId(visit.id), result as JsonObject);
+  }
+}
+
+/** {@link classifiedRun}, finished: the settled run an overrule needs. */
+export function finishedTriage(
+  classified: object = CLASSIFIED,
+  document: object = overridableTriage(),
+): { run: RunSimulator; visitId: string } {
+  const classifiedOnly = classifiedRun(classified, document);
+  finishTriage(classifiedOnly.run);
+  return classifiedOnly;
+}

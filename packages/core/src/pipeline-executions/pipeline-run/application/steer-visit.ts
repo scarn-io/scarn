@@ -1,6 +1,7 @@
 /**
  * Steering (decisions 19–20 of `docs/plans/conversations-never-end.md`): a
- * message sent to a step visit reruns it in the steered Task's conversation.
+ * message sent to a step visit of a settled run reruns it in the steered
+ * Task's conversation.
  * `lockSteeredConversation` runs before the pipeline run is locked, in the
  * order a worker's yield or completion locks (runs, Task, conversation);
  * `prepareSteer` runs under the run's lock, before anything is superseded.
@@ -160,10 +161,9 @@ const steerKeepsTurn: Pick<TaskPipelineRunPort, "passConversationTurn"> = {
 
 /**
  * Under the run's lock, before `decide`: refuses a steer whose group is
- * full, then cancels the conversation's live Tasks that the rerun's
- * supersede won't (a follow-up running or waiting to start; the steered
- * Task itself when its visit has already ended). The steer Task follows the
- * conversation's Task with the newest saved session (else its newest Task
+ * full, then cancels the conversation's live Tasks. The run has settled, so
+ * those are follow-ups, running or waiting to start. The steer Task follows
+ * the conversation's Task with the newest saved session (else its newest Task
  * the steer didn't cancel: a follow-up has no turns, so it saves no session
  * before it ends), so its first run restores that session, and it takes the
  * messages a cancelled follow-up left undelivered.

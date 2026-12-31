@@ -191,6 +191,7 @@ describe("decide: nested lanes", () => {
     run.succeed("summarize", { text: "zero" }, { item: 0 });
     run.succeed("summarize", { text: "one" }, { item: 1 });
     const publish = run.open("publish");
+    run.succeed("publish", { ok: true });
     const edit = run.state.visits.find(
       (entry) => entry.nodeId === "edit" && entry.input["file"] === "m0/a",
     );
@@ -260,6 +261,7 @@ describe("decide: nested lanes", () => {
     finishEdit(run, "m0/a");
     finishEdit(run, "m1/a");
     const first = run.open("summarize");
+    run.succeed("summarize", { text: "all" });
     const edit = run.state.visits.find(
       (entry) => entry.nodeId === "edit" && entry.input["file"] === "m1/a",
     );

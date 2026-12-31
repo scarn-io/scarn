@@ -6,10 +6,14 @@ import type {
   PipelineExecutionContract,
   PipelineVersionContract,
 } from "@scarn/api/frontend-contracts";
-import { canOverruleVisit } from "./execution-step-action-guards";
+import {
+  canOverruleVisit,
+  unsettledRunReason,
+} from "./execution-step-action-guards";
 import { OverruleRouteDialog } from "./overrule-route-dialog";
 import type { OverruleContextValue } from "./overrule-route-section";
 import { failedRunOverrule, nodeNext } from "./overrule-routes";
+import type { ExecutionDetailData } from "./use-execution-detail";
 import type { PostVisitRoute } from "./use-overrule-route";
 
 /**
@@ -23,14 +27,14 @@ export function useOverruleControls({
   viewerUserId,
   canWrite,
   postVisitRoute,
-  onApplied,
+  reload,
 }: {
   execution: PipelineExecutionContract | null;
   version: PipelineVersionContract | null;
   viewerUserId: string | null;
   canWrite: boolean;
   postVisitRoute: PostVisitRoute;
-  onApplied: () => void;
+  reload: ExecutionDetailData["reload"];
 }) {
   const [visitId, setVisitId] = useState<string | null>(null);
   const canOverrule = (visit: NodeVisitContract) =>
@@ -41,6 +45,12 @@ export function useOverruleControls({
     version,
     viewerUserId,
     canOverrule,
+    overruleBlockedReason: (visit) =>
+      canWrite && execution !== null
+        ? unsettledRunReason(execution, (run) =>
+            canOverruleVisit(run, visit, nodeNext(version, visit.nodeId)),
+          )
+        : null,
     openOverrule: (visit) => {
       setVisitId(visit.id);
     },
@@ -58,7 +68,7 @@ export function useOverruleControls({
       }}
       onApplied={() => {
         setVisitId(null);
-        onApplied();
+        void reload();
       }}
     />
   ) : null;

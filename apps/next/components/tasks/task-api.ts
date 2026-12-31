@@ -18,6 +18,7 @@ import type {
 import { parseUuidV7 } from "@scarn/api/frontend-contracts";
 import { getBrowserScarnApiClient } from "@/app/_lib/scarn-browser-api-client";
 import { unwrapTreatyResponse } from "@/app/_lib/scarn-treaty";
+import { isSettledRun } from "@/components/executions/execution-step-action-guards";
 
 export type TaskSummary = TaskSummaryContract;
 export type TaskDetail = TaskDetailContract;
@@ -106,3 +107,10 @@ export const isTaskLive = (status: TaskStatus): boolean =>
   status === "waiting_for_turn" ||
   status === "queued" ||
   status === "running";
+
+/** Whether the pipeline run a step's Task belongs to hasn't settled yet. */
+export const isPipelineRunOpen = (
+  task: Pick<TaskDetail, "pipelineRunStatus">,
+): boolean =>
+  task.pipelineRunStatus !== null &&
+  !isSettledRun({ runStatus: task.pipelineRunStatus });

@@ -23,6 +23,7 @@ const RUNS_BY_IDS_JOINED =
   /inner join "app"\."tasks"[\s\S]*where "app"\."task_runs"\."id" in \(/i;
 const RUN_OUTCOMES_BY_IDS =
   /^select "id", "status", "lease_expires_at", "execution_deadline_at", "work_branch", "result_json", "error_json" from "app"\."task_runs" where "app"\."task_runs"\."id" in \(/i;
+const RUN_ATTEMPTS = /left join "app"\."pipeline_run_attempts"/i;
 const EVENT_TASK_OWNERS_WAITING_IN_GROUP =
   /^select distinct "app"\."tasks"\."project_id", "app"\."tasks"\."started_by_event_rule_id", \([\s\S]*?"concurrency_groups"\."kind" = 'event_rule'[\s\S]*?\) from "app"\."tasks" inner join "app"\."task_concurrency_groups"[\s\S]*"tasks"\."status" = \$1[\s\S]*"tasks"\."pipeline_run_id" is null[\s\S]*"task_concurrency_groups"\."concurrency_group_id" = \$2[\s\S]*"task_concurrency_groups"\."scope" = \$3/i;
 const EVENT_TURN_OWNERS_WAITING_IN_GROUP =
@@ -111,7 +112,11 @@ describe("pipeline step completion queries", () => {
         queries.filter((text) => EVENT_TURN_OWNERS_WAITING_IN_GROUP.test(text)),
         "A non-event release also discovers reservation-only event turn owners",
       ).toHaveLength(1);
-      expect(queries).toHaveLength(33);
+      expect(
+        queries.filter((text) => RUN_ATTEMPTS.test(text)),
+        "The run's attempts load once, with its history",
+      ).toHaveLength(1);
+      expect(queries).toHaveLength(34);
     },
     30_000,
   );

@@ -7,6 +7,7 @@ import type { UserAuthorizationService } from "@scarn/core/access/authorization/
 import type { EngineEvent } from "../domain/engine/types";
 import type { PipelineExecutionContract } from "../contracts/pipeline-run-contracts";
 import type { PipelineRunEntity } from "../domain/pipeline-run-entity";
+import { refuseNextAttempt } from "./admit-next-attempt";
 import {
   advancePipelineRun,
   type AdvanceError,
@@ -32,6 +33,11 @@ export type PipelineRunCommandOutcome = {
 };
 
 export type PipelineRunCommand = {
+  /**
+   * The command starts the run's next attempt, so it is refused when the
+   * run's schedule or event rule has no free place for it.
+   */
+  startsAttempt?: boolean;
   /**
    * The event to advance with; an error stops before anything is written.
    * What it writes is rolled back when the advance fails.
@@ -75,6 +81,12 @@ export const runPipelineRunCommand = async (
   let advanced: Result<AdvanceOutcome, AdvanceError>;
   try {
     advanced = await db.transaction(async (tx) => {
+      const refused = command.startsAttempt
+        ? await refuseNextAttempt(run, deps, tx)
+        : null;
+      if (refused) {
+        return Result.err(refused);
+      }
       const event = await command.event(run, tx);
       if (!event.ok) {
         return event;

@@ -18,8 +18,6 @@ import { StepMessageComposer } from "@/components/executions/step-message-compos
 import { taskDisplayName } from "./task-display";
 import type { TaskPageData } from "./use-task-page";
 
-const READY = { kind: "ready" } as const;
-
 export function TaskStepActions({ data }: { data: TaskPageData }) {
   const { controls, task } = data;
   const [mode, setMode] = useState<"pills" | "steer" | "ask">("pills");
@@ -69,7 +67,11 @@ export function TaskStepActions({ data }: { data: TaskPageData }) {
   if (mode === "steer" && controls.steer) {
     return (
       <StepMessageComposer
-        gate={READY}
+        gate={
+          controls.steer.blockedReason
+            ? { kind: "disabled", reason: controls.steer.blockedReason }
+            : { kind: "ready" }
+        }
         rerunSteps={[stepName, "any steps after it"]}
         quote={null}
         onClearQuote={() => {}}
@@ -87,11 +89,13 @@ export function TaskStepActions({ data }: { data: TaskPageData }) {
   return (
     <StepEndPills
       {...(controls.steer
-        ? {
-            onRetry: () => {
-              setMode("steer");
-            },
-          }
+        ? controls.steer.blockedReason
+          ? { retryBlockedReason: controls.steer.blockedReason }
+          : {
+              onRetry: () => {
+                setMode("steer");
+              },
+            }
         : {})}
       {...(controls.ask
         ? {

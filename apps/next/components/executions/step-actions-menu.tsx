@@ -19,6 +19,7 @@ import {
   DialogTitle,
   Divider,
   IconButton,
+  ListItemText,
   Menu,
   MenuItem,
   Snackbar,
@@ -49,6 +50,8 @@ export type StepMenuAction = {
   label: string;
   onSelect: () => void;
   disabled?: boolean;
+  /** Why the action is disabled, shown under its label. */
+  disabledReason?: string | null;
 };
 
 export function StepActionsMenu({
@@ -112,9 +115,24 @@ export function StepActionsMenu({
               menu.onClose();
               action.onSelect();
             }}
-            sx={{ fontSize: 14 }}
+            sx={{
+              fontSize: 14,
+              ...(action.disabledReason
+                ? { "&.Mui-disabled": { opacity: 1 } }
+                : {}),
+            }}
           >
-            {action.label}
+            {action.disabledReason ? (
+              <ListItemText
+                primary={action.label}
+                secondary={action.disabledReason}
+                slotProps={{
+                  primary: { color: "text.disabled", sx: { fontSize: 14 } },
+                }}
+              />
+            ) : (
+              action.label
+            )}
           </MenuItem>
         ))}
         <MenuItem
@@ -245,7 +263,7 @@ function StepMenuDetails({
                 alignItems="baseline"
               >
                 <Typography variant="body2" sx={{ fontSize: 13, minWidth: 64 }}>
-                  Attempt {visitTask.attemptNumber}
+                  Try {visitTask.attemptNumber}
                 </Typography>
                 <Typography
                   variant="body2"

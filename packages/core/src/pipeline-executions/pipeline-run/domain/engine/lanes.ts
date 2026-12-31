@@ -11,7 +11,7 @@ import type {
   Otherwise,
   Route,
 } from "@scarn/shared-core/pipelines";
-import { contextFor, descendantsOf, enclosingGroups } from "./chain";
+import { contextFor, descendantsOf, isInCancelledLane } from "./chain";
 import { enterNode } from "./enter";
 import { closeVisits, failLaneOrRun, finishRun } from "./failure";
 import { checkMerge } from "./merges";
@@ -84,9 +84,7 @@ function runOutput(ctx: EngineContext, end: Visit | null): JsonObject | null {
 function isGroupLive(ctx: EngineContext, group: LaneGroup): boolean {
   return (
     visitById(ctx, group.spawnedByVisitId).status !== "superseded" &&
-    enclosingGroups(ctx, group.parentLaneId).every(
-      ({ laneId }) => laneById(ctx, laneId).status !== "cancelled",
-    )
+    !isInCancelledLane(ctx, group.parentLaneId)
   );
 }
 

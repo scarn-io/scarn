@@ -7,33 +7,43 @@
  * (`onAsk`).
  */
 
-import { Button, Stack } from "@mui/material";
+import { Button, Stack, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import ReplayIcon from "@mui/icons-material/Replay";
 import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutline";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 
 export function StepEndPills({
   onRetry,
+  retryBlockedReason,
   onAsk,
 }: {
   /** Absent when the step can't be retried with steering. */
   onRetry?: () => void;
+  /** Shows the retry pill disabled with this reason, when `onRetry` is absent. */
+  retryBlockedReason?: string;
   /** Absent when the viewer can't ask about the step (yet). */
   onAsk?: () => void;
 }) {
-  if (!onRetry && !onAsk) return null;
+  const reasonId = useId();
+  const blockedReason = onRetry ? undefined : retryBlockedReason;
+  if (!onRetry && !blockedReason && !onAsk) return null;
   return (
     <Stack
       direction="row"
       spacing={1}
       useFlexGap
       flexWrap="wrap"
+      alignItems="center"
       sx={{ pt: 1, pb: 2 }}
       data-testid="step-end-pills"
     >
-      {onRetry ? (
-        <Pill icon={<ReplayIcon />} onClick={onRetry}>
+      {onRetry || blockedReason ? (
+        <Pill
+          icon={<ReplayIcon />}
+          onClick={onRetry}
+          describedBy={blockedReason ? reasonId : undefined}
+        >
           Retry with steering
         </Pill>
       ) : null}
@@ -42,6 +52,11 @@ export function StepEndPills({
           Ask a question about this
         </Pill>
       ) : null}
+      {blockedReason ? (
+        <Typography id={reasonId} variant="caption" color="text.secondary">
+          {blockedReason}
+        </Typography>
+      ) : null}
     </Stack>
   );
 }
@@ -49,10 +64,13 @@ export function StepEndPills({
 function Pill({
   icon,
   onClick,
+  describedBy,
   children,
 }: {
   icon: ReactNode;
-  onClick: () => void;
+  /** Absent when the pill is disabled. */
+  onClick: (() => void) | undefined;
+  describedBy?: string | undefined;
   children: ReactNode;
 }) {
   return (
@@ -61,6 +79,8 @@ function Pill({
       size="small"
       startIcon={icon}
       onClick={onClick}
+      disabled={!onClick}
+      aria-describedby={describedBy}
       sx={{
         borderRadius: 999,
         textTransform: "none",

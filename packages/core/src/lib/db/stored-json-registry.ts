@@ -207,6 +207,14 @@ export const storedJsonRegistry: readonly StoredJsonEntry[] = [
     fixtures: "pipeline-executions/pipeline-run/fixtures",
   },
   {
+    table: "pipeline_run_attempts",
+    columns: ["error_json", "output_json", "lanes_json"],
+    status: "versioned",
+    reader:
+      "pipeline-executions/pipeline-run/contracts/pipeline-run-attempt-stored.ts",
+    fixtures: "pipeline-executions/pipeline-run/fixtures",
+  },
+  {
     table: "pipeline_runs",
     columns: ["error_json", "input_json", "output_json"],
     status: "tolerant",

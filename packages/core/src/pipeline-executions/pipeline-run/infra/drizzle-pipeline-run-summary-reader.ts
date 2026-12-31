@@ -105,6 +105,7 @@ const runColumns = {
   pipelineGraphId: pipelineRuns.pipelineGraphId,
   pipelineGraphVersionId: pipelineRuns.pipelineGraphVersionId,
   status: pipelineRuns.status,
+  attemptNumber: pipelineRuns.attemptNumber,
   endNodeId: pipelineRuns.endNodeId,
   hasError: isErrorObject(pipelineRuns.errorJson),
   errorName: errorField(pipelineRuns.errorJson, "name"),
@@ -126,6 +127,7 @@ type RunRow = Pick<
   | "pipelineGraphId"
   | "pipelineGraphVersionId"
   | "status"
+  | "attemptNumber"
   | "endNodeId"
   | "triggeredByUserId"
   | "startedByAutomationId"
@@ -146,6 +148,7 @@ const toRecord = (
   pipelineGraphId: parseUuidV7(row.pipelineGraphId),
   pipelineGraphVersionId: parseUuidV7(row.pipelineGraphVersionId),
   status: row.status,
+  attemptNumber: row.attemptNumber,
   endNodeId: row.endNodeId,
   error: errorOf(row),
   triggeredByUserId: nullableId(row.triggeredByUserId),

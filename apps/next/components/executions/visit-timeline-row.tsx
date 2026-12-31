@@ -1,7 +1,8 @@
 "use client";
 
-import { Box, ButtonBase, Typography } from "@mui/material";
+import { Box, ButtonBase, Stack, Typography } from "@mui/material";
 import type { ReactNode } from "react";
+import { CarriedChip } from "./carried-chip";
 import { Elapsed } from "./elapsed";
 import type { visitTiming } from "./visit-labels";
 import type { VisitDisplayStatus } from "./visit-status";
@@ -102,12 +103,15 @@ export function RowText({
   status,
   mono,
   struck,
+  carriedFrom,
 }: {
   label: ReactNode;
   note: string;
   status: VisitDisplayStatus;
   mono: boolean;
   struck: boolean;
+  /** The earlier attempt the row was carried from, if it was. */
+  carriedFrom: number | null;
 }) {
   const loudColor = LOUD_COLOR[status];
   return (
@@ -126,19 +130,22 @@ export function RowText({
       >
         {label}
       </Typography>
-      <Typography
-        component="div"
-        variant="caption"
-        sx={{
-          color: loudColor ?? "text.secondary",
-          display: "block",
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          whiteSpace: "nowrap",
-        }}
-      >
-        {note}
-      </Typography>
+      <Stack direction="row" alignItems="center" spacing={0.75}>
+        <Typography
+          component="div"
+          variant="caption"
+          sx={{
+            color: loudColor ?? "text.secondary",
+            display: "block",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {note}
+        </Typography>
+        {carriedFrom !== null ? <CarriedChip from={carriedFrom} /> : null}
+      </Stack>
     </Box>
   );
 }

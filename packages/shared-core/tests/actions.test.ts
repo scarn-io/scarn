@@ -62,21 +62,66 @@ describe("actionErrorKind", () => {
 });
 
 describe("planRerun", () => {
+  const failedRun = (visits: RunVisit[]) => () =>
+    planRerun({ ...run, visits }, { kind: "failed" });
+
   test("--step resolves the attempt like runs thread", () => {
     expect(
-      planRerun(run, { kind: "step", stepKey: "build", attempt: 1 }).map(
-        (target) => [target.visit.id, target.attemptNumber],
-      ),
-    ).toEqual([["b1", 1]]);
+      planRerun(run, { kind: "step", stepKey: "build", attempt: 1 }),
+    ).toMatchObject({
+      stepKey: "build",
+      visit: { id: "b1" },
+      attemptNumber: 1,
+    });
   });
 
-  test("--failed picks failed step visits only, with their attempt numbers", () => {
+  test("--failed picks the one failed step visit, with its attempt number", () => {
+    expect(planRerun(run, { kind: "failed" })).toMatchObject({
+      stepKey: "build",
+      visit: { id: "b2" },
+      attemptNumber: 2,
+    });
+  });
+
+  test("--failed with several failed steps is rejected, listing a command for each", () => {
     expect(
-      planRerun(run, { kind: "failed" }).map((target) => [
-        target.stepKey,
-        target.attemptNumber,
+      failedRun([
+        visit("t1", "test", "failed", "2026-01-02"),
+        visit("b1", "build", "failed", "2026-01-01"),
       ]),
-    ).toEqual([["build", 2]]);
+    ).toThrow(
+      new ActionError(
+        "rejected",
+        [
+          "--failed can rerun only one failed step for now, and pipeline run run-1 has 2. Rerun one of them with --step:",
+          "  scarn runs rerun run-1 --step build",
+          "  scarn runs rerun run-1 --step test",
+        ].join("\n"),
+      ),
+    );
+  });
+
+  test("--failed names the attempt when the same step failed twice", () => {
+    expect(
+      failedRun([
+        visit("b1", "build", "failed", "2026-01-01"),
+        visit("b2", "build", "failed", "2026-01-02"),
+      ]),
+    ).toThrow(
+      "  scarn runs rerun run-1 --step build --attempt 1\n  scarn runs rerun run-1 --step build --attempt 2",
+    );
+  });
+
+  test("--failed names the attempt when --step alone would pick a later visit", () => {
+    expect(
+      failedRun([
+        visit("b1", "build", "failed", "2026-01-01"),
+        visit("b2", "build", "succeeded", "2026-01-02"),
+        visit("t1", "test", "failed", "2026-01-03"),
+      ]),
+    ).toThrow(
+      "  scarn runs rerun run-1 --step build --attempt 1\n  scarn runs rerun run-1 --step test",
+    );
   });
 
   test("--failed with nothing failed is rejected", () => {

@@ -11,6 +11,7 @@ import type { ReactNode, RefObject } from "react";
 import type {
   NodeVisitContract,
   PipelineExecutionContract,
+  PipelineVersionContract,
 } from "@scarn/api/frontend-contracts";
 import type {
   StepNavSelection,
@@ -25,8 +26,11 @@ import {
 import type { LogStreamFilter } from "./log-viewer";
 import type { StepMenuAction } from "./step-actions-menu";
 import { StepMessageBox } from "./step-message-box";
-import { StepPage } from "./step-page";
-import type { SendStepMessageOutcome } from "./use-execution-detail";
+import { StepPage, type StepPageAttempt } from "./step-page";
+import type {
+  ExecutionDetailData,
+  SendStepMessageOutcome,
+} from "./use-execution-detail";
 import { useSelectedTaskRun } from "./use-selected-task-run";
 import type { WaitControls } from "./use-wait-controls";
 import { stepThreadRefreshKey, useStepThread } from "./use-step-thread";
@@ -66,7 +70,9 @@ export function resolveSelectedStep(
 }
 
 export function ExecutionStepPane({
-  execution,
+  run,
+  version,
+  attempt,
   executionId,
   step,
   visit,
@@ -84,9 +90,12 @@ export function ExecutionStepPane({
   pathname,
   searchParams,
   sendVisitMessage,
-  onConversationChanged,
+  reload,
 }: {
-  execution: PipelineExecutionContract;
+  /** The whole run, not one attempt's view of it. */
+  run: PipelineExecutionContract;
+  version: PipelineVersionContract | null;
+  attempt: StepPageAttempt;
   executionId: string;
   step: ExecutionStepItem;
   visit: NodeVisitContract | null;
@@ -110,7 +119,7 @@ export function ExecutionStepPane({
     body: string,
     quoteText?: string,
   ) => Promise<SendStepMessageOutcome>;
-  onConversationChanged: () => void;
+  reload: ExecutionDetailData["reload"];
 }) {
   const latestTask = visit ? latestVisitTask(visit) : null;
   const { taskRun: selectedTask } = useSelectedTaskRun(
@@ -126,7 +135,8 @@ export function ExecutionStepPane({
   return (
     <StepPage
       key={visit?.id ?? step.nodeId}
-      execution={execution}
+      run={run}
+      attempt={attempt}
       step={step}
       visit={visit}
       thread={thread}
@@ -139,24 +149,24 @@ export function ExecutionStepPane({
       statusStep={statusStep}
       renderStepMenu={renderStepMenu}
       waitControls={waitControls}
-      onConversationChanged={onConversationChanged}
-      renderMessageBox={
-        step.kind === "step"
-          ? (quote) => (
-              <StepMessageBox
-                {...quote}
-                execution={execution}
-                step={step}
-                stepItems={stepItems}
-                visit={visit}
-                selectedTask={selectedTask}
-                isMutating={isMutating}
-                pathname={pathname}
-                searchParams={searchParams}
-                sendVisitMessage={sendVisitMessage}
-              />
-            )
-          : null
+      onConversationChanged={() => {
+        void reload();
+      }}
+      messageBox={
+        step.kind === "step" ? (
+          <StepMessageBox
+            execution={run}
+            version={version}
+            step={step}
+            stepItems={stepItems}
+            visit={visit}
+            selectedTask={selectedTask}
+            isMutating={isMutating}
+            pathname={pathname}
+            searchParams={searchParams}
+            sendVisitMessage={sendVisitMessage}
+          />
+        ) : null
       }
     />
   );

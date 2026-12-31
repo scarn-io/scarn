@@ -10,6 +10,9 @@ function waitRow(result: JsonValue | null): NodeVisitRowProps {
   return {
     id: createUuidV7(),
     pipelineRunId: createUuidV7(),
+    attemptNumber: 1,
+    supersededInAttempt: null,
+    statusBeforeSuperseded: null,
     nodeId: "review-fix",
     nodeKind: "wait",
     laneId: null,

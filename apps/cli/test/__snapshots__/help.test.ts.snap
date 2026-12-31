@@ -350,10 +350,13 @@ Commands:
                                           error
   scarn runs thread <runId>               Show the messages sent to a step's
                                           Task runs
-  scarn runs rerun <runId>                Rerun a step of a pipeline run, or
-                                          every failed step (asks first)
-  scarn runs message <runId>              Send a message to a step; it reruns
-                                          with a new Task carrying the message
+  scarn runs rerun <runId>                Rerun a step of a finished or
+                                          cancelled pipeline run, starting its
+                                          next run attempt (asks first)
+  scarn runs message <runId>              Send a message to a step of a finished
+                                          or cancelled run; it reruns with a new
+                                          Task carrying the message, starting
+                                          the next run attempt
   scarn runs answer <runId> <questionId>  Answer a pipeline run's open question;
                                           the wait asking it resumes. Works on
                                           runs with or without a work item

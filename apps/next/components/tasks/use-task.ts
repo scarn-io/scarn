@@ -6,6 +6,7 @@ import { useDeferWhileHidden } from "@/components/use-defer-while-hidden";
 import {
   fetchTask,
   fetchTaskRuns,
+  isPipelineRunOpen,
   isTaskLive,
   type TaskDetail,
 } from "./task-api";
@@ -45,7 +46,11 @@ export function useTask(
           return;
         }
         setState({ status: "ready", task, runs });
-        if (isTaskLive(task.status) || task.status === "waiting_for_person") {
+        if (
+          isTaskLive(task.status) ||
+          task.status === "waiting_for_person" ||
+          isPipelineRunOpen(task)
+        ) {
           timer = setTimeout(() => {
             if (!deferIfHidden()) reload();
           }, pollIntervalMs);

@@ -3,7 +3,7 @@
  * `execution-detail-view.*.test.tsx` files. Import it before anything that
  * loads React DOM.
  */
-import { afterEach, beforeEach, expect, mock } from "bun:test";
+import { afterEach, beforeEach, expect, mock, onTestFinished } from "bun:test";
 import {
   answerMock,
   createConversationMock,
@@ -227,6 +227,72 @@ export const rerenderDetailView = (
 ) => {
   view.rerender(detailViewTree(permissions));
 };
+
+/** Waits until the open re-run dialog has checked the run. */
+const waitForRerunCheck = (view: ReturnType<typeof render>) =>
+  waitFor(() => {
+    const start = view.getByRole("button", { name: /^Start attempt/ });
+    expect(start.hasAttribute("disabled")).toBe(false);
+  });
+
+/** Opens the re-run dialog from the selected step's `⋯` menu. */
+export async function openStepRerun(view: ReturnType<typeof render>) {
+  fireEvent.click(
+    await waitFor(() => view.getByRole("button", { name: "Step actions" })),
+  );
+  fireEvent.click(view.getByRole("menuitem", { name: "Re-run from here" }));
+  await waitForRerunCheck(view);
+}
+
+/** Opens the re-run dialog from the run header. */
+export async function openFullRerun(view: ReturnType<typeof render>) {
+  fireEvent.click(
+    await waitFor(() => view.getByRole("button", { name: "Re-run all steps" })),
+  );
+  await waitForRerunCheck(view);
+}
+
+/** Confirms the open re-run dialog, which starts attempt `number`. */
+export function startAttempt(view: ReturnType<typeof render>, number: number) {
+  fireEvent.click(
+    within(view.getByRole("dialog")).getByRole("button", {
+      name: `Start attempt #${String(number)}`,
+    }),
+  );
+}
+
+/** Selects characters of a shown agent text and presses Quote. */
+export async function quoteAgentText(
+  view: ReturnType<typeof render>,
+  text: string,
+  start: number,
+  end: number,
+) {
+  const rangePrototype = dom.window.Range.prototype as unknown as {
+    getBoundingClientRect?: () => DOMRect;
+  };
+  const originalRect = rangePrototype.getBoundingClientRect;
+  rangePrototype.getBoundingClientRect = () =>
+    ({ top: 100, left: 100, width: 50, height: 16 }) as DOMRect;
+  onTestFinished(() => {
+    rangePrototype.getBoundingClientRect = originalRect;
+    window.getSelection()?.removeAllRanges();
+  });
+  const narration = await waitFor(() => view.getByText(text));
+  const textNode = narration.firstChild;
+  if (!textNode) throw new Error("Expected narration text");
+  const range = document.createRange();
+  range.setStart(textNode, start);
+  range.setEnd(textNode, end);
+  act(() => {
+    const selection = window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+    document.dispatchEvent(new window.Event("selectionchange"));
+  });
+  fireEvent.click(view.getByRole("button", { name: "Quote" }));
+  await waitFor(() => view.getByRole("button", { name: "Remove quote" }));
+}
 
 export function conversationLines(events: Record<string, unknown>[]) {
   return events.map((event, index) => ({

@@ -158,6 +158,8 @@ export type GrantRequestCardContext = {
   /** Who decided it, as its decision's system message names them. */
   decidedBy: string | null;
   onDecided: () => void;
+  /** Shows the request without the controls to decide it. */
+  readOnly?: boolean;
 };
 
 /** The card context for `grantRequestId`; null for a message without one. */
@@ -165,6 +167,7 @@ export function grantRequestCardContext(
   conversation: Pick<ConversationContract, "status" | "messages">,
   grantRequestId: string | null | undefined,
   onDecided: () => void,
+  readOnly = false,
 ): GrantRequestCardContext | null {
   if (!grantRequestId) return null;
   const decision = conversation.messages.find(
@@ -176,5 +179,6 @@ export function grantRequestCardContext(
     refreshKey: `${conversation.status}:${String(conversation.messages.length)}`,
     decidedBy: decision?.authorName ?? null,
     onDecided,
+    readOnly,
   };
 }

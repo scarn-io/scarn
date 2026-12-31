@@ -41,6 +41,7 @@ const baseRun: RunWithVisits = makeRunDetail({
   pipelineDefinitionVersionId: "0196a000-0000-7000-8000-0000000000d2",
   runStatus: "failed",
   status: "failed",
+  attemptNumber: 3,
   visits: [
     visit("v-build-1", "build", "failed", "2026-01-01T00:00:00.000Z"),
     visit("v-build-2", "build", "failed", "2026-01-02T00:00:00.000Z"),
@@ -67,6 +68,7 @@ function setup(io: FakeIo, overrides: Overrides = {}) {
         calls.reruns.push(path.visitId);
         return ok({
           ...baseRun,
+          attemptNumber: 7,
           visits: [
             ...baseRun.visits,
             visit(`new-${path.visitId}`, "build", "active", "2026-02-01"),
@@ -133,8 +135,12 @@ describe("scarn runs rerun", () => {
     const stdout = await run(["rerun", RUN_ID, "--step", "build"]);
 
     expect(calls.reruns).toEqual(["v-build-2"]);
-    expect(io.asked[0]).toContain('step "build" attempt 2 (visit v-build-2');
-    expect(stdout).toContain("→ new visit new-v-build-2");
+    expect(io.asked).toEqual([
+      `Rerun step "build" attempt 2 (visit v-build-2, failed) of pipeline run ${RUN_ID}? This starts run attempt 4 and supersedes every visit downstream of the step.`,
+    ]);
+    expect(stdout).toContain(
+      'Started run attempt 7: reran step "build" attempt 2 (visit v-build-2, failed) → new visit new-v-build-2',
+    );
     expect(stdout).toContain(`→ scarn runs thread ${RUN_ID} --step build`);
   });
 
@@ -158,35 +164,72 @@ describe("scarn runs rerun", () => {
     expect(calls.reruns).toEqual([]);
   });
 
-  test("--failed confirms once listing every failed step, then reruns each", async () => {
+  test("--json prints the returned run and nothing else", async () => {
+    const { run } = setup(fakeIo());
+
+    const stdout = await run([
+      "rerun",
+      RUN_ID,
+      "--step",
+      "build",
+      "--yes",
+      "--json",
+    ]);
+
+    expect(JSON.parse(stdout)).toMatchObject({ id: RUN_ID, attemptNumber: 7 });
+  });
+
+  test("--failed reruns the run's one failed step", async () => {
+    const io = fakeIo({ answer: true });
+    const { calls, run } = setup(io, {
+      getPipelineExecution: () =>
+        ok({
+          ...baseRun,
+          visits: baseRun.visits.filter((v) => v.nodeId !== "build"),
+        }),
+    });
+
+    const stdout = await run(["rerun", RUN_ID, "--failed"]);
+
+    expect(io.asked[0]).toContain('step "lint" attempt 1 (visit v-lint-1');
+    expect(calls.reruns).toEqual(["v-lint-1"]);
+    expect(stdout).toContain("Started run attempt 7");
+    expect(stdout).toContain(`→ scarn runs thread ${RUN_ID} --step lint`);
+  });
+
+  test("--failed with several failed visits lists their commands and reruns nothing", async () => {
     const io = fakeIo();
     const { calls, run } = setup(io);
 
-    await run(["rerun", RUN_ID, "--failed", "--yes"]);
+    const error = await rejection(run(["rerun", RUN_ID, "--failed", "--yes"]));
 
-    expect(io.asked).toHaveLength(1);
-    expect(io.asked[0]).toContain("Rerun 3 visit(s)");
-    expect(io.asked[0]).toContain("v-lint-1");
-    expect(calls.reruns).toEqual(["v-build-1", "v-build-2", "v-lint-1"]);
+    expect((error as CliError).code).toBe("action_rejected");
+    expect(error.message).toBe(
+      [
+        `--failed can rerun only one failed step for now, and pipeline run ${RUN_ID} has 3. Rerun one of them with --step:`,
+        `  scarn runs rerun ${RUN_ID} --step build --attempt 1`,
+        `  scarn runs rerun ${RUN_ID} --step build --attempt 2`,
+        `  scarn runs rerun ${RUN_ID} --step lint`,
+      ].join("\n"),
+    );
+    expect(io.asked).toEqual([]);
+    expect(calls.reruns).toEqual([]);
   });
 
-  test("--failed skips visits an earlier rerun already superseded", async () => {
-    const { calls, run } = setup(fakeIo(), {
-      rerunPipelineExecutionVisit: ({ path }) => {
-        calls.reruns.push(path.visitId);
-        return ok({
-          ...baseRun,
-          visits: baseRun.visits.map((v) =>
-            v.id === "v-lint-1" ? { ...v, status: "superseded" } : v,
-          ),
-        });
-      },
+  test("a run that hasn't settled is action_rejected with the API's sentence", async () => {
+    const detail = "the run is active; it must finish or be cancelled first";
+    const { run } = setup(fakeIo(), {
+      rerunPipelineExecutionVisit: () => fail(422, detail),
     });
 
-    const stdout = await run(["rerun", RUN_ID, "--failed", "--yes"]);
+    const error = await rejection(
+      run(["rerun", RUN_ID, "--step", "lint", "--yes"]),
+    );
 
-    expect(calls.reruns).toEqual(["v-build-1", "v-build-2"]);
-    expect(stdout).toContain('Skipped step "lint"');
+    expect((error as CliError).code).toBe("action_rejected");
+    expect(error.message).toBe(
+      `Could not rerun step "lint" (visit v-lint-1): ${detail}`,
+    );
   });
 
   test("needs exactly one of --step or --failed", async () => {

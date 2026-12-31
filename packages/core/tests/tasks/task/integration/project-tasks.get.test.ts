@@ -415,6 +415,7 @@ describe("project Tasks list", () => {
     expect(task.workItemId).toBe(seeded.itemB);
     expect(task.workItem?.id).toBe(seeded.itemB);
     expect(task.pipelineRunId).toBe(seeded.pipeline.pipelineRunId);
+    expect(task.pipelineRunStatus).toBe("active");
     expect(task.source.kind).toBe("step_definition");
     expect(task.startedBy).toEqual({ kind: "system" });
   });

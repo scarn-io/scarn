@@ -20,6 +20,7 @@ import {
   type VisitTransition,
 } from "../contracts/pipeline-run-routing";
 import type { PipelineRunEntity } from "../domain/pipeline-run-entity";
+import { refuseNextAttempt } from "./admit-next-attempt";
 import {
   decideErrorToResult,
   loadRunState,
@@ -112,6 +113,10 @@ const previewOverrule = async (
   });
   const db: DbExecutor = deps.dbExecutor ?? getDb();
   return await db.transaction(async (tx) => {
+    const refused = await refuseNextAttempt(run, deps, tx);
+    if (refused) {
+      return Result.err(refused);
+    }
     const built = await overruleEventFor(run, input, deps, tx);
     if (!built.ok) {
       return built;
@@ -147,10 +152,11 @@ const acceptedMissingCount = (
 };
 
 /**
- * A person changes which routes a succeeded step visit took, with a reason.
- * The visit keeps its result; what came after it is superseded and the run
- * continues along the new routes. With `preview`, returns what the overrule
- * would do and writes nothing; refusals come back the same way either way.
+ * A person changes which routes a succeeded step visit of a settled run took,
+ * with a reason. The visit keeps its result; what came after it is superseded
+ * and the run's next attempt follows the new routes. With `preview`, returns
+ * what the overrule would do and writes nothing; refusals come back the same
+ * way either way.
  */
 export const overruleVisitRoute = async (
   input: OverruleVisitRouteInput,
@@ -167,6 +173,7 @@ export const overruleVisitRoute = async (
   const outcome = await commandPipelineRun(
     parsed.pipelineExecutionId,
     {
+      startsAttempt: true,
       event: async (run, tx) => {
         const built = await overruleEventFor(run, parsed, deps, tx);
         if (!built.ok) {

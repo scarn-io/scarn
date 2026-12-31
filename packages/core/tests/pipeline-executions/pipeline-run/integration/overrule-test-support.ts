@@ -1,6 +1,6 @@
 import type { ProjectRole } from "@/projects/project/contracts/project-role";
 import type { PipelineDocument } from "@scarn/shared-core/pipelines";
-import type { UuidV7 } from "@/common/contracts/uuid-v7";
+import { parseUuidV7, type UuidV7 } from "@/common/contracts/uuid-v7";
 import { RecordingAnalytics } from "@/lib/analytics/recording-analytics";
 import { createTestUserAndSession } from "tests/projects/project/integration/auth-test-utils";
 import { unwrapAsync } from "tests/utils";
@@ -142,7 +142,11 @@ export const createOverruleHarness = (name: string) => {
       .route.post(body, { headers: as });
 
   /** A second project member holding only `permissions`. */
-  const memberWith = async (role: ProjectRole) => {
+  const memberWith = async (role: ProjectRole) =>
+    (await addMember(role)).headers;
+
+  /** {@link memberWith}, with the member's user id. */
+  const addMember = async (role: ProjectRole) => {
     const member = await createTestUserAndSession({
       email: `overrule-member-${crypto.randomUUID()}@example.com`,
     });
@@ -152,7 +156,10 @@ export const createOverruleHarness = (name: string) => {
         .members({ userId: member.userId })
         .role.put({ role }, { headers: headers() }),
     );
-    return { ...member.authHeaders };
+    return {
+      userId: parseUuidV7(member.userId),
+      headers: { ...member.authHeaders },
+    };
   };
 
   /** A code step definition in the harness project; returns its key. */
@@ -186,6 +193,7 @@ export const createOverruleHarness = (name: string) => {
     startRejectedRun,
     overrule,
     memberWith,
+    addMember,
     createCodeStep,
   };
 };

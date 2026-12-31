@@ -12,8 +12,10 @@ import {
 } from "./command-pipeline-run";
 
 /**
- * Reruns from a visit: supersedes it and every visit after it, cancels their
- * Tasks and creates a fresh visit for the node. Other lanes keep running.
+ * Reruns a settled run from a visit, as its next attempt: supersedes the
+ * visit and every visit after it and creates a fresh visit for the node.
+ * Other lanes are carried forward as they ended. Refused while the schedule or
+ * event rule that owns the run has no free place.
  */
 export const rerunVisit = async (
   input: RerunVisitInput,
@@ -23,6 +25,7 @@ export const rerunVisit = async (
   const outcome = await commandPipelineRun(
     parsed.pipelineExecutionId,
     {
+      startsAttempt: true,
       event: fixedEvent({
         type: "rerun_from",
         visitId: parsed.visitId,

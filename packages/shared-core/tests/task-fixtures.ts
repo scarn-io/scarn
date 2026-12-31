@@ -93,6 +93,7 @@ export function makeTaskDetail(
     conversationId: null,
     repoConversation: null,
     visitId: null,
+    pipelineRunStatus: null,
     grants: [{ resource: "workItem", action: "read", scope: "self" }],
     ...overrides,
   };

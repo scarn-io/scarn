@@ -1,5 +1,6 @@
 /* eslint-disable max-lines */
 import type { JsonObject } from "@scarn/shared-core/pipelines";
+import { assertNever } from "@scarn/core/lib/assert-never";
 import { getDb } from "@scarn/core/lib/db";
 import type { DbExecutor } from "@scarn/core/lib/db/db-executor";
 import {
@@ -330,6 +331,9 @@ class CommandWriter {
   async apply(command: Command): Promise<void> {
     const { pipelineRunRepo } = this.deps;
     switch (command.type) {
+      case "startAttempt":
+        await this.startAttempt(command);
+        return;
       case "createVisit": {
         const visit = NodeVisitEntity.fromEngineVisit(
           this.run.id,
@@ -402,7 +406,35 @@ class CommandWriter {
           this.tx,
         );
         return;
+      default:
+        return assertNever(command);
     }
+  }
+
+  /**
+   * Records how the latest attempt ended, then adds the one that starts. In
+   * that order: attempt 1 has no row until its snapshot is written.
+   */
+  private async startAttempt({
+    attempt,
+    previous,
+  }: Extract<Command, { type: "startAttempt" }>): Promise<void> {
+    const { pipelineRunRepo } = this.deps;
+    const latest = this.history.attempts.at(-1);
+    if (!latest) {
+      throw new InvariantViolationError(
+        `Run ${this.run.id} has no attempt to follow`,
+        "PIPELINE_RUN_ATTEMPT_MISSING",
+      );
+    }
+    await pipelineRunRepo.writeAttemptSnapshot(
+      this.run.id,
+      latest,
+      previous,
+      this.tx,
+    );
+    await pipelineRunRepo.insertAttempt(this.run.id, attempt, this.tx);
+    this.run = this.run.withPatch({ attemptNumber: attempt.number }, this.now);
   }
 
   private async askQuestion(

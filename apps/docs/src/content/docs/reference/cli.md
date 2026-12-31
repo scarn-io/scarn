@@ -845,7 +845,9 @@ scarn runs thread 0196a000-0000-7000-8000-0000000000bb --step investigate --atte
 
 ### `scarn runs rerun <runId>`
 
-Rerun a step of a pipeline run: `--step` picks the step (and `--attempt` the visit, defaulting to the latest current one), `--failed` picks every failed step visit. The confirmation lists every visit that will be rerun. Rerunning a visit supersedes every visit downstream of it, so with `--failed` a visit an earlier rerun already superseded is skipped and reported. Prints each new visit and ends with `scarn runs thread` for the first rerun step.
+Rerun a step of a pipeline run, starting the run's next [run attempt](/scarn/guides/pipelines/#reruns). The run must have finished or been cancelled; cancel one that's still going with [`scarn runs cancel`](#scarn-runs-cancel-runid) first. In a cancelled run, only a step outside its lanes can be rerun.
+
+`--step` picks the step (and `--attempt` the visit to it, defaulting to the latest current one). `--failed` picks the run's failed step. It reruns only one: when several step visits failed, it reruns nothing and lists the `--step` command for each. Rerunning a visit supersedes every visit downstream of it. The confirmation names the visit and the run attempt it starts. Prints the run attempt and the new visit, and ends with `scarn runs thread` for the step.
 
 ```bash
 scarn runs rerun 0196a000-0000-7000-8000-0000000000bb --step investigate
@@ -856,14 +858,14 @@ scarn runs rerun 0196a000-0000-7000-8000-0000000000bb --failed --yes
 | ------------------ | ------- | ---------------------------------------------------------- |
 | `--step <key>`     | —       | The step to rerun (exactly one of `--step` and `--failed`) |
 | `--attempt <n>`    | latest  | With `--step`: which visit to rerun, `1` for the first     |
-| `--failed`         | `false` | Rerun every failed step of the run                         |
+| `--failed`         | `false` | Rerun the run's failed step, when only one failed          |
 | `--yes`, `-y`      | `false` | Skip the confirmation (required when not on a terminal)    |
-| `--json`           | `false` | Print the pipeline run as returned by the last rerun       |
+| `--json`           | `false` | Print the pipeline run as returned by the rerun            |
 | `--base-url <url>` | —       | Override the API server URL                                |
 
 ### `scarn runs message <runId>`
 
-Send a message to a step. The step's visit reruns with a new Task that carries the message; code steps don't accept messages. Doesn't ask for confirmation. Prints the message id and the new Task, and ends with `scarn runs thread` and `scarn tasks view`.
+Send a message to a step. The step's visit reruns with a new Task that carries the message, starting the run's next [run attempt](/scarn/guides/pipelines/#reruns); code steps don't accept messages. As with `scarn runs rerun`, the run must have finished or been cancelled, and in a cancelled run only a step outside its lanes can be messaged. Doesn't ask for confirmation. Prints the message id and ends with `scarn runs thread`.
 
 ```bash
 scarn runs message 0196a000-0000-7000-8000-0000000000bb --step investigate --body "Check the retry logic first."
@@ -876,14 +878,14 @@ git diff | scarn runs message 0196a000-0000-7000-8000-0000000000bb --step review
 | `--step <key>`            | —       | Required. The step to message                                |
 | `--attempt <n>`           | latest  | Which visit to the step, `1` for the first                   |
 | `--body <text\|@file\|->` | —       | Required. The message, `@path` to read a file, `-` for stdin |
-| `--json`                  | `false` | Print the API response (`message`, `pipelineExecution`)      |
+| `--json`                  | `false` | Print the API response (`message`, `updatedAt`)              |
 | `--base-url <url>`        | —       | Override the API server URL                                  |
 
 ### `scarn runs route <runId>`
 
 Show or overrule the routes a step took. Without a choice, it lists the routes the step's visit took, why (each `when` it checked, with the value it saw), and every route of the step's node with its label, target and whether it's overridable.
 
-With a choice and a `--reason`, it overrules the routes of a succeeded step visit. The visit keeps its result; only the routes taken change, and only routes the pipeline marks `overridable` can be turned on or off. The flags depend on the node's `next.match`:
+With a choice and a `--reason`, it overrules the routes of a succeeded step visit, starting the run's next [run attempt](/scarn/guides/pipelines/#reruns). The run must have succeeded or failed; a cancelled run can't be overruled. The visit keeps its result; only the routes taken change, and only routes the pipeline marks `overridable` can be turned on or off. The flags depend on the node's `next.match`:
 
 - **`match: "first"`:** pick the one route to take with `--to <node>`, `--label <label>` or `--otherwise`.
 - **`match: "all"`:** change the set with `--add` and `--remove` (each a label or target node, repeatable). The CLI builds the full set from the routes taken, keeps the routes without a `when`, and works out `otherwise`.

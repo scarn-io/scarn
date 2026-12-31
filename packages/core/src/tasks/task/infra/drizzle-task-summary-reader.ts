@@ -186,6 +186,7 @@ const selectSummaries = (
       nodeId: nodeVisits.nodeId,
       pipelineName: pipelineGraphs.name,
       pipelineRunNumber,
+      pipelineRunStatus: pipelineRuns.status,
       latestRunTurn: latestRunColumn("turn"),
       latestRunAttempt: latestRunColumn("attempt"),
       durationMs,
@@ -285,6 +286,7 @@ const toRecord = (row: SummaryRow): TaskSummaryRecord => ({
     row.pipelineName === null || row.pipelineRunNumber === null
       ? null
       : { name: row.pipelineName, number: row.pipelineRunNumber },
+  pipelineRunStatus: row.pipelineRunStatus,
   latestRun:
     row.latestRunTurn === null || row.latestRunAttempt === null
       ? null

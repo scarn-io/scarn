@@ -102,7 +102,9 @@ describe("decide: step visits that hand over", () => {
     expect(run.continued?.attemptNumber).toBe(3);
     expect(run.open("propose-fix").taskId).toBe(taskId ?? "");
 
-    run.rerun(run.open("propose-fix").id);
+    const visitId = run.open("propose-fix").id;
+    run.send({ type: "cancel", userId: "canceller" });
+    run.rerun(visitId);
     expect(run.queued()).toHaveLength(1);
     expect(run.queued()[0]?.taskId).not.toBe(taskId);
     expect(run.open("propose-fix").conversationId).toBeNull();
@@ -227,10 +229,11 @@ describe("decide: step visits that hand over", () => {
     expect(run.open("propose-fix").status).toBe("waiting");
   });
 
-  test("a rerun while waiting cancels no Task", () => {
+  test("a steer after cancelling a waiting run cancels no Task", () => {
     const run = handedOver();
     const visit = run.open("propose-fix");
     const yieldedTaskId = run.latestTaskId(visit.id);
+    run.send({ type: "cancel", userId: "canceller" });
     run.rerun(visit.id, "try the retry approach");
     expect(run.cancelledTasks()).toEqual([]);
     expect(run.visits("propose-fix").map((entry) => entry.status)).toEqual([

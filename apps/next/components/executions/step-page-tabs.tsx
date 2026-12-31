@@ -6,10 +6,12 @@
  * its first tab is its own panel (Overview) with Input & output beside it.
  * Input & output needs a visit, and Artifacts a settled one with a task.
  * The bar sticks to the top of the page's scroller; once the header has
- * scrolled away it starts with "status icon · step › lane".
+ * scrolled away it starts with "status icon · step › lane", and the attempt
+ * when it is an earlier one.
  */
 
 import { Box, Divider, Stack, Tab, Tabs, Typography } from "@mui/material";
+import { colors } from "@scarn/design-tokens";
 import type { NodeVisitContract } from "@scarn/api/frontend-contracts";
 import type { ExecutionHeaderStep } from "./execution-header-step";
 import { StepRunStatusIcon } from "./step-run-status-icon";
@@ -76,6 +78,7 @@ export function StepPageTabs({
   artifactsCount,
   onChange,
   context = null,
+  earlierAttempt = null,
 }: {
   tabs: readonly StepView[];
   value: StepView;
@@ -85,6 +88,8 @@ export function StepPageTabs({
   onChange: (view: StepView) => void;
   /** Named before the tabs once the header has scrolled away; else `null`. */
   context?: ExecutionHeaderStep | null;
+  /** The shown attempt's number when it isn't the latest; else `null`. */
+  earlierAttempt?: number | null;
 }) {
   return (
     <Stack
@@ -102,7 +107,9 @@ export function StepPageTabs({
         backgroundColor: "background.paper",
       }}
     >
-      {context ? <StepTabsContext step={context} /> : null}
+      {context ? (
+        <StepTabsContext step={context} earlierAttempt={earlierAttempt} />
+      ) : null}
       <Tabs
         value={value}
         onChange={(_event, next: StepView) => {
@@ -128,14 +135,20 @@ export function StepPageTabs({
   );
 }
 
-function StepTabsContext({ step }: { step: ExecutionHeaderStep }) {
+function StepTabsContext({
+  step,
+  earlierAttempt,
+}: {
+  step: ExecutionHeaderStep;
+  earlierAttempt: number | null;
+}) {
   return (
     <Stack
       direction="row"
       spacing={0.75}
       alignItems="center"
       data-testid="step-tabs-context"
-      sx={{ minWidth: 0, flexShrink: 1, pl: 1, maxWidth: { xs: "45%", md: 360 } }}
+      sx={{ flexShrink: 0, pl: 1, maxWidth: { xs: "55%", md: 360 } }}
     >
       <Box sx={{ display: "flex", flexShrink: 0, transform: "scale(0.85)" }}>
         <StepRunStatusIcon status={step.status} />
@@ -156,6 +169,14 @@ function StepTabsContext({ step }: { step: ExecutionHeaderStep }) {
           </Box>
         ) : null}
       </Typography>
+      {earlierAttempt !== null ? (
+        <Typography
+          noWrap
+          sx={{ fontSize: 13, flexShrink: 0, color: colors.attentionFg }}
+        >
+          Attempt #{earlierAttempt}
+        </Typography>
+      ) : null}
       <Divider orientation="vertical" flexItem sx={{ my: 1.25, pl: 0.5 }} />
     </Stack>
   );

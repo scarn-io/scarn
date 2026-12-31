@@ -62,6 +62,20 @@ describe("useTask polling", () => {
     expect(api.taskDetailRequests).toBe(3);
   });
 
+  test("polls an ended step Task until its pipeline run settles", async () => {
+    const ended = buildTask({ status: "succeeded" });
+    api.taskDetail = { ...ended, pipelineRunStatus: "active" };
+    const { result } = renderHook(() => useTask(taskId, projectId, POLL_MS));
+    await flush();
+    api.taskDetail = { ...ended, pipelineRunStatus: "succeeded" };
+    await advance(POLL_MS);
+    expect(result.current).toMatchObject({
+      task: { pipelineRunStatus: "succeeded" },
+    });
+    await advance(POLL_MS * 2);
+    expect(api.taskDetailRequests).toBe(2);
+  });
+
   test("refreshing a terminal task into queued immediately reloads both resources and resumes polling", async () => {
     api.taskDetail = {
       ...buildTask({ status: "cancelled" }),

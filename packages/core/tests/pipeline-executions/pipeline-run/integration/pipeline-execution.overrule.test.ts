@@ -150,13 +150,19 @@ describe("pipeline execution route overrules", () => {
         left: true,
         right: false,
       });
+      await harness.complete(await harness.claimOne(workItemId), "succeeded");
       const before = await harness.getRun(executionId);
+      expect(before.runStatus).toBe("succeeded");
       const pick = harness.visitOf(before, "pick");
       const [group] = before.laneGroups;
       if (!group) {
         throw new Error("Expected pick to spawn a lane group");
       }
-      expect(group).toMatchObject({ kind: "all", laneCount: 1 });
+      expect(group).toMatchObject({
+        kind: "all",
+        status: "merged",
+        laneCount: 1,
+      });
 
       const request = {
         routes: [{ kind: "route" as const, index: 0 }, { to: "right" }],
@@ -175,7 +181,7 @@ describe("pipeline execution route overrules", () => {
           lanesRemoved: [],
           mergesRerun: [],
           started: ["right"],
-          reopensRun: false,
+          reopensRun: true,
           missing: [],
         },
       });
@@ -184,14 +190,20 @@ describe("pipeline execution route overrules", () => {
       expect(overruled.error).toBeNull();
 
       const after = await harness.getRun(executionId);
-      expect(after.laneGroups).toEqual([{ ...group, laneCount: 2 }]);
+      expect(after.laneGroups).toEqual([
+        { ...group, status: "open", laneCount: 2 },
+      ]);
       const lanes = after.lanes.filter((lane) => lane.laneGroupId === group.id);
       expect(lanes.map((lane) => lane.route)).toEqual([
         { kind: "route", index: 0 },
         { kind: "route", index: 1 },
       ]);
       expect(lanes[1]).toMatchObject({ origin: "split", status: "active" });
-      expect(harness.visitOf(after, "left").status).toBe("active");
+      expect(after.runStatus).toBe("active");
+      expect(lanes[0]).toEqual(before.lanes[0]);
+      expect(harness.visitOf(after, "left")).toEqual(
+        harness.visitOf(before, "left"),
+      );
       expect(harness.visitOf(after, "right")).toMatchObject({
         status: "active",
         laneId: lanes[1]?.id,

@@ -11,6 +11,11 @@ import type { UuidV7 } from "@scarn/core/common/contracts/uuid-v7";
 import type { Logger } from "@scarn/observability/logging";
 import type { PipelineRunHistory } from "../application/pipeline-run-repo";
 import {
+  describeRunAttemptRow,
+  readRunAttemptRow,
+  selectRunAttempts,
+} from "./pipeline-run-attempt-rows";
+import {
   describeLaneRow,
   describeVisitRow,
   laneGroupRowToEngine,
@@ -20,6 +25,7 @@ import {
 } from "./pipeline-run-row-mappers";
 
 export const emptyHistory = (): PipelineRunHistory => ({
+  attempts: [],
   visits: [],
   laneGroups: [],
   lanes: [],
@@ -32,8 +38,8 @@ type LoadedHistories = {
 };
 
 /**
- * The runs' histories, and why each run whose lanes or visits don't read is
- * unreadable. An unreadable row is logged at `error` and its run's history is
+ * The runs' histories, and why each run whose attempts, lanes or visits don't
+ * read is unreadable. An unreadable row is logged at `error` and its run's history is
  * left incomplete; callers drop it (`loadHistories`) or throw
  * (`loadHistory`).
  */
@@ -50,7 +56,7 @@ export const readHistories = async (
     return { histories, unreadable };
   }
   const runIds = [...pipelineRunIds];
-  const [visitRows, groupRows] = await Promise.all([
+  const [visitRows, groupRows, runAttempts] = await Promise.all([
     db
       .select({
         visit: nodeVisits,
@@ -65,6 +71,7 @@ export const readHistories = async (
       .from(laneGroups)
       .where(inArray(laneGroups.pipelineRunId, runIds))
       .orderBy(asc(laneGroups.createdAt), asc(laneGroups.id)),
+    selectRunAttempts(runIds, db),
   ]);
   const groupIds = groupRows.map((row) => row.id);
   const visitIds = visitRows.map((row) => row.visit.id);
@@ -101,6 +108,27 @@ export const readHistories = async (
   const runIdByGroupId = new Map(
     groupRows.map((row) => [row.id, row.pipelineRunId as UuidV7]),
   );
+  for (const { pipelineRunId, rows, firstAttempt } of runAttempts) {
+    const attempts = histories.get(pipelineRunId)?.attempts;
+    if (rows.length === 0) {
+      attempts?.push(firstAttempt);
+    }
+    for (const row of rows) {
+      const read = readRunAttemptRow(row);
+      if (read.success) {
+        attempts?.push(read.value);
+      } else {
+        logger.error(
+          { ...describeRunAttemptRow(row), reason: read.reason },
+          "Stored row is unreadable; skipping its run's history",
+        );
+        unreadable.set(
+          pipelineRunId,
+          `attempt ${String(row.number)}: ${read.reason}`,
+        );
+      }
+    }
+  }
   for (const { visit, taskConversationId } of visitRows) {
     const runId = visit.pipelineRunId as UuidV7;
     const read = readVisitRow(

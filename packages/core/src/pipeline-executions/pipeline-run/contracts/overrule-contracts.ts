@@ -37,7 +37,10 @@ const previewLaneSchema = z.object({
   label: z.string().optional(),
 });
 
-/** What an overrule would do, without doing it. */
+/**
+ * What an overrule would do, without doing it. Refused like the overrule
+ * itself, so a run that hasn't settled has no preview.
+ */
 export const overrulePreviewSchema = z.object({
   superseded: z.array(
     z.object({
