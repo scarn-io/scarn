@@ -58,6 +58,15 @@ export type AutomationRepo = {
     automationId: UuidV7,
     dbExecutor?: DbExecutor,
   ): Promise<AutomationVersionEntity | null>;
+  /**
+   * Like `loadLatestActiveVersion`, but null when that version's stored
+   * document is unreadable, for writes that must still work on such an
+   * automation: publishing over it and disabling it.
+   */
+  loadLatestActiveVersionIfReadable(
+    automationId: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<AutomationVersionEntity | null>;
   /** The highest version number in use, drafts included; 0 when none. */
   loadLatestVersionNumber(
     automationId: UuidV7,

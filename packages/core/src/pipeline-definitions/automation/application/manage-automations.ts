@@ -157,7 +157,8 @@ export const enableAutomation = async (
  * automations can be enabled: a work-item automation is a `400`. Enabling
  * records the caller as who enabled it and makes the automation's schedules
  * due at their next cron time, with no backfill, and fails when the project would go over its schedule limit.
- * Disabling leaves the schedules as they are; the tick skips them.
+ * Disabling leaves the schedules as they are; the tick skips them. An
+ * automation whose latest version is unreadable can be disabled, not enabled.
  * Enabling an automation warns about each `slack.mention` route that doesn't
  * filter by channel; disabling never warns.
  */
@@ -208,10 +209,9 @@ export const setAutomationEnabled = async (
       }
       updated = changed.value;
     }
-    const latestVersion = await automationRepo.loadLatestActiveVersion(
-      updated.id,
-      tx,
-    );
+    const latestVersion = enabled
+      ? await automationRepo.loadLatestActiveVersion(updated.id, tx)
+      : await automationRepo.loadLatestActiveVersionIfReadable(updated.id, tx);
     return Result.ok({
       ...automationToContract({ automation: updated, latestVersion }),
       warnings:

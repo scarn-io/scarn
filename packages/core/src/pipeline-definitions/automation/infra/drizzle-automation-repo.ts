@@ -335,6 +335,18 @@ export class DrizzleAutomationRepo implements AutomationRepo {
     return row ? automationVersionFromRow(row) : null;
   }
 
+  async loadLatestActiveVersionIfReadable(
+    automationId: UuidV7,
+    dbExecutor?: DbExecutor,
+  ): Promise<AutomationVersionEntity | null> {
+    const latest = await loadLatestAutomationVersions(
+      [automationId],
+      dbExecutor ?? getDb(),
+      this.logger,
+    );
+    return latest.get(automationId) ?? null;
+  }
+
   async loadLatestVersionNumber(
     automationId: UuidV7,
     dbExecutor?: DbExecutor,

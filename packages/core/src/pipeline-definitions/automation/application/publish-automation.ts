@@ -302,7 +302,8 @@ export type PublishedAutomationDocument = Omit<
 /**
  * Validates `document` and stores it as the automation's next version,
  * creating the automation on its first publish. When the document matches
- * the latest version, nothing is written. An automation's scope can't
+ * the latest version, nothing is written; an unreadable latest version
+ * matches nothing, so publishing replaces it. An automation's scope can't
  * change once published. Its `schedule` rules are synced to
  * `automation_schedules` (see `automation-schedules.ts`), and an enabled
  * automation can't take the project over its schedule limit. Must run
@@ -336,7 +337,7 @@ export const publishAutomationDocument = async (
       ),
     );
   }
-  const latest = await deps.automationRepo.loadLatestActiveVersion(
+  const latest = await deps.automationRepo.loadLatestActiveVersionIfReadable(
     automation.id,
     tx,
   );

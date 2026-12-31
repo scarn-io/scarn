@@ -1,10 +1,13 @@
 import { describe, expect } from "bun:test";
+import { and, eq } from "drizzle-orm";
+import { getDb } from "@/lib/db";
+import { automations, automationVersions } from "@/lib/db/schema";
 import type {
   JsonSchema,
   PipelineDocument,
 } from "@scarn/shared-core/pipelines";
 import { grant } from "tests/tasks/task/grants-test-support";
-import { concurrentTest } from "tests/utils";
+import { concurrentTest, unwrapAsync } from "tests/utils";
 import {
   createPipelineFromDocument,
   singleStepPipelineDocument,
@@ -248,4 +251,83 @@ describe("publishing a Slack mention automation", () => {
       ]);
     },
   );
+});
+
+/**
+ * Publishes and enables a mention automation, then rewrites its stored
+ * document to read `event.mention`, as one published before ADR 0042 does.
+ */
+const createUnreadableAutomation = async (h: RunnerHarness) => {
+  const step = await h.createStep("answer");
+  const document = mentionAutomation(uniqueKey("mentions"), {
+    kind: "step",
+    to: step.key,
+  });
+  await h.publish(document);
+  await h.enable(document.key);
+  const [automation] = await getDb()
+    .select({ id: automations.id })
+    .from(automations)
+    .where(
+      and(
+        eq(automations.projectId, h.projectId),
+        eq(automations.key, document.key),
+      ),
+    );
+  if (!automation) {
+    throw new Error("automation was not published");
+  }
+  await getDb()
+    .update(automationVersions)
+    .set({
+      document: {
+        ...projectAutomation(document.key, [
+          {
+            key: "answer",
+            event: "slack.mention",
+            next: {
+              routes: [
+                {
+                  kind: "step",
+                  to: step.key,
+                  args: { request: "event.mention.text" },
+                },
+              ],
+            },
+          },
+        ]),
+      },
+      contentHash: "pre-adr-0042",
+    })
+    .where(eq(automationVersions.automationId, automation.id));
+  return document;
+};
+
+describe("an automation whose published version is unreadable", () => {
+  concurrentTest("is repaired by publishing it again", async () => {
+    const h = await createRunnerHarness("mention-unreadable-publish");
+    const document = await createUnreadableAutomation(h);
+
+    const repaired = await h.publish(document);
+    expect(repaired.published).toBe(true);
+    expect(repaired.automation.enabled).toBe(true);
+    expect(repaired.automation.latestVersion?.version).toBe(2);
+
+    const again = await h.publish(document);
+    expect(again.published).toBe(false);
+  });
+
+  concurrentTest("can be disabled", async () => {
+    const h = await createRunnerHarness("mention-unreadable-disable");
+    const document = await createUnreadableAutomation(h);
+
+    const disabled = await unwrapAsync(
+      h.apiClient.api
+        .projects({ projectId: h.projectId })
+        .automations({ key: document.key })
+        .disable.post(undefined, { headers: h.headers }),
+    );
+    expect(disabled.enabled).toBe(false);
+    expect(disabled.latestVersion).toBeNull();
+  });
 });
