@@ -1,0 +1,36 @@
+{
+  "name": "scarn bug repro",
+  // Where the `bug-repro` pipeline's agent runs (.scarn/pipeline-builder/).
+  // It has its own Docker daemon, for tests that start a database with
+  // testcontainers. That makes the container privileged, which is not safe with
+  // issue text from people you don't trust.
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": "../.."
+  },
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  // The worker starts the agent with `docker exec`, so as the image's user.
+  "remoteUser": "root",
+  // Chromium crashes on heavy pages with Docker's default of 64 MB.
+  "runArgs": ["--shm-size=1g"],
+  // Its own volumes, so it never installs into the development container's.
+  // Two of these containers must not run at once: they share node_modules
+  // and the Docker data directory.
+  "mounts": [
+    "type=volume,source=scarn-public-bug-repro-docker,target=/var/lib/docker",
+    "type=volume,source=scarn-public-bug-repro-bun-cache,target=/root/.bun/install/cache",
+    "type=volume,source=scarn-public-bug-repro-node_modules,target=${containerWorkspaceFolder}/node_modules"
+  ],
+  "containerEnv": {
+    "DATABASE_URL": "postgres://postgres:postgres@localhost:6429/scarn",
+    "BUN_INSTALL_CACHE_DIR": "/root/.bun/install/cache",
+    // The CLI talks to the live server unless told otherwise.
+    "SCARN_BASE_URL": "http://localhost:3000",
+    "SCARN_TELEMETRY_DISABLED": "1",
+    "SCARN_LOG_LEVEL": "silent"
+  },
+  "onCreateCommand": "cp -n .devcontainer/bug-repro/app.env .env; bun install --frozen-lockfile",
+  "postStartCommand": "pg_ctlcluster 17 main status || pg_ctlcluster 17 main start"
+}

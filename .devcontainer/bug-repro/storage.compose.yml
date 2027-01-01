@@ -1,0 +1,29 @@
+# Object storage for bugs that involve artifacts. Runs in the bug-repro
+# container's own Docker, with the keys from app.env.
+name: bug-repro-storage
+
+services:
+  storage:
+    image: rustfs/rustfs:latest
+    environment:
+      RUSTFS_ACCESS_KEY: scarn
+      RUSTFS_SECRET_KEY: scarn-local-secret
+    ports:
+      - "9000:9000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:9000/health/ready"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  create-bucket:
+    image: amazon/aws-cli:latest
+    depends_on:
+      storage:
+        condition: service_healthy
+    environment:
+      AWS_ACCESS_KEY_ID: scarn
+      AWS_SECRET_ACCESS_KEY: scarn-local-secret
+      AWS_DEFAULT_REGION: us-east-1
+    command:
+      ["--endpoint-url", "http://storage:9000", "s3", "mb", "s3://scarn-logs"]
