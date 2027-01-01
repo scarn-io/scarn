@@ -160,7 +160,7 @@ function headline({ status, tested }: Comment): string {
 
 export function bugComment(bug: Comment): string {
   const evidence = bug.hasTest
-    ? "Full evidence: recording, script and failing test"
+    ? "Full evidence and failing test"
     : "Full evidence";
   return [
     `${headline(bug)} ${plain(bug.summary)}`,
