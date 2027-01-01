@@ -1,0 +1,17 @@
+{
+  "id": "bug-repro",
+  "version": "0.1.0",
+  "name": "bug-repro",
+  "description": "Tools that let a coding agent reproduce a bug and hand back evidence: bug-repro, Chromium, ffmpeg and ttyd. For Debian 12 and 13, and Ubuntu 22.04 and 24.04.",
+  "options": {
+    "source": {
+      "type": "string",
+      "default": "https://github.com/scarn-io/bug-repro/archive/refs/tags/v0.1.0.tar.gz",
+      "description": "A .tar.gz of the bug-repro repo: an https URL, or a file inside this Feature's folder. The default release does not exist yet."
+    }
+  },
+  "installsAfter": [
+    "ghcr.io/devcontainers/features/common-utils",
+    "ghcr.io/devcontainers/features/node"
+  ]
+}

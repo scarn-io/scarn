@@ -1,0 +1,1 @@
+../../../docs/recording-scripts.md

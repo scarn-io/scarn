@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "key": "bug-repro",
+  "title": "Bug Repro",
+  "start": {
+    "to": "reproduce-bug"
+  },
+  "nodes": {
+    "reproduce-bug": {
+      "kind": "step",
+      "title": "Reproduce",
+      "step": "reproduce-bug",
+      "timeoutSeconds": 5400,
+      "next": {
+        "routes": [
+          {
+            "when": {
+              "path": "result.status",
+              "op": "equal",
+              "value": "blocked"
+            },
+            "to": "blocked"
+          },
+          {
+            "when": {
+              "all": [
+                {
+                  "path": "result.status",
+                  "op": "equal",
+                  "value": "reproduced"
+                },
+                {
+                  "path": "result.confidence",
+                  "op": "lessThan",
+                  "value": 0.8
+                }
+              ]
+            },
+            "to": "review-reproduction",
+            "args": {
+              "reproduction": "result"
+            }
+          }
+        ],
+        "otherwise": {
+          "to": "draft-bug-comment",
+          "args": {
+            "status": "result.status",
+            "title": "result.title",
+            "tested": "result.tested",
+            "summary": "result.summary",
+            "cause": "result.cause",
+            "workaround": "result.workaround",
+            "related": "result.related",
+            "questions": "result.questions",
+            "hasTest": "result.hasTest",
+            "report": "result.report"
+          }
+        }
+      }
+    },
+    "review-reproduction": {
+      "kind": "wait",
+      "for": "decision",
+      "actions": [
+        {
+          "key": "approve",
+          "label": "It shows the bug",
+          "body": "optional"
+        },
+        {
+          "key": "reject",
+          "label": "Reject",
+          "body": "optional"
+        }
+      ],
+      "next": {
+        "routes": [
+          {
+            "when": {
+              "path": "result.action",
+              "op": "equal",
+              "value": "approve"
+            },
+            "to": "draft-bug-comment",
+            "args": {
+              "status": "nodes.reproduce-bug.result.status",
+              "title": "nodes.reproduce-bug.result.title",
+              "tested": "nodes.reproduce-bug.result.tested",
+              "summary": "nodes.reproduce-bug.result.summary",
+              "cause": "nodes.reproduce-bug.result.cause",
+              "workaround": "nodes.reproduce-bug.result.workaround",
+              "related": "nodes.reproduce-bug.result.related",
+              "questions": "nodes.reproduce-bug.result.questions",
+              "hasTest": "nodes.reproduce-bug.result.hasTest",
+              "report": "nodes.reproduce-bug.result.report"
+            }
+          }
+        ],
+        "otherwise": {
+          "to": "reproduction-rejected"
+        }
+      }
+    },
+    "draft-bug-comment": {
+      "kind": "step",
+      "title": "Draft comment",
+      "step": "draft-bug-comment",
+      "next": {
+        "routes": [
+          {
+            "to": "done"
+          }
+        ]
+      }
+    },
+    "reproduction-rejected": {
+      "kind": "fail",
+      "error": "ReproductionRejected"
+    },
+    "blocked": {
+      "kind": "fail",
+      "error": "ReproductionBlocked",
+      "cause": "The app or a tool could not be run"
+    },
+    "done": {
+      "kind": "succeed"
+    }
+  }
+}
