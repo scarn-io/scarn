@@ -41,7 +41,7 @@ For a recording, read [references/recording-scripts.md](references/recording-scr
 bug-repro record repro.mjs --out run-1
 ```
 
-Make one video, as short as the bug allows, that shows the main complaint. When the problem is on screen, call `app.zoom(locator)` so that it fills the frame, then take `app.screenshot(name, { around: locator })`. That screenshot leads the report, so someone who sees only it should understand the bug.
+Make one video, as short as the bug allows, that shows the main complaint. When the problem is on screen, call `app.zoom(locator)` so that it fills the frame. A zoom ends with its step, so zoom again in every step that shows the problem, above all the last one. Zoom on the few rows or the message that matter, not a whole list, and keep the default viewport unless the bug needs another size. Then take `app.screenshot(name, { around: locator })`. That screenshot leads the report, so someone who sees only it should understand the bug.
 
 Exit code 0 means the bug is present, 1 means it is not, and 2 means the script broke. Fix the script and rerun it until it exits 0 because of the reported symptom. A script that was never run is not evidence. If a tool is missing, run `bug-repro doctor`.
 
@@ -53,7 +53,7 @@ Browser scripts usually break in these places:
 
 For either kind of evidence:
 
-1. **Keep it short.** In a transcript, run only the commands that show the bug and the contrast. Leave out setup and long output such as JSON dumps.
+1. **Keep it short.** In a transcript, run only the commands that show the bug and the contrast. Leave out setup and long output such as JSON dumps. Don't submit the recorder's `timeline.json`, or a second copy of a screenshot: say in `summary` or a caption that the repeat and the contrast agreed.
 2. **Repeat it.** Reproduce at least twice, each time from a clean state (fresh data, new session), writing to a new folder. If the results differ, run it more times and report the bug as intermittent with the count, such as "3 of 5 runs".
 3. **Contrast it.** Where it is cheap, run the same check on a working path or input and confirm it reports "not present" (exit code 1 for a script). A verdict that is always true proves nothing.
 4. **Look at it.** Open the screenshots and several video frames, including the moment of failure. Check that the bug is visible and that nothing private is. Get frames with `ffmpeg -ss <seconds> -i video.mp4 -frames:v 1 frame.png` and the length with `ffprobe`. Don't check the video in a browser: Playwright's Chromium can't play MP4, so waiting for it to load never ends.
